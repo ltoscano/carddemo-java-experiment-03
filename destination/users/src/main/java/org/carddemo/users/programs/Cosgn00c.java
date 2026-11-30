@@ -209,7 +209,7 @@ public final class Cosgn00c implements OnlineProgram {
             // EXEC CICS READ DATASET(WS-USRSEC-FILE) INTO(SEC-USER-DATA) RIDFLD(WS-USER-ID) KEYLENGTH(8) RESP RESP2
             Optional<Responses.Forced> forced = task.responses().at("READ", WS_USRSEC_FILE);
             if (forced.isEmpty() || Cics.resp(forced.get()) == Dfhresp.NORMAL) {
-                FileResult<SecUserData> r = new UserSecurityFile(task.database()).read(wsUserId);
+                FileResult<SecUserData> r = new UserSecurityFile(task.database(), task.files()).read(wsUserId);
                 r.record().ifPresent(rec -> secUserData = rec);
                 wsRespCd = forced.isPresent() ? Dfhresp.NORMAL : Cics.resp(r.condition());
             } else {

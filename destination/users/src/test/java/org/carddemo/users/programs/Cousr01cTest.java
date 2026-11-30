@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
+import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Responses;
 import org.carddemo.sharedcore.program.Task;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class Cousr01cTest {
 
     private static Task task(Optional<Map<String, String>> commarea) {
-        return new Task("CU01", commarea, new Task.Called(), Clock.systemUTC(), null, Responses.NONE, Map.of());
+        return new Task("CU01", commarea, new Task.Called(), Clock.systemUTC(), null, FileBarrier.ALWAYS_OPEN, null, Responses.NONE, Map.of());
     }
 
     /**

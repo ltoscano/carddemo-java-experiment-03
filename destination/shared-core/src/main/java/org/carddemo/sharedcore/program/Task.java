@@ -1,5 +1,7 @@
 package org.carddemo.sharedcore.program;
 
+import org.carddemo.sharedcore.file.FileBarrier;
+import org.carddemo.sharedcore.uow.UnitOfWork;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +18,11 @@ import javax.sql.DataSource;
  * @param stimulus      the key pressed on a map, the message that started the task, or the call
  * @param clock         the clock of the task (ASKTIME, FORMATTIME, CURRENT-DATE)
  * @param database      the database that holds the tables of the files and of the legacy SQL tables
+ * @param files         the state of the region's files (decision S5): a program gives it to every file it opens, so
+ *                      that a file closed for the batch window answers NOTOPEN at the command
+ *                      ({@link FileBarrier#ALWAYS_OPEN} where no region runs the task)
+ * @param unitOfWork    the unit of work of the task (decision S13): the program calls it where its COBOL issues
+ *                      SYNCPOINT or SYNCPOINT ROLLBACK, and nowhere else; whoever runs the task begins and ends it
  * @param responses     where the program announces each command whose answer it tests, and where a test may force
  *                      that answer ({@link Responses#NONE} outside tests; decision PC1)
  * @param state         working storage a called program keeps from an earlier call of the same caller, by field name,
@@ -24,7 +31,7 @@ import javax.sql.DataSource;
  *                      instance keeps, then runs (decision PC4)
  */
 public record Task(String transactionId, Optional<Map<String, String>> commarea, Stimulus stimulus, Clock clock,
-        DataSource database, Responses responses, Map<String, String> state) {
+        DataSource database, FileBarrier files, UnitOfWork unitOfWork, Responses responses, Map<String, String> state) {
 
     /** What started the task. */
     public sealed interface Stimulus permits KeyPressed, MessageArrived, Called {
