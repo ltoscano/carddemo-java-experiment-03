@@ -1,7 +1,7 @@
 # The record layouts of data/layouts.json (data step) that are not screens (sources under cpy-bms/ are left out),
 # reduced to what RecordLayout reads: R <record> <length>, then one E line per element in offset order:
 # E <name> <offset> <length> <kind> <digits> <scale> <signed> <sign>  ("-" where data/layouts.json has no value).
-# Derived, never edited by hand: RecordLayoutsResourceTest compares it with data/layouts.json and writes the
+# Derived, never edited by hand: RecordLayoutsResourceIT compares it with data/layouts.json and writes the
 # expected file to target/record-layouts.tsv when they differ.
 R	CBACT01C:ABCODE	4
 E	ABCODE	0	4	binary	9	0	true	-

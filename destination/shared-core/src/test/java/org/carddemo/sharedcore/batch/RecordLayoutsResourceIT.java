@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
  * sign. The test reads {@code data/layouts.json} (METHOD_DATA_DIR in the test container) and compares; when they
  * differ it writes the expected resource to {@code target/record-layouts.tsv}, to be copied over the packaged one.
  */
-class RecordLayoutsResourceTest {
+class RecordLayoutsResourceIT {
 
     @Test
     void the_packaged_layouts_are_those_of_data_layouts_json() throws IOException {
