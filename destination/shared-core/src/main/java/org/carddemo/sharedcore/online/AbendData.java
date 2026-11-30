@@ -1,4 +1,4 @@
-package org.carddemo.cards.online.pathfinder;
+package org.carddemo.sharedcore.online;
 
 import org.carddemo.sharedcore.codec.Text;
 
@@ -6,9 +6,11 @@ import org.carddemo.sharedcore.codec.Text;
  * {@code ABEND-DATA} of {@code legacy/app/cpy/CSMSG02Y.cpy:21-29}: the work area of the abend routine, 134 bytes, every
  * field with {@code VALUE SPACES}. A new area is working storage before any statement.
  *
- * <p><b>Pathfinder piece</b> (issue #4, decision M59): written in the module of COCRDSLC, to be moved to the shared core
- * by a shared unit. The seven programs that copy CSMSG02Y ({@code issues/common.json}): COACTUPC, COACTVWC, COCRDSLC,
- * COCRDUPC, COPAUS0C, COPAUS1C, COTRTUPC. The paragraph that uses it is {@link AbendRoutine}.
+ * <p>Copied by seven programs ({@code issues/common.json}): COACTUPC, COACTVWC, COCRDSLC, COCRDUPC, COTRTUPC fill it
+ * (ABEND-CULPRIT, ABEND-CODE '0001', ABEND-REASON before an abend of their own, {@code COCRDSLC.cbl:374-376},
+ * {@code COACTUPC.cbl:2634-2638}) and send it from {@link AbendRoutine}; COPAUS0C and COPAUS1C copy it
+ * ({@code COPAUS0C.cbl:141}, {@code COPAUS1C.cbl:135}) and never use it. Written by the pathfinder COCRDSLC (issue #4,
+ * decision M59), moved here by issue #85.
  */
 public final class AbendData {
 

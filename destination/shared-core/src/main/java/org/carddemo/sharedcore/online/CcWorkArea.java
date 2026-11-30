@@ -1,4 +1,4 @@
-package org.carddemo.cards.online.pathfinder;
+package org.carddemo.sharedcore.online;
 
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.program.Aid;
@@ -8,11 +8,16 @@ import org.carddemo.sharedcore.program.Task;
  * {@code CC-WORK-AREA} of {@code legacy/app/cpy/CVCRD01Y.cpy:1-42} and the paragraph {@code YYYY-STORE-PFKEY} of
  * {@code legacy/app/cpy/CSSTRPFY.cpy:17-82}, which maps the key pressed (EIBAID) into {@code CCARD-AID}.
  *
- * <p><b>Pathfinder piece</b> (issue #4, decision M59): written in the module of COCRDSLC, the first program translated
- * that copies these two copybooks, to be moved to the shared core by a shared unit. The seven programs that copy both
- * ({@code issues/common.json}): COACTUPC, COACTVWC, COCRDLIC, COCRDSLC, COCRDUPC, COTRTLIC, COTRTUPC. Only what COCRDSLC
- * uses is here besides the storage itself: the 88 levels it tests, the REDEFINES views {@code CC-ACCT-ID-N} and
- * {@code CC-CARD-NUM-N} as it tests them.
+ * <p>The seven programs that copy both ({@code issues/common.json}): COACTUPC, COACTVWC, COCRDLIC, COCRDSLC, COCRDUPC,
+ * COTRTLIC, COTRTUPC. Here: the storage, the 88 levels of CCARD-AID (the programs test
+ * ENTER, PFK02 to PFK05, PFK07, PFK08, PFK10 and PFK12; the others are in the copybook and YYYY-STORE-PFKEY sets them), and
+ * the REDEFINES views {@code CC-ACCT-ID-N} and {@code CC-CARD-NUM-N} as the programs test and fill them
+ * ({@code EQUAL ZEROS} or {@code = 0}, {@code MOVE CDEMO-... TO CC-...-N}: {@code COCRDSLC.cbl:342-343, 653, 693},
+ * {@code COCRDUPC.cbl:490-491, 727, 770, 1087, 1093}, {@code COACTUPC.cbl:1803, 2703, 2712}, {@code COCRDLIC.cbl:1009,
+ * 1044}). A program that reads a view as a number ({@code MOVE CC-CARD-NUM-N TO CDEMO-CARD-NUM}, {@code CARD-NUM =
+ * CC-CARD-NUM-N}, {@code COCRDLIC.cbl:1064, 1397}) reads the text of the field: the digits are the same. Not here,
+ * because no program uses them: CC-CUST-ID-N, the 88 level CCARD-RETURN-MSG-OFF. Written by the pathfinder COCRDSLC
+ * (issue #4, decision M59), moved here by issue #85.
  *
  * <p>Fields are text as the legacy field holds it. A new area is working storage before any statement: the three
  * fields with {@code VALUE SPACES} hold spaces, the others LOW-VALUES. {@link #initialize()} is {@code INITIALIZE
@@ -25,7 +30,18 @@ public final class CcWorkArea {
     public static final String CCARD_AID_CLEAR = "CLEAR";
     public static final String CCARD_AID_PA1 = "PA1  ";
     public static final String CCARD_AID_PA2 = "PA2  ";
+    public static final String CCARD_AID_PFK01 = "PFK01";
+    public static final String CCARD_AID_PFK02 = "PFK02";
     public static final String CCARD_AID_PFK03 = "PFK03";
+    public static final String CCARD_AID_PFK04 = "PFK04";
+    public static final String CCARD_AID_PFK05 = "PFK05";
+    public static final String CCARD_AID_PFK06 = "PFK06";
+    public static final String CCARD_AID_PFK07 = "PFK07";
+    public static final String CCARD_AID_PFK08 = "PFK08";
+    public static final String CCARD_AID_PFK09 = "PFK09";
+    public static final String CCARD_AID_PFK10 = "PFK10";
+    public static final String CCARD_AID_PFK11 = "PFK11";
+    public static final String CCARD_AID_PFK12 = "PFK12";
 
     public static final int CCARD_AID_LENGTH = 5;
     public static final int CCARD_NEXT_PROG_LENGTH = 8;

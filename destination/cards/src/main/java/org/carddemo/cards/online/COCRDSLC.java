@@ -9,13 +9,13 @@ import java.util.Optional;
 import java.util.Set;
 import org.carddemo.cards.api.Card;
 import org.carddemo.cards.data.CardFiles;
-import org.carddemo.cards.online.pathfinder.AbendData;
-import org.carddemo.cards.online.pathfinder.AbendRoutine;
-import org.carddemo.cards.online.pathfinder.CcWorkArea;
 import org.carddemo.sharedcore.codec.NumericEdit;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.file.FileResult;
+import org.carddemo.sharedcore.online.AbendData;
+import org.carddemo.sharedcore.online.AbendRoutine;
 import org.carddemo.sharedcore.online.CardDemoCommarea;
+import org.carddemo.sharedcore.online.CcWorkArea;
 import org.carddemo.sharedcore.online.CcdaScreenTitle;
 import org.carddemo.sharedcore.online.Cics;
 import org.carddemo.sharedcore.online.Commarea;
@@ -89,7 +89,7 @@ public final class COCRDSLC implements OnlineProgram {
             // EXEC CICS RETURN or XCTL: control does not come back to the program
         } catch (AbendRoutine.Raised abend) {
             // EXEC CICS HANDLE ABEND LABEL(ABEND-ROUTINE), COCRDSLC.cbl:250-252; the routine, :857-878
-            throw AbendRoutine.run(run.abendData, LIT_THISPGM, task.responses(), run.sends);
+            throw AbendRoutine.run(run.abendData, LIT_THISPGM, AbendRoutine.Form.SEND, task.responses(), run.sends);
         }
         return new Reply(List.copyOf(run.sends), Optional.of(run.transfer), run.transferCommarea, List.of(), 0);
     }
