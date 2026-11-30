@@ -20,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 
 WORKING = ('ready', 'in-progress', 'in-review')
 MUST_SAY = (('Closes #', 'the line that closes the issue'), ('not specific', 'what was written that is not specific to the unit'),
@@ -134,6 +135,11 @@ def review(a):
         print(f"  branch {u['id']} exists and no pull request is open: the agent stopped (read its comment on the issue), or did not finish")
         return 1
     p = prs[0]
+    for _ in range(5):                        # GitHub answers UNKNOWN while it recomputes after a push to main
+        if p['mergeable'] != 'UNKNOWN':
+            break
+        time.sleep(4)
+        p = json.loads(gh('pr', 'list', '--state', 'open', '--head', u['id'], '--json', 'number,body,mergeable,statusCheckRollup'))[0]
     print(f"  pull request #{p['number']}")
     checks = {c['name']: (c.get('conclusion') or c.get('status') or '').lower() for c in p['statusCheckRollup']}
     for name, c in checks.items():
