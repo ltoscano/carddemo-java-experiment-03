@@ -1,0 +1,34 @@
+name: checks
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  protected-paths:
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'method')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 tools/protected_paths.py --base origin/${{ github.base_ref }}
+  tests-conformance-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/ci.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            .ci-*.log
+            destination/parity-tests/target/failsafe-reports/*.txt
+          if-no-files-found: ignore

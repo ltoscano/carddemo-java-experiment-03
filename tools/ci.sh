@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# What must hold on every change, the same on a developer's machine and in the continuous integration.
+# Host needs Docker and Python 3. Run from anywhere:  tools/ci.sh [<PROGRAM> ...]
+#   1. unit and integration tests of every module, with the proofs of the parity harnesses   (must be green)
+#   2. the conformance checks of the stack                                                    (must be green)
+#   3. the parity tests (red for every program not translated yet), then the gate that judges them:
+#      tools/parity_gate.py. With program names, the gate also requires those programs translated and green:
+#      that is the acceptance command of their issue.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT/destination"
+export LEGACY_HOST_DIR="$ROOT/legacy"
+fail=0
+step() { echo; echo "### $*"; }
+step "1/3 tests of every module (docker compose --profile test run --rm -T test)"
+docker compose --profile test run --rm -T test > "$ROOT/.ci-test.log" 2>&1 || fail=1
+grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$|BUILD|FAILURE \[" "$ROOT/.ci-test.log" | tail -12
+[ $fail = 1 ] && { echo "ci: the tests failed (log: .ci-test.log)"; tail -40 "$ROOT/.ci-test.log"; }
+step "2/3 conformance checks (./conformance/check.sh)"
+./conformance/check.sh > "$ROOT/.ci-conformance.log" 2>&1 || { fail=1; echo "ci: the conformance checks failed"; }
+tail -6 "$ROOT/.ci-conformance.log"
+step "3/3 parity tests, then the gate"
+docker compose --profile test run --rm -T test mvn -B -ntp verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false \
+    -Dit.test='*Parity' -Dfailsafe.failIfNoSpecifiedTests=false > "$ROOT/.ci-parity.log" 2>&1
+grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$" "$ROOT/.ci-parity.log" | tail -1
+args=(); for p in "$@"; do args+=(--program "$p"); done
+python3 "$ROOT/tools/parity_gate.py" --reports parity-tests/target/failsafe-reports \
+    --cannot-set-up "$ROOT/tests/cannot-set-up.json" --translated translated-programs.txt ${args[@]+"${args[@]}"} || fail=1
+docker compose --profile '*' down -v > /dev/null 2>&1
+echo; [ $fail = 0 ] && echo "ci: OK" || echo "ci: FAILED"
+exit $fail

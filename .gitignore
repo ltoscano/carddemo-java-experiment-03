@@ -13,3 +13,6 @@ destination/conformance/.out/
 
 # work folders of the reference runner (kept only when a case fails)
 references/.work/
+
+# logs of tools/ci.sh
+.ci-*.log
