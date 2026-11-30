@@ -1637,3 +1637,11 @@ Answers recorded as given, with their limits:
   work of another session went under this session's message. Rule added to `CLAUDE.md`, `review-unit` and
   `next-wave`: commit only one's own files by name, rebase before pushing. The loop to come must give each
   step its own clone, as the agents have.
+- The user asked whether the pilot is finished and what is missing before the industrialisation. Answer:
+  the pilot is closed (M58, six programs). What stands between now and the automatic loop, in order: (1)
+  wave 1 reviewed with the two skills (in progress); (2) a second wave by hand, with `ui-terminal` in it, so
+  that the user sees the application run; (3) the message identity change merged (M64, checks running);
+  (4) the loop itself: a script that chains wave, review, next wave, each step in its own clone, with the
+  stop conditions of M61, tried on one small wave and compared with the waves done by hand; (5) the free
+  space check owed since M46. Not needed before the loop, needed before the paper: the replay from zero, the
+  measure of this session, the cleaning of local paths.
