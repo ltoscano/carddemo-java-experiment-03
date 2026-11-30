@@ -67,8 +67,8 @@ is this diary, `decision-log.md` and the state of the skills.
 | 4 | Data: record layouts, stores, screens, tables, loader with round trip (`data-2-java`) | run on 2026-11-29 (decisions D1 to D19); reviewed the same day |
 | 5 | References recorded by executing the legacy batch programs, with legacy and missing coverage (`legacy-references`) | run on 2026-11-29 (decisions R1 to R15); reviewed and completed the same day (M27, M28) |
 | 6 | Parity tests before the code: recordings replayed by a harness; scenarios from another model for what could not be run (`parity-tests-2-java`) | run on 2026-11-29 (decisions P1 to P14); reviewed; two completion runs the same day (PC1 to PC10): 977 of 1144 scenarios runnable; reviewed |
-| 7 | Issues per context (the gate on the migration manifest becomes applicable here, M23) | not started |
-| 8 | Implementation, in parallel per context | not started |
+| 7 | Issues: one unit of work per program and per context's data access, a manifest of the whole legacy, published on GitHub (`issues-2-java`) | skill written on 2026-11-30, not yet run |
+| 8 | Implementation: one agent per issue, in its own clone, to a pull request (`implement-issue-2-java`); merges by the orchestration session | skill written on 2026-11-30, not yet run |
 | 9 | Sampled adversarial review and totals of time and cost | not started |
 
 Steps 0 to 5 are done once; steps 6 to 9 repeat per context. Steps 2 and 3 were swapped on 2026-11-28: the
@@ -968,3 +968,40 @@ Moved on 2026-11-28 to its own file, `decision-log.md`, which every skill now wr
   not go into a public repository as they are); size of the folder.
 - Proposed: a **private** repository first, the pilot of two issues on it, then the fan-out. Creating a
   repository and choosing its name and visibility are the user's decisions: nothing created.
+
+## 2026-11-30: a private repository, the checks for every change, the skills of steps 7 and 8
+
+- **The user's go-ahead**: proceed with the proposal (private repository, issues as files then published,
+  a pilot, then the fan-out).
+- **Repository** (M39): this folder became a git repository and was pushed to a new private repository on
+  the user's GitHub account, `carddemo-java-experiment-03`; 1809 files, 94 MB. Checked before: no secret in
+  the files (the passwords in the Compose file are those of the local containers), no file over 20 MB among
+  those committed. Build outputs and local state are ignored. Not public: 119 files hold local paths.
+- **For replication**: this folder sits inside the working tree of another git repository (the earlier
+  project), which shows it as untracked. Nothing was changed there; whoever works in the parent must not
+  add this folder to it.
+- **What closes an issue** (M40): `tools/ci.sh <PROGRAM>`. It runs the tests of every module, the conformance
+  checks and the parity tests, then `tools/parity_gate.py`, which judges program by program. Tried on the
+  real reports and on planted ones.
+- **What protects the judges and the agents from each other** (M41): `tools/protected_paths.py`, a GitHub
+  workflow on every pull request, one clone and one set of containers per agent.
+- **Run locally**: `tools/ci.sh` twice, both `ci: OK` (128 + 2 + 1 + 15 + 1044 + 8 tests green, 21
+  conformance rules, 1187 parity tests red and judged as planned), the second time with the isolated
+  Compose project. **On GitHub's runners**: the first run of the workflow was still in progress at the time
+  of writing; it is the first time the project is built on another machine and architecture (amd64), which
+  the foundation report listed as not verified.
+- **Skill `issues-2-java`** (M42), script tried on the real data: 51 units (44 programs, 7 data access) in
+  4 stages; manifest: 139 of 329 legacy files covered by rule, 190 open for the run to decide (job control,
+  database definitions, documentation, diagrams); 51 issue texts rendered; publication tried only as a dry
+  run (nothing created on GitHub).
+- **Skill `implement-issue-2-java`** (M42): written, not tried. It is the first skill whose run produces
+  code of the product.
+- **Pilot** (M43): four issues in two contexts, two agents.
+- **Not tried**: either skill as a whole; the protected-paths check on a real pull request; two agents at
+  the same time.
+- **The first GitHub run succeeded** (run 46392518671, job `tests-conformance-parity`: success): tests,
+  conformance checks, parity tests and gate pass on GitHub's amd64 runner, a machine and an architecture the
+  project had never been built on. This closes the "not verified on another host" of the foundation report
+  for a Linux amd64 Docker engine. The skills and these records were then committed and pushed.
+- **Next for the user**: run `/issues-2-java` in a new session.
+

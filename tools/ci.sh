@@ -10,6 +10,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/destination"
 export LEGACY_HOST_DIR="$ROOT/legacy"
+# One Compose project per working copy, so that agents working at the same time in different copies do not
+# share (or remove) each other's containers, networks and volumes.
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-cd$(printf %s "$ROOT" | cksum | cut -d' ' -f1)}"
+echo "ci: working copy $ROOT, Compose project $COMPOSE_PROJECT_NAME"
 fail=0
 step() { echo; echo "### $*"; }
 step "1/3 tests of every module (docker compose --profile test run --rm -T test)"
