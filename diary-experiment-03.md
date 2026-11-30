@@ -1306,3 +1306,14 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   follow it, then the rest.
 - `implement-issue-2-java` now says what a unit of the shared core may write (the exception to "one module").
 - Next: the user launches `/implement-issue-2-java 70`; after its merge, 71 and 72 in parallel.
+- **Question of the user: on a replication, who generates the shared parts? Must they be noticed at the last
+  moment?** Honest answer recorded: in this run they were found late and by accident. Made part of the
+  method (M50): `issues.py common` counts what the programs of each family share and writes
+  `issues/common.json`; the skill `issues-2-java` fixes the shape of the plan for every family (pathfinder
+  alone, shared unit extracting from it, then the rest). Run here: batch 11 copybooks, 4 data operations and
+  23 paragraphs shared (10 with identical text); online 27 copybooks, 14 commands, 10 data operations, 122
+  paragraphs (69 identical). The three shared issues now point at the inventory; all issues updated on
+  GitHub. Limit: the pathfinder the script proposes ignores stages and dependencies (it proposes COACTUPC,
+  4236 lines, for online); here the pathfinders were CBACT02C and COSGN00C, chosen earlier by size (M43).
+  Not tried on a second system: that the inventory is enough to find every shared part is a claim, not a
+  measure.

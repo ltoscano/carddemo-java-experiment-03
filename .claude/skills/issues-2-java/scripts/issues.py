@@ -40,7 +40,7 @@ Decisions file, each entry with a reason:
    "depends": [{"unit": "<id>", "on": "<id>", "reason": "..."}]}
 Standard library only; `publish` needs `gh` signed in.
 """
-import argparse
+import argparse, collections, hashlib
 import fnmatch
 import glob
 import json
@@ -152,6 +152,75 @@ def plan(a):
     return 0
 
 
+def common(a):
+    """What several programs need: the raw material of the shared units, found before any agent starts.
+    Counts, per family, the programs that copy each copybook, use each platform command and each kind of data
+    operation, and the paragraphs that several programs carry (with how many bodies are the same text)."""
+    cards, ctx, dec = load(a)
+    fam = {}
+    for p, c in cards.items():
+        fam.setdefault(c['family'], []).append(p)
+    def add(d, k, p):
+        d.setdefault(k, set()).add(p)
+    out = {'families': {}, 'note': 'a thing used by two programs or more is written once, in a shared unit, before them'}
+    for f, progs in sorted(fam.items()):
+        cpy, cmd, ops, par = {}, {}, {}, {}
+        for p in progs:
+            c = cards[p]
+            for x in c['copybooks']:
+                add(cpy, x['name'], p)
+            for k in c['control'].get('other_cics_commands', {}):
+                add(cmd, k, p)
+            for k in ('xctl', 'link', 'start', 'calls', 'calls_dynamic'):
+                if c['control'].get(k):
+                    add(cmd, k.upper(), p)
+            for side in ('inputs', 'outputs'):
+                for x in c[side].get('screens', []):
+                    add(cmd, x['evidence']['expect'] + ' MAP', p)
+                for x in c[side].get('data', []):
+                    for o in x.get('operations', []):
+                        add(ops, f"{x.get('access')}: {o}", p)
+                for k in ('sql', 'messages'):
+                    if c[side].get(k):
+                        add(ops, k, p)
+            if c['inputs'].get('ims'):
+                add(ops, 'ims', p)
+            name, body = None, []
+            src = open(os.path.join('legacy', c['path']), errors='replace').read().split('\n') + ['       END-OF-SOURCE.']
+            for line in src:
+                t = line[6:72]
+                if not t.strip() or t[:1] in '*/':
+                    continue
+                m = re.match(r' ([A-Z0-9][A-Z0-9-]*)\.\s*$', t)
+                if m and t[1:2] != ' ':
+                    if name and not name.endswith(('DIVISION', 'SECTION')):
+                        par.setdefault(name, {})[p] = hashlib.sha1(' '.join(' '.join(body).split()).encode()).hexdigest()[:10]
+                    name, body = m.group(1), []
+                else:
+                    body.append(t)
+        shared = lambda d: {k: sorted(v) for k, v in sorted(d.items(), key=lambda kv: (-len(kv[1]), kv[0])) if len(v) > 1}
+        pars = {}
+        for n, by_prog in par.items():
+            if len(by_prog) > 1:
+                same = max(collections.Counter(by_prog.values()).values())
+                pars[n] = {'programs': len(by_prog), 'same_text': same}
+        # the pathfinder of a family: the tested program that uses most of what is shared, the smaller at equal use
+        uses = lambda p: sum(1 for d in (cpy, cmd, ops) for v in d.values() if len(v) > 1 and p in v) + sum(1 for n, bp in par.items() if len(bp) > 1 and p in bp)
+        tested = sorted((-uses(p), cards[p]['lines'], p) for p in progs if glob.glob(f'references/cases/{p}/*/result.json') or os.path.exists(f'tests/scenarios/{p}/scenarios.json'))
+        out['families'][f] = {'programs': len(progs), 'pathfinder': tested[0][2] if tested else None,
+                              'pathfinder_candidates': [{'program': p, 'shared_things_used': -u, 'lines': l} for u, l, p in tested[:5]],
+                              'copybooks': shared(cpy), 'commands': shared(cmd), 'data_operations': shared(ops),
+                              'paragraphs': dict(sorted(pars.items(), key=lambda kv: (-kv[1]['programs'], kv[0])))}
+    with open(os.path.join(a.out, 'common.json'), 'w') as fh:
+        fh.write(json.dumps(out, indent=1) + '\n')
+    for f, x in out['families'].items():
+        print(f"common: {f}: {x['programs']} programs, pathfinder {x['pathfinder']}; shared by two or more: {len(x['copybooks'])} copybooks, "
+              f"{len(x['commands'])} commands, {len(x['data_operations'])} data operations, {len(x['paragraphs'])} paragraphs "
+              f"({sum(1 for v in x['paragraphs'].values() if v['same_text'] > 1)} with the same text in several programs)")
+    print(f"common: -> {a.out}/common.json")
+    return 0
+
+
 def manifest(a):
     cards, ctx, dec = load(a)
     P = json.load(open(os.path.join(a.out, 'plan.json')))['units']
@@ -235,6 +304,8 @@ def render(a):
             known = '- Read in `decision-log.md` the rows on collation, key order, duplicates and units of work (S3, S5, S11, S13, F9, D15, D16, D18) before writing.'
         else:
             what, facts, tests = u.get('body') or u['title'], ['- Legacy files covered: ' + (', '.join(f'`{g}`' for g in u.get('covers', [])) or 'none named')], [u['acceptance']]
+            if u['module'] == 'shared-core':
+                facts.append('- What the programs of each family have in common (copybooks, commands, data operations, paragraphs with the same text), with the programs that use each: `issues/common.json`. Provide for all of them, not for the one program at hand.')
             known = f"- Why this unit exists: {u.get('reason', '')}"
             if u.get('needed_by'):
                 known += f"\n- {sum(1 for o in P if u['id'] in o['depends_on'])} units depend on this one and will use what it writes: its names and behaviour are a contract for them."
@@ -300,9 +371,9 @@ def publish(a):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
-    for name in ('plan', 'manifest', 'render', 'publish'):
+    for name in ('plan', 'common', 'manifest', 'render', 'publish'):
         s = sub.add_parser(name); s.add_argument('--out', required=True)
-        if name in ('plan', 'manifest'):
+        if name in ('plan', 'common', 'manifest'):
             s.add_argument('--decisions')
         if name == 'manifest':
             s.add_argument('--verify', action='store_true')
@@ -311,7 +382,7 @@ def main():
         if name == 'publish':
             s.add_argument('--ready', action='append'); s.add_argument('--dry-run', action='store_true'); s.add_argument('--update', action='store_true')
     a = ap.parse_args()
-    return {'plan': plan, 'manifest': manifest, 'render': render, 'publish': publish}[a.cmd](a)
+    return {'plan': plan, 'common': common, 'manifest': manifest, 'render': render, 'publish': publish}[a.cmd](a)
 
 
 if __name__ == '__main__':

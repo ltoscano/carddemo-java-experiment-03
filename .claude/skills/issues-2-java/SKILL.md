@@ -21,6 +21,7 @@ Deliverables:
 | `issues/plan.json` | every unit of work, in the order it can be done, with stage, context, dependencies, tests, acceptance command |
 | `issues/decisions.json` | units added, exclusions and extra dependencies, each with its reason |
 | `issues/manifest.json` | every file of `legacy/` and what covers it |
+| `issues/common.json` | what several programs of a family have in common, and the pathfinder of each family |
 | `issues/<id>.md` | the text of each issue |
 | `issues/published.json` | the number each unit has on GitHub |
 | `issues/REPORT.md` | four short sections (`references/report-template.md`), with `REPORT.md.metrics.json` |
@@ -86,6 +87,21 @@ python3 $I/scripts/issues.py manifest --out issues --decisions issues/decisions.
 
 The manifest lists the files of the legacy that nothing covers, grouped by folder and extension.
 
+```bash
+python3 $I/scripts/issues.py common --out issues
+```
+
+`issues/common.json` says, for each family of programs, what two programs or more have in common: the
+copybooks they copy, the platform commands and data operations they use, the paragraphs they carry (and how
+many carry the same text), each with the programs concerned; and it proposes a **pathfinder** for the family:
+the tested program that uses most of those things. This is how the shared units are found **before** any
+agent starts, by counting, not by noticing a repetition afterwards. For each family with more than a few
+programs the plan must hold, in this order: (1) the pathfinder, translated first and alone, free to write
+locally what it needs; (2) a shared unit that moves what is general into the shared core, with the inventory
+as its checklist and the pathfinder as its test; (3) everything else of the family, depending on (2). The
+same holds for the data units (the first one is the pathfinder of the access to data). Only (1) is opened at
+first.
+
 ### 3. Decide what the rules did not see
 
 Go through the open files and through what the earlier reports list as missing, and for each choose, as an
@@ -97,8 +113,8 @@ expert would, one of:
   decided); the edges to queues and file transfers; an end-to-end run from a clean start. A unit names its
   context (so that it has a place in the order), what it comes after, the legacy files it covers, and how
   one sees that it is done;
-- **a shared unit, placed before the units that need it**: go through the units of the plan by kind and ask
-  what two of them would both have to write (how a keyed file is read and browsed on a table, how a screen
+- **a shared unit, placed before the units that need it**, one per family, from `issues/common.json` and from
+  what its pathfinder wrote: what two units would both have to write (how a keyed file is read and browsed on a table, how a screen
   is filled and answered, how a report line is laid out, how a date or an amount is converted). Whatever the
   shared core does not hold already becomes a unit in the shared core, with the units that need it depending
   on it, and their issues naming it under "From what". Agents may not touch the shared core: if what they

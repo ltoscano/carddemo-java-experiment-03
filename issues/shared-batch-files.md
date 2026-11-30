@@ -9,6 +9,7 @@
 ## From what
 
 - Legacy files covered: none named
+- What the programs of each family have in common (copybooks, commands, data operations, paragraphs with the same text), with the programs that use each: `issues/common.json`. Provide for all of them, not for the one program at hand.
 
 ## Depends on
 
