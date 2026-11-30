@@ -1668,3 +1668,24 @@ Answers recorded as given, with their limits:
   #37, #39) carry a comment until `next-wave` adds the dependency. Also owed: UR2 (`destination/ui/check.sh`
   is not run by any check: a `method` change), and the CREASTMT findings of #21 passed on to #26 and #44
   (AR2). Not done: no hold was written in `issues/decisions.json`; that is the next wave's to do.
+
+### The application runs (1 December)
+
+- Read here: the review of wave 1 by `/review-unit` (four pull requests merged in the order of the plan, 75
+  to 130 s and 0.49 to 0.86 USD each; the skill also wrote the entry above in this diary, which the rule
+  allows since it is a step of the orchestration). Nothing to correct in what it did. It found, on its own,
+  gaps of the shared keyed table needed by four programs (STARTBR with HIGH-VALUES, a NULL column on write)
+  and a test helper written three times: one shared unit owed to the next wave (TR1, AR1, AR3).
+- **First run of the migrated application**, started by this session in the main folder:
+  `LEGACY_HOST_DIR=<legacy> docker compose up -d --wait` in `destination/`: postgres, artemis, online and
+  ui healthy, the loader ended after loading. Walked through the terminal's own address
+  (`http://localhost:8080/api`, nginx of the `ui` service to the region): transaction CC00 shows the sign-on
+  map of COSGN00C; USER0001 with a wrong password answers "Wrong Password. Try again ..."; with PASSWORD the
+  region carries out the XCTL to COMEN01C and the main menu comes with its eleven options; PF3 returns to
+  the sign-on. Three translated programs, the region, the terminal and the loaded data, together, from
+  containers. **Verified by this session: the API path above. Not verified by this session: what the browser
+  draws** (the agent of #63 ran it by hand once; its check judges the screen model, not a browser).
+- Seen on this machine: another program of the user listens on `127.0.0.1:8080`; `localhost` reaches the
+  application (IPv6), `127.0.0.1` reaches the other program. The address to give is `http://localhost:8080/`.
+- The menu options lead to programs not translated yet: the region answers as CICS does for a program that
+  is not installed. They come with the next waves.
