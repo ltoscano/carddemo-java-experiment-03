@@ -30,24 +30,6 @@ public final class UserSecurityFile implements KeyedFile<String, SecUserData> {
     /** The CICS file name, {@code WS-USRSEC-FILE} ({@code legacy/app/cbl/COSGN00C.cbl}, {@code COUSR00C.cbl}). */
     public static final String NAME = "USRSEC";
 
-    /** A barrier that never closes: for a task the runtime gives no barrier ({@link org.carddemo.sharedcore.program.Task} has none yet). */
-    public static final FileBarrier NO_BARRIER = new FileBarrier() {
-        @Override
-        public boolean isOpenForOnline(String fileName) {
-            return true;
-        }
-
-        @Override
-        public void close(String fileName) {
-            throw new UnsupportedOperationException("no barrier");
-        }
-
-        @Override
-        public void open(String fileName) {
-            throw new UnsupportedOperationException("no barrier");
-        }
-    };
-
     /** {@code users.usrsec}: the six fields of SEC-USER-DATA ({@code legacy/app/cpy/CSUSR01Y.cpy:17-23}), all text. */
     static final TableLayout<String, SecUserData> USRSEC = new TableLayout<>("users.usrsec",
             TableKey.character("sec_usr_id", SecUserData.SEC_USR_ID_LENGTH), SecUserData::secUsrId, null,
@@ -61,11 +43,6 @@ public final class UserSecurityFile implements KeyedFile<String, SecUserData> {
 
     public UserSecurityFile(DataSource database, FileBarrier barrier) {
         this.file = new KeyedTable<>(database, USRSEC, NAME, barrier);
-    }
-
-    /** Without a barrier: the file is always open (see {@link #NO_BARRIER}). */
-    public UserSecurityFile(DataSource database) {
-        this(database, NO_BARRIER);
     }
 
     @Override

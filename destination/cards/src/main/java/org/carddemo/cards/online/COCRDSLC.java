@@ -14,7 +14,6 @@ import org.carddemo.cards.online.pathfinder.AbendRoutine;
 import org.carddemo.cards.online.pathfinder.CcWorkArea;
 import org.carddemo.sharedcore.codec.NumericEdit;
 import org.carddemo.sharedcore.codec.Text;
-import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.FileResult;
 import org.carddemo.sharedcore.online.CardDemoCommarea;
 import org.carddemo.sharedcore.online.CcdaScreenTitle;
@@ -70,12 +69,6 @@ public final class COCRDSLC implements OnlineProgram {
     static final String WS_PROMPT_FOR_CARD = Text.move("Card number not provided", 75);
     static final String NO_SEARCH_CRITERIA_RECEIVED = Text.move("No input received", 75);
     static final String DID_NOT_FIND_ACCTCARD_COMBO = Text.move("Did not find cards for this search condition", 75);
-
-    /**
-     * The task has no file barrier to give (decision S5; {@link Task} carries none yet, as {@code UserSecurityFile.NO_BARRIER}
-     * of context users says): CARDDAT is always open for it.
-     */
-    private static final FileBarrier NO_BARRIER = null;
 
     /** The commarea after CARDDEMO-COMMAREA: WS-THIS-PROGCOMMAREA, COCRDSLC.cbl:200-203. */
     static final Commarea.Layout WS_THIS_PROGCOMMAREA = new Commarea.Layout(List.of(
@@ -498,7 +491,7 @@ public final class COCRDSLC implements OnlineProgram {
             //      LENGTH(LENGTH OF CARD-RECORD) RESP(WS-RESP-CD) RESP2(WS-REAS-CD)
             Optional<Responses.Forced> forced = AbendRoutine.at(task.responses(), "READ", LIT_CARDFILENAME);
             if (performed(forced)) {
-                FileResult<Card> r = CardFiles.cardData(task.database(), LIT_CARDFILENAME.strip(), NO_BARRIER).read(wsCardRidCardnum);
+                FileResult<Card> r = CardFiles.cardData(task.database(), LIT_CARDFILENAME.strip(), task.files()).read(wsCardRidCardnum);
                 r.record().ifPresent(card -> {
                     cardEmbossedName = Text.move(card.embossedName(), 50);
                     cardExpiraionDate = Text.move(card.expirationDate(), 10);
