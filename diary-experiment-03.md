@@ -1375,3 +1375,8 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   contexts. All issues regenerated and updated on GitHub.
 - `main` with the four shared units and the new folder of translated programs: checks green on GitHub
   (`gate: 44 programs, 2 translated (16 tests passed), 42 not translated; 0 problems`, `ci: OK`).
+- The user asked how the over-building of the batch unit had been resolved. Honest answer: until then only
+  the lesson had been written in the diary; nothing prevented it from happening again. Now done (M54): rule
+  in `issues-2-java` (the scope of a shared unit comes from `issues/common.json`, never from a hand-written
+  list) and in `implement-issue-2-java` (a shared unit does not build what no program uses, and says so).
+  The unused code already merged is left where it is, tested and labelled.
