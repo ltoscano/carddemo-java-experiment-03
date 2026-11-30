@@ -20,7 +20,8 @@ Without --program the whole project is judged (what the continuous integration r
 only if no program is in a state the rule forbids. With --program, exit 0 only if, in addition, each named
 program is translated and passes: the acceptance command of the issue of that program.
 
-The translated file holds one program name per line; lines starting with # are comments. Standard library only.
+--translated is a folder holding one file per translated program, named as the program (so that two pull requests
+never edit the same file), or a file with one program name per line (# starts a comment). Standard library only.
 """
 import argparse
 import collections
@@ -41,7 +42,10 @@ def main():
     if not files:
         print(f'gate: no report of the parity tests under {a.reports}: run them first'); return 2
     excused = {(x['program'], x['id']) for x in json.load(open(a.cannot_set_up)) if x.get('reasons')}
-    listed = [l.strip() for l in open(a.translated).read().split('\n') if l.strip() and not l.startswith('#')] if os.path.exists(a.translated) else []
+    if os.path.isdir(a.translated):     # one empty file per program: two pull requests never edit the same file
+        listed = sorted(f for f in os.listdir(a.translated) if '.' not in f)
+    else:
+        listed = [l.strip() for l in open(a.translated).read().split('\n') if l.strip() and not l.startswith('#')] if os.path.exists(a.translated) else []
     progs = collections.defaultdict(lambda: {'tests': 0, 'not_translated': 0, 'passed': 0, 'excused': 0, 'bad': []})
     for path in files:
         for tc in ET.parse(path).getroot().iter('testcase'):

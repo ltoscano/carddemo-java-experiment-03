@@ -29,7 +29,7 @@ docker compose --profile test run --rm -T test mvn -B -ntp verify -Dtest=NONE -D
 grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$" "$ROOT/.ci-parity.log" | tail -1
 args=(); for p in "$@"; do args+=(--program "$p"); done
 python3 "$ROOT/tools/parity_gate.py" --reports parity-tests/target/failsafe-reports \
-    --cannot-set-up "$ROOT/tests/cannot-set-up.json" --translated translated-programs.txt ${args[@]+"${args[@]}"} || fail=1
+    --cannot-set-up "$ROOT/tests/cannot-set-up.json" --translated translated ${args[@]+"${args[@]}"} || fail=1
 docker compose --profile '*' down -v > /dev/null 2>&1
 echo; [ $fail = 0 ] && echo "ci: OK" || echo "ci: FAILED"
 exit $fail

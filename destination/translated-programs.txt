@@ -1,3 +1,0 @@
-# Programs whose translation is done: one name per line. Read by tools/parity_gate.py.
-CBACT02C
-COSGN00C

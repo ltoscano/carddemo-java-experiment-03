@@ -26,8 +26,8 @@ Do not start before these are merged.
 {{ACCEPTANCE}}
 ```
 
-exits 0, on a clean checkout of your branch. For a program, add its name to
-`destination/translated-programs.txt` in the same pull request: from then on its tests must stay green.
+exits 0, on a clean checkout of your branch. For a program, add an empty file
+`destination/translated/<PROGRAM>` in the same pull request: from then on its tests must stay green.
 
 ## What is known
 
@@ -40,7 +40,7 @@ exits 0, on a clean checkout of your branch. For a program, add its name to
 ## Rules for whoever takes this issue
 
 1. One issue, one branch (`{{ID}}`), one pull request that says `Closes #<this issue>`. Do not merge it.
-2. Write only under `destination/{{MODULE}}/` and `destination/translated-programs.txt`. If the build needs a
+2. Write only under `destination/{{MODULE}}/` and `destination/translated/<PROGRAM>`. If the build needs a
    new dependency, also `destination/lock/` through `./conformance/check.sh --write-lock`, and say so.
 3. **Never change what judges you**: `legacy/`, `references/`, `tests/`, `data/`, `destination/parity-tests/`,
    `destination/conformance/`, `tools/`. The checks refuse a pull request that does.

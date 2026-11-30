@@ -36,12 +36,12 @@ The tests exist already and are red with `CBSTM03A is not translated yet`. They 
 tools/ci.sh CBSTM03A
 ```
 
-exits 0, on a clean checkout of your branch. For a program, add its name to
-`destination/translated-programs.txt` in the same pull request: from then on its tests must stay green.
+exits 0, on a clean checkout of your branch. For a program, add an empty file
+`destination/translated/<PROGRAM>` in the same pull request: from then on its tests must stay green.
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M26, C6, S9, D1, D3, D4, R4, PC10
+- Decisions that name this program (`decision-log.md`): M26, C6, S9, D1, D3, D4, R4, PC10, BF2
 
 - Before writing, read `destination/accounts/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
@@ -50,7 +50,7 @@ exits 0, on a clean checkout of your branch. For a program, add its name to
 ## Rules for whoever takes this issue
 
 1. One issue, one branch (`prog-CBSTM03A`), one pull request that says `Closes #<this issue>`. Do not merge it.
-2. Write only under `destination/accounts/` and `destination/translated-programs.txt`. If the build needs a
+2. Write only under `destination/accounts/` and `destination/translated/<PROGRAM>`. If the build needs a
    new dependency, also `destination/lock/` through `./conformance/check.sh --write-lock`, and say so.
 3. **Never change what judges you**: `legacy/`, `references/`, `tests/`, `data/`, `destination/parity-tests/`,
    `destination/conformance/`, `tools/`. The checks refuse a pull request that does.

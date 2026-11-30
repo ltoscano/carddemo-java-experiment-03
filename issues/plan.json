@@ -263,7 +263,9 @@
     "I21",
     "K6",
     "T4",
-    "T5"
+    "T5",
+    "BF2",
+    "BF11"
    ],
    "depends_on": [
     "data-cards",
@@ -305,6 +307,7 @@
     "rest_on": "recordings of the legacy program"
    },
    "decisions": [
+    "M53",
     "K6"
    ],
    "depends_on": [
@@ -553,6 +556,7 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M53",
     "PC10",
     "I5"
    ],
@@ -895,7 +899,10 @@
     "I13",
     "I18",
     "I21",
-    "U4"
+    "U4",
+    "OP4",
+    "OP5",
+    "OP8"
    ],
    "depends_on": [
     "data-users",
@@ -941,6 +948,7 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M53",
     "U5"
    ],
    "depends_on": [
@@ -1450,7 +1458,8 @@
     "D3",
     "D4",
     "R4",
-    "PC10"
+    "PC10",
+    "BF2"
    ],
    "depends_on": [
     "data-accounts",
@@ -2324,7 +2333,8 @@
     "D7",
     "R4",
     "R7",
-    "K6"
+    "K6",
+    "BF4"
    ],
    "depends_on": [
     "data-accounts",

@@ -35,12 +35,12 @@ The tests exist already and are red with `COSGN00C is not translated yet`. They 
 tools/ci.sh COSGN00C
 ```
 
-exits 0, on a clean checkout of your branch. For a program, add its name to
-`destination/translated-programs.txt` in the same pull request: from then on its tests must stay green.
+exits 0, on a clean checkout of your branch. For a program, add an empty file
+`destination/translated/<PROGRAM>` in the same pull request: from then on its tests must stay green.
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M31, M34, M43, M44, M49, I1, I5, I6, I13, I18, I21, U4
+- Decisions that name this program (`decision-log.md`): M31, M34, M43, M44, M49, I1, I5, I6, I13, I18, I21, U4, OP4, OP5, OP8
 
 - Before writing, read `destination/users/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
@@ -49,7 +49,7 @@ exits 0, on a clean checkout of your branch. For a program, add its name to
 ## Rules for whoever takes this issue
 
 1. One issue, one branch (`prog-COSGN00C`), one pull request that says `Closes #<this issue>`. Do not merge it.
-2. Write only under `destination/users/` and `destination/translated-programs.txt`. If the build needs a
+2. Write only under `destination/users/` and `destination/translated/<PROGRAM>`. If the build needs a
    new dependency, also `destination/lock/` through `./conformance/check.sh --write-lock`, and say so.
 3. **Never change what judges you**: `legacy/`, `references/`, `tests/`, `data/`, `destination/parity-tests/`,
    `destination/conformance/`, `tools/`. The checks refuse a pull request that does.

@@ -1349,3 +1349,27 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   on the dependency lock is possible at merge.
 - Mistake of the orchestration session: a `tools/ci.sh` was started in the main folder by a stray line of a
   command; it was stopped after a few seconds and its container removed. Nothing else was touched.
+
+### The four shared units are merged; the proof of the pilot is opened (30 November)
+
+- #71 `shared-batch-files` (pull request #77, 1526 s, 8.80 USD), #72 `shared-online-pieces` (#76, 1434 s,
+  6.03 USD), #74 `shared-test-database` (#75, 664 s, 2.31 USD): three agents in parallel, three pull requests
+  green, **merged one after the other without any conflict**. CBACT02C and COSGN00C stay green with no test
+  changed. Their decisions are copied to the log (BF1 to BF14, OP1 to OP10, TD1 to TD7).
+- What they did beyond the letter of the issue, and is worth knowing: the batch unit observed the FILE
+  STATUS values no program exercises by running a probe on the reference runtime, and chose IBM's value
+  where GnuCOBOL differs (BF3); the online unit generated the symbolic maps of all 21 screens from the data
+  step and checked them against the legacy copybooks (585 fields), and tried its pieces on three other
+  online programs; the test-database unit proved that the three modules use the shared database by breaking
+  it once.
+- **Over-building asked by the issue text** (written by the orchestration session): the batch unit provides
+  START, DELETE, EXTEND and DYNAMIC access, which no batch program uses, because the issue asked to "cover
+  what the other batch programs do" with a list of verbs. The inventory `common.json` would have said which
+  are used. Lesson: a shared unit covers what the inventory counts, not a list written from memory.
+- **Shared parts still missing**, reported by the agent of #72 with the programs concerned: the abend
+  routine with `CSMSG02Y` (7 programs), `CSSTRPFY` with `CVCRD01Y` (7 programs), FUNCTION TRIM, LENGTH,
+  NUMVAL (2 to 5 programs each). They need a pathfinder and a shared unit before those programs are opened.
+- M52: the list of translated programs is now one empty file per program (`destination/translated/`), so
+  that merges do not conflict. `tools/parity_gate.py`, `tools/ci.sh`, the skill and the template changed.
+- M53: opened for the proof of the pilot: #3 CBACT03C, #17 COUSR01C, #8 COADM01C, in three different
+  contexts. All issues regenerated and updated on GitHub.

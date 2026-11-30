@@ -27,7 +27,7 @@ the branch (`issues/metrics/<unit id>.metrics.json`), all in the repository. Not
   `destination/parity-tests/`, `destination/conformance/`, `tools/`, `.claude/`, `.github/`. The checks refuse
   a pull request that touches them, and a green obtained that way is worth nothing.
 - **One module.** Write only where rule 2 of the issue says: for a program or a data unit, its module and
-  `destination/translated-programs.txt`; not in the shared core, not in another context, not in the
+  `destination/translated/<PROGRAM>`; not in the shared core, not in another context, not in the
   contracts. If you need something they lack, that is not yours to add: stop (see "When to stop"). A unit of
   the **shared core** is the exception the issue itself states: it writes in the shared core, and in the
   modules it names only to replace their local copies with what it moved; many units will build on it, so
@@ -124,7 +124,7 @@ suspecting the test. Scenarios the issue lists as impossible to set up stay red:
 
 ### 4. Prove it, from a clean state
 
-Add the program to `destination/translated-programs.txt`. Commit everything; `git status` must be clean (so
+Add the empty file `destination/translated/<PROGRAM>`. Commit everything; `git status` must be clean (so
 that nothing uncommitted helps you). Then:
 
 ```bash
