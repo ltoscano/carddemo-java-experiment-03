@@ -1319,3 +1319,8 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   measure.
 - The user started `/implement-issue-2-java 70` (`shared-keyed-table`) in a new session: first run of the
   skill on a unit of the shared core. To be reviewed when its pull request is open; then #71 and #72.
+- The user asked what is still missing to close the pilot and draw the first conclusions. Answer given: the
+  pilot closes when the three shared units (#70, #71, #72) are merged and **one more program per family** has
+  been translated on top of them without writing general code and without stopping: that last run is the
+  proof that the cut of the work holds, and it is not planned yet as issues to open. First conclusions
+  available now were listed (what worked, what the pilot corrected, measures so far).
