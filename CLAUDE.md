@@ -95,6 +95,21 @@ the pull request and its metrics note). An entry is written **before the reply i
 (instruction of the user, 2026-11-29). Decisions go in `decision-log.md` and the diary names their ids; the
 diary also says what was tried and what was not, and what was not measured.
 
+## No two agents are led to write the same thing
+
+When work is given to several agents that do not see each other, whatever two of them would need is written
+**once, before them**, in a place both can use, and the issue of each says where it is. This is a property of
+how the work is cut, not something agents are asked to coordinate.
+
+- The step that cuts the work (the issues) looks for what several units need in common (an access pattern, a
+  conversion, a way to answer a screen) and makes it a unit of its own, in the shared part, that the others
+  depend on. A rule that forbids an agent to touch the shared part, without the shared part holding what it
+  needs, forces every agent to write its own copy.
+- An agent that is about to write something not specific to its unit looks for it first; if it is missing, it
+  stops and says what is missing. It does not write a local copy.
+- Every pull request lists what it wrote that is not specific to its unit, so that a repetition is seen at
+  the first merge, not at the tenth.
+
 ## Keep the method light
 
 The method has to work on systems with thousands of programs. Before adding a step, a file, a format or a

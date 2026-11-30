@@ -1,6 +1,87 @@
 {
  "units": [
   {
+   "id": "shared-keyed-table",
+   "kind": "added",
+   "title": "shared core: one keyed file on a table, for every context",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": {
+    "kinds": [
+     "data"
+    ]
+   },
+   "also": [
+    "cards",
+    "users"
+   ],
+   "covers": [],
+   "body": "Move into the shared core (package `org.carddemo.sharedcore.file`, or a sub-package of it) the implementation of `KeyedFile` and `Browse` on a table of the loader that the context `cards` wrote for itself: `KeyedTable`, `TableBrowse`, `EbcdicOrder`, `TableLayout` under `destination/cards/src/main/java/org/carddemo/cards/data/`. Its behaviour is the one to keep (decisions K2 and K11: rows ordered by the database with an expression proven equal to the core's comparator; a browse keeps a position and sees later writes, as a VSAM browse does). Then refit `cards` (`CardFiles`) and `users` (`UserSecurityFile`, `SecUserData`, which today sorts in memory and reads once: U1, U2) to the shared implementation and delete their own. Alternate indexes with duplicates, START with its modes, READ UPDATE / REWRITE / DELETE and the unit of work must be covered as the contracts of `sharedcore.file` and `sharedcore.uow` say, for the five data units still to come (`data/stores.json` lists every store and its keys: check that each can be expressed). The integration tests of `cards` and `users` stay as they are and stay green; move to the shared core those that test the generic classes. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only.",
+   "acceptance": "tools/ci.sh CBACT02C COSGN00C && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/data/KeyedTable.java destination/cards/src/main/java/org/carddemo/cards/data/TableBrowse.java 2>/dev/null)\"",
+   "depends_on": [],
+   "reason": "the two data units of the pilot each wrote their own keyed file on a table, with different choices (M44, M47); five more data units would each write a third",
+   "place": 1,
+   "order": 1
+  },
+  {
+   "id": "shared-batch-files",
+   "kind": "added",
+   "title": "shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": {
+    "kinds": [
+     "program"
+    ],
+    "families": [
+     "batch",
+     "batch-not-run-by-any-jcl"
+    ]
+   },
+   "also": [
+    "cards"
+   ],
+   "covers": [],
+   "body": "`destination/cards/src/main/java/org/carddemo/cards/batch/CBACT02C.java` holds, as private code, pieces that are not specific to it: (1) OPEN, READ and CLOSE of a file answering the two-character FILE STATUS, each announced to `JobStep.responses()` before it takes effect and a forced answer taken as the status, status 35 for a dataset that is not there; (2) the image of a typed record as the characters of its layout, FILLER included (`cardRecord`, `unsigned`); (3) paragraphs the batch programs repeat (`9910-DISPLAY-IO-STATUS`, `9999-ABEND-PROGRAM`). Write them once in the shared core and make CBACT02C use them. For (1), cover what the other batch programs do, not only CBACT02C: sequential and indexed files, INPUT / OUTPUT / I-O / EXTEND, READ next and by key, WRITE, REWRITE, DELETE, START, with the statuses the programs test (list them from the sources: `grep -n \"STATUS\" legacy/app/cbl/CB*.cbl` and the program cards). For (2), derive the image from `data/layouts.json` rather than writing one method per record. For (3), compare the paragraphs across `legacy/app/cbl/CB*` first and provide once only those that are the same; say in the pull request which programs differ. The recordings of nine batch programs under `references/cases/` show the exact job-log lines expected. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only.",
+   "acceptance": "tools/ci.sh CBACT02C",
+   "depends_on": [
+    "shared-keyed-table"
+   ],
+   "reason": "the translation of CBACT02C had to write locally what every batch program needs (M48); 16 more batch programs would each write it again",
+   "place": 2,
+   "order": 2
+  },
+  {
+   "id": "shared-online-pieces",
+   "kind": "added",
+   "title": "shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": {
+    "kinds": [
+     "program"
+    ],
+    "families": [
+     "online"
+    ]
+   },
+   "also": [
+    "users"
+   ],
+   "covers": [],
+   "body": "`destination/users/src/main/java/org/carddemo/users/programs/` holds, beside `Cosgn00c.java`, four drafts that are not specific to it: `CardDemoCommarea` (the fields, lengths and 88-levels of `legacy/app/cpy/COCOM01Y.cpy`), `Cics` (EIBRESP numbers of the conditions, a forced answer given by name or number, the region identity for ASSIGN APPLID / SYSID, how a forced RECEIVE gives back the input area), `SymbolicMap` (I and O sharing storage, RECEIVE MAP padding and LOW-VALUES, length -1 as cursor, the map set's CTRL on SEND) and `Cobol` (`FUNCTION UPPER-CASE` on single-byte data, the alphanumeric MOVE). The comment on issue #16 lists what the source requires of each, with lines. Move them into the shared core, in the packages where they belong (reuse `sharedcore.codec` where it already does the same), and make `Cosgn00c` use them. Make them fit all the online programs, not only this one: derive the symbolic maps from `data/screens/` and the copybooks under `legacy/app/cpy-bms/` rather than writing one class per map by hand; take the list of RESP conditions the programs test from the sources (`grep -n \"DFHRESP\\|WS-RESP-CD\" legacy/app/cbl/CO*.cbl`); check on three other online programs of different contexts (one with a list screen, one that updates a file, one that links to another program) that what you provide is enough for them, and say in the pull request what you found. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only.",
+   "acceptance": "tools/ci.sh COSGN00C",
+   "depends_on": [
+    "shared-keyed-table"
+   ],
+   "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
+   "place": 3,
+   "order": 3
+  },
+  {
    "id": "data-cards",
    "kind": "data",
    "title": "cards: data access and the interfaces offered to other contexts",
@@ -108,11 +189,13 @@
      ]
     }
    ],
-   "depends_on": [],
+   "depends_on": [
+    "shared-keyed-table"
+   ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 1
+   "order": 4
   },
   {
    "id": "prog-CBACT02C",
@@ -148,14 +231,16 @@
    "decisions": [
     "M43",
     "I18",
-    "I21"
+    "I21",
+    "K6"
    ],
    "depends_on": [
-    "data-cards"
+    "data-cards",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 2
+   "order": 5
   },
   {
    "id": "prog-CBACT03C",
@@ -188,13 +273,16 @@
     "cannot_set_up": [],
     "rest_on": "recordings of the legacy program"
    },
-   "decisions": [],
+   "decisions": [
+    "K6"
+   ],
    "depends_on": [
-    "data-cards"
+    "data-cards",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 3
+   "order": 6
   },
   {
    "id": "prog-COCRDSLC",
@@ -241,14 +329,16 @@
    },
    "decisions": [
     "P8",
-    "PC10"
+    "PC10",
+    "K8"
    ],
    "depends_on": [
-    "data-cards"
+    "data-cards",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
-   "order": 4
+   "order": 7
   },
   {
    "id": "prog-COCRDLIC",
@@ -292,11 +382,12 @@
     "P8"
    ],
    "depends_on": [
-    "data-cards"
+    "data-cards",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "order": 5
+   "order": 8
   },
   {
    "id": "prog-COCRDUPC",
@@ -339,14 +430,16 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "P8"
+    "P8",
+    "K4"
    ],
    "depends_on": [
-    "data-cards"
+    "data-cards",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "order": 6
+   "order": 9
   },
   {
    "id": "prog-COBSWAIT",
@@ -382,10 +475,12 @@
     "R14",
     "I13"
    ],
-   "depends_on": [],
+   "depends_on": [
+    "shared-batch-files"
+   ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 7
+   "order": 10
   },
   {
    "id": "prog-COADM01C",
@@ -430,10 +525,12 @@
     "PC10",
     "I5"
    ],
-   "depends_on": [],
+   "depends_on": [
+    "shared-online-pieces"
+   ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 8
+   "order": 11
   },
   {
    "id": "prog-COMEN01C",
@@ -479,10 +576,12 @@
     "I5",
     "I6"
    ],
-   "depends_on": [],
+   "depends_on": [
+    "shared-online-pieces"
+   ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 9
+   "order": 12
   },
   {
    "id": "prog-CODATE01",
@@ -521,10 +620,12 @@
     "I7",
     "I14"
    ],
-   "depends_on": [],
+   "depends_on": [
+    "shared-online-pieces"
+   ],
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
-   "order": 10
+   "order": 13
   },
   {
    "id": "data-transaction-types",
@@ -539,11 +640,13 @@
    ],
    "offers_to": [],
    "interfaces": [],
-   "depends_on": [],
+   "depends_on": [
+    "shared-keyed-table"
+   ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 11
+   "order": 14
   },
   {
    "id": "prog-COBTUPDT",
@@ -580,11 +683,12 @@
     "I13"
    ],
    "depends_on": [
-    "data-transaction-types"
+    "data-transaction-types",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 12
+   "order": 15
   },
   {
    "id": "prog-COTRTUPC",
@@ -632,11 +736,12 @@
     "I13"
    ],
    "depends_on": [
-    "data-transaction-types"
+    "data-transaction-types",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "order": 13
+   "order": 16
   },
   {
    "id": "prog-COTRTLIC",
@@ -683,11 +788,12 @@
     "I13"
    ],
    "depends_on": [
-    "data-transaction-types"
+    "data-transaction-types",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "order": 14
+   "order": 17
   },
   {
    "id": "data-users",
@@ -701,11 +807,13 @@
    ],
    "offers_to": [],
    "interfaces": [],
-   "depends_on": [],
+   "depends_on": [
+    "shared-keyed-table"
+   ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 15
+   "order": 18
   },
   {
    "id": "prog-COSGN00C",
@@ -746,19 +854,22 @@
     "M31",
     "M34",
     "M43",
+    "M44",
     "I1",
     "I5",
     "I6",
     "I13",
     "I18",
-    "I21"
+    "I21",
+    "U4"
    ],
    "depends_on": [
-    "data-users"
+    "data-users",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 16
+   "order": 19
   },
   {
    "id": "prog-COUSR01C",
@@ -795,13 +906,16 @@
     "cannot_set_up": [],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
-   "decisions": [],
+   "decisions": [
+    "U5"
+   ],
    "depends_on": [
-    "data-users"
+    "data-users",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 17
+   "order": 20
   },
   {
    "id": "prog-COUSR03C",
@@ -840,11 +954,12 @@
    },
    "decisions": [],
    "depends_on": [
-    "data-users"
+    "data-users",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 18
+   "order": 21
   },
   {
    "id": "prog-COUSR02C",
@@ -883,14 +998,16 @@
    },
    "decisions": [
     "S10",
-    "P2"
+    "P2",
+    "U6"
    ],
    "depends_on": [
-    "data-users"
+    "data-users",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 19
+   "order": 22
   },
   {
    "id": "prog-COUSR00C",
@@ -928,14 +1045,18 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "I6"
+    "I6",
+    "U2",
+    "U3",
+    "U4"
    ],
    "depends_on": [
-    "data-users"
+    "data-users",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 20
+   "order": 23
   },
   {
    "id": "data-accounts",
@@ -1059,11 +1180,13 @@
      ]
     }
    ],
-   "depends_on": [],
+   "depends_on": [
+    "shared-keyed-table"
+   ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 21
+   "order": 24
   },
   {
    "id": "prog-CBCUS01C",
@@ -1098,11 +1221,12 @@
    },
    "decisions": [],
    "depends_on": [
-    "data-accounts"
+    "data-accounts",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 22
+   "order": 25
   },
   {
    "id": "prog-CBSTM03B",
@@ -1150,7 +1274,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 23
+   "order": 26
   },
   {
    "id": "prog-CBACT01C",
@@ -1192,11 +1316,12 @@
     "I13"
    ],
    "depends_on": [
-    "data-accounts"
+    "data-accounts",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 24
+   "order": 27
   },
   {
    "id": "prog-COACCT01",
@@ -1233,11 +1358,12 @@
     "I14"
    ],
    "depends_on": [
-    "data-accounts"
+    "data-accounts",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
-   "order": 25
+   "order": 28
   },
   {
    "id": "prog-CBSTM03A",
@@ -1291,11 +1417,12 @@
    ],
    "depends_on": [
     "data-accounts",
-    "prog-CBSTM03B"
+    "prog-CBSTM03B",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 26
+   "order": 29
   },
   {
    "id": "prog-COACTVWC",
@@ -1351,15 +1478,17 @@
     "P8",
     "PC8",
     "PC9",
-    "PC10"
+    "PC10",
+    "K8"
    ],
    "depends_on": [
     "data-accounts",
-    "data-cards"
+    "data-cards",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "order": 27
+   "order": 30
   },
   {
    "id": "prog-COACTUPC",
@@ -1416,15 +1545,17 @@
     "P8",
     "P12",
     "PC2",
-    "PC6"
+    "PC6",
+    "K8"
    ],
    "depends_on": [
     "data-accounts",
-    "data-cards"
+    "data-cards",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "order": 28
+   "order": 31
   },
   {
    "id": "data-transactions",
@@ -1463,11 +1594,13 @@
      ]
     }
    ],
-   "depends_on": [],
+   "depends_on": [
+    "shared-keyed-table"
+   ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 29
+   "order": 32
   },
   {
    "id": "prog-CSUTLDTC",
@@ -1502,7 +1635,7 @@
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 30
+   "order": 33
   },
   {
    "id": "prog-COTRN01C",
@@ -1543,11 +1676,12 @@
    },
    "decisions": [],
    "depends_on": [
-    "data-transactions"
+    "data-transactions",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 31
+   "order": 34
   },
   {
    "id": "prog-CBTRN01C",
@@ -1605,11 +1739,12 @@
    "depends_on": [
     "data-accounts",
     "data-cards",
-    "data-transactions"
+    "data-transactions",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 32
+   "order": 35
   },
   {
    "id": "prog-COBIL00C",
@@ -1656,16 +1791,18 @@
     "C3",
     "C4",
     "F14",
-    "F15"
+    "F15",
+    "K8"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
-    "data-transactions"
+    "data-transactions",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 33
+   "order": 36
   },
   {
    "id": "prog-CBTRN03C",
@@ -1727,11 +1864,12 @@
    ],
    "depends_on": [
     "data-cards",
-    "data-transactions"
+    "data-transactions",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 34
+   "order": 37
   },
   {
    "id": "prog-CORPT00C",
@@ -1779,11 +1917,12 @@
    ],
    "depends_on": [
     "data-transactions",
-    "prog-CSUTLDTC"
+    "prog-CSUTLDTC",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 35
+   "order": 38
   },
   {
    "id": "prog-CBACT04C",
@@ -1836,16 +1975,18 @@
     "F10",
     "F14",
     "R5",
-    "R7"
+    "R7",
+    "K8"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
-    "data-transactions"
+    "data-transactions",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 36
+   "order": 39
   },
   {
    "id": "prog-COTRN00C",
@@ -1891,11 +2032,12 @@
     "PC10"
    ],
    "depends_on": [
-    "data-transactions"
+    "data-transactions",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 37
+   "order": 40
   },
   {
    "id": "prog-CBTRN02C",
@@ -1960,11 +2102,12 @@
    "depends_on": [
     "data-accounts",
     "data-cards",
-    "data-transactions"
+    "data-transactions",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 38
+   "order": 41
   },
   {
    "id": "prog-COTRN02C",
@@ -2007,15 +2150,18 @@
     "cannot_set_up": [],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
-   "decisions": [],
+   "decisions": [
+    "K8"
+   ],
    "depends_on": [
     "data-cards",
     "data-transactions",
-    "prog-CSUTLDTC"
+    "prog-CSUTLDTC",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 39
+   "order": 42
   },
   {
    "id": "data-export-import",
@@ -2035,11 +2181,13 @@
    ],
    "offers_to": [],
    "interfaces": [],
-   "depends_on": [],
+   "depends_on": [
+    "shared-keyed-table"
+   ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 40
+   "order": 43
   },
   {
    "id": "prog-CBIMPORT",
@@ -2086,11 +2234,12 @@
     "R7"
    ],
    "depends_on": [
-    "data-export-import"
+    "data-export-import",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 41
+   "order": 44
   },
   {
    "id": "prog-CBEXPORT",
@@ -2134,17 +2283,19 @@
    "decisions": [
     "D7",
     "R4",
-    "R7"
+    "R7",
+    "K6"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "data-export-import",
-    "data-transactions"
+    "data-transactions",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 42
+   "order": 45
   },
   {
    "id": "loader-batch-metadata",
@@ -2153,13 +2304,15 @@
    "context": "loader",
    "module": "loader",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [],
    "body": "F17 deferred the metadata tables of Spring Batch to the first job, as a migration of the loader, so that the schema has one source and Boot never creates tables at start. Write that migration, in its own schema, from the script of the locked Spring Batch version (`destination/lock/`), and nothing else.\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here. `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there (a service, a test container, a module), stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**The test that closes this unit does not exist yet: you write it**, in package `org.carddemo.loader`, class `BatchMetadataIT`, as an integration test (suffix `IT`, run by `tools/ci.sh` against the real database). Its expected values come only from the oracle named below, never from your implementation; list in the pull request every assertion and where its expected value comes from (file and line of the oracle), and every behaviour you could not assert. The reviewer of the pull request checks that list: this test is not independent of you (I16).\n\n**Oracle**: the PostgreSQL schema script shipped inside the Spring Batch jar of the locked version (`org/springframework/batch/core/schema-postgresql.sql`): after the migrations, every table, column and sequence of that script exists with the same type.",
    "acceptance": "R=destination/loader/target/failsafe-reports/TEST-org.carddemo.loader.BatchMetadataIT.xml; tools/ci.sh && grep -q 'tests=\"[1-9]' $R && grep -q 'failures=\"0\"' $R && grep -q 'errors=\"0\"' $R && grep -q 'skipped=\"0\"' $R",
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 43
+   "order": 46
   },
   {
    "id": "batch-job-runner",
@@ -2168,6 +2321,8 @@
    "context": "batch",
    "module": "batch",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/jcl/READACCT.jcl",
     "app/jcl/READCARD.jcl",
@@ -2196,7 +2351,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 44
+   "order": 47
   },
   {
    "id": "batch-external-edges",
@@ -2205,6 +2360,8 @@
    "context": "batch",
    "module": "batch",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/jcl/FTPJCL.JCL",
     "app/jcl/TXT2PDF1.JCL"
@@ -2216,7 +2373,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 45
+   "order": 48
   },
   {
    "id": "loader-db2-sample-rows",
@@ -2225,6 +2382,8 @@
    "context": "loader",
    "module": "loader",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/app-authorization-ims-db2-mq/ddl/*",
     "app/app-transaction-type-db2/ddl/*",
@@ -2236,7 +2395,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 46
+   "order": 49
   },
   {
    "id": "loader-ims-database",
@@ -2245,6 +2404,8 @@
    "context": "loader",
    "module": "loader",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/app-authorization-ims-db2-mq/ims/DBPAUTP0.dbd",
     "app/app-authorization-ims-db2-mq/ims/DBPAUTX0.dbd",
@@ -2257,7 +2418,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 47
+   "order": 50
   },
   {
    "id": "data-authorizations",
@@ -2275,12 +2436,13 @@
    "offers_to": [],
    "interfaces": [],
    "depends_on": [
-    "loader-ims-database"
+    "loader-ims-database",
+    "shared-keyed-table"
    ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 48
+   "order": 51
   },
   {
    "id": "prog-COPAUS2C",
@@ -2318,11 +2480,12 @@
     "I13"
    ],
    "depends_on": [
-    "data-authorizations"
+    "data-authorizations",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
    "place": 2,
-   "order": 49
+   "order": 52
   },
   {
    "id": "prog-PAUDBUNL",
@@ -2365,11 +2528,12 @@
     "PC10"
    ],
    "depends_on": [
-    "data-authorizations"
+    "data-authorizations",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
    "place": 3,
-   "order": 50
+   "order": 53
   },
   {
    "id": "prog-DBUNLDGS",
@@ -2415,11 +2579,12 @@
     "PC10"
    ],
    "depends_on": [
-    "data-authorizations"
+    "data-authorizations",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
    "place": 4,
-   "order": 51
+   "order": 54
   },
   {
    "id": "prog-PAUDBLOD",
@@ -2465,11 +2630,12 @@
     "PC10"
    ],
    "depends_on": [
-    "data-authorizations"
+    "data-authorizations",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
    "place": 5,
-   "order": 52
+   "order": 55
   },
   {
    "id": "prog-CBPAUP0C",
@@ -2509,11 +2675,12 @@
     "F9"
    ],
    "depends_on": [
-    "data-authorizations"
+    "data-authorizations",
+    "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
    "place": 6,
-   "order": 53
+   "order": 56
   },
   {
    "id": "prog-COPAUS1C",
@@ -2564,11 +2731,12 @@
    ],
    "depends_on": [
     "data-authorizations",
-    "prog-COPAUS2C"
+    "prog-COPAUS2C",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 7,
-   "order": 54
+   "order": 57
   },
   {
    "id": "prog-COPAUA0C",
@@ -2626,11 +2794,12 @@
    "depends_on": [
     "data-accounts",
     "data-authorizations",
-    "data-cards"
+    "data-cards",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 8,
-   "order": 55
+   "order": 58
   },
   {
    "id": "prog-COPAUS0C",
@@ -2684,16 +2853,18 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "PC10"
+    "PC10",
+    "K8"
    ],
    "depends_on": [
     "data-accounts",
     "data-authorizations",
-    "data-cards"
+    "data-cards",
+    "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 9,
-   "order": 56
+   "order": 59
   },
   {
    "id": "online-gateway",
@@ -2702,6 +2873,8 @@
    "context": "online",
    "module": "online",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/csd/CARDDEMO.CSD",
     "app/app-authorization-ims-db2-mq/csd/*",
@@ -2718,7 +2891,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 57
+   "order": 60
   },
   {
    "id": "batch-dataset-jobs",
@@ -2727,6 +2900,8 @@
    "context": "batch",
    "module": "batch",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/jcl/ACCTFILE.jcl",
     "app/jcl/CARDFILE.jcl",
@@ -2752,7 +2927,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 58
+   "order": 61
   },
   {
    "id": "batch-internal-reader",
@@ -2761,6 +2936,8 @@
    "context": "batch",
    "module": "batch",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/jcl/INTRDRJ1.JCL",
     "app/jcl/INTRDRJ2.JCL"
@@ -2774,7 +2951,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 59
+   "order": 62
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -2783,6 +2960,8 @@
    "context": "batch",
    "module": "batch",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/app-authorization-ims-db2-mq/jcl/*",
     "app/app-authorization-ims-db2-mq/ims/PADFLDBD.DBD",
@@ -2804,7 +2983,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 60
+   "order": 63
   },
   {
    "id": "batch-schedule",
@@ -2813,6 +2992,8 @@
    "context": "batch",
    "module": "batch",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/scheduler/*",
     "app/jcl/CLOSEFIL.jcl",
@@ -2832,7 +3013,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 61
+   "order": 64
   },
   {
    "id": "online-queue-edges",
@@ -2841,6 +3022,8 @@
    "context": "online",
    "module": "online",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [
     "app/app-vsam-mq/csd/*"
    ],
@@ -2854,7 +3037,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 2,
-   "order": 62
+   "order": 65
   },
   {
    "id": "ui-terminal",
@@ -2863,6 +3046,8 @@
    "context": "ui",
    "module": "ui",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [],
    "body": "In `destination/ui` (Angular), a terminal that shows what the online programs send, from `data/screens.json` (position, length, attributes, initial text of every field; copied at build time, never edited): protected, numeric, bright and dark fields and the modified-data tag as the attributes say; the cursor; keys ENTER, CLEAR, PF1-PF24, PA1-PA3; the sends of a reply applied in order, with their options. It talks only to the API of `online-gateway` (`destination/online/api.yaml`). Tags set at run time are not in the contract (PC2): not asked.\n\n**The check that closes this unit does not exist yet: you write it**, as `destination/ui/check.sh`, running in a container (the host has only Docker, Git and Python): (a) renders each of the 21 maps in the convention of the drawings and compares it, 24 lines of 80 characters, with `data/screens/<MAP>.txt`; (b) applies the replies of the named scenarios and compares the screen with what each states. Exit 0 only if every comparison holds. List in the pull request what it compares and what it cannot.\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here. `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there (a service, a test container, a module), stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**Oracle**: (a) the drawings of the data step, `data/screens/<MAP>.txt` (21 maps, 24x80, from the BMS sources, M29), in their own convention: an output field without initial text drawn as dots, an input field as underscores, whatever its attributes (a dark field too); (b) the screens the scenarios of COSGN00C, COMEN01C and COUSR00C state in `then.screen` (`tests/scenarios/`), reached by applying the sends of each reply in order as PC2 says (ERASE or MAPONLY clears, a field at LOW-VALUES keeps what the screen shows).",
    "acceptance": "destination/ui/check.sh && tools/ci.sh",
@@ -2871,7 +3056,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 63
+   "order": 66
   },
   {
    "id": "end-to-end",
@@ -2880,6 +3065,8 @@
    "context": "end-to-end",
    "module": "end-to-end",
    "stage": 4,
+   "needed_by": null,
+   "also": [],
    "covers": [],
    "body": "Write `destination/end-to-end/run.sh` (a new folder; Docker, Git and Python only on the host): from a clean checkout, `docker compose up -d --wait`; run, by the commands of `batch-schedule`, a full cycle on the samples and compare each output that has a recording with it (`references/cases/CBTRN02C/posttran-step15`, `CBACT04C/intcalc-after-posttran`, `CBTRN03C/tranrept-chain`, ...), telling an expected non-zero end from a failure to run, and listing the outputs that have no recording; sign on through `/api/` as a user of the sample (`USRSEC.PS`), walk one path of the main menu, submit the report of CORPT00C and see it run; stop everything (`docker compose down -v`). Exit 0 only if every comparison holds. **Taken by an agent that took no other issue of this queue**: this unit is the test of the others.\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here. `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there (a service, a test container, a module), stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**Oracle**: the recordings of `references/cases/` for every job whose program has one, with their exit status (POSTTRAN ends with 4), their fixed clock and their volatile bytes as each `case.json` declares; the scenarios of the online programs on the path taken.",
    "acceptance": "destination/end-to-end/run.sh",
@@ -2950,7 +3137,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 64
+   "order": 67
   }
  ],
  "decisions_applied": {
@@ -3259,6 +3446,78 @@
     "acceptance": "destination/end-to-end/run.sh",
     "body": "Write `destination/end-to-end/run.sh` (a new folder; Docker, Git and Python only on the host): from a clean checkout, `docker compose up -d --wait`; run, by the commands of `batch-schedule`, a full cycle on the samples and compare each output that has a recording with it (`references/cases/CBTRN02C/posttran-step15`, `CBACT04C/intcalc-after-posttran`, `CBTRN03C/tranrept-chain`, ...), telling an expected non-zero end from a failure to run, and listing the outputs that have no recording; sign on through `/api/` as a user of the sample (`USRSEC.PS`), walk one path of the main menu, submit the report of CORPT00C and see it run; stop everything (`docker compose down -v`). Exit 0 only if every comparison holds. **Taken by an agent that took no other issue of this queue**: this unit is the test of the others.\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here. `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there (a service, a test container, a module), stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**Oracle**: the recordings of `references/cases/` for every job whose program has one, with their exit status (POSTTRAN ends with 4), their fixed clock and their volatile bytes as each `case.json` declares; the scenarios of the online programs on the path taken.",
     "reason": "decision-log.md, row I10."
+   },
+   {
+    "id": "shared-keyed-table",
+    "title": "shared core: one keyed file on a table, for every context",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "cards",
+     "users"
+    ],
+    "after": [],
+    "covers": [],
+    "needed_by": {
+     "kinds": [
+      "data"
+     ]
+    },
+    "acceptance": "tools/ci.sh CBACT02C COSGN00C && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/data/KeyedTable.java destination/cards/src/main/java/org/carddemo/cards/data/TableBrowse.java 2>/dev/null)\"",
+    "reason": "the two data units of the pilot each wrote their own keyed file on a table, with different choices (M44, M47); five more data units would each write a third",
+    "body": "Move into the shared core (package `org.carddemo.sharedcore.file`, or a sub-package of it) the implementation of `KeyedFile` and `Browse` on a table of the loader that the context `cards` wrote for itself: `KeyedTable`, `TableBrowse`, `EbcdicOrder`, `TableLayout` under `destination/cards/src/main/java/org/carddemo/cards/data/`. Its behaviour is the one to keep (decisions K2 and K11: rows ordered by the database with an expression proven equal to the core's comparator; a browse keeps a position and sees later writes, as a VSAM browse does). Then refit `cards` (`CardFiles`) and `users` (`UserSecurityFile`, `SecUserData`, which today sorts in memory and reads once: U1, U2) to the shared implementation and delete their own. Alternate indexes with duplicates, START with its modes, READ UPDATE / REWRITE / DELETE and the unit of work must be covered as the contracts of `sharedcore.file` and `sharedcore.uow` say, for the five data units still to come (`data/stores.json` lists every store and its keys: check that each can be expressed). The integration tests of `cards` and `users` stay as they are and stay green; move to the shared core those that test the generic classes. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+   },
+   {
+    "id": "shared-batch-files",
+    "title": "shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "cards"
+    ],
+    "after": [
+     "shared-keyed-table"
+    ],
+    "covers": [],
+    "needed_by": {
+     "kinds": [
+      "program"
+     ],
+     "families": [
+      "batch",
+      "batch-not-run-by-any-jcl"
+     ]
+    },
+    "acceptance": "tools/ci.sh CBACT02C",
+    "reason": "the translation of CBACT02C had to write locally what every batch program needs (M48); 16 more batch programs would each write it again",
+    "body": "`destination/cards/src/main/java/org/carddemo/cards/batch/CBACT02C.java` holds, as private code, pieces that are not specific to it: (1) OPEN, READ and CLOSE of a file answering the two-character FILE STATUS, each announced to `JobStep.responses()` before it takes effect and a forced answer taken as the status, status 35 for a dataset that is not there; (2) the image of a typed record as the characters of its layout, FILLER included (`cardRecord`, `unsigned`); (3) paragraphs the batch programs repeat (`9910-DISPLAY-IO-STATUS`, `9999-ABEND-PROGRAM`). Write them once in the shared core and make CBACT02C use them. For (1), cover what the other batch programs do, not only CBACT02C: sequential and indexed files, INPUT / OUTPUT / I-O / EXTEND, READ next and by key, WRITE, REWRITE, DELETE, START, with the statuses the programs test (list them from the sources: `grep -n \"STATUS\" legacy/app/cbl/CB*.cbl` and the program cards). For (2), derive the image from `data/layouts.json` rather than writing one method per record. For (3), compare the paragraphs across `legacy/app/cbl/CB*` first and provide once only those that are the same; say in the pull request which programs differ. The recordings of nine batch programs under `references/cases/` show the exact job-log lines expected. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+   },
+   {
+    "id": "shared-online-pieces",
+    "title": "shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "users"
+    ],
+    "after": [
+     "shared-keyed-table"
+    ],
+    "covers": [],
+    "needed_by": {
+     "kinds": [
+      "program"
+     ],
+     "families": [
+      "online"
+     ]
+    },
+    "acceptance": "tools/ci.sh COSGN00C",
+    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
+    "body": "`destination/users/src/main/java/org/carddemo/users/programs/` holds, beside `Cosgn00c.java`, four drafts that are not specific to it: `CardDemoCommarea` (the fields, lengths and 88-levels of `legacy/app/cpy/COCOM01Y.cpy`), `Cics` (EIBRESP numbers of the conditions, a forced answer given by name or number, the region identity for ASSIGN APPLID / SYSID, how a forced RECEIVE gives back the input area), `SymbolicMap` (I and O sharing storage, RECEIVE MAP padding and LOW-VALUES, length -1 as cursor, the map set's CTRL on SEND) and `Cobol` (`FUNCTION UPPER-CASE` on single-byte data, the alphanumeric MOVE). The comment on issue #16 lists what the source requires of each, with lines. Move them into the shared core, in the packages where they belong (reuse `sharedcore.codec` where it already does the same), and make `Cosgn00c` use them. Make them fit all the online programs, not only this one: derive the symbolic maps from `data/screens/` and the copybooks under `legacy/app/cpy-bms/` rather than writing one class per map by hand; take the list of RESP conditions the programs test from the sources (`grep -n \"DFHRESP\\|WS-RESP-CD\" legacy/app/cbl/CO*.cbl`); check on three other online programs of different contexts (one with a list screen, one that updates a file, one that links to another program) that what you provide is enough for them, and say in the pull request what you found. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
    }
   ],
   "exclusions": [

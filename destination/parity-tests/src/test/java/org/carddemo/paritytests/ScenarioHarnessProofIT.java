@@ -178,9 +178,12 @@ class ScenarioHarnessProofIT {
 
     @Test
     void no_stand_in_is_registered_as_an_implementation() {
+        // a translation may be registered; a class of this module (a stand-in of the proofs) never
         Scenario.all().stream().map(Scenario::program).distinct().forEach(p -> {
-            assertThat(Programs.batch(p)).as(p).isEmpty();
-            assertThat(Programs.online(p)).as(p).isEmpty();
+            Programs.batch(p).ifPresent(i -> assertThat(i.getClass().getPackageName())
+                    .as(p).doesNotStartWith("org.carddemo.paritytests"));
+            Programs.online(p).ifPresent(i -> assertThat(i.getClass().getPackageName())
+                    .as(p).doesNotStartWith("org.carddemo.paritytests"));
         });
     }
 }
