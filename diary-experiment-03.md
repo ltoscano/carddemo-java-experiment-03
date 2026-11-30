@@ -1543,3 +1543,33 @@ Answers recorded as given, with their limits:
 - First use of `tools/queue.py review` on an open pull request (#83) showed a defect of the tool: it quoted
   the first sentence containing "not specific" instead of the section of that name. Corrected before the
   skill is run.
+
+### First runs of `review-unit`; a contract of the shared core was incomplete (30 November)
+
+- **`/review-unit 57` and `/review-unit 4`**, run by the user in a new session: 195 s / 1.15 USD and 77 s /
+  0.45 USD. The orchestration is measured for the first time. What the skill did, read here against what
+  this session would have done by hand:
+  - #4 COCRDSLC (pathfinder, 887 lines; the agent's run: 1050 s, 5.07 USD, 25 of 25 runnable scenarios):
+    merged as #83, decisions copied (CS1 to CS8), its own row CSR1. It noticed that the program reads its
+    file with a `null` barrier, tied it to the stop of #57, and merged with that stated. The pathfinder
+    pieces (`CcWorkArea`, `AbendData`, `AbendRoutine`, 310 lines, 9 tests) are kept apart for the shared
+    unit. Same outcome as by hand; the link with #57 is one this session might have missed.
+  - #57 `online-gateway` (the agent's run: 1590 s, 6.99 USD; region built, 44 tests green, six mutations
+    each turning them red): **stop confirmed**. `Task` gives a program neither the region's file barrier
+    (S5) nor its unit of work (S13): after CLOSEFIL the sign-on would still read USRSEC, and no program can
+    SYNCPOINT. The skill verified the agent's facts on the sources, counted 21 online programs concerned,
+    wrote decision M62 with four options, put 7 unopened units on hold (GR1), described the `method` pull
+    request owed with the proof it must contain, and did **not** make it. That is what the skill asks.
+  - Nothing to correct in the skill from these two runs. One remark: it put the holds in the decisions and
+    regenerated the plan itself, which the text leaves between `review-unit` and `next-wave`; kept, since a
+    hold must exist before anyone opens the units.
+- **The defect is of the foundation step**: the contract of an online program was written before any
+  region existed, and nothing tried it with one. The pathfinder order would have shown it earlier if the
+  region had been treated as the pathfinder of "running a task" before five online programs were translated.
+  Noted for `next-wave` and for the paper: a contract is proven by the first unit on each side of it.
+- **Correction in progress (M62), by this session**: `Task` gains `files` and `unitOfWork`;
+  `FileBarrier.ALWAYS_OPEN` and `TaskUnitOfWork` (one implementation for the region and the harness) in the
+  shared core; the harness gives a real unit of work (commit at the end of the task, rollback on abend); the
+  three translated programs that read a file pass `task.files()`; the constructor without a barrier is
+  removed. Proof: a stand-in that commits, rolls back and then fails leaves only what it committed. Being
+  tried with the full checks.
