@@ -1,4 +1,4 @@
-package org.carddemo.users.programs;
+package org.carddemo.sharedcore.online;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -7,71 +7,73 @@ import org.carddemo.sharedcore.file.FileCondition;
 import org.carddemo.sharedcore.program.Responses;
 
 /**
- * What the online programs of this module need of CICS besides the contracts: the EIBRESP number of a condition (the
- * programs test {@code WS-RESP-CD} as a number, {@code legacy/app/cbl/COSGN00C.cbl:222-252}), the answer a test forces
- * through {@link Responses}, and the identity of the region (ASSIGN APPLID, SYSID).
+ * What a translated online program needs of CICS beyond the contracts of {@code program}: the EIBRESP of a file
+ * condition and of an answer a test forces through {@link Responses}, the RESP2 and the areas such an answer gives back,
+ * and the identity of the region ({@code EXEC CICS ASSIGN APPLID / SYSID}, {@code legacy/app/cbl/COSGN00C.cbl:196-202},
+ * in the POPULATE-HEADER-INFO of 14 programs).
+ *
+ * <p>A forced answer is announced by the program before the command, with the command verb and the resource as the source
+ * names them ({@code task.responses().at("READ", "USRSEC  ")}); a forced NORMAL performs the command, any other answer
+ * does not (decision PC1). {@link #resp(Responses.Forced)} turns the answer into the number the program tests.
  */
-final class Cics {
+public final class Cics {
 
     private Cics() {
     }
 
-    /** DFHRESP values (CICS Application Programming Reference, EIBRESP) of the conditions the programs can meet. */
-    static final int NORMAL = 0;
-    static final int NOTFND = 13;
-    private static final Map<String, Integer> RESP = Map.ofEntries(
-            Map.entry("NORMAL", NORMAL), Map.entry("ERROR", 1), Map.entry("NOTFND", NOTFND), Map.entry("DUPREC", 14),
-            Map.entry("DUPKEY", 15), Map.entry("INVREQ", 16), Map.entry("IOERR", 17), Map.entry("NOSPACE", 18),
-            Map.entry("NOTOPEN", 19), Map.entry("ENDFILE", 20), Map.entry("ILLOGIC", 21), Map.entry("LENGERR", 22),
-            Map.entry("PGMIDERR", 27), Map.entry("MAPFAIL", 36), Map.entry("NOTAUTH", 70), Map.entry("DISABLED", 84));
+    /**
+     * ASSIGN APPLID: 8 characters. The legacy names no region (no SIT or CSD value under {@code legacy/}); the
+     * destination runs one region with this name.
+     */
+    public static final String APPLID = "CARDDEMO";
 
     /**
-     * The identity of the region, ASSIGN APPLID (8 characters) and ASSIGN SYSID (4 characters). The legacy names none
-     * (no SIT or CSD value in {@code legacy/}); the destination runs one region with these names.
+     * ASSIGN SYSID: 4 characters. Assigned to the 8-character {@code SYSIDO} of a map, CICS writes these 4 and leaves the
+     * other 4 as they were: use {@link SymbolicMap#overlay}.
      */
-    static final String APPLID = "CARDDEMO";
-    static final String SYSID = "CDEM";
+    public static final String SYSID = "CDEM";
 
-    /** The EIBRESP a file adapter's condition stands for. */
-    static int resp(FileCondition c) {
+    /** The EIBRESP a condition of a file adapter of the shared core stands for. */
+    public static int resp(FileCondition c) {
         return switch (c) {
-            case NORMAL -> NORMAL;
-            case NOT_FOUND -> NOTFND;
-            case DUPLICATE_KEY -> 14;
-            case DUPLICATE_ALTERNATE_KEY -> 15;
-            case INVALID_REQUEST -> 16;
-            case NOT_OPEN -> 19;
-            case END_OF_FILE -> 20;
+            case NORMAL -> Dfhresp.NORMAL;
+            case NOT_FOUND -> Dfhresp.NOTFND;
+            case DUPLICATE_KEY -> Dfhresp.DUPREC;
+            case DUPLICATE_ALTERNATE_KEY -> Dfhresp.DUPKEY;
+            case INVALID_REQUEST -> Dfhresp.INVREQ;
+            case NOT_OPEN -> Dfhresp.NOTOPEN;
+            case END_OF_FILE -> Dfhresp.ENDFILE;
         };
     }
 
-    /** The EIBRESP of a forced answer: its number, or a condition by name. */
-    static int resp(Responses.Forced forced) {
+    /**
+     * The EIBRESP of a forced answer: its number ({@code 13}, {@code +13}) or a condition by name ({@code NOTFND},
+     * {@code DFHRESP(NOTFND)}). An answer that is neither (for example {@code ABEND}) is refused: the program tests
+     * {@link Responses.Forced#response()} for it before calling this.
+     */
+    public static int resp(Responses.Forced forced) {
         String r = forced.response().strip();
         if (r.matches("[+-]?\\d+")) {
             return Integer.parseInt(r.startsWith("+") ? r.substring(1) : r);
         }
-        String name = r.toUpperCase(java.util.Locale.ROOT).replaceFirst("^DFHRESP\\((.*)\\)$", "$1");
-        Integer n = RESP.get(name);
-        if (n == null) {
-            throw new IllegalArgumentException("forced response " + forced.response() + " is not a CICS condition");
-        }
-        return n;
+        return Dfhresp.of(r).orElseThrow(() ->
+                new IllegalArgumentException("forced response " + forced.response() + " is not a CICS condition"));
     }
 
-    /** RESP2 of a forced answer ({@code detail.RESP2}), 0 when it names none. */
-    static int resp2(Optional<Responses.Forced> forced) {
+    /** RESP2 of a forced answer ({@code detail.RESP2}); 0 when there is no forced answer or it names none. */
+    public static int resp2(Optional<Responses.Forced> forced) {
         String v = forced.map(f -> f.detail().get("RESP2")).orElse(null);
         return v != null && v.strip().matches("[+-]?\\d+") ? Integer.parseInt(v.strip().replaceFirst("^\\+", "")) : 0;
     }
 
     /**
-     * A detail of a forced answer that is an area by fields (the INTO area of a RECEIVE, by field name), as
-     * {@link Responses.Forced#detail()} carries it: a JSON object of text values. Empty when the detail does not name
-     * the area.
+     * A detail of a forced answer that is an area by fields (for a RECEIVE, what its INTO area holds after the command),
+     * as {@link Responses.Forced#detail()} carries an object: a JSON object of text, number, boolean or null values.
+     * {@code name} is the key the scenarios of the program use ({@code COSGN0AI}, {@code fields}, ...). Empty when the
+     * detail has no such key.
      */
-    static Map<String, String> area(Optional<Responses.Forced> forced, String areaName) {
-        String v = forced.map(f -> f.detail().get(areaName)).orElse(null);
+    public static Map<String, String> area(Optional<Responses.Forced> forced, String name) {
+        String v = forced.map(f -> f.detail().get(name)).orElse(null);
         return v == null ? Map.of() : new FlatObject(v).parse();
     }
 

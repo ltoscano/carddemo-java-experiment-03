@@ -22,6 +22,35 @@ public final class Text {
         return target.justifiedRight() ? pad + value : value + pad;
     }
 
+    /** MOVE to a PIC X field of {@code length} characters, not justified: {@link #move(String, FieldType)}. */
+    public static String move(String value, int length) {
+        return move(value, FieldType.alphanumeric(length, false));
+    }
+
+    /** SPACES in a field of {@code length} characters. */
+    public static String spaces(int length) {
+        return " ".repeat(length);
+    }
+
+    /**
+     * LOW-VALUES in a field of {@code length} characters: X'00', which every {@link CodePage} decodes to U+0000. Also
+     * what the translations hold in working storage that has no VALUE clause and has not been written yet (the model
+     * the translation of COSGN00C took; issue #72).
+     */
+    public static String lowValues(int length) {
+        return "\u0000".repeat(length);
+    }
+
+    /** {@code field = SPACES}: every character a space (a field of length 0 too, as a figurative constant compares). */
+    public static boolean isSpaces(String field) {
+        return field.chars().allMatch(c -> c == ' ');
+    }
+
+    /** {@code field = LOW-VALUES}: every character X'00'. */
+    public static boolean isLowValues(String field) {
+        return field.chars().allMatch(c -> c == 0);
+    }
+
     public static byte[] encode(String value, FieldType target, CodePage codePage) {
         if (value.length() != target.picture().length()) {
             throw new IllegalArgumentException("length " + value.length() + " for a field of " + target.picture().length() + ": use move first");
