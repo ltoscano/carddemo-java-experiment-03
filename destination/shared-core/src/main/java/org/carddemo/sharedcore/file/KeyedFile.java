@@ -36,6 +36,15 @@ public interface KeyedFile<K, R> {
     /** STARTBR / START: a browse positioned on the key with the given mode; NOT_FOUND is returned by the first next() if nothing qualifies. */
     Browse<R> startBrowse(K key, StartMode mode);
 
+    /**
+     * Every record in key order from the first, as a sequential READ reads it after OPEN (ACCESS SEQUENTIAL, no
+     * START): END_OF_FILE at the end, and at once on an empty file (decision K6). Implemented by the keyed file on a
+     * table; an implementation that has no such read refuses it.
+     */
+    default Browse<R> browseFromTheFirst() {
+        throw new UnsupportedOperationException(name() + " cannot be read from its first record");
+    }
+
     /** A non-unique alternate index path over the same records (three in the legacy: the AIX of CARDDATA, CARDXREF and TRANSACT). */
     <A> KeyedFile<A, R> alternatePath(String pathName, Class<A> keyType);
 }
