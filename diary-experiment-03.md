@@ -1645,3 +1645,7 @@ Answers recorded as given, with their limits:
   stop conditions of M61, tried on one small wave and compared with the waves done by hand; (5) the free
   space check owed since M46. Not needed before the loop, needed before the paper: the replay from zero, the
   measure of this session, the cleaning of local paths.
+- **M64 merged** (pull request #87, `method`): green locally and on GitHub at the first run (`gate: 44
+  programs, 7 translated (94 tests passed)`). The hold of I14 on CODATE01, COACCT01, COPAUA0C and
+  `online-queue-edges` is removed from the decisions and the plan regenerated; they are offered when their
+  other dependencies are merged. The debt of I14 is closed.

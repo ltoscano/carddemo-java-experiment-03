@@ -630,15 +630,5 @@
    "for": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)"
   }
  ],
- "hold": [
-  {
-   "units": [
-    "prog-CODATE01",
-    "prog-COACCT01",
-    "prog-COPAUA0C",
-    "online-queue-edges"
-   ],
-   "reason": "the contracts do not carry the identity of a message (I14): to be decided before these are opened"
-  }
- ]
+ "hold": []
 }
