@@ -1,59 +1,34 @@
-# Ui
+# The terminal of CardDemo
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+A 3270 terminal in the browser for the online programs of the destination (issue `ui-terminal`, decision I6 of
+`decision-log.md`). It talks only to the HTTP API of the online region (`destination/online/api.yaml`), under
+`/api/`, which nginx proxies to the `online` service (`nginx.conf`).
 
-## Development server
+- `src/app/terminal/model.ts`: the screen buffer, with no Angular in it. It paints the maps of
+  `public/screens.json`, which is an unchanged copy of `data/screens.json`: position, length, attributes and
+  initial text of every field. It applies the sends of a reply in order (decision PC2), handles typing (protected,
+  numeric and dark fields, the modified-data tag) and reads the fields an attention key sends.
+- `src/app/terminal/terminal.ts`: draws the buffer and handles the keyboard. Enter = ENTER, Escape = CLEAR,
+  F1-F12 = PF1-PF12, Shift+F1-F12 = PF13-PF24, Alt+1/2/3 = PA1/PA2/PA3, Tab and Shift+Tab, End = ERASE EOF,
+  Ctrl+R = RESET; there is also a button for every key. On a clear screen, type a transaction (`CC00` signs on)
+  and press ENTER.
+- `src/app/terminal/region.ts`: the client of the region API.
 
-To start a local development server, run:
+Run it with the rest of the destination: `docker compose up -d --wait` in `destination/`, then open
+http://localhost:8080/.
 
-```bash
-ng serve
-```
+## The check
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+`./check.sh` (needs only Docker) builds the image, then judges `model.ts`:
 
-## Code scaffolding
+1. `public/screens.json` is byte for byte `data/screens.json`. When the inventory changes, copy it again; never
+   edit the copy.
+2. (a) Each of the 21 maps, drawn with no data in the convention of the drawings, matches
+   `data/screens/<MAP>.txt`.
+3. (b) For each scenario of COSGN00C, COMEN01C and COUSR00C that states a screen, the terminal applies the sends of
+   the translated program and must show what the scenario states. The sends come from running the scenario
+   through the parity harness (`check/ReplyDump.java`). A program that is not translated yet is listed as not
+   compared.
+4. (c) The rules of a send and of a key, on constructed replies.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Parts (a) and (b) each carry a negative proof.
