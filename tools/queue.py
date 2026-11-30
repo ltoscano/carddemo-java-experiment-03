@@ -163,7 +163,8 @@ def review(a):
             missing.append('the description does not say ' + what)
     if f"issues/metrics/{u['id']}.md.metrics.json" not in files:
         missing.append('no metrics file of the run')
-    m = re.search(r'not specific[^\n]*\n+(.{0,400})', p['body'], re.S)
+    # the section whose heading says "not specific" (to the next heading); failing that, the first line that says it
+    m = re.search(r'^#+[^\n]*not specific[^\n]*\n(.*?)(?=^#+ |\Z)', p['body'], re.S | re.M | re.I) or re.search(r'not specific[^\n]*\n+([^\n]*)', p['body'], re.I)
     said = ' '.join(m.group(1).split())[:300] if m else ''
     print(f"  not specific to the unit, as the agent says: {said or '(not found)'}")
     if said and not re.match(r'\W*(nothing|none)\b', said, re.I):
