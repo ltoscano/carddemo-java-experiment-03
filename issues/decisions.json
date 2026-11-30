@@ -304,6 +304,78 @@
    "acceptance": "destination/end-to-end/run.sh",
    "body": "Write `destination/end-to-end/run.sh` (a new folder; Docker, Git and Python only on the host): from a clean checkout, `docker compose up -d --wait`; run, by the commands of `batch-schedule`, a full cycle on the samples and compare each output that has a recording with it (`references/cases/CBTRN02C/posttran-step15`, `CBACT04C/intcalc-after-posttran`, `CBTRN03C/tranrept-chain`, ...), telling an expected non-zero end from a failure to run, and listing the outputs that have no recording; sign on through `/api/` as a user of the sample (`USRSEC.PS`), walk one path of the main menu, submit the report of CORPT00C and see it run; stop everything (`docker compose down -v`). Exit 0 only if every comparison holds. **Taken by an agent that took no other issue of this queue**: this unit is the test of the others.\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here. `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there (a service, a test container, a module), stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**Oracle**: the recordings of `references/cases/` for every job whose program has one, with their exit status (POSTTRAN ends with 4), their fixed clock and their volatile bytes as each `case.json` declares; the scenarios of the online programs on the path taken.",
    "reason": "decision-log.md, row I10."
+  },
+  {
+   "id": "shared-keyed-table",
+   "title": "shared core: one keyed file on a table, for every context",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [
+    "cards",
+    "users"
+   ],
+   "after": [],
+   "covers": [],
+   "needed_by": {
+    "kinds": [
+     "data"
+    ]
+   },
+   "acceptance": "tools/ci.sh CBACT02C COSGN00C && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/data/KeyedTable.java destination/cards/src/main/java/org/carddemo/cards/data/TableBrowse.java 2>/dev/null)\"",
+   "reason": "the two data units of the pilot each wrote their own keyed file on a table, with different choices (M44, M47); five more data units would each write a third",
+   "body": "Move into the shared core (package `org.carddemo.sharedcore.file`, or a sub-package of it) the implementation of `KeyedFile` and `Browse` on a table of the loader that the context `cards` wrote for itself: `KeyedTable`, `TableBrowse`, `EbcdicOrder`, `TableLayout` under `destination/cards/src/main/java/org/carddemo/cards/data/`. Its behaviour is the one to keep (decisions K2 and K11: rows ordered by the database with an expression proven equal to the core's comparator; a browse keeps a position and sees later writes, as a VSAM browse does). Then refit `cards` (`CardFiles`) and `users` (`UserSecurityFile`, `SecUserData`, which today sorts in memory and reads once: U1, U2) to the shared implementation and delete their own. Alternate indexes with duplicates, START with its modes, READ UPDATE / REWRITE / DELETE and the unit of work must be covered as the contracts of `sharedcore.file` and `sharedcore.uow` say, for the five data units still to come (`data/stores.json` lists every store and its keys: check that each can be expressed). The integration tests of `cards` and `users` stay as they are and stay green; move to the shared core those that test the generic classes. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+  },
+  {
+   "id": "shared-batch-files",
+   "title": "shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [
+    "cards"
+   ],
+   "after": [
+    "shared-keyed-table"
+   ],
+   "covers": [],
+   "needed_by": {
+    "kinds": [
+     "program"
+    ],
+    "families": [
+     "batch",
+     "batch-not-run-by-any-jcl"
+    ]
+   },
+   "acceptance": "tools/ci.sh CBACT02C",
+   "reason": "the translation of CBACT02C had to write locally what every batch program needs (M48); 16 more batch programs would each write it again",
+   "body": "`destination/cards/src/main/java/org/carddemo/cards/batch/CBACT02C.java` holds, as private code, pieces that are not specific to it: (1) OPEN, READ and CLOSE of a file answering the two-character FILE STATUS, each announced to `JobStep.responses()` before it takes effect and a forced answer taken as the status, status 35 for a dataset that is not there; (2) the image of a typed record as the characters of its layout, FILLER included (`cardRecord`, `unsigned`); (3) paragraphs the batch programs repeat (`9910-DISPLAY-IO-STATUS`, `9999-ABEND-PROGRAM`). Write them once in the shared core and make CBACT02C use them. For (1), cover what the other batch programs do, not only CBACT02C: sequential and indexed files, INPUT / OUTPUT / I-O / EXTEND, READ next and by key, WRITE, REWRITE, DELETE, START, with the statuses the programs test (list them from the sources: `grep -n \"STATUS\" legacy/app/cbl/CB*.cbl` and the program cards). For (2), derive the image from `data/layouts.json` rather than writing one method per record. For (3), compare the paragraphs across `legacy/app/cbl/CB*` first and provide once only those that are the same; say in the pull request which programs differ. The recordings of nine batch programs under `references/cases/` show the exact job-log lines expected. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+  },
+  {
+   "id": "shared-online-pieces",
+   "title": "shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [
+    "users"
+   ],
+   "after": [
+    "shared-keyed-table"
+   ],
+   "covers": [],
+   "needed_by": {
+    "kinds": [
+     "program"
+    ],
+    "families": [
+     "online"
+    ]
+   },
+   "acceptance": "tools/ci.sh COSGN00C",
+   "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
+   "body": "`destination/users/src/main/java/org/carddemo/users/programs/` holds, beside `Cosgn00c.java`, four drafts that are not specific to it: `CardDemoCommarea` (the fields, lengths and 88-levels of `legacy/app/cpy/COCOM01Y.cpy`), `Cics` (EIBRESP numbers of the conditions, a forced answer given by name or number, the region identity for ASSIGN APPLID / SYSID, how a forced RECEIVE gives back the input area), `SymbolicMap` (I and O sharing storage, RECEIVE MAP padding and LOW-VALUES, length -1 as cursor, the map set's CTRL on SEND) and `Cobol` (`FUNCTION UPPER-CASE` on single-byte data, the alphanumeric MOVE). The comment on issue #16 lists what the source requires of each, with lines. Move them into the shared core, in the packages where they belong (reuse `sharedcore.codec` where it already does the same), and make `Cosgn00c` use them. Make them fit all the online programs, not only this one: derive the symbolic maps from `data/screens/` and the copybooks under `legacy/app/cpy-bms/` rather than writing one class per map by hand; take the list of RESP conditions the programs test from the sources (`grep -n \"DFHRESP\\|WS-RESP-CD\" legacy/app/cbl/CO*.cbl`); check on three other online programs of different contexts (one with a list screen, one that updates a file, one that links to another program) that what you provide is enough for them, and say in the pull request what you found. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
   }
  ],
  "exclusions": [

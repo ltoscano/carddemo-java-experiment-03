@@ -20,6 +20,7 @@ Translate the legacy program **CBTRN03C** (`legacy/app/cbl/CBTRN03C.cbl`, 649 li
 
 - `data-cards`: cards: data access and the interfaces offered to other contexts
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
+- `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
 
 Do not start before these are merged.
 
@@ -53,11 +54,13 @@ exits 0, on a clean checkout of your branch. For a program, add its name to
    new dependency, also `destination/lock/` through `./conformance/check.sh --write-lock`, and say so.
 3. **Never change what judges you**: `legacy/`, `references/`, `tests/`, `data/`, `destination/parity-tests/`,
    `destination/conformance/`, `tools/`. The checks refuse a pull request that does.
-4. Do not change `destination/shared-core/` or another context's module. If you need something they lack,
-   stop: comment on this issue with what is missing and why, label it `needs-attention`.
+4. Do not change `destination/shared-core/` or another context's module. Before writing anything that is not
+   specific to this unit (another unit would need the same), look for it in the shared core and in your
+   module. If it is missing, **do not write your own copy**: stop, comment on this issue with what is missing
+   and why, label it `needs-attention`.
 5. If the source contradicts a test, do not bend the code to the test nor the test to the code: stop, comment
    with the lines of the source and the name of the test, label `needs-attention`.
 6. Amounts are `BigDecimal` with the scale of the picture; keys compare through the comparators of the shared
    core; no access to another context's tables.
 7. In the pull request say: what you translated, the last lines of the acceptance command, every decision
-   you took with its alternatives, and anything of the legacy behaviour that surprised you.
+   you took with its alternatives, what you wrote that is not specific to this unit (or "nothing"), and anything of the legacy behaviour that surprised you.

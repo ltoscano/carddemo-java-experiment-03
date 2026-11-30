@@ -106,11 +106,20 @@ def plan(a):
         if x['id'] in ids:
             sys.exit(f"issues: decisions add a unit whose id exists already: {x['id']}")
         cx = x.get('context')
-        units.append({'id': x['id'], 'kind': 'added', 'title': x['title'], 'context': cx, 'module': cx, 'stage': stage_of.get(cx, len(ctx['order'])),
+        units.append({'id': x['id'], 'kind': 'added', 'title': x['title'], 'context': cx, 'module': x.get('module', cx),
+                      'stage': x.get('stage', stage_of.get(cx, len(ctx['order']))), 'needed_by': x.get('needed_by'), 'also': x.get('also', []),
                       'covers': x.get('covers', []), 'body': x.get('body', ''), 'acceptance': x.get('acceptance', 'tools/ci.sh'),
                       'depends_on': list(x.get('after', [])), 'reason': x.get('reason', ''), 'place': 0})
         ids.add(x['id'])
     by = {u['id']: u for u in units}
+    # a shared unit comes before every unit of the kinds that need it: no agent writes its own copy of it
+    for x in [u for u in units if u.get('needed_by')]:
+        n = x['needed_by']
+        hit = [u for u in units if u['id'] != x['id'] and u['kind'] in n.get('kinds', [u['kind']]) and (not n.get('families') or u.get('family') in n['families'])]
+        if not hit:
+            sys.exit(f"issues: {x['id']} says it is needed by {n}, and no unit matches")
+        for u in hit:
+            u['depends_on'].append(x['id'])
     for d in dec.get('depends', []):
         if d['unit'] not in by or d['on'] not in by:
             sys.exit(f"issues: decisions make {d['unit']} depend on {d['on']}: one of them is not a unit")
@@ -227,10 +236,17 @@ def render(a):
         else:
             what, facts, tests = u.get('body') or u['title'], ['- Legacy files covered: ' + (', '.join(f'`{g}`' for g in u.get('covers', [])) or 'none named')], [u['acceptance']]
             known = f"- Why this unit exists: {u.get('reason', '')}"
+            if u.get('needed_by'):
+                known += f"\n- {sum(1 for o in P if u['id'] in o['depends_on'])} units depend on this one and will use what it writes: its names and behaviour are a contract for them."
         body = (tpl.replace('{{TITLE}}', u['title']).replace('{{ID}}', u['id']).replace('{{WHAT}}', what).replace('{{FACTS}}', '\n'.join(facts))
                 .replace('{{DEPENDS}}', dep).replace('{{TESTS}}', '\n'.join(tests)).replace('{{ACCEPTANCE}}', u['acceptance'])
                 .replace('{{KNOWN}}', known).replace('{{CONTEXT}}', str(u['context'])).replace('{{MODULE}}', str(u['module']))
                 .replace('{{STAGE}}', str(u['stage'])).replace('{{PLACE}}', str(u['place'])))
+        if u['module'] == 'shared-core':      # this unit is the shared part: the rule that keeps others out of it does not apply to it
+            body = body.replace("Do not change `destination/shared-core/` or another context's module.",
+                                "Do not change any module but those named in rule 2." if u.get('also') else "Do not change any context's module.")
+        if u.get('also'):                     # a unit that moves into its module what others wrote locally also edits where it was
+            body = body.replace(f"Write only under `destination/{u['module']}/`", f"Write only under `destination/{u['module']}/`, " + ', '.join(f"`destination/{m}/` (only to replace the local copies)" for m in u['also']))
         open(os.path.join(a.out, u['id'] + '.md'), 'w').write(body)
     print(f"render: {len(P)} issues written -> {a.out}/<id>.md")
     return 0
@@ -258,15 +274,18 @@ def publish(a):
         labels[f"stage-{u['stage']}"] = ('c5def5', 'stage of the order of the contexts'); labels[f"context-{u['context']}"] = ('bfdadc', 'bounded context')
     for name, (color, desc) in sorted(labels.items()):
         gh(['label', 'create', name, '--color', color, '--description', desc, '--force'], a.dry_run)
-    made = 0
+    made = updated = 0
     for u in P:
-        if u['id'] in pub:
+        if u['id'] in pub and not a.update:
             continue
         body = open(os.path.join(a.out, u['id'] + '.md')).read()
         title = body.split('\n', 1)[0].lstrip('# ').strip()
         body = body.split('\n', 1)[1]
         for d in u['depends_on']:
             body = body.replace(f'`{d}`', f"#{pub.get(d, '?')} (`{d}`)")
+        if u['id'] in pub:                    # --update: the text of an issue published earlier follows the plan; its labels are left alone
+            gh(['issue', 'edit', str(pub[u['id']]), '--title', title, '--body', body], a.dry_run); updated += 1
+            continue
         state = 'ready' if u['id'] in ready else 'blocked'
         url = gh(['issue', 'create', '--title', title, '--body', body, '--label', f"{state},stage-{u['stage']},context-{u['context']}"], a.dry_run)
         if not a.dry_run:
@@ -274,7 +293,7 @@ def publish(a):
             with open(pub_path, 'w') as f:
                 f.write(json.dumps(pub, indent=1) + '\n')
         made += 1
-    print(f"publish: {made} issues {'would be ' if a.dry_run else ''}created, {len(P) - made} already published; ready: {', '.join(sorted(ready)) or 'none'}")
+    print(f"publish: {made} issues {'would be ' if a.dry_run else ''}created, {updated} updated, {len(P) - made - updated} left as published; ready: {', '.join(sorted(ready)) or 'none'}")
     return 0
 
 
@@ -290,7 +309,7 @@ def main():
         if name == 'render':
             s.add_argument('--template', required=True)
         if name == 'publish':
-            s.add_argument('--ready', action='append'); s.add_argument('--dry-run', action='store_true')
+            s.add_argument('--ready', action='append'); s.add_argument('--dry-run', action='store_true'); s.add_argument('--update', action='store_true')
     a = ap.parse_args()
     return {'plan': plan, 'manifest': manifest, 'render': render, 'publish': publish}[a.cmd](a)
 
