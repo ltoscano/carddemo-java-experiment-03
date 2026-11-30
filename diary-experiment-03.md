@@ -1437,3 +1437,13 @@ Answers recorded as given, with their limits:
   both until the queue is empty, stopping only for what the rules reserve to the user. Whether the agents
   themselves are started by that loop, instead of by the user in separate sessions, is the step from
   "assisted" to "automatic" and needs a trial of its own.
+- **Suggestion of the user, left to the assistant's judgement**: besides skills, use the tools Claude Code
+  offers for orchestration, such as workflows (scripts that run several subagents in a fixed order, in the
+  background, with a result per agent). To be evaluated when the orchestration skills are designed (M56).
+  What to weigh, noted now: a workflow would start the agents of a wave itself and chain "implement, review,
+  merge" per issue without the user opening sessions, which is the step to an automatic path; against it,
+  what is not known yet and must be tried on one wave first: whether each subagent's duration and cost can
+  be measured as `run_metrics.py` does for a session, whether subagents can work each in its own clone with
+  its own containers as the skill requires, how a stop (`needs-attention`) comes back to the orchestration,
+  the spending of many agents at once, and that a third party must be able to repeat it with what is in the
+  repository (the workflow script would be a file of the method, like the skills).
