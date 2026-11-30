@@ -38,7 +38,8 @@ the branch (`issues/metrics/<unit id>.metrics.json`), all in the repository. Not
 - **Nothing is claimed to work unless it ran, in a container**, on a clean checkout of your branch.
 - **Every decision is recorded**: in the pull request (question, options, choice, source lines). You do not
   write in `decision-log.md`: it is a protected file; whoever merges copies your decisions into it.
-- **You do not merge**, and you do not touch issues other than yours.
+- **You do not merge**, and you do not touch issues other than yours. You do not write in the diary or in
+  any file of the folder where the session started: everything you write is in your clone.
 - **Everything written is in English**; talk to the user in their language.
 
 ## Procedure

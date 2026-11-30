@@ -1186,3 +1186,40 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   serves the EBCDIC order expression.
 - Duration and cost: 5265 s, 8.29 USD (`issues/metrics/data-cards.md.metrics.json` on the branch); most of it in
   the proof phase (environment, waiting for the user, two CI runs).
+
+## 2026-11-30, 12:37 UTC onwards: the two data units of the pilot reviewed; first merge; first conflict
+
+- **Both agents ended with a pull request and did not merge**: #65 (`data-users`, issue #15) and #66
+  (`data-cards`, issue #1). Both passed the two checks on GitHub (protected paths; tests, conformance, parity).
+- **Measures** (each agent's metrics file, on its branch): `data-users` 11.3 minutes, 3.94 USD, 295 lines of
+  code and 17 integration tests; `data-cards` 87.8 minutes, 8.29 USD, 643 lines and 23 integration tests. Of
+  the 88 minutes of `data-cards`, 75 are in the proof phase: an invalid first run, a hung test because the
+  Docker disk was 97% full, the wait for the user, two runs of the checks. Its implementation phase was 7
+  minutes. So the first measure of the work itself is of the order of 10 to 15 minutes and 4 to 8 USD for a
+  data unit; the rest was environment.
+- **Quality of what came back**: each pull request lists what was read, every integration test with the line
+  its expected value comes from, the proof that each test can fail (all changed at once: 17 of 17 and 23 of
+  23 red, then restored), every decision with its options (U1 to U7, K1 to K11, now copied into
+  `decision-log.md`), and what surprised the agent in the legacy (sign-on is impossible during the batch
+  window because the user file is closed with the others; COCRDUPC rewrites filler bytes it never sets; the
+  card master is never closed for the batch).
+- **Merged**: #65, by the orchestration session, squashed; issue #15 closed by it.
+- **The first conflict between agents**, as foreseen in the diary section on issues and tests: #66 conflicted
+  with #65 on `destination/lock/maven-dependencies.txt`. Keeping both sides is not enough there, because a
+  module that depends on both contexts gets lines from both: resolved by the orchestration session in a
+  clone of its own (`.agents/merge-66/`): main merged into the branch, the list regenerated on the merged
+  tree with `./conformance/check.sh --write-lock`, pushed to the branch; the checks are running again on
+  GitHub at the time of writing. **For the method**: every data unit adds dependencies, so every pair of
+  parallel data units will conflict here; the list should be regenerated at merge by a rule, not by hand.
+- **The main finding of the pilot so far** (M44): the two agents, each inside its module as told, wrote two
+  different implementations of the same thing, a keyed file on a table, with different behaviour on browses.
+  The agent of `cards` flagged it itself. One implementation in the shared core is owed before any other
+  data unit is opened. It is the order of the issues that caused it.
+- **Two rules made precise** (M45, M46): only the orchestration session writes the diary (the agent of #1 had
+  added an entry in the main working copy; kept); a check of free Docker space before the checks is owed.
+- **Global Docker commands**: `docker builder prune -f` and `docker image prune -f` were run by the agent of
+  #1 after asking the user, who approved. The rule against them stands for skills acting on their own.
+- **Owed**: merge of #66 when its checks are green; the shared keyed-file implementation (M44); the free-space
+  check (M46); a rule for the dependency list at merge; the changes owed from the issues run (I14, I17, I20).
+- **Next for the user**, once #66 is merged: two new sessions, `/implement-issue-2-java 2` (CBACT02C) and
+  `/implement-issue-2-java 16` (COSGN00C): the first translations of programs.

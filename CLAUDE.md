@@ -89,7 +89,9 @@ The user still decides what cannot be undone or leaves this folder, and can over
 
 `diary-experiment-03.md` tells what happened, in the order it happened: every skill written or changed,
 every run and its review, every fix to a tool, every piece of advice that changes what is run next, and what
-is owed and not done yet. An entry is written **before the reply is given**, not at the end of the day
+is owed and not done yet. It is kept by the **orchestration session** only: a session that runs a skill
+writes its own report, and a session that implements an issue writes only inside its clone (its record is
+the pull request and its metrics note). An entry is written **before the reply is given**, not at the end of the day
 (instruction of the user, 2026-11-29). Decisions go in `decision-log.md` and the diary names their ids; the
 diary also says what was tried and what was not, and what was not measured.
 
