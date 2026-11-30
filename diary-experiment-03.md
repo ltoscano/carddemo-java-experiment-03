@@ -1521,3 +1521,11 @@ Answers recorded as given, with their limits:
 - Not done: the workflow that starts the agents by itself; the protected paths do not yet list
   `issues/reviews/` and `issues/waves/` as writable by a review (they are under `issues/`, written on `main`
   by the orchestration, not in an agent's pull request, so nothing breaks).
+- The user asked how the workflow would be implemented. Design given, not built: one script kept in the
+  repository, run on one wave at a time; `tools/queue.py next` gives the units; for each unit a pipeline of
+  three agents, implement (the skill of step 8, in its own clone), review (the skill `review-unit`, a fresh
+  agent that did not write the code), merge by the script only if the review's structured verdict says so;
+  units of a wave in parallel, merges one at a time; a stop ends the pipeline of that unit and is reported,
+  never retried around; at the end the script returns what was merged and what stopped, and `next-wave`
+  stays a step a person starts. Open points to try on one small wave before trusting it: measuring each
+  subagent, the size of a wave against the disk, and whether a subagent follows a skill as a session does.
