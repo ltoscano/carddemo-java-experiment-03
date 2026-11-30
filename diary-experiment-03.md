@@ -1420,3 +1420,10 @@ Answers recorded as given, with their limits:
   as nine steps with the two roles; the principles; the run as it happened, pilot included, with what went
   wrong; results and measures; replication (the replay); scalability; limits; appendices pointing at the
   repository. Nothing decided: waiting for the user's view.
+- **Objective restated by the user**: two things, to document the migration and to engineer the approach.
+  Consequences noted (interpretation of the orchestration session): the paper has two parts, the account of
+  this migration and the method as a reusable product; every correction made between runs must end up in a
+  skill or a tool, never stay as a manual act of the orchestration session; what the orchestration session
+  still does by hand (reviewing and merging pull requests, opening the next wave, cutting shared units after
+  a pathfinder, regenerating the issues) is the list of what remains to be engineered, and is to be turned
+  into skills before the replay.
