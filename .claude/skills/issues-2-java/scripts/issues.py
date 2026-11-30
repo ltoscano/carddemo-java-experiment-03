@@ -125,6 +125,12 @@ def plan(a):
         if x['unit'] not in by:
             sys.exit(f"issues: decisions name {x['unit']} a pathfinder, and it is not a unit")
         by[x['unit']]['pathfinder'] = x['for']
+    # a unit on hold is not offered by tools/queue.py until the reason is removed from the decisions
+    for x in dec.get('hold', []):
+        for i in x['units']:
+            if i not in by:
+                sys.exit(f"issues: decisions hold {i}, and it is not a unit")
+            by[i]['hold'] = x['reason']
     for d in dec.get('depends', []):
         if d['unit'] not in by or d['on'] not in by:
             sys.exit(f"issues: decisions make {d['unit']} depend on {d['on']}: one of them is not a unit")

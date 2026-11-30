@@ -1503,3 +1503,21 @@ Answers recorded as given, with their limits:
   `/implement-issue-2-java 4` (COCRDSLC, pathfinder), in two sessions in parallel. He asked again that
   everything be traced in this diary. While they run, the orchestration session writes the orchestration
   skills (M56).
+
+### The orchestration becomes skills (30 November)
+
+- Written while the two agents run (M60): `tools/queue.py` (`status`, `next`, `open`, `review`), the skills
+  `review-unit` and `next-wave`. They hold what this session did by hand in the pilot: the checks before a
+  merge, what to read that a script cannot see, what to do with a stop (defect of what judges, missing
+  shared part, dependency, agent wrong), copying decisions to the log, the order pathfinder / shared unit /
+  rest, one agent per context, holds with their reason. Each writes a short record with a metrics file:
+  from here on the orchestration can be measured.
+- `issues.py`: `hold` in the decisions (12 units on hold today: 8 wait for the shared unit after the
+  pathfinder COCRDSLC, 4 for the open question on message identity, I14).
+- Tried: `queue.py status` and `next` on the real queue (12 done, 2 in progress, 54 waiting; 7 units can be
+  opened). `queue.py review` only on units without a pull request; **not yet on an open pull request**.
+  **Neither skill has been run.** They are to be used on the next reviews and the next wave, in place of
+  this session's improvisation, and corrected from what that shows.
+- Not done: the workflow that starts the agents by itself; the protected paths do not yet list
+  `issues/reviews/` and `issues/waves/` as writable by a review (they are under `issues/`, written on `main`
+  by the orchestration, not in an agent's pull request, so nothing breaks).
