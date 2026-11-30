@@ -1649,3 +1649,7 @@ Answers recorded as given, with their limits:
   programs, 7 translated (94 tests passed)`). The hold of I14 on CODATE01, COACCT01, COPAUA0C and
   `online-queue-edges` is removed from the decisions and the plan regenerated; they are offered when their
   other dependencies are merged. The debt of I14 is closed.
+- Opened by this session, outside a run of `next-wave` (said here so that the trace is complete): #63
+  `ui-terminal`, with `tools/queue.py open`. Reason: `online-gateway` is merged, so it can start; it is what
+  lets the user see the application run; and wave 1 was sized for four agents at once (NW1-4), of which #57
+  has ended, so the machine holds one more.
