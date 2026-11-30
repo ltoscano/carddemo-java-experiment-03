@@ -1692,3 +1692,9 @@ Answers recorded as given, with their limits:
 - The user started `/next-wave` (second run: wave 2). Sequence given for what follows: the agents it names,
   `/review-unit`, "check" here; meanwhile this session builds the loop (M61) and the free-space check (M46),
   to be tried on wave 3.
+- **The user looked at the application in the browser**: "practically a copy of the 3270 terminal
+  application, fine for the moment". Taken as: the terminal does what decision I6 asked (the screens as they
+  were); a different user interface is not asked now and may be asked later.
+- **Debt of M46 paid**: `tools/ci.sh` measures the use of Docker's disk before building anything and stops
+  with a message above 85% (`CI_MAX_DISK_USED`), instead of letting a test hang at 90%. Shown stopping (limit
+  set to 10%: exit 3) and passing (63% used). It frees nothing: that stays the user's decision.

@@ -16,6 +16,19 @@ export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-cd$(printf %s "$ROOT" | cks
 echo "ci: working copy $ROOT, Compose project $COMPOSE_PROJECT_NAME"
 fail=0
 step() { echo; echo "### $*"; }
+# The disk of Docker: above 90% used the message broker of the tests refuses to work and a run hangs instead of
+# failing (seen with two agents building at once, decision M46). Stop here, before anything is built, and say
+# how to see what takes the space; freeing it is a decision of the user, never of this script.
+used="$(docker run --rm alpine:3 df -P / 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $5}')"
+if [ -z "$used" ]; then
+    echo "ci: the free space of Docker's disk could not be measured (no alpine image and no network?): going on"
+elif [ "$used" -ge "${CI_MAX_DISK_USED:-85}" ]; then
+    echo "ci: FAILED: Docker's disk is ${used}% used (limit ${CI_MAX_DISK_USED:-85}%). See what takes the space with"
+    echo "    docker system df        and free some (the user decides what); then run this again."
+    exit 3
+else
+    echo "ci: Docker's disk is ${used}% used"
+fi
 step "1/3 tests of every module (docker compose --profile test run --rm -T test)"
 docker compose --profile test run --rm -T test > "$ROOT/.ci-test.log" 2>&1 || fail=1
 grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$|BUILD|FAILURE \[" "$ROOT/.ci-test.log" | tail -12
