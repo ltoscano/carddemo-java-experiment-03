@@ -1415,3 +1415,8 @@ Answers recorded as given, with their limits:
   the size of 44 programs. Nothing has been measured at hundreds or thousands of programs: a claim about
   that size would be an extrapolation and must be labelled so.
 - **Pilot, migration, finished, running**: decision M55.
+- The user asked how the index of the paper would be laid out. An outline was proposed in the reply (not
+  written to a file: no paper file exists in this folder yet): the claim and its limits; the case; the method
+  as nine steps with the two roles; the principles; the run as it happened, pilot included, with what went
+  wrong; results and measures; replication (the replay); scalability; limits; appendices pointing at the
+  repository. Nothing decided: waiting for the user's view.
