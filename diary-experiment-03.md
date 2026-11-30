@@ -1478,3 +1478,24 @@ Answers recorded as given, with their limits:
 - Two slips of the orchestration session in these steps, both without effect: a shell loop that did not
   split its arguments (zsh, the same mistake as with the Docker images; the command failed and was redone),
   and the earlier stray `tools/ci.sh`.
+
+### The pilot is closed (30 November)
+
+- **#9 COMEN01C**: one run, 828 s, 1.79 USD, pull request #82 green at the first attempt, merged without a
+  change. No stop, no general code. Three decisions (CM1 to CM3 in the log), the first worth reading: an
+  out-of-range subscript the legacy reads after an invalid option, translated as the storage the layout
+  defines. `main`: 6 programs translated, 69 parity tests passed.
+- **Pilot closed (M58).** What it showed: an agent with one issue translates a program to green against
+  tests it did not write (6 of 6); agents stop rather than go around a defect (4 stops, all justified, all
+  on defects of the method); shared parts found by counting and extracted by agents hold (4 units, no
+  conflict between three done in parallel); with the shared parts, a program costs 0.7 to 2.8 USD and about
+  15 minutes, most of it container runs. What it corrected in the method: the proof tests (M48), the missing
+  shared parts (M47 to M51), the list of translated programs (M52), the harness and the scenarios (M57), a
+  shared issue written from memory (M54).
+- **What the pilot did not show**: programs above 308 lines (the largest has 4236); the contexts with DB2,
+  IMS and MQ; an online program checked against the real system (scenarios are readings); more than three
+  agents at once; a wave run without this session correcting something in between.
+- After the pilot (M59): opened #57 `online-gateway` and #4 COCRDSLC as pathfinder of the seven programs
+  with the abend routine and `CSSTRPFY`. `issues.py` gained `pathfinders` (the issue says what the program
+  may write locally); the skill of step 8 states the exception. All issues regenerated and updated.
+- Owed now, before the waves: the orchestration skills (M56).

@@ -38,7 +38,9 @@ the branch (`issues/metrics/<unit id>.metrics.json`), all in the repository. Not
   unit (a way to read a file, to fill a screen, to convert a value, that the next program would need too),
   look for it in the shared core and in your module, and use it. If it is missing, a local copy is not the
   answer: other agents are writing theirs at this moment, each with different choices. Stop (see "When to
-  stop").
+  stop"). One exception, stated by the issue itself: a **pathfinder** is the first program of its family and
+  works alone; for the pieces the issue names it writes them in its module, in classes of their own, and
+  lists them, so that a shared unit can move them afterwards.
 - **The rules of the stack are checked by machines**: amounts as `BigDecimal` with the scale of the picture,
   key comparisons through the shared core, another context only through its `api` package, no new
   technology. Run the conformance checks before you think you are done.

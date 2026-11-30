@@ -120,6 +120,11 @@ def plan(a):
             sys.exit(f"issues: {x['id']} says it is needed by {n}, and no unit matches")
         for u in hit:
             u['depends_on'].append(x['id'])
+    # a pathfinder goes first and alone in its family, and may write locally what the family will share
+    for x in dec.get('pathfinders', []):
+        if x['unit'] not in by:
+            sys.exit(f"issues: decisions name {x['unit']} a pathfinder, and it is not a unit")
+        by[x['unit']]['pathfinder'] = x['for']
     for d in dec.get('depends', []):
         if d['unit'] not in by or d['on'] not in by:
             sys.exit(f"issues: decisions make {d['unit']} depend on {d['on']}: one of them is not a unit")
@@ -293,6 +298,12 @@ def render(a):
                      f"- Scenarios: {t['scenarios']}" + (f" (`tests/scenarios/{u['program']}/scenarios.json`), of which {t['scenarios_runnable']} can be run; the others cannot be set up and are not asked of you"
                                                        + (': ' + '; '.join(t['cannot_set_up'][:3]) if t['cannot_set_up'] else '') if t['scenarios'] else '')]
             known = '- Decisions that name this program (`decision-log.md`): ' + (', '.join(u['decisions']) or 'none')
+            if u.get('pathfinder'):
+                known += (f"\n- **This unit is a pathfinder**: the first program translated that needs {u['pathfinder']}. Nothing in the shared core "
+                          "provides those yet, and for them alone rule 4 does not ask you to stop: write them in your module, as simply as this program "
+                          "needs, keep them apart from the program's own code (classes of their own), and list them in the pull request with the other "
+                          "programs that will need each (`issues/common.json`). A shared unit will move them to the shared core, with this program as its test. "
+                          "For anything else that is general and missing, rule 4 holds.")
         elif u['kind'] == 'data':
             what = (f"Implement, in the module `destination/{u['module']}`, the access to the data this context owns, on the tables of the loader, behind the "
                     f"record-file interfaces of the shared core, and the interfaces of its `api` package that other contexts call. No program is translated here.")

@@ -553,5 +553,11 @@
    "on": "loader-ims-database",
    "reason": "the data access of authorizations reads the IMS segment tables, which that unit creates (I2)"
   }
+ ],
+ "pathfinders": [
+  {
+   "unit": "prog-COCRDSLC",
+   "for": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)"
+  }
  ]
 }

@@ -308,6 +308,7 @@
    },
    "decisions": [
     "M53",
+    "M58",
     "K6"
    ],
    "depends_on": [
@@ -362,6 +363,7 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M59",
     "P8",
     "PC10",
     "K8"
@@ -372,6 +374,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
+   "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
    "order": 8
   },
   {
@@ -557,6 +560,8 @@
    },
    "decisions": [
     "M53",
+    "M55",
+    "M57",
     "PC10",
     "I5"
    ],
@@ -607,9 +612,14 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M55",
+    "M58",
     "PC10",
     "I5",
-    "I6"
+    "I6",
+    "CM1",
+    "CM2",
+    "CM3"
    ],
    "depends_on": [
     "shared-online-pieces"
@@ -893,6 +903,7 @@
     "M43",
     "M44",
     "M49",
+    "M55",
     "I1",
     "I5",
     "I6",
@@ -949,6 +960,7 @@
    },
    "decisions": [
     "M53",
+    "M57",
     "U5"
    ],
    "depends_on": [
@@ -3745,6 +3757,12 @@
     "unit": "data-authorizations",
     "on": "loader-ims-database",
     "reason": "the data access of authorizations reads the IMS segment tables, which that unit creates (I2)"
+   }
+  ],
+  "pathfinders": [
+   {
+    "unit": "prog-COCRDSLC",
+    "for": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)"
    }
   ]
  }

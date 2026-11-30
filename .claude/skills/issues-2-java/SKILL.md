@@ -100,7 +100,8 @@ programs the plan must hold, in this order: (1) the pathfinder, translated first
 locally what it needs; (2) a shared unit that moves what is general into the shared core, with the inventory
 as its checklist and the pathfinder as its test; (3) everything else of the family, depending on (2). The
 same holds for the data units (the first one is the pathfinder of the access to data). Only (1) is opened at
-first.
+first. A pathfinder is named in the decisions (`"pathfinders": [{"unit": "prog-X", "for": "<what it is the
+first to need>"}]`), and its issue then says what it may write locally.
 
 ### 3. Decide what the rules did not see
 
