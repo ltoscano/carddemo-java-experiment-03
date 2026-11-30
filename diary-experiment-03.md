@@ -1653,3 +1653,18 @@ Answers recorded as given, with their limits:
   `ui-terminal`, with `tools/queue.py open`. Reason: `online-gateway` is merged, so it can start; it is what
   lets the user see the application run; and wave 1 was sized for four agents at once (NW1-4), of which #57
   has ended, so the machine holds one more.
+- **Review of wave 1 (and #63)**, `/review-unit` with no number, 2026-12-01: four pull requests, all merged in
+  the order of the plan. #85 `shared-online-abend-keys` (pull request #88; SA1-SA9): functions with expected
+  values from a COBOL run, the pathfinder package gone; eleven units unblocked. #21 `data-accounts` (#89;
+  A1-A7, AR1-AR3). #29 `data-transactions` (#90; its T1-T8 copied as TX1-TX8 because T1-T11 were taken; TR1).
+  #63 `ui-terminal` (#91; UT1-UT10, UR1-UR3). Agents: 1169.7 s / 4.99 USD, 1486.3 s / 5.81 USD, 1933.3 s /
+  7.51 USD, 1365.9 s / 9.41 USD. Reviews: 74.8 s, 106.3 s, 130.1 s, 88.5 s (`issues/reviews/*.metrics.json`).
+  Mutations the agents state were read, not re-run.
+- **Found in the review, owed to the next wave** (TR1, with AR1 and AR3): the shared keyed table answers
+  NOT_FOUND to STARTBR with a key of HIGH-VALUES (`TableBrowse.java:93`; CICS positions at the end of the
+  file, from the manual, not verified by execution), used by COBIL00C, COTRN00C, COTRN02C, COUSR00C; and
+  `KeyedTable.write` throws on a NULL column. One shared unit for these plus the in-memory `FileBarrier`
+  written now three times in test code (AR1) and a scale guard (AR3). The four programs' issues (#20, #33,
+  #37, #39) carry a comment until `next-wave` adds the dependency. Also owed: UR2 (`destination/ui/check.sh`
+  is not run by any check: a `method` change), and the CREASTMT findings of #21 passed on to #26 and #44
+  (AR2). Not done: no hold was written in `issues/decisions.json`; that is the next wave's to do.
