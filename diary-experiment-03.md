@@ -1604,3 +1604,22 @@ Answers recorded as given, with their limits:
 - Not measured: whether the machine holds four agents at once; this wave is the first measure.
 - Mistake made and corrected before the commit: the report first said 31 units waiting; `tools/queue.py next`
   says 43.
+
+### First run of `next-wave`; the region resumed (30 November)
+
+- **`/next-wave`**, run by the user: 444 s, 1.98 USD. Read against what this session would have done:
+  - it cut the shared unit that follows the pathfinder, `shared-online-abend-keys` (#85): the three pieces
+    COCRDSLC wrote, plus what two or more waiting programs need and nothing provides (TRIM, LENGTH, NUMVAL,
+    NUMVAL-C, the attribute setting of `CSSETATY`), each with the programs that use it found by `grep` and
+    `issues/common.json`; what a single program uses is left to that program (NW1-1). The rule M54 (scope
+    from the inventory, not from memory) held at its first test;
+  - it replaced the hold of M59 with dependencies on #85, extended to three more programs that need the
+    functions (NW1-2): better than the hold this session had written, and now the rule of the skill;
+  - expected values of the functions from a COBOL run made by the agent in its own scope (NW1-3);
+  - a wave of three (the shared unit and the two data units most others wait for), with its reason: four
+    agents at once with #57, a Docker VM of 8 GB, first wave after a change of the method (NW1-4).
+  - Nothing to correct in what it did. One change to the skill from it: dependencies before holds.
+- **#57 resumed** by the agent's skill on its existing branch (first use of "May go on"): pull request #86
+  open, checks green, 18 files, none outside the unit, "not specific: nothing". Waiting for `review-unit`.
+- Owed by this session and not done: the `method` pull request for message identity (I14), which holds four
+  units; not needed by this wave.

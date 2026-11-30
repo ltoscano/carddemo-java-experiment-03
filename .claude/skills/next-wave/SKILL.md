@@ -53,12 +53,13 @@ python3 $I/scripts/issues.py common --out issues        # who else needs it
 - two units or more need it → a **shared unit** in `issues/decisions.json` (`module: shared-core`,
   `stage: 0`, `needed_by` or an explicit dependency for the units concerned, `also` for the modules whose
   local copies it replaces, an acceptance command naming the translated programs that must stay green; its
-  scope taken from the inventory, never from a list written by hand), and a **hold** on those units until it
-  is merged;
+  scope taken from the inventory, never from a list written by hand). The units that need it wait through a
+  **dependency** on it (`depends`), not a hold: the merge lifts a dependency by itself and the issue shows
+  it, while a hold needs someone to remember it;
 - a family that has no translated program yet → a **pathfinder** (`pathfinders`), chosen among the
   candidates of `issues/common.json` whose dependencies are closed: the one that uses most of what the family
   shares and is small enough for one run;
-- an open question that blocks units → a **hold** with the question, and the decision taken or put to a
+- an open question that blocks units, with nothing yet to depend on → a **hold** with the question, and the decision taken or put to a
   council as `CLAUDE.md` says.
 
 Then regenerate, and update the issues that changed:
