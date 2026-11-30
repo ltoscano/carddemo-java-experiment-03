@@ -1465,3 +1465,16 @@ Answers recorded as given, with their limits:
   **The pilot is not closed** (M55): the cut of the work held, the tests of the online family did not.
   It closes when the two online programs are green on the corrected harness.
 - Correction in progress: harness and two proofs on a branch, being tried with both translations on top.
+- Harness corrected (pull request #79, `method`, green locally with both translations on top and on GitHub),
+  then the two online programs opened as pull requests by the orchestration session (#80 COUSR01C, #81
+  COADM01C), green, merged one after the other **without conflict** (one file per translated program, M52).
+  Their code was not changed: only the empty file that lists each as translated was added. Issues #17 and #8
+  closed. `main`: 5 programs translated (CBACT02C, CBACT03C, COSGN00C, COUSR01C, COADM01C), 52 parity tests
+  passed, checks green.
+- **The pilot is not declared closed yet**, by its own rule (M55: a program that stops means prove again on
+  another): the two online programs stopped once, so one more online program must go through without
+  stopping on the corrected harness. Opened for it: #9 COMEN01C (the main menu, `no-shared-data`), which is
+  also the last program the first running application needs (`online-gateway`, `ui-terminal`).
+- Two slips of the orchestration session in these steps, both without effect: a shell loop that did not
+  split its arguments (zsh, the same mistake as with the Docker images; the command failed and was redone),
+  and the earlier stray `tools/ci.sh`.
