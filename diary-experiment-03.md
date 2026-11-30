@@ -1538,3 +1538,5 @@ Answers recorded as given, with their limits:
   `/review-unit 4` in a new session (first runs of the skill); this session reads what the skill did and
   corrects the skill; then he starts `/next-wave` (first run), which is expected to cut the shared unit after
   the pathfinder and to open `ui-terminal`; then the agents of that wave. After two waves by hand, the loop.
+- The two agents finished; the user is about to start `/review-unit 57` and `/review-unit 4` in a new
+  session: first runs of the review skill. State seen by `tools/queue.py` before them is in the reply.
