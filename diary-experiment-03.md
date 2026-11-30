@@ -1373,3 +1373,5 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   that merges do not conflict. `tools/parity_gate.py`, `tools/ci.sh`, the skill and the template changed.
 - M53: opened for the proof of the pilot: #3 CBACT03C, #17 COUSR01C, #8 COADM01C, in three different
   contexts. All issues regenerated and updated on GitHub.
+- `main` with the four shared units and the new folder of translated programs: checks green on GitHub
+  (`gate: 44 programs, 2 translated (16 tests passed), 42 not translated; 0 problems`, `ci: OK`).
