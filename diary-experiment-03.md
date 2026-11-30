@@ -1375,3 +1375,93 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   contexts. All issues regenerated and updated on GitHub.
 - `main` with the four shared units and the new folder of translated programs: checks green on GitHub
   (`gate: 44 programs, 2 translated (16 tests passed), 42 not translated; 0 problems`, `ci: OK`).
+- The user asked how the over-building of the batch unit had been resolved. Honest answer: until then only
+  the lesson had been written in the diary; nothing prevented it from happening again. Now done (M54): rule
+  in `issues-2-java` (the scope of a shared unit comes from `issues/common.json`, never from a hand-written
+  list) and in `implement-issue-2-java` (a shared unit does not build what no program uses, and says so).
+  The unused code already merged is left where it is, tested and labelled.
+- The user started the three agents of the proof (#3 CBACT03C, #17 COUSR01C, #8 COADM01C) and asked what
+  will be deduced at the end. Criteria stated **before** seeing the results: (a) each reaches `ci: OK`
+  without stopping; (b) the list "what I wrote that is not specific to this unit" is empty or names only
+  what the agent of #72 had already listed as missing; (c) the three merge without conflict; (d) duration and
+  cost per program, to compare with the pathfinders (650 s / 1.73 USD batch, 617 s / 2.98 USD online). Any
+  stop or any new general code is a finding about the cut of the work, not a failure of the agent.
+- The user asked how the work continues after the proof. Plan given: (1) review and merge the three proof
+  programs; (2) second shared unit for online (abend routine, key handling, text functions) with its
+  pathfinder; (3) the rest of stage 1 in waves of several agents, one per context at a time; (4) stages 2,
+  3, 4 the same way, each starting with its data units; (5) the units added by decision (user interface, job
+  chains, end-to-end run); (6) step 9, sampled adversarial review and totals. 60 units remain of 68.
+
+### What this will allow us to claim, and what not yet (30 November)
+
+The user asked four things: whether the diary will support a paper showing, with the repository, that a
+COBOL application can be migrated; whether anyone else could replicate it; whether the path is scalable; and
+where the pilot ends and the migration begins. He restated that he wants to see the application running.
+Answers recorded as given, with their limits:
+
+- **Paper**: the material exists and is kept as it happens: this diary, `decision-log.md` (every choice with
+  its options), a metrics file per run, the issues and pull requests on GitHub with what each agent decided
+  and what surprised it, the stops and the defects of the method. Gaps to close before writing: the
+  orchestration session is not measured (time or cost); the Codex calls have tokens but no price; the
+  repository is private and 118 tracked files contain local paths, to be cleaned before it can be shown.
+- **Replicable**: not shown yet. What exists is a method that was corrected while it ran, by an
+  orchestration session that fixed tools between steps. A third party would run the skills in their final
+  form, which has never been done from start to end. Owed after the migration: a **replay**, the final
+  skills run from zero in a clean folder without corrections in between, measured; and, for the claim to go
+  beyond CardDemo, a run on a second application. Until then the honest wording is "documented so that it
+  can be repeated", not "repeated".
+- **Scalable**: the design aims at it (scripts for what grows with size, the model on exceptions, issues
+  that agents take without seeing each other, shared units found by counting) and the pilot supports it at
+  the size of 44 programs. Nothing has been measured at hundreds or thousands of programs: a claim about
+  that size would be an extrapolation and must be labelled so.
+- **Pilot, migration, finished, running**: decision M55.
+- The user asked how the index of the paper would be laid out. An outline was proposed in the reply (not
+  written to a file: no paper file exists in this folder yet): the claim and its limits; the case; the method
+  as nine steps with the two roles; the principles; the run as it happened, pilot included, with what went
+  wrong; results and measures; replication (the replay); scalability; limits; appendices pointing at the
+  repository. Nothing decided: waiting for the user's view.
+- **Objective restated by the user**: two things, to document the migration and to engineer the approach.
+  Consequences noted (interpretation of the orchestration session): the paper has two parts, the account of
+  this migration and the method as a reusable product; every correction made between runs must end up in a
+  skill or a tool, never stay as a manual act of the orchestration session; what the orchestration session
+  still does by hand (reviewing and merging pull requests, opening the next wave, cutting shared units after
+  a pathfinder, regenerating the issues) is the list of what remains to be engineered, and is to be turned
+  into skills before the replay.
+- **Owed, on the user's request: an orchestration skill** (M56). It turns into a measured, repeatable step
+  what this session does by hand between runs. To be written at the end of the pilot, before the waves of
+  the migration; the replay will use it in place of this session. Added to the list of work owed.
+- The user left to the assistant the choice of how many orchestration skills to write and how to engineer
+  an automatic migration path (M56 stays the row; the shape is decided when the pilot ends). First view,
+  not a decision: one skill that reviews and merges a pull request (run once per pull request, measurable,
+  the same for every unit), one that opens the next wave and handles stops, and above them a loop that runs
+  both until the queue is empty, stopping only for what the rules reserve to the user. Whether the agents
+  themselves are started by that loop, instead of by the user in separate sessions, is the step from
+  "assisted" to "automatic" and needs a trial of its own.
+- **Suggestion of the user, left to the assistant's judgement**: besides skills, use the tools Claude Code
+  offers for orchestration, such as workflows (scripts that run several subagents in a fixed order, in the
+  background, with a result per agent). To be evaluated when the orchestration skills are designed (M56).
+  What to weigh, noted now: a workflow would start the agents of a wave itself and chain "implement, review,
+  merge" per issue without the user opening sessions, which is the step to an automatic path; against it,
+  what is not known yet and must be tried on one wave first: whether each subagent's duration and cost can
+  be measured as `run_metrics.py` does for a session, whether subagents can work each in its own clone with
+  its own containers as the skill requires, how a stop (`needs-attention`) comes back to the orchestration,
+  the spending of many agents at once, and that a third party must be able to repeat it with what is in the
+  repository (the workflow script would be a file of the method, like the skills).
+
+### The proof of the pilot: one of three through, two stops on the tests (30 November)
+
+- **#3 CBACT03C (batch)**: pull request #78, green, merged. 910 s, 0.73 USD (the pathfinder CBACT02C: 650 s,
+  1.73 USD: the cost fell by more than half with the shared unit; the time did not, because about ten
+  minutes are container runs). "What I wrote that is not specific to this unit: nothing". The four criteria
+  are met for the batch family. Three decisions in the pull request (the DISPLAY kept twice, the FILLER as
+  spaces, return code 0), not copied to the log as rows: they are readings of the source, in the pull
+  request.
+- **#17 COUSR01C and #8 COADM01C (online)**: both stopped with `needs-attention`, 910 s / 2.81 USD and
+  886 s / 2.25 USD. Neither wrote general code ("nothing"); neither lacked a shared part. Both found defects
+  of what judges them (M57): the harness could not produce "no commarea" for a linked program; and 132
+  scenarios expect spaces in fields they never set. Both refused to bend the translation.
+- Criteria as fixed before the results: (a) green without stopping: 1 of 3; (b) no general code: 3 of 3;
+  (c) no conflict: 1 merged, 2 pending; (d) cost: batch lower than its pathfinder, online about the same.
+  **The pilot is not closed** (M55): the cut of the work held, the tests of the online family did not.
+  It closes when the two online programs are green on the corrected harness.
+- Correction in progress: harness and two proofs on a branch, being tried with both translations on top.

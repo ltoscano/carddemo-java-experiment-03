@@ -122,7 +122,11 @@ expert would, one of:
   shared units of that kind are merged. In the decisions such a unit has `"module": "shared-core"`, `"stage": 0`,
   `"needed_by": {"kinds": [...], "families": [...]}` (every matching unit then depends on it) and, when it
   moves into the shared core code that modules already hold, `"also": [<those modules>]`. Its acceptance
-  command names translated programs that must stay green, so that it is judged by something;
+  command names translated programs that must stay green, so that it is judged by something. **The text of a
+  shared unit takes its scope from `issues/common.json`, never from a list written from memory**: say "what
+  the inventory counts for this family" and name the file; do not enumerate verbs, commands or functions
+  yourself. Whatever the unit is asked for it will build, used or not: in the first run of this method a
+  list written by hand made an agent implement four file operations no program uses;
 - **an exclusion** (`exclusions`): a file that carries no behaviour to migrate (documentation, diagrams,
   build and install jobs of the platform, a duplicate of data), with that reason;
 - **a dependency** the cards do not show (`depends`).

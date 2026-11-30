@@ -31,7 +31,9 @@ the branch (`issues/metrics/<unit id>.metrics.json`), all in the repository. Not
   contracts. If you need something they lack, that is not yours to add: stop (see "When to stop"). A unit of
   the **shared core** is the exception the issue itself states: it writes in the shared core, and in the
   modules it names only to replace their local copies with what it moved; many units will build on it, so
-  its acceptance command names translated programs that must stay green with no test changed.
+  its acceptance command names translated programs that must stay green with no test changed. It provides
+  what the programs use, as `issues/common.json` and the sources count it: if the issue asks for something
+  no program uses, do not build it; say so in the pull request.
 - **Do not write what another agent would also write.** Before writing anything that is not specific to your
   unit (a way to read a file, to fill a screen, to convert a value, that the next program would need too),
   look for it in the shared core and in your module, and use it. If it is missing, a local copy is not the

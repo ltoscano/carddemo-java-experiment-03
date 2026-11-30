@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.function.Predicate;
 import org.carddemo.paritytests.ScenarioHarness.Setup;
 import org.carddemo.paritytests.StatedAnswer.Change;
+import org.carddemo.sharedcore.program.OnlineProgram;
 import org.carddemo.sharedcore.program.Programs;
+import org.carddemo.sharedcore.program.Reply;
+import org.carddemo.sharedcore.program.Task;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -168,6 +171,57 @@ class ScenarioHarnessProofIT {
 
     private static String quote(String s) {
         return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    /** Spaces expected in a field the scenario does not give are met by LOW-VALUES, and by nothing else (M57). */
+    @Test
+    void spaces_expected_in_a_field_not_given_accept_low_values_only() {
+        assertThat(ScenarioHarness.sameCommareaValue("        ", "\0\0\0\0\0\0\0\0", false)).isTrue();
+        assertThat(ScenarioHarness.sameCommareaValue("        ", "\0\0\0\0\0\0\0\0", true)).as("a field the scenario gives").isFalse();
+        assertThat(ScenarioHarness.sameCommareaValue("        ", "COSGN00C", false)).isFalse();
+        assertThat(ScenarioHarness.sameCommareaValue("        ", "\0\0\0\0\0\0\0 ", false)).as("partly set").isFalse();
+        assertThat(ScenarioHarness.sameCommareaValue("COSGN00C", "\0\0\0\0\0\0\0\0", false)).isFalse();
+        assertThat(ScenarioHarness.sameCommareaValue("0", "\0", false)).as("a numeric value").isFalse();
+        assertThat(ScenarioHarness.sameCommareaValue("        ", null, false)).as("not passed").isFalse();
+    }
+
+    private static final class Received extends RuntimeException {
+        final boolean commarea;
+
+        Received(boolean commarea) {
+            this.commarea = commarea;
+        }
+    }
+
+    private static boolean receivesACommarea(Scenario s) {
+        OnlineProgram probe = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                throw new Received(task.commarea().isPresent());
+            }
+        };
+        try {
+            ScenarioHarness.run(s, x -> probe, Setup.FULL);
+            throw new AssertionError("the program of " + s + " was not run");
+        } catch (Received r) {
+            return r.commarea;
+        }
+    }
+
+    /** A program entered by a link that carries no commarea has EIBCALEN = 0; one whose link carries fields has them. */
+    @Test
+    void a_link_without_a_commarea_gives_the_program_none() {
+        Predicate<Scenario> alone = x -> !x.batch() && x.when().has("link") && Json.text(x.given().get("after")) == null
+                && (x.given().path("commarea").isNull() || x.given().path("commarea").isMissingNode());
+        Scenario none = first(x -> alone.test(x) && x.when().get("link").path("commarea").isNull());
+        Scenario some = first(x -> alone.test(x) && x.when().get("link").path("commarea").size() > 0);
+        assertThat(receivesACommarea(none)).as(none.toString()).isFalse();
+        assertThat(receivesACommarea(some)).as(some.toString()).isTrue();
     }
 
     @Test
