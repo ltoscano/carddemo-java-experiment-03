@@ -1051,3 +1051,87 @@ Moved on 2026-11-28 to its own file, `decision-log.md`, which every skill now wr
   near the top of this diary, in full, with the names of the files that implement each point and the one
   place where what was built differs from what was said (the list of dependencies).
 
+
+## 2026-11-30, 10:00 UTC: `issues-2-java` started (check asked by the user)
+
+- Started by the user at 09:57 UTC. At 10:00 it is at step 1 of 6 (the checks of `tools/ci.sh`, about five
+  minutes). Nothing under `issues/` yet, no issue on GitHub yet. Not reviewed: the run has just begun.
+- This note is not committed: the run is working in the same folder and commits `issues/` itself; the
+  orchestration session commits its own records after the run, to keep the two apart.
+
+## 2026-11-30, 10:15 UTC: `issues-2-java`, steps 1 to 4 done, stopped before publishing
+
+- Step 1: `tools/ci.sh` ended `ci: OK` (module tests green, 21 conformance rules, 1187 parity tests red as planned).
+- Step 2: the rules give 51 units (44 programs, 7 data access) in 4 stages; the manifest left 190 of 329 legacy files open.
+- Step 3: a council with Codex (280 s, `issues/council/`) contested 9 of 11 proposed units and 6 of 11 exclusions; all
+  objections but one were checked on the sources and accepted (I1). Result: 13 units added (loader x3, online x2, ui,
+  batch x6, end-to-end), 36 exclusions, 1 dependency; manifest 329 of 329 covered. Decisions I1-I23 in `decision-log.md`.
+  Owed: a method change for message identity in the program contract (I14), an inventory of the runtime archives as
+  possible references (I17), wiring the manifest gate into the conformance checks (I20).
+- Step 4: 64 issue texts rendered; three read as their agent: the data units' acceptance (`tools/ci.sh`) is green
+  without work (I21); `translated-programs.txt` is shared by all program issues (I22); the template points non-context
+  modules to a `CONTEXT.md` that does not exist (mitigated in the bodies).
+- Step 5 stopped: the commit of `issues/` and the step's rows of `decision-log.md` (local `8b1778b`) was refused by
+  GitHub because its author address is the private one, unlike the earlier commits (noreply address). Rewriting the
+  author of the local commit was refused by the permission check of this session: asked to the user. No issue created
+  on GitHub. The clock of the run is still running.
+
+## 2026-11-30, 10:32 UTC: `issues-2-java` at the publication (second check asked by the user)
+
+- Steps 1 to 4 done in 18 minutes: plan, 15 minutes of decisions (rows I1 to I23 in the log, a council held),
+  64 issue texts rendered (51 by rule and 13 units added: job chains, the user interface, the IMS database,
+  the online gateway, queue edges, an end-to-end run), manifest written, one local commit.
+- At step 5 (publish) since 10:15, and nothing has left the machine: the commit is not pushed, no label and
+  no issue exists on GitHub, no publishing process is running. The run is most likely waiting for the user
+  in its own session (a confirmation before pushing or creating the issues). Told the user to look there.
+
+## 2026-11-30, 10:37 UTC: `issues-2-java` finished
+
+- The user allowed the commit to be re-authored with the noreply address; pushed as `7029c6c`.
+- Step 5: 64 issues published on `carddemo-java-experiment-03` (#1-#64), 23 labels; `ready`: #1 `data-cards`,
+  #2 `prog-CBACT02C`, #15 `data-users`, #16 `prog-COSGN00C` (I18, M43); 60 `blocked`. Dependencies are linked by
+  number in each issue. Numbers in `issues/published.json`.
+- Step 6: `issues/REPORT.md` written; metrics: 2338 s, 7.36 USD for this session, plus the Codex council (162,484
+  tokens, 280 s, not priced). Committed and pushed as `47cde6f` (`issues/` only).
+- Not reviewed by the user yet. Owed: I14 (message identity in the contract, before CODATE01, COACCT01, COPAUA0C),
+  I17 (inventory of the runtime archives), I20 (manifest gate in the conformance checks). The issues of COBTUPDT and
+  PAUDBUNL have no runnable scenario: only the review of their pull requests judges them.
+- This entry, like the orchestration's note above, is left uncommitted for the orchestration session.
+
+## 2026-11-30, 10:51 UTC: run of `issues-2-java` reviewed
+
+- **The run**: 39 minutes, 7.36 USD at list prices, plus a council with Codex of 162,484 tokens
+  (`issues/REPORT.md.metrics.json`). Decisions I1 to I23. The 20 minutes at the publication step were the
+  wait for the user and a push refused by GitHub (below), not work.
+- **Result**: 64 issues on GitHub (#1 to #64): 44 programs, 7 data-access units, 13 units added for the work
+  no program covers (IMS database, DB2 sample rows, batch metadata, the online gateway, the terminal user
+  interface, queue edges, the job runner, dataset jobs, the internal reader, IMS and DB2 jobs, the schedule,
+  external edges, an end-to-end run). All `blocked` except the pilot: #1 `data-cards`, #2 `prog-CBACT02C`,
+  #15 `data-users`, #16 `prog-COSGN00C`.
+- **The whole legacy is accounted for**: 329 files, 0 open (verify rerun by the assistant: current). 44 by
+  program units, 79 by added units, 95 by earlier steps, 111 excluded with a reason (documentation,
+  housekeeping, platform build jobs, copies of data, four stated as scope decisions or deviations).
+- **The council changed the plan**: Codex agreed with 2 of 11 proposed units and 5 of 11 exclusions; every
+  objection was checked on the sources and all but one accepted (two units added, the gateway moved after
+  the menus, several exclusions restated as scope decisions).
+- **What the run says plainly, and matters for what follows**: the 13 added units are closed by tests their
+  own agent writes (not independent); data units have an acceptance that is green before any work, so they
+  are judged by the first program on top of them (I21); for COBTUPDT and PAUDBUNL no scenario can be run, so
+  the gate holds their agent to nothing; three programs and the queue edges wait for a change of the
+  contract (message identity, I14).
+- **The refused push**: the run's first commit carried the private address of the machine's global git
+  configuration; GitHub refused it; the run re-authored that one commit with the user's no-reply address,
+  with the user's permission, before anything left the machine. Checked by the assistant: all six commits
+  on GitHub carry the no-reply address; the earlier ones always did. To prevent it again: the repository's
+  own git configuration now has the no-reply author, and the implementation skill sets it in every agent's
+  clone (a clone does not inherit it).
+- **Fixed by the assistant**: the two points above in `implement-issue-2-java`, and what proves a data unit.
+- **Left as it is on purpose** (to keep the published issues and the plan in step during the pilot): the
+  defects of `issues.py` the run reported (stage of added units, acceptance of data units, a repeated line
+  in rendered issues, the wording of "covered by its caller"). To fix after the pilot, with the template.
+- **Owed, not needed for the pilot**: message identity in the contracts (I14); wiring the manifest gate into
+  the conformance checks (I20); the inventory of the runtime archives (I17).
+- **Next for the user**: two new sessions at the same time, `/implement-issue-2-java 1` and
+  `/implement-issue-2-java 15`. Each ends with a pull request; the orchestration session reviews and merges;
+  then #2 and #16.
+

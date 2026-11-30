@@ -60,7 +60,12 @@ one copy overwrite each other's branch and files.
 ```bash
 gh issue edit <n> --remove-label ready --add-label in-progress
 git clone --quiet "$(git remote get-url origin)" .agents/<unit id> && cd .agents/<unit id> && git switch -c <unit id>
+git config user.name "$(git log -1 --format=%an origin/main)" && git config user.email "$(git log -1 --format=%ae origin/main)"
 ```
+
+The last line gives your commits the author of the repository's own commits (a no-reply address): a clone
+does not inherit it, and a push that carries a private address is refused. Never put any other address in a
+commit.
 
 `.agents/` is ignored by git. **From here on every command of this skill runs inside `.agents/<unit id>/`**,
 and every file you write is under it. `tools/ci.sh` gives each working copy its own containers and volumes,
@@ -118,7 +123,12 @@ tools/ci.sh <PROGRAM>          # for a data unit: tools/ci.sh
 python3 tools/protected_paths.py --base origin/main
 ```
 
-Both must exit 0. Keep the last lines of each for the pull request.
+Both must exit 0. Keep the last lines of each for the pull request. For a **data unit** the acceptance
+command is green before you start, so it proves nothing by itself: what proves your work is the integration
+tests the issue asks for, against the real database, each expected value taken from the legacy definitions
+or the sample data with the line cited, and each test shown failing once (change the expected value, see it
+red, put it back). List them in the pull request. The unit is then judged by the first program of its
+context that is translated on top of it.
 
 ### 5. Open the pull request
 
