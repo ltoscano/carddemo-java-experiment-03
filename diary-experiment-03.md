@@ -1324,3 +1324,10 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   been translated on top of them without writing general code and without stopping: that last run is the
   proof that the cut of the work holds, and it is not planned yet as issues to open. First conclusions
   available now were listed (what worked, what the pilot corrected, measures so far).
+- The user asked for the total so far. Sum of the 14 metrics files (execution sessions only): 8.0 hours of
+  agent work and 115.53 USD at list prices, over three calendar days (28 to 30 November). By step:
+  pre-analysis 37.7 min / 8.33; program cards 9.4 / 4.34; bounded contexts 3.1 / 1.09; foundation 53.6 /
+  13.91; data 17.0 / 6.56; legacy references 15.2 / 5.60; parity tests 186.5 / 51.41 (run and two
+  completions); issues 39.0 / 7.36; implementation 120.2 / 16.94 (four units). Not in the sum: the
+  orchestration session (never measured), the Codex calls of five runs (tokens recorded, not priced), the
+  user's own time, GitHub's runners.
