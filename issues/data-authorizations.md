@@ -17,6 +17,7 @@ Implement, in the module `destination/authorizations`, the access to the data th
 
 - `loader-ims-database`: loader: the tables of the IMS database and the load of its unload file
 - `shared-keyed-table`: shared core: one keyed file on a table, for every context
+- `shared-keyed-table-gaps`: shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
 - `shared-test-database`: shared core: one test database for the integration tests of every context
 
 Do not start before these are merged.

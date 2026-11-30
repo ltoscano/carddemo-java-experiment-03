@@ -19,6 +19,7 @@ Translate the legacy program **COTRN00C** (`legacy/app/cbl/COTRN00C.cbl`, 699 li
 ## Depends on
 
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
+- `shared-keyed-table-gaps`: shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
 Do not start before these are merged.
@@ -40,7 +41,7 @@ exits 0, on a clean checkout of your branch. For a program, add an empty file
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, PC3, PC10, GR1
+- Decisions that name this program (`decision-log.md`): M37, PC3, PC10, GR1, TR1
 
 - Before writing, read `destination/transactions/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

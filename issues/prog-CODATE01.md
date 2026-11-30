@@ -39,7 +39,7 @@ exits 0, on a clean checkout of your branch. For a program, add an empty file
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): S1, S14, PC9, PC10, I7, I14
+- Decisions that name this program (`decision-log.md`): M64, S1, S14, PC9, PC10, I7, I14, G14
 
 - Before writing, read `destination/no-shared-data/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

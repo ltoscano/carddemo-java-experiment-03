@@ -414,6 +414,24 @@
    "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
    "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
    "body": "The pathfinder COCRDSLC (pull request #83) wrote, in classes of their own under `destination/cards/src/main/java/org/carddemo/cards/online/pathfinder/` (310 lines, 9 tests in `PathfinderPiecesTest`), what other online programs copy: `CcWorkArea` (`CC-WORK-AREA` of `legacy/app/cpy/CVCRD01Y.cpy` with the paragraph `YYYY-STORE-PFKEY` of `CSSTRPFY.cpy` and the REDEFINES views), `AbendData` (ABEND-DATA of `CSMSG02Y.cpy`) and `AbendRoutine` (HANDLE ABEND LABEL, the paragraph ABEND-ROUTINE, its SEND options a parameter because COCRDUPC and COACTUPC add ERASE). Move them into the shared core (package `org.carddemo.sharedcore.online`, beside `CardDemoCommarea` and `Cics`), make COCRDSLC use them and delete the pathfinder package. Make them fit every program that copies them, not only COCRDSLC: CSMSG02Y is copied by COACTUPC, COACTVWC, COCRDSLC, COCRDUPC, COPAUS0C, COPAUS1C, COTRTUPC; CSSTRPFY and CVCRD01Y by COACTUPC, COACTVWC, COCRDLIC, COCRDSLC, COCRDUPC, COTRTLIC, COTRTUPC (`issues/common.json`); compare the ABEND-ROUTINE paragraphs of those programs and say in the pull request which differ and how the shared piece covers them.\n\nAlso provide, once, what nothing provides and several of those programs need: (1) the intrinsic functions `TRIM` (with LEADING / TRAILING), `LENGTH`, `NUMVAL` and `NUMVAL-C`, in `org.carddemo.sharedcore.codec.Functions` beside `upperCase` and `currentDate` (TRIM and LENGTH: COACTUPC, COCRDUPC, COTRTLIC, COTRTUPC; NUMVAL: COACTUPC, COPAUA0C, COTRN02C, COTRTUPC; NUMVAL-C: COACTUPC, CORPT00C, COTRN02C; list the exact uses with `grep -n -i 'FUNCTION' ` on those sources and cover the argument shapes they pass: blanks, signs, decimal point, currency sign, invalid text); (2) the attribute setting of `CSSETATY.cpy` (a `COPY ... REPLACING` template used 40 times by COACTUPC and by COTRTUPC: on an error or blank flag at reenter, the field turns red and a blank one shows `*`), as one method over `SymbolicMap`. Not here: `TEST-NUMVAL-C`, `LOWER-CASE` (COACTUPC only), `INTEGER-OF-DATE`, `DATE-OF-INTEGER` (CORPT00C only), `CSUTLDPY` and `CSUTLDWY` (date edits: only COACTUPC performs them; COTRTUPC copies CSUTLDWY and uses none of its fields): each is written by the one program that uses it.\n\n**Expected values of the functions come from executing COBOL**, not from the Java: write a small COBOL program under `destination/shared-core/src/test/resources/functions/` that applies each function to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`, same `cobc` options), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited) or from the COBOL run, each shown failing once. Eleven units wait for this one (prog-COACTUPC, prog-COACTVWC, prog-COCRDLIC, prog-COCRDUPC, prog-COPAUS0C, prog-COPAUS1C, prog-COTRTUPC, prog-COTRTLIC, prog-COTRN02C, prog-CORPT00C, prog-COPAUA0C): its names and behaviour are a contract for them. Do not change behaviour: COCRDSLC is translated and green on `main` and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+  },
+  {
+   "id": "shared-keyed-table-gaps",
+   "title": "shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [
+    "accounts",
+    "cards",
+    "transactions",
+    "users"
+   ],
+   "after": [],
+   "covers": [],
+   "acceptance": "tools/ci.sh CBACT02C CBACT03C COSGN00C COUSR01C COCRDSLC && test \"$(grep -rlE 'implements FileBarrier|new FileBarrier\\(' destination/*/src/test | wc -l | tr -d ' ')\" -le 1",
+   "reason": "the review of the data units #21 and #29 found two gaps of the shared keyed table needed by four online programs and a test helper written five times (decision-log.md, rows TR1, AR1, AR3; NW2-1)",
+   "body": "The integration of the first data units of the transactions and accounts contexts (pull requests #89, #90) found two gaps of the shared keyed table, one test helper written five times and one missing guard. Provide them once, in the shared core, and nothing else.\n\n(1) **STARTBR with a key of HIGH-VALUES.** `TableBrowse` answers NOT_FOUND when no record has a key greater than or equal to the start key (`destination/shared-core/src/main/java/org/carddemo/sharedcore/file/table/TableBrowse.java:93`). Four online programs move HIGH-VALUES to the key before a STARTBR in order to read backwards from the end with READPREV: `legacy/app/cbl/COBIL00C.cbl:212`, `COTRN00C.cbl:260`, `COTRN02C.cbl:444` and `:475`, `COUSR00C.cbl:263`. On a VSAM KSDS, CICS takes a RIDFLD of all X'FF' as a request to position at the end of the file, so that READPREV gives the last record (as the review of #29 read it; not verified by execution, and what STARTBR answers on an empty file is not known). Check it, do not assume it: read the CICS Application Programming Reference for STARTBR and READPREV (RIDFLD of X'FF's) and write in the pull request the passage and its address; then implement exactly what it says for STARTBR, the READPREV that follows (the last record) and a READNEXT that follows (ENDFILE), on an empty and a non-empty file, for the base key and for an alternate index. This cannot be verified by execution (no CICS here): label those tests `not verified by execution` as the scenarios do, and compare with what the scenarios of the four programs force or expect (`tests/scenarios/COBIL00C/`, `COTRN00C/`, `COTRN02C/`, `COUSR00C/` `scenarios.json`): say in the pull request every scenario whose expectation your reading contradicts, and stop with `needs-attention` if one does.\n\n(2) **WRITE of a NULL column.** `KeyedTable.write` builds its arguments with `List.of(values(record))` (`KeyedTable.java:181`), which throws on a null value; the loader stores LOW-VALUES numerics as NULL (decision D15, TX3 in `decision-log.md`). A WRITE of such a record must store NULL, and a READ must give the same record back. Check REWRITE and every other place of `sharedcore.file.table` that builds arguments the same way.\n\n(3) **A scale guard.** `KeyedTable` passes a `BigDecimal` with more decimals than its column to PostgreSQL, which rounds it half-up, where a COBOL MOVE truncates (decision AR3): a translation that forgot `Store.move` drifts silently. Make WRITE and REWRITE refuse, with an exception that names the column, a value its column would change (more decimals than its scale, more integer digits than its precision); a value that fits passes untouched. Take precision and scale from the table layout, not from a list written by hand.\n\n(4) **One in-memory `FileBarrier` for tests.** CEMT SET FILE CLOSED / OPEN in memory (decision S5) is written as test code five times: `destination/accounts/src/test/java/org/carddemo/accounts/data/TestDatabase.java` (`Barrier`), the same class in `cards` and `transactions`, an anonymous class in `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/table/KeyedTableIT.java` and in `destination/users/src/test/java/org/carddemo/users/data/UserSecurityFileIT.java`. Write it once as `InMemoryFileBarrier` in the test-jar of the shared core (`org.carddemo.sharedcore.testing`, beside `ProductDatabase`), make the five use it and delete their copies (decision AR1).\n\n**Where you may write.** In the shared core, anything (1)-(4) need. In `accounts`, `cards`, `transactions` and `users`, only the four test files named in (4): other agents may be translating programs of those contexts at the same time (decision NW2-3), and their units do not touch those files. If a test of a context turns red because of (1)-(3), that is a finding: stop and comment, do not change what the test asserts.\n\nOther agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type or method you add in one paragraph with the source lines it mirrors, and add unit or integration tests in the shared core whose expected values come from the legacy sources (line cited) or from the CICS reference (passage cited), each shown failing once. Seven units wait for this one (prog-COBIL00C, prog-COTRN00C, prog-COTRN02C, prog-COUSR00C for (1); data-transaction-types, data-export-import, data-authorizations for (4)): its names and behaviour are a contract for them. Do not change behaviour beyond (1)-(3): the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test except the removal of the barrier copies. When you are done the copies are gone: the acceptance command counts the test files that implement `FileBarrier` (today five; at most one)."
   }
  ],
  "exclusions": [
@@ -622,6 +640,41 @@
    "unit": "prog-COPAUA0C",
    "on": "shared-online-abend-keys",
    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COBIL00C",
+   "on": "shared-keyed-table-gaps",
+   "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+  },
+  {
+   "unit": "prog-COTRN00C",
+   "on": "shared-keyed-table-gaps",
+   "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+  },
+  {
+   "unit": "prog-COTRN02C",
+   "on": "shared-keyed-table-gaps",
+   "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+  },
+  {
+   "unit": "prog-COUSR00C",
+   "on": "shared-keyed-table-gaps",
+   "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+  },
+  {
+   "unit": "data-transaction-types",
+   "on": "shared-keyed-table-gaps",
+   "reason": "its integration tests need the in-memory file barrier, which that unit puts in the test-jar of the shared core so that no data unit writes another copy (AR1, NW2-2)"
+  },
+  {
+   "unit": "data-export-import",
+   "on": "shared-keyed-table-gaps",
+   "reason": "its integration tests need the in-memory file barrier, which that unit puts in the test-jar of the shared core so that no data unit writes another copy (AR1, NW2-2)"
+  },
+  {
+   "unit": "data-authorizations",
+   "on": "shared-keyed-table-gaps",
+   "reason": "its integration tests need the in-memory file barrier, which that unit puts in the test-jar of the shared core so that no data unit writes another copy (AR1, NW2-2)"
   }
  ],
  "pathfinders": [

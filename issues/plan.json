@@ -54,6 +54,28 @@
    "order": 2
   },
   {
+   "id": "shared-keyed-table-gaps",
+   "kind": "added",
+   "title": "shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [
+    "accounts",
+    "cards",
+    "transactions",
+    "users"
+   ],
+   "covers": [],
+   "body": "The integration of the first data units of the transactions and accounts contexts (pull requests #89, #90) found two gaps of the shared keyed table, one test helper written five times and one missing guard. Provide them once, in the shared core, and nothing else.\n\n(1) **STARTBR with a key of HIGH-VALUES.** `TableBrowse` answers NOT_FOUND when no record has a key greater than or equal to the start key (`destination/shared-core/src/main/java/org/carddemo/sharedcore/file/table/TableBrowse.java:93`). Four online programs move HIGH-VALUES to the key before a STARTBR in order to read backwards from the end with READPREV: `legacy/app/cbl/COBIL00C.cbl:212`, `COTRN00C.cbl:260`, `COTRN02C.cbl:444` and `:475`, `COUSR00C.cbl:263`. On a VSAM KSDS, CICS takes a RIDFLD of all X'FF' as a request to position at the end of the file, so that READPREV gives the last record (as the review of #29 read it; not verified by execution, and what STARTBR answers on an empty file is not known). Check it, do not assume it: read the CICS Application Programming Reference for STARTBR and READPREV (RIDFLD of X'FF's) and write in the pull request the passage and its address; then implement exactly what it says for STARTBR, the READPREV that follows (the last record) and a READNEXT that follows (ENDFILE), on an empty and a non-empty file, for the base key and for an alternate index. This cannot be verified by execution (no CICS here): label those tests `not verified by execution` as the scenarios do, and compare with what the scenarios of the four programs force or expect (`tests/scenarios/COBIL00C/`, `COTRN00C/`, `COTRN02C/`, `COUSR00C/` `scenarios.json`): say in the pull request every scenario whose expectation your reading contradicts, and stop with `needs-attention` if one does.\n\n(2) **WRITE of a NULL column.** `KeyedTable.write` builds its arguments with `List.of(values(record))` (`KeyedTable.java:181`), which throws on a null value; the loader stores LOW-VALUES numerics as NULL (decision D15, TX3 in `decision-log.md`). A WRITE of such a record must store NULL, and a READ must give the same record back. Check REWRITE and every other place of `sharedcore.file.table` that builds arguments the same way.\n\n(3) **A scale guard.** `KeyedTable` passes a `BigDecimal` with more decimals than its column to PostgreSQL, which rounds it half-up, where a COBOL MOVE truncates (decision AR3): a translation that forgot `Store.move` drifts silently. Make WRITE and REWRITE refuse, with an exception that names the column, a value its column would change (more decimals than its scale, more integer digits than its precision); a value that fits passes untouched. Take precision and scale from the table layout, not from a list written by hand.\n\n(4) **One in-memory `FileBarrier` for tests.** CEMT SET FILE CLOSED / OPEN in memory (decision S5) is written as test code five times: `destination/accounts/src/test/java/org/carddemo/accounts/data/TestDatabase.java` (`Barrier`), the same class in `cards` and `transactions`, an anonymous class in `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/table/KeyedTableIT.java` and in `destination/users/src/test/java/org/carddemo/users/data/UserSecurityFileIT.java`. Write it once as `InMemoryFileBarrier` in the test-jar of the shared core (`org.carddemo.sharedcore.testing`, beside `ProductDatabase`), make the five use it and delete their copies (decision AR1).\n\n**Where you may write.** In the shared core, anything (1)-(4) need. In `accounts`, `cards`, `transactions` and `users`, only the four test files named in (4): other agents may be translating programs of those contexts at the same time (decision NW2-3), and their units do not touch those files. If a test of a context turns red because of (1)-(3), that is a finding: stop and comment, do not change what the test asserts.\n\nOther agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type or method you add in one paragraph with the source lines it mirrors, and add unit or integration tests in the shared core whose expected values come from the legacy sources (line cited) or from the CICS reference (passage cited), each shown failing once. Seven units wait for this one (prog-COBIL00C, prog-COTRN00C, prog-COTRN02C, prog-COUSR00C for (1); data-transaction-types, data-export-import, data-authorizations for (4)): its names and behaviour are a contract for them. Do not change behaviour beyond (1)-(3): the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test except the removal of the barrier copies. When you are done the copies are gone: the acceptance command counts the test files that implement `FileBarrier` (today five; at most one).",
+   "acceptance": "tools/ci.sh CBACT02C CBACT03C COSGN00C COUSR01C COCRDSLC && test \"$(grep -rlE 'implements FileBarrier|new FileBarrier\\(' destination/*/src/test | wc -l | tr -d ' ')\" -le 1",
+   "depends_on": [],
+   "reason": "the review of the data units #21 and #29 found two gaps of the shared keyed table needed by four online programs and a test helper written five times (decision-log.md, rows TR1, AR1, AR3; NW2-1)",
+   "place": 3,
+   "order": 3
+  },
+  {
    "id": "shared-online-abend-keys",
    "kind": "added",
    "title": "shared core: the abend routine, the key handling and the text and number functions of the online programs",
@@ -69,8 +91,8 @@
    "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
-   "place": 3,
-   "order": 3
+   "place": 4,
+   "order": 4
   },
   {
    "id": "shared-online-pieces",
@@ -97,8 +119,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
-   "place": 4,
-   "order": 4
+   "place": 5,
+   "order": 5
   },
   {
    "id": "shared-test-database",
@@ -123,8 +145,8 @@
     "shared-keyed-table"
    ],
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
-   "place": 5,
-   "order": 5
+   "place": 6,
+   "order": 6
   },
   {
    "id": "data-cards",
@@ -241,7 +263,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 6
+   "order": 7
   },
   {
    "id": "prog-CBACT02C",
@@ -292,7 +314,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 7
+   "order": 8
   },
   {
    "id": "prog-CBACT03C",
@@ -336,7 +358,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 8
+   "order": 9
   },
   {
    "id": "prog-COCRDSLC",
@@ -393,7 +415,10 @@
     "CS3",
     "CS4",
     "CS5",
-    "CSR1"
+    "CSR1",
+    "SA6",
+    "SA8",
+    "UR1"
    ],
    "depends_on": [
     "data-cards",
@@ -402,7 +427,7 @@
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
    "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
-   "order": 9
+   "order": 10
   },
   {
    "id": "prog-COCRDLIC",
@@ -443,7 +468,8 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "P8"
+    "P8",
+    "UR1"
    ],
    "depends_on": [
     "data-cards",
@@ -452,7 +478,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "order": 10
+   "order": 11
   },
   {
    "id": "prog-COCRDUPC",
@@ -497,7 +523,8 @@
    "decisions": [
     "M62",
     "P8",
-    "K4"
+    "K4",
+    "SA6"
    ],
    "depends_on": [
     "data-cards",
@@ -506,7 +533,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "order": 11
+   "order": 12
   },
   {
    "id": "prog-COBSWAIT",
@@ -547,7 +574,7 @@
    ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 12
+   "order": 13
   },
   {
    "id": "prog-COADM01C",
@@ -600,7 +627,7 @@
    ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 13
+   "order": 14
   },
   {
    "id": "prog-COMEN01C",
@@ -656,7 +683,7 @@
    ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 14
+   "order": 15
   },
   {
    "id": "prog-CODATE01",
@@ -702,7 +729,7 @@
    ],
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
-   "order": 15
+   "order": 16
   },
   {
    "id": "data-transaction-types",
@@ -719,12 +746,13 @@
    "interfaces": [],
    "depends_on": [
     "shared-keyed-table",
+    "shared-keyed-table-gaps",
     "shared-test-database"
    ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 16
+   "order": 17
   },
   {
    "id": "prog-COBTUPDT",
@@ -766,7 +794,7 @@
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 17
+   "order": 18
   },
   {
    "id": "prog-COTRTUPC",
@@ -811,7 +839,9 @@
    "decisions": [
     "D14",
     "P8",
-    "I13"
+    "I13",
+    "SA4",
+    "SA6"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -820,7 +850,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "order": 18
+   "order": 19
   },
   {
    "id": "prog-COTRTLIC",
@@ -864,7 +894,9 @@
    },
    "decisions": [
     "P8",
-    "I13"
+    "I13",
+    "SA4",
+    "UR1"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -873,7 +905,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "order": 19
+   "order": 20
   },
   {
    "id": "data-users",
@@ -894,7 +926,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 20
+   "order": 21
   },
   {
    "id": "prog-COSGN00C",
@@ -959,7 +991,7 @@
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 21
+   "order": 22
   },
   {
    "id": "prog-COUSR01C",
@@ -1010,7 +1042,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 22
+   "order": 23
   },
   {
    "id": "prog-COUSR03C",
@@ -1056,7 +1088,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 23
+   "order": 24
   },
   {
    "id": "prog-COUSR02C",
@@ -1105,7 +1137,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 24
+   "order": 25
   },
   {
    "id": "prog-COUSR00C",
@@ -1150,15 +1182,20 @@
     "T4",
     "T6",
     "GR1",
-    "GR2"
+    "GR2",
+    "TR1",
+    "UT2",
+    "UT6",
+    "UR2"
    ],
    "depends_on": [
     "data-users",
+    "shared-keyed-table-gaps",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 25
+   "order": 26
   },
   {
    "id": "data-accounts",
@@ -1289,7 +1326,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 26
+   "order": 27
   },
   {
    "id": "prog-CBCUS01C",
@@ -1322,14 +1359,16 @@
     "cannot_set_up": [],
     "rest_on": "recordings of the legacy program"
    },
-   "decisions": [],
+   "decisions": [
+    "A7"
+   ],
    "depends_on": [
     "data-accounts",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 27
+   "order": 28
   },
   {
    "id": "prog-CBSTM03B",
@@ -1369,7 +1408,8 @@
     "R4",
     "P1",
     "PC1",
-    "PC4"
+    "PC4",
+    "A7"
    ],
    "depends_on": [
     "data-accounts",
@@ -1377,7 +1417,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 28
+   "order": 29
   },
   {
    "id": "prog-CBACT01C",
@@ -1416,7 +1456,8 @@
     "D2",
     "R6",
     "P5",
-    "I13"
+    "I13",
+    "A7"
    ],
    "depends_on": [
     "data-accounts",
@@ -1424,7 +1465,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 29
+   "order": 30
   },
   {
    "id": "prog-COACCT01",
@@ -1468,7 +1509,7 @@
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
-   "order": 30
+   "order": 31
   },
   {
    "id": "prog-CBSTM03A",
@@ -1519,7 +1560,8 @@
     "D4",
     "R4",
     "PC10",
-    "BF2"
+    "BF2",
+    "AR2"
    ],
    "depends_on": [
     "data-accounts",
@@ -1528,7 +1570,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 31
+   "order": 32
   },
   {
    "id": "prog-COACTVWC",
@@ -1585,7 +1627,9 @@
     "PC8",
     "PC9",
     "PC10",
-    "K8"
+    "K8",
+    "SA6",
+    "UR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1595,7 +1639,7 @@
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "order": 32
+   "order": 33
   },
   {
    "id": "prog-COACTUPC",
@@ -1655,7 +1699,9 @@
     "PC2",
     "PC6",
     "K8",
-    "T11"
+    "T11",
+    "SA4",
+    "SA6"
    ],
    "depends_on": [
     "data-accounts",
@@ -1665,7 +1711,7 @@
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "order": 33
+   "order": 34
   },
   {
    "id": "data-transactions",
@@ -1711,7 +1757,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 34
+   "order": 35
   },
   {
    "id": "prog-CSUTLDTC",
@@ -1746,7 +1792,7 @@
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 35
+   "order": 36
   },
   {
    "id": "prog-COTRN01C",
@@ -1794,7 +1840,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 36
+   "order": 37
   },
   {
    "id": "prog-CBTRN01C",
@@ -1847,7 +1893,8 @@
     "S6",
     "R13",
     "R15",
-    "I8"
+    "I8",
+    "A7"
    ],
    "depends_on": [
     "data-accounts",
@@ -1857,7 +1904,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 37
+   "order": 38
   },
   {
    "id": "prog-COBIL00C",
@@ -1906,17 +1953,21 @@
     "F14",
     "F15",
     "K8",
-    "GR1"
+    "GR1",
+    "A2",
+    "TX1",
+    "TR1"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "data-transactions",
+    "shared-keyed-table-gaps",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 38
+   "order": 39
   },
   {
    "id": "prog-CBTRN03C",
@@ -1983,7 +2034,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 39
+   "order": 40
   },
   {
    "id": "prog-CORPT00C",
@@ -2028,7 +2079,8 @@
     "I1",
     "I5",
     "I9",
-    "GR3"
+    "GR3",
+    "SA2"
    ],
    "depends_on": [
     "data-transactions",
@@ -2038,7 +2090,7 @@
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 40
+   "order": 41
   },
   {
    "id": "prog-CBACT04C",
@@ -2092,7 +2144,9 @@
     "F14",
     "R5",
     "R7",
-    "K8"
+    "K8",
+    "A2",
+    "A7"
    ],
    "depends_on": [
     "data-accounts",
@@ -2102,7 +2156,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 41
+   "order": 42
   },
   {
    "id": "prog-COTRN00C",
@@ -2146,15 +2200,17 @@
     "M37",
     "PC3",
     "PC10",
-    "GR1"
+    "GR1",
+    "TR1"
    ],
    "depends_on": [
     "data-transactions",
+    "shared-keyed-table-gaps",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 42
+   "order": 43
   },
   {
    "id": "prog-CBTRN02C",
@@ -2215,7 +2271,11 @@
     "R11",
     "R12",
     "R15",
-    "I8"
+    "I8",
+    "A2",
+    "A6",
+    "A7",
+    "TX1"
    ],
    "depends_on": [
     "data-accounts",
@@ -2225,7 +2285,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 43
+   "order": 44
   },
   {
    "id": "prog-COTRN02C",
@@ -2270,18 +2330,20 @@
    },
    "decisions": [
     "K8",
-    "GR1"
+    "GR1",
+    "TR1"
    ],
    "depends_on": [
     "data-cards",
     "data-transactions",
     "prog-CSUTLDTC",
+    "shared-keyed-table-gaps",
     "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 44
+   "order": 45
   },
   {
    "id": "data-export-import",
@@ -2303,12 +2365,13 @@
    "interfaces": [],
    "depends_on": [
     "shared-keyed-table",
+    "shared-keyed-table-gaps",
     "shared-test-database"
    ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 45
+   "order": 46
   },
   {
    "id": "prog-CBIMPORT",
@@ -2360,7 +2423,7 @@
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 46
+   "order": 47
   },
   {
    "id": "prog-CBEXPORT",
@@ -2406,7 +2469,9 @@
     "R4",
     "R7",
     "K6",
-    "BF4"
+    "BF4",
+    "A7",
+    "TX4"
    ],
    "depends_on": [
     "data-accounts",
@@ -2417,7 +2482,7 @@
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 47
+   "order": 48
   },
   {
    "id": "loader-batch-metadata",
@@ -2434,7 +2499,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 48
+   "order": 49
   },
   {
    "id": "batch-job-runner",
@@ -2473,7 +2538,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 49
+   "order": 50
   },
   {
    "id": "batch-external-edges",
@@ -2495,7 +2560,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 50
+   "order": 51
   },
   {
    "id": "loader-db2-sample-rows",
@@ -2517,7 +2582,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 51
+   "order": 52
   },
   {
    "id": "loader-ims-database",
@@ -2540,7 +2605,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 52
+   "order": 53
   },
   {
    "id": "data-authorizations",
@@ -2560,12 +2625,13 @@
    "depends_on": [
     "loader-ims-database",
     "shared-keyed-table",
+    "shared-keyed-table-gaps",
     "shared-test-database"
    ],
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 53
+   "order": 54
   },
   {
    "id": "prog-COPAUS2C",
@@ -2608,7 +2674,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
    "place": 2,
-   "order": 54
+   "order": 55
   },
   {
    "id": "prog-PAUDBUNL",
@@ -2656,7 +2722,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
    "place": 3,
-   "order": 55
+   "order": 56
   },
   {
    "id": "prog-DBUNLDGS",
@@ -2707,7 +2773,7 @@
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
    "place": 4,
-   "order": 56
+   "order": 57
   },
   {
    "id": "prog-PAUDBLOD",
@@ -2758,7 +2824,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
    "place": 5,
-   "order": 57
+   "order": 58
   },
   {
    "id": "prog-CBPAUP0C",
@@ -2803,7 +2869,7 @@
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
    "place": 6,
-   "order": 58
+   "order": 59
   },
   {
    "id": "prog-COPAUS1C",
@@ -2860,7 +2926,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 7,
-   "order": 59
+   "order": 60
   },
   {
    "id": "prog-COPAUA0C",
@@ -2915,7 +2981,8 @@
     "PC10",
     "I7",
     "I14",
-    "G14"
+    "G14",
+    "SA2"
    ],
    "depends_on": [
     "data-accounts",
@@ -2926,7 +2993,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 8,
-   "order": 60
+   "order": 61
   },
   {
    "id": "prog-COPAUS0C",
@@ -2992,7 +3059,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 9,
-   "order": 61
+   "order": 62
   },
   {
    "id": "online-gateway",
@@ -3019,7 +3086,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 62
+   "order": 63
   },
   {
    "id": "batch-dataset-jobs",
@@ -3055,7 +3122,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 63
+   "order": 64
   },
   {
    "id": "batch-internal-reader",
@@ -3079,7 +3146,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 64
+   "order": 65
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -3111,7 +3178,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 65
+   "order": 66
   },
   {
    "id": "batch-schedule",
@@ -3141,7 +3208,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 66
+   "order": 67
   },
   {
    "id": "online-queue-edges",
@@ -3165,7 +3232,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 2,
-   "order": 67
+   "order": 68
   },
   {
    "id": "ui-terminal",
@@ -3184,7 +3251,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 68
+   "order": 69
   },
   {
    "id": "end-to-end",
@@ -3265,7 +3332,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 69
+   "order": 70
   }
  ],
  "decisions_applied": {
@@ -3684,6 +3751,24 @@
     "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
     "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
     "body": "The pathfinder COCRDSLC (pull request #83) wrote, in classes of their own under `destination/cards/src/main/java/org/carddemo/cards/online/pathfinder/` (310 lines, 9 tests in `PathfinderPiecesTest`), what other online programs copy: `CcWorkArea` (`CC-WORK-AREA` of `legacy/app/cpy/CVCRD01Y.cpy` with the paragraph `YYYY-STORE-PFKEY` of `CSSTRPFY.cpy` and the REDEFINES views), `AbendData` (ABEND-DATA of `CSMSG02Y.cpy`) and `AbendRoutine` (HANDLE ABEND LABEL, the paragraph ABEND-ROUTINE, its SEND options a parameter because COCRDUPC and COACTUPC add ERASE). Move them into the shared core (package `org.carddemo.sharedcore.online`, beside `CardDemoCommarea` and `Cics`), make COCRDSLC use them and delete the pathfinder package. Make them fit every program that copies them, not only COCRDSLC: CSMSG02Y is copied by COACTUPC, COACTVWC, COCRDSLC, COCRDUPC, COPAUS0C, COPAUS1C, COTRTUPC; CSSTRPFY and CVCRD01Y by COACTUPC, COACTVWC, COCRDLIC, COCRDSLC, COCRDUPC, COTRTLIC, COTRTUPC (`issues/common.json`); compare the ABEND-ROUTINE paragraphs of those programs and say in the pull request which differ and how the shared piece covers them.\n\nAlso provide, once, what nothing provides and several of those programs need: (1) the intrinsic functions `TRIM` (with LEADING / TRAILING), `LENGTH`, `NUMVAL` and `NUMVAL-C`, in `org.carddemo.sharedcore.codec.Functions` beside `upperCase` and `currentDate` (TRIM and LENGTH: COACTUPC, COCRDUPC, COTRTLIC, COTRTUPC; NUMVAL: COACTUPC, COPAUA0C, COTRN02C, COTRTUPC; NUMVAL-C: COACTUPC, CORPT00C, COTRN02C; list the exact uses with `grep -n -i 'FUNCTION' ` on those sources and cover the argument shapes they pass: blanks, signs, decimal point, currency sign, invalid text); (2) the attribute setting of `CSSETATY.cpy` (a `COPY ... REPLACING` template used 40 times by COACTUPC and by COTRTUPC: on an error or blank flag at reenter, the field turns red and a blank one shows `*`), as one method over `SymbolicMap`. Not here: `TEST-NUMVAL-C`, `LOWER-CASE` (COACTUPC only), `INTEGER-OF-DATE`, `DATE-OF-INTEGER` (CORPT00C only), `CSUTLDPY` and `CSUTLDWY` (date edits: only COACTUPC performs them; COTRTUPC copies CSUTLDWY and uses none of its fields): each is written by the one program that uses it.\n\n**Expected values of the functions come from executing COBOL**, not from the Java: write a small COBOL program under `destination/shared-core/src/test/resources/functions/` that applies each function to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`, same `cobc` options), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited) or from the COBOL run, each shown failing once. Eleven units wait for this one (prog-COACTUPC, prog-COACTVWC, prog-COCRDLIC, prog-COCRDUPC, prog-COPAUS0C, prog-COPAUS1C, prog-COTRTUPC, prog-COTRTLIC, prog-COTRN02C, prog-CORPT00C, prog-COPAUA0C): its names and behaviour are a contract for them. Do not change behaviour: COCRDSLC is translated and green on `main` and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+   },
+   {
+    "id": "shared-keyed-table-gaps",
+    "title": "shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "accounts",
+     "cards",
+     "transactions",
+     "users"
+    ],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh CBACT02C CBACT03C COSGN00C COUSR01C COCRDSLC && test \"$(grep -rlE 'implements FileBarrier|new FileBarrier\\(' destination/*/src/test | wc -l | tr -d ' ')\" -le 1",
+    "reason": "the review of the data units #21 and #29 found two gaps of the shared keyed table needed by four online programs and a test helper written five times (decision-log.md, rows TR1, AR1, AR3; NW2-1)",
+    "body": "The integration of the first data units of the transactions and accounts contexts (pull requests #89, #90) found two gaps of the shared keyed table, one test helper written five times and one missing guard. Provide them once, in the shared core, and nothing else.\n\n(1) **STARTBR with a key of HIGH-VALUES.** `TableBrowse` answers NOT_FOUND when no record has a key greater than or equal to the start key (`destination/shared-core/src/main/java/org/carddemo/sharedcore/file/table/TableBrowse.java:93`). Four online programs move HIGH-VALUES to the key before a STARTBR in order to read backwards from the end with READPREV: `legacy/app/cbl/COBIL00C.cbl:212`, `COTRN00C.cbl:260`, `COTRN02C.cbl:444` and `:475`, `COUSR00C.cbl:263`. On a VSAM KSDS, CICS takes a RIDFLD of all X'FF' as a request to position at the end of the file, so that READPREV gives the last record (as the review of #29 read it; not verified by execution, and what STARTBR answers on an empty file is not known). Check it, do not assume it: read the CICS Application Programming Reference for STARTBR and READPREV (RIDFLD of X'FF's) and write in the pull request the passage and its address; then implement exactly what it says for STARTBR, the READPREV that follows (the last record) and a READNEXT that follows (ENDFILE), on an empty and a non-empty file, for the base key and for an alternate index. This cannot be verified by execution (no CICS here): label those tests `not verified by execution` as the scenarios do, and compare with what the scenarios of the four programs force or expect (`tests/scenarios/COBIL00C/`, `COTRN00C/`, `COTRN02C/`, `COUSR00C/` `scenarios.json`): say in the pull request every scenario whose expectation your reading contradicts, and stop with `needs-attention` if one does.\n\n(2) **WRITE of a NULL column.** `KeyedTable.write` builds its arguments with `List.of(values(record))` (`KeyedTable.java:181`), which throws on a null value; the loader stores LOW-VALUES numerics as NULL (decision D15, TX3 in `decision-log.md`). A WRITE of such a record must store NULL, and a READ must give the same record back. Check REWRITE and every other place of `sharedcore.file.table` that builds arguments the same way.\n\n(3) **A scale guard.** `KeyedTable` passes a `BigDecimal` with more decimals than its column to PostgreSQL, which rounds it half-up, where a COBOL MOVE truncates (decision AR3): a translation that forgot `Store.move` drifts silently. Make WRITE and REWRITE refuse, with an exception that names the column, a value its column would change (more decimals than its scale, more integer digits than its precision); a value that fits passes untouched. Take precision and scale from the table layout, not from a list written by hand.\n\n(4) **One in-memory `FileBarrier` for tests.** CEMT SET FILE CLOSED / OPEN in memory (decision S5) is written as test code five times: `destination/accounts/src/test/java/org/carddemo/accounts/data/TestDatabase.java` (`Barrier`), the same class in `cards` and `transactions`, an anonymous class in `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/table/KeyedTableIT.java` and in `destination/users/src/test/java/org/carddemo/users/data/UserSecurityFileIT.java`. Write it once as `InMemoryFileBarrier` in the test-jar of the shared core (`org.carddemo.sharedcore.testing`, beside `ProductDatabase`), make the five use it and delete their copies (decision AR1).\n\n**Where you may write.** In the shared core, anything (1)-(4) need. In `accounts`, `cards`, `transactions` and `users`, only the four test files named in (4): other agents may be translating programs of those contexts at the same time (decision NW2-3), and their units do not touch those files. If a test of a context turns red because of (1)-(3), that is a finding: stop and comment, do not change what the test asserts.\n\nOther agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type or method you add in one paragraph with the source lines it mirrors, and add unit or integration tests in the shared core whose expected values come from the legacy sources (line cited) or from the CICS reference (passage cited), each shown failing once. Seven units wait for this one (prog-COBIL00C, prog-COTRN00C, prog-COTRN02C, prog-COUSR00C for (1); data-transaction-types, data-export-import, data-authorizations for (4)): its names and behaviour are a contract for them. Do not change behaviour beyond (1)-(3): the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test except the removal of the barrier copies. When you are done the copies are gone: the acceptance command counts the test files that implement `FileBarrier` (today five; at most one)."
    }
   ],
   "exclusions": [
@@ -3892,6 +3977,41 @@
     "unit": "prog-COPAUA0C",
     "on": "shared-online-abend-keys",
     "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COBIL00C",
+    "on": "shared-keyed-table-gaps",
+    "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+   },
+   {
+    "unit": "prog-COTRN00C",
+    "on": "shared-keyed-table-gaps",
+    "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+   },
+   {
+    "unit": "prog-COTRN02C",
+    "on": "shared-keyed-table-gaps",
+    "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+   },
+   {
+    "unit": "prog-COUSR00C",
+    "on": "shared-keyed-table-gaps",
+    "reason": "STARTBR with a key of HIGH-VALUES, which this program performs before a READPREV, is provided by that unit (TR1, NW2-2)"
+   },
+   {
+    "unit": "data-transaction-types",
+    "on": "shared-keyed-table-gaps",
+    "reason": "its integration tests need the in-memory file barrier, which that unit puts in the test-jar of the shared core so that no data unit writes another copy (AR1, NW2-2)"
+   },
+   {
+    "unit": "data-export-import",
+    "on": "shared-keyed-table-gaps",
+    "reason": "its integration tests need the in-memory file barrier, which that unit puts in the test-jar of the shared core so that no data unit writes another copy (AR1, NW2-2)"
+   },
+   {
+    "unit": "data-authorizations",
+    "on": "shared-keyed-table-gaps",
+    "reason": "its integration tests need the in-memory file barrier, which that unit puts in the test-jar of the shared core so that no data unit writes another copy (AR1, NW2-2)"
    }
   ],
   "pathfinders": [
