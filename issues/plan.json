@@ -1018,6 +1018,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
+   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 22
   },
   {
@@ -1066,6 +1067,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
+   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 23
   },
   {
@@ -1117,6 +1119,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
+   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 24
   },
   {
@@ -1749,6 +1752,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
+   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 35
   },
   {
@@ -1870,6 +1874,7 @@
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
+   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 37
   },
   {
@@ -2105,6 +2110,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
+   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 41
   },
   {
@@ -2229,6 +2235,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
+   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 43
   },
   {
@@ -3799,6 +3806,18 @@
      "online-queue-edges"
     ],
     "reason": "the contracts do not carry the identity of a message (I14): to be decided before these are opened"
+   },
+   {
+    "units": [
+     "prog-COBIL00C",
+     "prog-COTRN00C",
+     "prog-COTRN01C",
+     "prog-COTRN02C",
+     "prog-COUSR00C",
+     "prog-COUSR02C",
+     "prog-COUSR03C"
+    ],
+    "reason": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)"
    }
   ]
  }
