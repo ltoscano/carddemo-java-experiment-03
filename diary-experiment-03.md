@@ -1380,3 +1380,9 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   in `issues-2-java` (the scope of a shared unit comes from `issues/common.json`, never from a hand-written
   list) and in `implement-issue-2-java` (a shared unit does not build what no program uses, and says so).
   The unused code already merged is left where it is, tested and labelled.
+- The user started the three agents of the proof (#3 CBACT03C, #17 COUSR01C, #8 COADM01C) and asked what
+  will be deduced at the end. Criteria stated **before** seeing the results: (a) each reaches `ci: OK`
+  without stopping; (b) the list "what I wrote that is not specific to this unit" is empty or names only
+  what the agent of #72 had already listed as missing; (c) the three merge without conflict; (d) duration and
+  cost per program, to compare with the pathfinders (650 s / 1.73 USD batch, 617 s / 2.98 USD online). Any
+  stop or any new general code is a finding about the cut of the work, not a failure of the agent.
