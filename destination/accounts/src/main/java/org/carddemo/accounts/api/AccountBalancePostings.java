@@ -1,6 +1,9 @@
 package org.carddemo.accounts.api;
 
 import java.math.BigDecimal;
+import javax.sql.DataSource;
+import org.carddemo.accounts.data.AccountsOffered;
+import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.FileCondition;
 
 /**
@@ -30,4 +33,17 @@ public interface AccountBalancePostings {
      * the amount is subtracted from the current balance; the cycle totals are not changed.
      */
     FileCondition postPayment(long accountId, BigDecimal amount);
+
+    /** For a batch step (ACCTFILE of CBTRN02C, CBACT04C): the file is always open; every rewrite is durable when made (F9). */
+    static AccountBalancePostings inBatch(DataSource database) {
+        return AccountsOffered.postings(database, null);
+    }
+
+    /**
+     * For an online task (ACCTDAT of COBIL00C): NOT_OPEN while the batch window has closed ACCTDAT (decision S5); the
+     * posting belongs to the unit of work of the task (S13).
+     */
+    static AccountBalancePostings online(DataSource database, FileBarrier barrier) {
+        return AccountsOffered.postings(database, java.util.Objects.requireNonNull(barrier, "barrier"));
+    }
 }
