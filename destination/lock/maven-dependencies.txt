@@ -430,6 +430,8 @@ online org.apiguardian:apiguardian-api:jar:1.1.2:test
 online org.assertj:assertj-core:jar:3.27.7:test
 online org.awaitility:awaitility:jar:4.3.0:test
 online org.checkerframework:checker-qual:jar:3.55.1:runtime
+online org.flywaydb:flyway-core:jar:12.11.0:test
+online org.flywaydb:flyway-database-postgresql:jar:12.11.0:test
 online org.hamcrest:hamcrest:jar:3.0:test
 online org.hdrhistogram:HdrHistogram:jar:2.2.2:runtime
 online org.jetbrains:annotations:jar:17.0.0:test
