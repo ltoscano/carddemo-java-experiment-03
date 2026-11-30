@@ -119,7 +119,13 @@ final class InMemoryKeyedFile<K, R> implements KeyedFile<K, R> {
 
     @Override
     public Browse<R> startBrowse(K key, StartMode mode) {
-        return new ListBrowse<>(new ArrayList<>(records.values()), r -> order.compare(keyOf.apply(r), key), mode, open);
+        return new ListBrowse<>(new ArrayList<>(records.values()), r -> order.compare(keyOf.apply(r), key), mode, open, false);
+    }
+
+    /** In key order from the first; END_OF_FILE at once on an empty file (decision K6). */
+    @Override
+    public Browse<R> browseFromTheFirst() {
+        return new ListBrowse<>(new ArrayList<>(records.values()), r -> 0, StartMode.GREATER_OR_EQUAL, open, true);
     }
 
     @Override
@@ -170,7 +176,7 @@ final class InMemoryKeyedFile<K, R> implements KeyedFile<K, R> {
 
         @Override
         public Browse<R> startBrowse(A key, StartMode mode) {
-            return new ListBrowse<>(ordered(), r -> compareAlt(alt.apply(r), key), mode, open);
+            return new ListBrowse<>(ordered(), r -> compareAlt(alt.apply(r), key), mode, open, false);
         }
 
         @Override
@@ -212,9 +218,12 @@ final class InMemoryKeyedFile<K, R> implements KeyedFile<K, R> {
         private int last = -1;
         private boolean forward = true;
 
-        ListBrowse(List<R> rows, Function<R, Integer> compareToStart, StartMode mode, BooleanSupplier open) {
+        private final boolean fromTheFirst;
+
+        ListBrowse(List<R> rows, Function<R, Integer> compareToStart, StartMode mode, BooleanSupplier open, boolean fromTheFirst) {
             this.rows = rows;
             this.open = open;
+            this.fromTheFirst = fromTheFirst;
             int i = 0;
             while (i < rows.size() && compareToStart.apply(rows.get(i)) < 0) {
                 i++;
@@ -238,7 +247,7 @@ final class InMemoryKeyedFile<K, R> implements KeyedFile<K, R> {
                 return FileResult.none(FileCondition.NOT_OPEN);
             }
             if (index == -2) {
-                return FileResult.none(FileCondition.NOT_FOUND);
+                return FileResult.none(fromTheFirst ? FileCondition.END_OF_FILE : FileCondition.NOT_FOUND);
             }
             int i;
             if (last < 0) {

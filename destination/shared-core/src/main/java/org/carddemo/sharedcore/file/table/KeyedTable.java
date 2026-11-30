@@ -212,7 +212,8 @@ public final class KeyedTable<K, R> implements KeyedFile<K, R> {
     }
 
     /** Every record in key order from the first; nothing qualifying is END_OF_FILE, as a sequential READ of an empty file. */
-    TableBrowse<R> browseFromTheFirst() {
+    @Override
+    public TableBrowse<R> browseFromTheFirst() {
         return new TableBrowse<>(jdbc, t, openness(name), primaryOrder(), "TRUE", new Object[0], true);
     }
 
