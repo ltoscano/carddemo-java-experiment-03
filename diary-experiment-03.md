@@ -1386,3 +1386,8 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   what the agent of #72 had already listed as missing; (c) the three merge without conflict; (d) duration and
   cost per program, to compare with the pathfinders (650 s / 1.73 USD batch, 617 s / 2.98 USD online). Any
   stop or any new general code is a finding about the cut of the work, not a failure of the agent.
+- The user asked how the work continues after the proof. Plan given: (1) review and merge the three proof
+  programs; (2) second shared unit for online (abend routine, key handling, text functions) with its
+  pathfinder; (3) the rest of stage 1 in waves of several agents, one per context at a time; (4) stages 2,
+  3, 4 the same way, each starting with its data units; (5) the units added by decision (user interface, job
+  chains, end-to-end run); (6) step 9, sampled adversarial review and totals. 60 units remain of 68.
