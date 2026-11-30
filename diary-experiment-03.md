@@ -1135,3 +1135,29 @@ Moved on 2026-11-28 to its own file, `decision-log.md`, which every skill now wr
   `/implement-issue-2-java 15`. Each ends with a pull request; the orchestration session reviews and merges;
   then #2 and #16.
 
+
+## 2026-11-30, 11:07 UTC: the pilot starts, two agents at the same time
+
+Steps taken by the user, in order, as he reported them and as the folder shows:
+
+1. Opened two new Claude Code sessions in this folder, at the same time.
+2. In the first typed `/implement-issue-2-java 1` (issue #1, `data-cards`: data access of the context
+   `cards`); in the second `/implement-issue-2-java 15` (issue #15, `data-users`: data access of `users`).
+3. Told the orchestration session that both were started, and asked for these steps to be in the diary.
+
+What the folder shows at 11:07 UTC, one minute after the start:
+
+- each session started its clock (`.metrics/implement-issue-1.*`, `.metrics/implement-issue-15.*`) and took
+  its issue: #1 and #15 are open and labelled `in-progress` (no longer `ready`);
+- each made its own clone: `.agents/data-cards/` and `.agents/data-users/`;
+- each is running the checks in containers of its own: two Compose projects with different names are up at
+  the same time (`cd1694279673...` and `cd1800041314...`), which is what the isolation of M41 was for. It is
+  the first time two agents run the checks together;
+- no branch pushed and no pull request yet.
+
+What happens next, as agreed: each session ends with a pull request and does not merge; the user tells the
+orchestration session; it reviews and merges; then two new sessions take #2 (`prog-CBACT02C`) and #16
+(`prog-COSGN00C`), the first real translations.
+
+To replicate: the two sessions need nothing from each other and can be started in any order; each must be a
+new session, and the orchestration session must stay out of `.agents/`.
