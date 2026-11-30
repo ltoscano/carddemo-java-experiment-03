@@ -1499,3 +1499,7 @@ Answers recorded as given, with their limits:
   with the abend routine and `CSSTRPFY`. `issues.py` gained `pathfinders` (the issue says what the program
   may write locally); the skill of step 8 states the exception. All issues regenerated and updated.
 - Owed now, before the waves: the orchestration skills (M56).
+- The user started the two agents: `/implement-issue-2-java 57` (`online-gateway`) and
+  `/implement-issue-2-java 4` (COCRDSLC, pathfinder), in two sessions in parallel. He asked again that
+  everything be traced in this diary. While they run, the orchestration session writes the orchestration
+  skills (M56).
