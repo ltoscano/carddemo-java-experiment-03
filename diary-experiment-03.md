@@ -1254,3 +1254,5 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
 - The user started the two agents of the pilot on programs, in two new sessions in parallel:
   `/implement-issue-2-java 2` (CBACT02C) and `/implement-issue-2-java 16` (COSGN00C). First run of step 8 on
   programs, and first time two agents work at once. To be reviewed when the pull requests are open.
+- The user asked to confirm that the current work is a pilot. Confirmed: 4 of the 64 issues (two data units,
+  merged; two programs, in progress); the other 60 stay `blocked` until the pilot is reviewed (M43).
