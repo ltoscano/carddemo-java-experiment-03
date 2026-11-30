@@ -1469,7 +1469,7 @@ Answers recorded as given, with their limits:
   then the two online programs opened as pull requests by the orchestration session (#80 COUSR01C, #81
   COADM01C), green, merged one after the other **without conflict** (one file per translated program, M52).
   Their code was not changed: only the empty file that lists each as translated was added. Issues #17 and #8
-  closed. `main`: 5 programs translated (CBACT02C, CBACT03C, COSGN00C, COUSR01C, COADM01C), 52 parity tests
+  closed. `main`: 5 programs translated (CBACT02C, CBACT03C, COSGN00C, COUSR01C, COADM01C), 50 parity tests
   passed, checks green.
 - **The pilot is not declared closed yet**, by its own rule (M55: a program that stops means prove again on
   another): the two online programs stopped once, so one more online program must go through without
