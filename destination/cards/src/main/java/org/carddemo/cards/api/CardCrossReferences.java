@@ -1,6 +1,9 @@
 package org.carddemo.cards.api;
 
+import javax.sql.DataSource;
+import org.carddemo.cards.data.CardsOffered;
 import org.carddemo.sharedcore.file.Browse;
+import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.FileResult;
 
 /**
@@ -27,4 +30,17 @@ public interface CardCrossReferences {
 
     /** Every record in card-number order (EBCDIC), from the first: CBEXPORT ({@code CBEXPORT.cbl:393}), CBSTM03B ({@code CBSTM03B.CBL:165}). */
     Browse<CardCrossReference> browseByCardNumber();
+
+    /** For a batch step: the file is always open (the batch window concerns online access only). */
+    static CardCrossReferences inBatch(DataSource database) {
+        return CardsOffered.crossReferences(database, null);
+    }
+
+    /**
+     * For an online task: CCXREF and its path CXACAIX answer NOT_OPEN while the batch window has closed them
+     * (decision S5, {@code legacy/app/jcl/CLOSEFIL.jcl:27-29}), each under its own name.
+     */
+    static CardCrossReferences online(DataSource database, FileBarrier barrier) {
+        return CardsOffered.crossReferences(database, java.util.Objects.requireNonNull(barrier, "barrier"));
+    }
 }
