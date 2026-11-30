@@ -1534,3 +1534,7 @@ Answers recorded as given, with their limits:
   wave, again), and the person is replaced by conditions that stop the loop: a stop that needs a change of
   the method, `main` red, a spending limit, the size of a wave, a small wave after a new shared unit, a unit
   stopped twice, anything irreversible.
+- The user asked who does what once the two agents finish. Agreed sequence: he starts `/review-unit 57` and
+  `/review-unit 4` in a new session (first runs of the skill); this session reads what the skill did and
+  corrects the skill; then he starts `/next-wave` (first run), which is expected to cut the shared unit after
+  the pathfinder and to open `ui-terminal`; then the agents of that wave. After two waves by hand, the loop.
