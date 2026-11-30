@@ -13,6 +13,10 @@
  *       {@link org.carddemo.sharedcore.online.CcdaCommonMessages}, {@link org.carddemo.sharedcore.online.WsDateTime}: the
  *       copybooks DFHBMSCA, COTTL01Y, CSMSG01Y and CSDAT01Y, copied by all 21 programs with a map. DFHAID is
  *       {@link org.carddemo.sharedcore.program.Aid}.</li>
+ *   <li>{@link org.carddemo.sharedcore.online.CcWorkArea}, {@link org.carddemo.sharedcore.online.AbendData},
+ *       {@link org.carddemo.sharedcore.online.AbendRoutine}: the copybooks CVCRD01Y with CSSTRPFY (seven programs) and
+ *       CSMSG02Y with the paragraph ABEND-ROUTINE (seven copy it, five use it), written by the pathfinder COCRDSLC and
+ *       moved here (issue #85). The template CSSETATY is {@link org.carddemo.sharedcore.online.SymbolicMap#csSetAty}.</li>
  * </ul>
  *
  * Unlike the rest of the shared core this package knows records of the application: the copybooks every online

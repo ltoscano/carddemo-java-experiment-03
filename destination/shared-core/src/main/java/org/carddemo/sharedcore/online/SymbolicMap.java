@@ -131,6 +131,28 @@ public final class SymbolicMap {
         attributes.get(field).put(which, Text.move(value, 1));
     }
 
+    /**
+     * {@code COPY CSSETATY REPLACING ==(TESTVAR1)== BY ==flag== ==(SCRNVAR2)== BY ==field== ==(MAPNAME3)== BY ==map==}
+     * ({@code legacy/app/cpy/CSSETATY.cpy:17-27}), the template COACTUPC copies 39 times ({@code COACTUPC.cbl:3208-3435})
+     * and COTRTUPC once ({@code COTRTUPC.cbl:1358-1361}): when the edit of a field failed or found it blank and the
+     * program is reentered, the colour of the field turns red ({@code MOVE DFHRED TO <field>C}) and a blank field shows
+     * {@code *} ({@code MOVE '*' TO <field>O}). The three conditions are what the program tests by name:
+     *
+     * @param field           SCRNVAR2, the field of this map
+     * @param flgNotOk        {@code FLG-<TESTVAR1>-NOT-OK}
+     * @param flgBlank        {@code FLG-<TESTVAR1>-BLANK}
+     * @param cdemoPgmReenter {@code CDEMO-PGM-REENTER} of the commarea
+     */
+    public void csSetAty(String field, boolean flgNotOk, boolean flgBlank, boolean cdemoPgmReenter) {
+        field(field);
+        if ((flgNotOk || flgBlank) && cdemoPgmReenter) {
+            setAttribute(field, Attribute.C, Dfhbmsca.DFHRED);
+            if (flgBlank) {
+                move(field, "*");
+            }
+        }
+    }
+
     /** {@code <field>A} (or C, P, H, V). */
     public String attribute(String field, Attribute which) {
         field(field);
