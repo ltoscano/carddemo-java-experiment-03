@@ -1,0 +1,4737 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a228de-cece-7061-91af-384bfd836d55
+--------
+user
+You wrote the test scenarios in `tests/scenarios/COUSR01C/scenarios.json` for program **COUSR01C** of a legacy application, from its source
+under `legacy/`. 4 of them describe their starting state (`given`) with keys that the test harness does
+not know: cics_responses. Rewrite the `given` of those scenarios with the keys below, and **change nothing else**.
+You are read-only: do not modify any file; answer with the whole rewritten JSON.
+
+## The keys of `given`, and no others
+
+- `commarea`, `data`, `clock`: as before. A row of `data` for a hierarchical database is
+  `{"store": "IMS", "segment": "<segment name of the DBD>", "key": ..., "fields": {...}, "parent": ...}`.
+- `after`: the `id` of another scenario of this program; this one starts from the state that one leaves
+  (conversation state, data, what is on the screen).
+- `screen`: `{"map": "<MAP>", "fields": {"<FIELD>": "<value>"}}`, what the terminal holds before the key is
+  pressed, for fields the user does not retype.
+- `state`: `{"<FIELD>": "<value>"}`, working storage that a called program keeps from an earlier call.
+- `responses`: a list, in the order the commands are issued; each entry says what the platform answers at one
+  command, whatever the data would give:
+  `{"command": "READ", "resource": "USRSEC", "occurrence": 1, "response": "NOTFND", "detail": {...}}`.
+  `command` is the verb as in the source (READ, READNEXT, STARTBR, REWRITE, WRITE, DELETE, OPEN, CLOSE, SELECT,
+  FETCH, UPDATE, INSERT, GU, GN, REPL, CALL, MQGET, ...); `resource` the file or DD, table, cursor, segment,
+  queue or called program; `occurrence` which execution of that command on that resource (1 if omitted);
+  `response` the condition name or code as the program tests it (a CICS condition such as NOTFND or its
+  number, a file status such as `"35"`, an SQLCODE such as `-803`, a DL/I status such as `"GE"`, a return or
+  feedback code of a called routine); `detail` anything else the program reads back from that command
+  (RESP2, values returned in host variables or parameters).
+- `platform`: one line, only for a condition that no test could create (a control block of the operating
+  system, the content of uninitialised storage). A scenario with `platform` is kept but cannot be run: use
+  it only when none of the keys above can express the condition.
+
+## Rules
+
+- Every scenario stays, in the same order, with the same `id`.
+- `when`, `then`, `evidence`, `purpose` and `label` are copied **unchanged, character for character**. If you
+  now think an expected value is wrong, do not change it: say so in a line before the JSON.
+- A scenario whose `given` already uses only these keys is copied unchanged.
+- Do not drop information: what an old key said must be said by the new ones. If a file was said to be absent
+  or closed, that is a `responses` entry on its OPEN or a `data` row with `"absent": true`, as fits the source.
+
+## Format of the answer
+
+A few lines on anything you could not express. Then **one** fenced `json` block with the whole file:
+`{"program": "COUSR01C", "scenarios": [...]}`.
+
+codex
+I’ll read the scenarios and source, map the four `cics_responses` entries to supported keys, and return the complete JSON without modifying any files.
+
+exec
+/bin/zsh -lc 'cat tests/scenarios/COUSR01C/scenarios.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COUSR01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "Without a COMMAREA, transfer to sign-on; omit other passed bytes because their initial values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    },
+    "commarea": {
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:36-37",
+    "app/cbl/COUSR01C.cbl:78-82",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "initial-entry-from-admin",
+   "purpose": "Initial entry displays an empty form, populates the header, and sets reentry context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CA00",
+      "CDEMO-FROM-PROGRAM": "COADM01C",
+      "CDEMO-USER-ID": "ADMIN001",
+      "CDEMO-USER-TYPE": "A",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:19-41",
+    "app/cpy-bms/COUSR01.CPY:55-90"
+   ]
+  },
+  {
+   "id": "enter-all-fields-empty",
+   "purpose": "With all five fields empty, only the first-name validation message is sent, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "                    ",
+     "LNAME": "                    ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "First Name can NOT be empty...                                                "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233"
+   ]
+  },
+  {
+   "id": "enter-last-name-low-values",
+   "purpose": "A received last-name field containing twenty LOW-VALUES is empty; its error precedes the later empty-field checks.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Last Name can NOT be empty...                                                 "
+     },
+     "cursor": "LNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-209",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:61-66"
+   ]
+  },
+  {
+   "id": "enter-user-id-empty",
+   "purpose": "An empty user ID is rejected before the empty password and user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ID can NOT be empty...                                                   "
+     },
+     "cursor": "USERID"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "enter-password-empty",
+   "purpose": "An empty password is rejected before the empty user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Password can NOT be empty...                                                  "
+     },
+     "cursor": "PASSWD"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/bms/COUSR01.bms:126-130"
+   ]
+  },
+  {
+   "id": "enter-user-type-empty",
+   "purpose": "An empty user type is rejected after all four earlier fields pass.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": " ",
+      "ERRMSG": "User Type can NOT be empty...                                                 "
+     },
+     "cursor": "USRTYPE"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "pf3-back-despite-receive-mapfail",
+   "purpose": "PF3 transfers to the admin program even when RECEIVE returns MAPFAIL, because its response is ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "SOMEPGM1",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "cics_responses": [
+     {
+      "command": "RECEIVE",
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COUSR1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COADM01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-95",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cbl/COUSR01C.cbl:201-209",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "pf4-clears-form-and-message",
+   "purpose": "PF4 clears all five fields and the prior message without writing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "ERRMSG": "User ID already exist...                                                      "
+     }
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF4",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-76",
+    "app/cbl/COUSR01C.cbl:96-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:279-295"
+   ]
+  },
+  {
+   "id": "pf12-is-invalid-despite-exit-label",
+   "purpose": "PF12 redisplays the form with an invalid-key message instead of exiting, as the source does despite the footer.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF12",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/bms/COUSR01.bms:155-159"
+   ]
+  },
+  {
+   "id": "write-new-regular-user",
+   "purpose": "An absent key is written with full-width input, then the form clears and success appears; omit SEC-USR-FILLER because it is never assigned.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "ABCDEFGHIJKLMNOPQRST",
+     "LNAME": "abcdefghijklmnopqrst",
+     "USERID": "NEWU0001",
+     "PASSWD": "pAssw0rd",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User NEWU0001 has been added ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "NEWU0001",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "ABCDEFGHIJKLMNOPQRST",
+       "SEC-USR-LNAME": "abcdefghijklmnopqrst",
+       "SEC-USR-PWD": "pAssw0rd",
+       "SEC-USR-TYPE": "U"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-admin-with-short-credentials",
+   "purpose": "Short lowercase credentials and an admin type are accepted even for a regular caller, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "ab      ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "a                   ",
+     "LNAME": "b                   ",
+     "USERID": "ab      ",
+     "PASSWD": "x       ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ab has been added ...                                                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "ab      ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "ab      ",
+       "SEC-USR-FNAME": "a                   ",
+       "SEC-USR-LNAME": "b                   ",
+       "SEC-USR-PWD": "x       ",
+       "SEC-USR-TYPE": "A"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:78-92",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-unrecognized-type-and-space-prefixed-id",
+   "purpose": "Type x and embedded spaces are accepted; a leading-space ID vanishes from success text, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": " A B    ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "  Ada               ",
+     "LNAME": "Love lace           ",
+     "USERID": " A B    ",
+     "PASSWD": "pa ss   ",
+     "USRTYPE": "x"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User  has been added ...                                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": " A B    ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": " A B    ",
+       "SEC-USR-FNAME": "  Ada               ",
+       "SEC-USR-LNAME": "Love lace           ",
+       "SEC-USR-PWD": "pa ss   ",
+       "SEC-USR-TYPE": "x"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-duplicate-key",
+   "purpose": "DUPKEY retains input and the existing record; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "cics_responses": [
+     {
+      "command": "WRITE",
+      "store": "USRSEC",
+      "response": "DUPKEY"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-duplicate-record",
+   "purpose": "DUPREC uses the same duplicate message and retains input; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "cics_responses": [
+     {
+      "command": "WRITE",
+      "store": "USRSEC",
+      "response": "DUPREC"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-other-error",
+   "purpose": "A WRITE response other than NORMAL, DUPKEY, or DUPREC produces the generic failure message and retains input.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "cics_responses": [
+     {
+      "command": "WRITE",
+      "store": "USRSEC",
+      "response": "NOTOPEN"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Unable to Add User...                                                         "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:250-274",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  }
+ ]
+}
+
+exec
+/bin/zsh -lc "rg --files -g 'AGENTS.md' -g '*COUSR01C*' -g '*cousr01c*' legacy ." in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+./program-cards/cards/COUSR01C.json
+./program-cards/cards/COUSR01C.md
+legacy/app/cbl/COUSR01C.cbl
+./legacy/app/cbl/COUSR01C.cbl
+./tests/review/blind/COUSR01C.json
+
+exec
+/bin/zsh -lc 'cat legacy/app/cbl/COUSR01C.cbl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      ******************************************************************        
+      * Program     : COUSR01C.CBL
+      * Application : CardDemo
+      * Type        : CICS COBOL Program
+      * Function    : Add a new Regular/Admin user to USRSEC file
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ****************************************************************** 
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUSR01C.
+       AUTHOR.     AWS.
+
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+
+       DATA DIVISION.
+      *----------------------------------------------------------------*
+      *                     WORKING STORAGE SECTION
+      *----------------------------------------------------------------*
+       WORKING-STORAGE SECTION.
+
+       01 WS-VARIABLES.
+         05 WS-PGMNAME                 PIC X(08) VALUE 'COUSR01C'.
+         05 WS-TRANID                  PIC X(04) VALUE 'CU01'.
+         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.
+         05 WS-USRSEC-FILE             PIC X(08) VALUE 'USRSEC  '.
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.
+           88 ERR-FLG-ON                         VALUE 'Y'.
+           88 ERR-FLG-OFF                        VALUE 'N'.
+         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.
+         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.
+
+       COPY COCOM01Y.
+
+       COPY COUSR01.
+
+       COPY COTTL01Y.
+       COPY CSDAT01Y.
+       COPY CSMSG01Y.
+       COPY CSUSR01Y.
+
+       COPY DFHAID.
+       COPY DFHBMSCA.
+      *COPY DFHATTR.
+
+      *----------------------------------------------------------------*
+      *                        LINKAGE SECTION
+      *----------------------------------------------------------------*
+       LINKAGE SECTION.
+       01  DFHCOMMAREA.
+         05  LK-COMMAREA                           PIC X(01)
+             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.
+
+      *----------------------------------------------------------------*
+      *                      PROCEDURE DIVISION
+      *----------------------------------------------------------------*
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+
+           SET ERR-FLG-OFF TO TRUE
+
+           MOVE SPACES TO WS-MESSAGE
+                          ERRMSGO OF COUSR1AO
+
+           IF EIBCALEN = 0
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM
+               PERFORM RETURN-TO-PREV-SCREEN
+           ELSE
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA
+               IF NOT CDEMO-PGM-REENTER
+                   SET CDEMO-PGM-REENTER    TO TRUE
+                   MOVE LOW-VALUES          TO COUSR1AO
+                   MOVE -1       TO FNAMEL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+               ELSE
+                   PERFORM RECEIVE-USRADD-SCREEN
+                   EVALUATE EIBAID
+                       WHEN DFHENTER
+                           PERFORM PROCESS-ENTER-KEY
+                       WHEN DFHPF3
+                           MOVE 'COADM01C' TO CDEMO-TO-PROGRAM
+                           PERFORM RETURN-TO-PREV-SCREEN
+                       WHEN DFHPF4
+                           PERFORM CLEAR-CURRENT-SCREEN
+                       WHEN OTHER
+                           MOVE 'Y'                       TO WS-ERR-FLG
+                           MOVE -1       TO FNAMEL OF COUSR1AI
+                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE
+                           PERFORM SEND-USRADD-SCREEN
+                   END-EVALUATE
+               END-IF
+           END-IF
+
+           EXEC CICS RETURN
+                     TRANSID (WS-TRANID)
+                     COMMAREA (CARDDEMO-COMMAREA)
+           END-EXEC.
+
+      *----------------------------------------------------------------*
+      *                      PROCESS-ENTER-KEY
+      *----------------------------------------------------------------*
+       PROCESS-ENTER-KEY.
+
+           EVALUATE TRUE
+               WHEN FNAMEI OF COUSR1AI = SPACES OR LOW-VALUES
+                   MOVE 'Y'     TO WS-ERR-FLG
+                   MOVE 'First Name can NOT be empty...' TO
+                                   WS-MESSAGE
+                   MOVE -1       TO FNAMEL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+               WHEN LNAMEI OF COUSR1AI = SPACES OR LOW-VALUES
+                   MOVE 'Y'     TO WS-ERR-FLG
+                   MOVE 'Last Name can NOT be empty...' TO
+                                   WS-MESSAGE
+                   MOVE -1       TO LNAMEL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+               WHEN USERIDI OF COUSR1AI = SPACES OR LOW-VALUES
+                   MOVE 'Y'     TO WS-ERR-FLG
+                   MOVE 'User ID can NOT be empty...' TO
+                                   WS-MESSAGE
+                   MOVE -1       TO USERIDL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+               WHEN PASSWDI OF COUSR1AI = SPACES OR LOW-VALUES
+                   MOVE 'Y'     TO WS-ERR-FLG
+                   MOVE 'Password can NOT be empty...' TO
+                                   WS-MESSAGE
+                   MOVE -1       TO PASSWDL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+               WHEN USRTYPEI OF COUSR1AI = SPACES OR LOW-VALUES
+                   MOVE 'Y'     TO WS-ERR-FLG
+                   MOVE 'User Type can NOT be empty...' TO
+                                   WS-MESSAGE
+                   MOVE -1       TO USRTYPEL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+               WHEN OTHER
+                   MOVE -1       TO FNAMEL OF COUSR1AI
+                   CONTINUE
+           END-EVALUATE
+
+           IF NOT ERR-FLG-ON
+               MOVE USERIDI  OF COUSR1AI TO SEC-USR-ID
+               MOVE FNAMEI   OF COUSR1AI TO SEC-USR-FNAME
+               MOVE LNAMEI   OF COUSR1AI TO SEC-USR-LNAME
+               MOVE PASSWDI  OF COUSR1AI TO SEC-USR-PWD
+               MOVE USRTYPEI OF COUSR1AI TO SEC-USR-TYPE
+               PERFORM WRITE-USER-SEC-FILE
+           END-IF.
+
+      *----------------------------------------------------------------*
+      *                      RETURN-TO-PREV-SCREEN
+      *----------------------------------------------------------------*
+       RETURN-TO-PREV-SCREEN.
+
+           IF CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM
+           END-IF
+           MOVE WS-TRANID    TO CDEMO-FROM-TRANID
+           MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM
+      *    MOVE WS-USER-ID   TO CDEMO-USER-ID
+      *    MOVE SEC-USR-TYPE TO CDEMO-USER-TYPE
+           MOVE ZEROS        TO CDEMO-PGM-CONTEXT
+           EXEC CICS
+               XCTL PROGRAM(CDEMO-TO-PROGRAM)
+               COMMAREA(CARDDEMO-COMMAREA)
+           END-EXEC.
+
+
+      *----------------------------------------------------------------*
+      *                      SEND-USRADD-SCREEN
+      *----------------------------------------------------------------*
+       SEND-USRADD-SCREEN.
+
+           PERFORM POPULATE-HEADER-INFO
+
+           MOVE WS-MESSAGE TO ERRMSGO OF COUSR1AO
+
+           EXEC CICS SEND
+                     MAP('COUSR1A')
+                     MAPSET('COUSR01')
+                     FROM(COUSR1AO)
+                     ERASE
+                     CURSOR
+           END-EXEC.
+
+      *----------------------------------------------------------------*
+      *                      RECEIVE-USRADD-SCREEN
+      *----------------------------------------------------------------*
+       RECEIVE-USRADD-SCREEN.
+
+           EXEC CICS RECEIVE
+                     MAP('COUSR1A')
+                     MAPSET('COUSR01')
+                     INTO(COUSR1AI)
+                     RESP(WS-RESP-CD)
+                     RESP2(WS-REAS-CD)
+           END-EXEC.
+
+      *----------------------------------------------------------------*
+      *                      POPULATE-HEADER-INFO
+      *----------------------------------------------------------------*
+       POPULATE-HEADER-INFO.
+
+           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA
+
+           MOVE CCDA-TITLE01           TO TITLE01O OF COUSR1AO
+           MOVE CCDA-TITLE02           TO TITLE02O OF COUSR1AO
+           MOVE WS-TRANID              TO TRNNAMEO OF COUSR1AO
+           MOVE WS-PGMNAME             TO PGMNAMEO OF COUSR1AO
+
+           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM
+           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD
+           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY
+
+           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COUSR1AO
+
+           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH
+           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM
+           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS
+
+           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COUSR1AO.
+
+      *----------------------------------------------------------------*
+      *                      WRITE-USER-SEC-FILE
+      *----------------------------------------------------------------*
+       WRITE-USER-SEC-FILE.
+
+           EXEC CICS WRITE
+                DATASET   (WS-USRSEC-FILE)
+                FROM      (SEC-USER-DATA)
+                LENGTH    (LENGTH OF SEC-USER-DATA)
+                RIDFLD    (SEC-USR-ID)
+                KEYLENGTH (LENGTH OF SEC-USR-ID)
+                RESP      (WS-RESP-CD)
+                RESP2     (WS-REAS-CD)
+           END-EXEC.
+
+           EVALUATE WS-RESP-CD
+               WHEN DFHRESP(NORMAL)
+                   PERFORM INITIALIZE-ALL-FIELDS
+                   MOVE SPACES             TO WS-MESSAGE
+                   MOVE DFHGREEN           TO ERRMSGC  OF COUSR1AO
+                   STRING 'User '     DELIMITED BY SIZE
+                          SEC-USR-ID  DELIMITED BY SPACE
+                          ' has been added ...' DELIMITED BY SIZE
+                     INTO WS-MESSAGE
+                   PERFORM SEND-USRADD-SCREEN
+               WHEN DFHRESP(DUPKEY)
+               WHEN DFHRESP(DUPREC)
+                   MOVE 'Y'     TO WS-ERR-FLG
+                   MOVE 'User ID already exist...' TO
+                                   WS-MESSAGE
+                   MOVE -1       TO USERIDL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+               WHEN OTHER
+      *            DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD
+                   MOVE 'Y'     TO WS-ERR-FLG
+                   MOVE 'Unable to Add User...' TO
+                                   WS-MESSAGE
+                   MOVE -1       TO FNAMEL OF COUSR1AI
+                   PERFORM SEND-USRADD-SCREEN
+           END-EVALUATE.
+
+      *----------------------------------------------------------------*
+      *                      CLEAR-CURRENT-SCREEN
+      *----------------------------------------------------------------*
+       CLEAR-CURRENT-SCREEN.
+
+           PERFORM INITIALIZE-ALL-FIELDS.
+           PERFORM SEND-USRADD-SCREEN.
+
+      *----------------------------------------------------------------*
+      *                      INITIALIZE-ALL-FIELDS
+      *----------------------------------------------------------------*
+       INITIALIZE-ALL-FIELDS.
+
+           MOVE -1              TO FNAMEL OF COUSR1AI
+           MOVE SPACES          TO USERIDI  OF COUSR1AI
+                                   FNAMEI   OF COUSR1AI
+                                   LNAMEI   OF COUSR1AI
+                                   PASSWDI  OF COUSR1AI
+                                   USRTYPEI OF COUSR1AI
+                                   WS-MESSAGE.
+
+      *
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT
+      *
+
+exec
+/bin/zsh -lc "rg --files -g 'AGENTS.md' /Volumes/Commodore/LAB /Users/lorenzo 2>/dev/null" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ exited 2 in 2280ms:
+/Users/lorenzo/gmab/data_backup_20260209_232822/AGENTS.md
+/Users/lorenzo/gmab/data/AGENTS.md
+/Volumes/Commodore/LAB/bottino/AGENTS.md
+/Volumes/Commodore/LAB/prime-agent/AGENTS.md
+/Users/lorenzo/gmab/data_backup_1602_salvo/AGENTS.md
+/Volumes/Commodore/LAB/AmbienteDiRicerca/AGENTS.md
+/Volumes/Commodore/LAB/stesura/AGENTS.md
+/Volumes/Commodore/LAB/my_books/MieiLibri/Godel/AGENTS.md
+/Volumes/Commodore/LAB/my_books/MieiLibri/LIndice/revisione/files_4/AGENTS.md
+/Volumes/Commodore/LAB/pizia/timesfm/AGENTS.md
+/Users/lorenzo/Library/Application Support/Genex/engine-homes/genex/projects/invasori-stellari/AGENTS.md
+/Volumes/Commodore/LAB/ygomd/AGENTS.md
+/Users/lorenzo/Documents/Claude/Projects/agent_dash/other-approaches/_repos/openspec/AGENTS.md
+/Users/lorenzo/Documents/Claude/Projects/agent_dash/other-approaches/_repos/gsd-source/docs/AGENTS.md
+/Users/lorenzo/Documents/Claude/Projects/agent_dash/other-approaches/_repos/gsd-source/docs/pt-BR/AGENTS.md
+/Users/lorenzo/Documents/Claude/Projects/agent_dash/other-approaches/_repos/gsd-source/docs/ko-KR/AGENTS.md
+/Users/lorenzo/Documents/Claude/Projects/agent_dash/other-approaches/_repos/gsd-source/docs/ja-JP/AGENTS.md
+/Users/lorenzo/Documents/Claude/Projects/agent_dash/other-approaches/_repos/speckit/AGENTS.md
+/Users/lorenzo/Documents/Claude/Projects/agent_dash/other-approaches/_repos/bmad/AGENTS.md
+/Volumes/Commodore/LAB/grabmeabeer/installationPkg/AGENTS.md
+/Volumes/Commodore/LAB/grabmeabeer/workspace/gradus_1/AGENTS.md
+
+exec
+/bin/zsh -lc "python3 -c 'import json,pathlib; s=pathlib.Path(\"tests/scenarios/COUSR01C/scenarios.json\").read_text(); a=json.loads(s); t=s.replace(\"\\\"cics_responses\\\": [\", \"\\\"responses\\\": [\").replace(\"\\\"command\\\": \\\"RECEIVE\\\",\\n      \\\"response\\\": \\\"MAPFAIL\\\"\", \"\\\"command\\\": \\\"RECEIVE\\\",\\n      \\\"resource\\\": \\\"COUSR1A\\\",\\n      \\\"occurrence\\\": 1,\\n      \\\"response\\\": \\\"MAPFAIL\\\"\"); t=t.replace(\"\\\"command\\\": \\\"WRITE\\\",\\n      \\\"store\\\": \\\"USRSEC\\\",\", \"\\\"command\\\": \\\"WRITE\\\",\\n      \\\"resource\\\": \\\"USRSEC\\\",\\n      \\\"occurrence\\\": 1,\"); b=json.loads(t); assert len(a[\"scenarios\"])==len(b[\"scenarios\"]); assert sum(x"'!=y for x,y in zip(a["scenarios"],b["scenarios"]))==4; assert all({k:v for k,v in x.items() if k!="given"}=={k:v for k,v in y.items() if k!="given"} for x,y in zip(a["scenarios"],b["scenarios"])); assert all(set(x["given"]) <= {"commarea","data","clock","after","screen","state","responses","platform"} for x in b["scenarios"]); print(t,end="")'"'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COUSR01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "Without a COMMAREA, transfer to sign-on; omit other passed bytes because their initial values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    },
+    "commarea": {
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:36-37",
+    "app/cbl/COUSR01C.cbl:78-82",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "initial-entry-from-admin",
+   "purpose": "Initial entry displays an empty form, populates the header, and sets reentry context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CA00",
+      "CDEMO-FROM-PROGRAM": "COADM01C",
+      "CDEMO-USER-ID": "ADMIN001",
+      "CDEMO-USER-TYPE": "A",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:19-41",
+    "app/cpy-bms/COUSR01.CPY:55-90"
+   ]
+  },
+  {
+   "id": "enter-all-fields-empty",
+   "purpose": "With all five fields empty, only the first-name validation message is sent, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "                    ",
+     "LNAME": "                    ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "First Name can NOT be empty...                                                "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233"
+   ]
+  },
+  {
+   "id": "enter-last-name-low-values",
+   "purpose": "A received last-name field containing twenty LOW-VALUES is empty; its error precedes the later empty-field checks.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Last Name can NOT be empty...                                                 "
+     },
+     "cursor": "LNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-209",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:61-66"
+   ]
+  },
+  {
+   "id": "enter-user-id-empty",
+   "purpose": "An empty user ID is rejected before the empty password and user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ID can NOT be empty...                                                   "
+     },
+     "cursor": "USERID"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "enter-password-empty",
+   "purpose": "An empty password is rejected before the empty user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Password can NOT be empty...                                                  "
+     },
+     "cursor": "PASSWD"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/bms/COUSR01.bms:126-130"
+   ]
+  },
+  {
+   "id": "enter-user-type-empty",
+   "purpose": "An empty user type is rejected after all four earlier fields pass.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": " ",
+      "ERRMSG": "User Type can NOT be empty...                                                 "
+     },
+     "cursor": "USRTYPE"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "pf3-back-despite-receive-mapfail",
+   "purpose": "PF3 transfers to the admin program even when RECEIVE returns MAPFAIL, because its response is ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "SOMEPGM1",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COUSR1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COUSR1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COADM01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-95",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cbl/COUSR01C.cbl:201-209",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "pf4-clears-form-and-message",
+   "purpose": "PF4 clears all five fields and the prior message without writing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "ERRMSG": "User ID already exist...                                                      "
+     }
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF4",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-76",
+    "app/cbl/COUSR01C.cbl:96-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:279-295"
+   ]
+  },
+  {
+   "id": "pf12-is-invalid-despite-exit-label",
+   "purpose": "PF12 redisplays the form with an invalid-key message instead of exiting, as the source does despite the footer.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF12",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/bms/COUSR01.bms:155-159"
+   ]
+  },
+  {
+   "id": "write-new-regular-user",
+   "purpose": "An absent key is written with full-width input, then the form clears and success appears; omit SEC-USR-FILLER because it is never assigned.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "ABCDEFGHIJKLMNOPQRST",
+     "LNAME": "abcdefghijklmnopqrst",
+     "USERID": "NEWU0001",
+     "PASSWD": "pAssw0rd",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User NEWU0001 has been added ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "NEWU0001",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "ABCDEFGHIJKLMNOPQRST",
+       "SEC-USR-LNAME": "abcdefghijklmnopqrst",
+       "SEC-USR-PWD": "pAssw0rd",
+       "SEC-USR-TYPE": "U"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-admin-with-short-credentials",
+   "purpose": "Short lowercase credentials and an admin type are accepted even for a regular caller, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "ab      ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "a                   ",
+     "LNAME": "b                   ",
+     "USERID": "ab      ",
+     "PASSWD": "x       ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ab has been added ...                                                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "ab      ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "ab      ",
+       "SEC-USR-FNAME": "a                   ",
+       "SEC-USR-LNAME": "b                   ",
+       "SEC-USR-PWD": "x       ",
+       "SEC-USR-TYPE": "A"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:78-92",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-unrecognized-type-and-space-prefixed-id",
+   "purpose": "Type x and embedded spaces are accepted; a leading-space ID vanishes from success text, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": " A B    ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "  Ada               ",
+     "LNAME": "Love lace           ",
+     "USERID": " A B    ",
+     "PASSWD": "pa ss   ",
+     "USRTYPE": "x"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User  has been added ...                                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": " A B    ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": " A B    ",
+       "SEC-USR-FNAME": "  Ada               ",
+       "SEC-USR-LNAME": "Love lace           ",
+       "SEC-USR-PWD": "pa ss   ",
+       "SEC-USR-TYPE": "x"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-duplicate-key",
+   "purpose": "DUPKEY retains input and the existing record; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "DUPKEY"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-duplicate-record",
+   "purpose": "DUPREC uses the same duplicate message and retains input; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "DUPREC"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-other-error",
+   "purpose": "A WRITE response other than NORMAL, DUPKEY, or DUPREC produces the generic failure message and retains input.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "NOTOPEN"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Unable to Add User...                                                         "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:250-274",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  }
+ ]
+}
+
+codex
+All four conditions are expressible with `responses`; no `platform` entries are needed. No files were modified.
+
+```json
+{
+ "program": "COUSR01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "Without a COMMAREA, transfer to sign-on; omit other passed bytes because their initial values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    },
+    "commarea": {
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:36-37",
+    "app/cbl/COUSR01C.cbl:78-82",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "initial-entry-from-admin",
+   "purpose": "Initial entry displays an empty form, populates the header, and sets reentry context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CA00",
+      "CDEMO-FROM-PROGRAM": "COADM01C",
+      "CDEMO-USER-ID": "ADMIN001",
+      "CDEMO-USER-TYPE": "A",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:19-41",
+    "app/cpy-bms/COUSR01.CPY:55-90"
+   ]
+  },
+  {
+   "id": "enter-all-fields-empty",
+   "purpose": "With all five fields empty, only the first-name validation message is sent, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "                    ",
+     "LNAME": "                    ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "First Name can NOT be empty...                                                "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233"
+   ]
+  },
+  {
+   "id": "enter-last-name-low-values",
+   "purpose": "A received last-name field containing twenty LOW-VALUES is empty; its error precedes the later empty-field checks.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Last Name can NOT be empty...                                                 "
+     },
+     "cursor": "LNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-209",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:61-66"
+   ]
+  },
+  {
+   "id": "enter-user-id-empty",
+   "purpose": "An empty user ID is rejected before the empty password and user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ID can NOT be empty...                                                   "
+     },
+     "cursor": "USERID"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "enter-password-empty",
+   "purpose": "An empty password is rejected before the empty user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Password can NOT be empty...                                                  "
+     },
+     "cursor": "PASSWD"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/bms/COUSR01.bms:126-130"
+   ]
+  },
+  {
+   "id": "enter-user-type-empty",
+   "purpose": "An empty user type is rejected after all four earlier fields pass.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": " ",
+      "ERRMSG": "User Type can NOT be empty...                                                 "
+     },
+     "cursor": "USRTYPE"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "pf3-back-despite-receive-mapfail",
+   "purpose": "PF3 transfers to the admin program even when RECEIVE returns MAPFAIL, because its response is ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "SOMEPGM1",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COUSR1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COUSR1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COADM01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-95",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cbl/COUSR01C.cbl:201-209",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "pf4-clears-form-and-message",
+   "purpose": "PF4 clears all five fields and the prior message without writing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "ERRMSG": "User ID already exist...                                                      "
+     }
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF4",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-76",
+    "app/cbl/COUSR01C.cbl:96-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:279-295"
+   ]
+  },
+  {
+   "id": "pf12-is-invalid-despite-exit-label",
+   "purpose": "PF12 redisplays the form with an invalid-key message instead of exiting, as the source does despite the footer.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF12",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/bms/COUSR01.bms:155-159"
+   ]
+  },
+  {
+   "id": "write-new-regular-user",
+   "purpose": "An absent key is written with full-width input, then the form clears and success appears; omit SEC-USR-FILLER because it is never assigned.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "ABCDEFGHIJKLMNOPQRST",
+     "LNAME": "abcdefghijklmnopqrst",
+     "USERID": "NEWU0001",
+     "PASSWD": "pAssw0rd",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User NEWU0001 has been added ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "NEWU0001",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "ABCDEFGHIJKLMNOPQRST",
+       "SEC-USR-LNAME": "abcdefghijklmnopqrst",
+       "SEC-USR-PWD": "pAssw0rd",
+       "SEC-USR-TYPE": "U"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-admin-with-short-credentials",
+   "purpose": "Short lowercase credentials and an admin type are accepted even for a regular caller, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "ab      ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "a                   ",
+     "LNAME": "b                   ",
+     "USERID": "ab      ",
+     "PASSWD": "x       ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ab has been added ...                                                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "ab      ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "ab      ",
+       "SEC-USR-FNAME": "a                   ",
+       "SEC-USR-LNAME": "b                   ",
+       "SEC-USR-PWD": "x       ",
+       "SEC-USR-TYPE": "A"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:78-92",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-unrecognized-type-and-space-prefixed-id",
+   "purpose": "Type x and embedded spaces are accepted; a leading-space ID vanishes from success text, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": " A B    ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "  Ada               ",
+     "LNAME": "Love lace           ",
+     "USERID": " A B    ",
+     "PASSWD": "pa ss   ",
+     "USRTYPE": "x"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User  has been added ...                                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": " A B    ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": " A B    ",
+       "SEC-USR-FNAME": "  Ada               ",
+       "SEC-USR-LNAME": "Love lace           ",
+       "SEC-USR-PWD": "pa ss   ",
+       "SEC-USR-TYPE": "x"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-duplicate-key",
+   "purpose": "DUPKEY retains input and the existing record; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "DUPKEY"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-duplicate-record",
+   "purpose": "DUPREC uses the same duplicate message and retains input; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "DUPREC"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-other-error",
+   "purpose": "A WRITE response other than NORMAL, DUPKEY, or DUPREC produces the generic failure message and retains input.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "NOTOPEN"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Unable to Add User...                                                         "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:250-274",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  }
+ ]
+}
+```
+tokens used
+42.557
+All four conditions are expressible with `responses`; no `platform` entries are needed. No files were modified.
+
+```json
+{
+ "program": "COUSR01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "Without a COMMAREA, transfer to sign-on; omit other passed bytes because their initial values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    },
+    "commarea": {
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:36-37",
+    "app/cbl/COUSR01C.cbl:78-82",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "initial-entry-from-admin",
+   "purpose": "Initial entry displays an empty form, populates the header, and sets reentry context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CA00",
+      "CDEMO-FROM-PROGRAM": "COADM01C",
+      "CDEMO-USER-ID": "ADMIN001",
+      "CDEMO-USER-TYPE": "A",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:19-41",
+    "app/cpy-bms/COUSR01.CPY:55-90"
+   ]
+  },
+  {
+   "id": "enter-all-fields-empty",
+   "purpose": "With all five fields empty, only the first-name validation message is sent, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "                    ",
+     "LNAME": "                    ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "First Name can NOT be empty...                                                "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233"
+   ]
+  },
+  {
+   "id": "enter-last-name-low-values",
+   "purpose": "A received last-name field containing twenty LOW-VALUES is empty; its error precedes the later empty-field checks.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Last Name can NOT be empty...                                                 "
+     },
+     "cursor": "LNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-209",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:61-66"
+   ]
+  },
+  {
+   "id": "enter-user-id-empty",
+   "purpose": "An empty user ID is rejected before the empty password and user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "        ",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ID can NOT be empty...                                                   "
+     },
+     "cursor": "USERID"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "enter-password-empty",
+   "purpose": "An empty password is rejected before the empty user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "        ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "Password can NOT be empty...                                                  "
+     },
+     "cursor": "PASSWD"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/bms/COUSR01.bms:126-130"
+   ]
+  },
+  {
+   "id": "enter-user-type-empty",
+   "purpose": "An empty user type is rejected after all four earlier fields pass.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": " "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": " ",
+      "ERRMSG": "User Type can NOT be empty...                                                 "
+     },
+     "cursor": "USRTYPE"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  },
+  {
+   "id": "pf3-back-despite-receive-mapfail",
+   "purpose": "PF3 transfers to the admin program even when RECEIVE returns MAPFAIL, because its response is ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "SOMEPGM1",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COUSR1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COUSR1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COADM01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU01",
+     "CDEMO-FROM-PROGRAM": "COUSR01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-LAST-MAP": "COUSR1A",
+     "CDEMO-LAST-MAPSET": "COUSR01"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-95",
+    "app/cbl/COUSR01C.cbl:165-178",
+    "app/cbl/COUSR01C.cbl:201-209",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "pf4-clears-form-and-message",
+   "purpose": "PF4 clears all five fields and the prior message without writing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "ERRMSG": "User ID already exist...                                                      "
+     }
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF4",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:73-76",
+    "app/cbl/COUSR01C.cbl:96-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:279-295"
+   ]
+  },
+  {
+   "id": "pf12-is-invalid-despite-exit-label",
+   "purpose": "PF12 redisplays the form with an invalid-key message instead of exiting, as the source does despite the footer.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF12",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:89-110",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/bms/COUSR01.bms:155-159"
+   ]
+  },
+  {
+   "id": "write-new-regular-user",
+   "purpose": "An absent key is written with full-width input, then the form clears and success appears; omit SEC-USR-FILLER because it is never assigned.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "ABCDEFGHIJKLMNOPQRST",
+     "LNAME": "abcdefghijklmnopqrst",
+     "USERID": "NEWU0001",
+     "PASSWD": "pAssw0rd",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User NEWU0001 has been added ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "NEWU0001",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "ABCDEFGHIJKLMNOPQRST",
+       "SEC-USR-LNAME": "abcdefghijklmnopqrst",
+       "SEC-USR-PWD": "pAssw0rd",
+       "SEC-USR-TYPE": "U"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-admin-with-short-credentials",
+   "purpose": "Short lowercase credentials and an admin type are accepted even for a regular caller, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "ab      ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "a                   ",
+     "LNAME": "b                   ",
+     "USERID": "ab      ",
+     "PASSWD": "x       ",
+     "USRTYPE": "A"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User ab has been added ...                                                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "REGUSER1",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": "ab      ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": "ab      ",
+       "SEC-USR-FNAME": "a                   ",
+       "SEC-USR-LNAME": "b                   ",
+       "SEC-USR-PWD": "x       ",
+       "SEC-USR-TYPE": "A"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:78-92",
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-unrecognized-type-and-space-prefixed-id",
+   "purpose": "Type x and embedded spaces are accepted; a leading-space ID vanishes from success text, as the source does; unassigned SEC-USR-FILLER is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": " A B    ",
+      "absent": true
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "  Ada               ",
+     "LNAME": "Love lace           ",
+     "USERID": " A B    ",
+     "PASSWD": "pa ss   ",
+     "USRTYPE": "x"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "                    ",
+      "LNAME": "                    ",
+      "USERID": "        ",
+      "PASSWD": "        ",
+      "USRTYPE": " ",
+      "ERRMSG": "User  has been added ...                                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": [
+     {
+      "store": "USRSEC",
+      "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+      "operation": "WRITE",
+      "key": " A B    ",
+      "length": 80,
+      "key_length": 8,
+      "fields": {
+       "SEC-USR-ID": " A B    ",
+       "SEC-USR-FNAME": "  Ada               ",
+       "SEC-USR-LNAME": "Love lace           ",
+       "SEC-USR-PWD": "pa ss   ",
+       "SEC-USR-TYPE": "x"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:117-160",
+    "app/cbl/COUSR01C.cbl:238-259",
+    "app/cbl/COUSR01C.cbl:287-295",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ]
+  },
+  {
+   "id": "write-duplicate-key",
+   "purpose": "DUPKEY retains input and the existing record; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "DUPKEY"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-duplicate-record",
+   "purpose": "DUPREC uses the same duplicate message and retains input; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "fields": {
+       "SEC-USR-ID": "NEWU0001",
+       "SEC-USR-FNAME": "Old                 ",
+       "SEC-USR-LNAME": "User                ",
+       "SEC-USR-PWD": "OLDPASS1",
+       "SEC-USR-TYPE": "A",
+       "SEC-USR-FILLER": "12345678901234567890123"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "DUPREC"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "User ID already exist...                                                      "
+     },
+     "cursor_requests": {
+      "FNAME": -1,
+      "USERID": -1
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:260-266",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cpy-bms/COUSR01.CPY:55-72"
+   ]
+  },
+  {
+   "id": "write-other-error",
+   "purpose": "A WRITE response other than NORMAL, DUPKEY, or DUPREC produces the generic failure message and retains input.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data": [
+     {
+      "store": "USRSEC",
+      "key": "NEWU0001",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "WRITE",
+      "resource": "USRSEC",
+      "occurrence": 1,
+      "response": "NOTOPEN"
+     }
+    ],
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COUSR1A",
+    "fields": {
+     "FNAME": "Ada                 ",
+     "LNAME": "Lovelace            ",
+     "USERID": "NEWU0001",
+     "PASSWD": "Secr3t! ",
+     "USRTYPE": "U"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COUSR1A",
+     "fields": {
+      "TRNNAME": "CU01",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COUSR01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "FNAME": "Ada                 ",
+      "LNAME": "Lovelace            ",
+      "USERID": "NEWU0001",
+      "PASSWD": "Secr3t! ",
+      "USRTYPE": "U",
+      "ERRMSG": "Unable to Add User...                                                         "
+     },
+     "cursor": "FNAME"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CU01"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/cbl/COUSR01C.cbl:148-159",
+    "app/cbl/COUSR01C.cbl:238-248",
+    "app/cbl/COUSR01C.cbl:250-274",
+    "app/cbl/COUSR01C.cbl:184-196",
+    "app/cbl/COUSR01C.cbl:214-233",
+    "app/cbl/COUSR01C.cbl:107-110"
+   ]
+  }
+ ]
+}
+```

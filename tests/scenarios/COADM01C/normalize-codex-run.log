@@ -1,0 +1,5476 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a228d1-a4a4-70f1-9887-27dccb6ea691
+--------
+user
+You wrote the test scenarios in `tests/scenarios/COADM01C/scenarios.json` for program **COADM01C** of a legacy application, from its source
+under `legacy/`. 6 of them describe their starting state (`given`) with keys that the test harness does
+not know: cics, working_storage. Rewrite the `given` of those scenarios with the keys below, and **change nothing else**.
+You are read-only: do not modify any file; answer with the whole rewritten JSON.
+
+## The keys of `given`, and no others
+
+- `commarea`, `data`, `clock`: as before. A row of `data` for a hierarchical database is
+  `{"store": "IMS", "segment": "<segment name of the DBD>", "key": ..., "fields": {...}, "parent": ...}`.
+- `after`: the `id` of another scenario of this program; this one starts from the state that one leaves
+  (conversation state, data, what is on the screen).
+- `screen`: `{"map": "<MAP>", "fields": {"<FIELD>": "<value>"}}`, what the terminal holds before the key is
+  pressed, for fields the user does not retype.
+- `state`: `{"<FIELD>": "<value>"}`, working storage that a called program keeps from an earlier call.
+- `responses`: a list, in the order the commands are issued; each entry says what the platform answers at one
+  command, whatever the data would give:
+  `{"command": "READ", "resource": "USRSEC", "occurrence": 1, "response": "NOTFND", "detail": {...}}`.
+  `command` is the verb as in the source (READ, READNEXT, STARTBR, REWRITE, WRITE, DELETE, OPEN, CLOSE, SELECT,
+  FETCH, UPDATE, INSERT, GU, GN, REPL, CALL, MQGET, ...); `resource` the file or DD, table, cursor, segment,
+  queue or called program; `occurrence` which execution of that command on that resource (1 if omitted);
+  `response` the condition name or code as the program tests it (a CICS condition such as NOTFND or its
+  number, a file status such as `"35"`, an SQLCODE such as `-803`, a DL/I status such as `"GE"`, a return or
+  feedback code of a called routine); `detail` anything else the program reads back from that command
+  (RESP2, values returned in host variables or parameters).
+- `platform`: one line, only for a condition that no test could create (a control block of the operating
+  system, the content of uninitialised storage). A scenario with `platform` is kept but cannot be run: use
+  it only when none of the keys above can express the condition.
+
+## Rules
+
+- Every scenario stays, in the same order, with the same `id`.
+- `when`, `then`, `evidence`, `purpose` and `label` are copied **unchanged, character for character**. If you
+  now think an expected value is wrong, do not change it: say so in a line before the JSON.
+- A scenario whose `given` already uses only these keys is copied unchanged.
+- Do not drop information: what an old key said must be said by the new ones. If a file was said to be absent
+  or closed, that is a `responses` entry on its OPEN or a `data` row with `"absent": true`, as fits the source.
+
+## Format of the answer
+
+A few lines on anything you could not express. Then **one** fenced `json` block with the whole file:
+`{"program": "COADM01C", "scenarios": [...]}`.
+
+codex
+I’ll read the scenarios and COADM01C source, translate the six affected `given` objects, and return the whole JSON without modifying any files.
+
+exec
+/bin/zsh -lc "pwd && rg --files -g 'AGENTS.md' -g 'scenarios.json' -g '*COADM01*' -g '*coadm01*'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+/Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+program-cards/cards/COADM01C.md
+program-cards/cards/COADM01C.json
+tests/coverage-round/scenarios/COTRTUPC/scenarios.json
+tests/coverage-round/scenarios/COUSR00C/scenarios.json
+tests/coverage-round/scenarios/COACTVWC/scenarios.json
+tests/scenarios/CORPT00C/scenarios.json
+tests/coverage-round/scenarios/CBSTM03A/scenarios.json
+tests/coverage-round/scenarios/COTRTLIC/scenarios.json
+tests/coverage-round/scenarios/COACTUPC/scenarios.json
+tests/scenarios/COBTUPDT/scenarios.json
+tests/coverage-round/scenarios/COCRDUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDSLC/scenarios.json
+tests/scenarios/COPAUS0C/scenarios.json
+tests/scenarios/COTRTUPC/scenarios.json
+tests/scenarios/COACTVWC/scenarios.json
+tests/scenarios/CBSTM03A/scenarios.json
+tests/scenarios/COACCT01/scenarios.json
+tests/scenarios/CBEXPORT/scenarios.json
+tests/scenarios/COPAUA0C/scenarios.json
+tests/scenarios/COTRTLIC/scenarios.json
+tests/scenarios/COACTUPC/scenarios.json
+tests/scenarios/CBIMPORT/scenarios.json
+tests/scenarios/COUSR01C/scenarios.json
+legacy/app/cbl/COADM01C.cbl
+tests/scenarios/COBIL00C/scenarios.json
+tests/scenarios/COCRDUPC/scenarios.json
+legacy/app/bms/COADM01.bms
+tests/scenarios/COUSR02C/scenarios.json
+tests/scenarios/COTRN01C/scenarios.json
+tests/scenarios/COTRN02C/scenarios.json
+legacy/app/cpy-bms/COADM01.CPY
+tests/scenarios/CSUTLDTC/scenarios.json
+tests/scenarios/COMEN01C/scenarios.json
+tests/scenarios/COCRDLIC/scenarios.json
+tests/scenarios/COADM01C/scenarios.json
+tests/scenarios/COCRDSLC/scenarios.json
+tests/scenarios/CBSTM03B/scenarios.json
+tests/scenarios/COTRN00C/scenarios.json
+tests/scenarios/CODATE01/scenarios.json
+tests/scenarios/COUSR03C/scenarios.json
+tests/scenarios/COUSR00C/scenarios.json
+tests/scenarios/DBUNLDGS/scenarios.json
+tests/scenarios/COSGN00C/scenarios.json
+tests/scenarios/CBPAUP0C/scenarios.json
+tests/scenarios/COPAUS2C/scenarios.json
+tests/scenarios/PAUDBLOD/scenarios.json
+tests/scenarios/PAUDBUNL/scenarios.json
+tests/scenarios/COPAUS1C/scenarios.json
+tests/review/blind/COADM01C.json
+
+exec
+/bin/zsh -lc 'for p in /AGENTS.md /Volumes/AGENTS.md /Volumes/Commodore/AGENTS.md /Volumes/Commodore/LAB/AGENTS.md /Volumes/Commodore/LAB/make-everything-now-b/AGENTS.md /Volumes/Commodore/LAB/make-everything-now-b/experiment-03/AGENTS.md; do if [ -f "$p" ]; then cat "$p"; fi; done' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'cat tests/scenarios/COADM01C/scenarios.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COADM01C",
+ "scenarios": [
+  {
+   "id": "no-commarea-default-signon",
+   "purpose": "With no incoming commarea and a space-filled working-storage target, transfer to signon without passing a commarea; other uninitialized working-storage fields are not asserted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "working_storage": {
+     "CDEMO-TO-PROGRAM": "        "
+    }
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-90",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:19-24"
+   ]
+  },
+  {
+   "id": "no-commarea-retains-nonblank-target",
+   "purpose": "As the source does, retain a nonblank working-storage target on entry without a commarea, even though CDEMO-FROM-PROGRAM is set to COSGN00C.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "working_storage": {
+     "CDEMO-TO-PROGRAM": "COUSR03C"
+    }
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-88",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "initial-menu-with-commarea",
+   "purpose": "Display all six options on first menu entry and set reentry context; as the source does, do not reject a non-admin user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CC00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:81-114",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COCOM01Y.cpy:25-31",
+    "app/cpy/COADM02Y.cpy:22-59",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:17-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:110-157"
+   ]
+  },
+  {
+   "id": "retry-context-zero-ignores-pf3",
+   "purpose": "As the source does, context 0 returned after a missing menu program causes a fresh display that ignores PF3 and clears OPTION.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2031-12-31 23:59:58"
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "12/31/31",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "23:59:58",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:144-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "pf3-transfers-to-signon",
+   "purpose": "PF3 overrides the incoming target and transfers to signon without a COMMAREA operand, irrespective of the entered option.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR02C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cbl/COADM01C.cbl:192-200"
+   ]
+  },
+  {
+   "id": "option-one-user-list",
+   "purpose": "Normalize a trailing-space option and transfer the complete commarea to User List, changing only the source transaction, source program, and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:35-46",
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:26-29",
+    "app/cpy/COCOM01Y.cpy:19-44",
+    "app/cpy-bms/COADM01.CPY:127-132"
+   ]
+  },
+  {
+   "id": "option-two-user-add",
+   "purpose": "As the source does, allow a non-admin commarea to select User Add; a leading blank becomes zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:31-34",
+    "app/cpy/COCOM01Y.cpy:21-31"
+   ]
+  },
+  {
+   "id": "option-three-user-update",
+   "purpose": "Select User Update and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:36-39"
+   ]
+  },
+  {
+   "id": "option-four-user-delete",
+   "purpose": "Select User Delete and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:41-44"
+   ]
+  },
+  {
+   "id": "option-five-transaction-type-list",
+   "purpose": "Select Transaction Type List/Update and pass the commarea to COTRTLIC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:46-49"
+   ]
+  },
+  {
+   "id": "option-six-transaction-type-maintenance",
+   "purpose": "Accept the upper valid option boundary and pass the commarea to COTRTUPC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:22",
+    "app/cpy/COADM02Y.cpy:50-53"
+   ]
+  },
+  {
+   "id": "blank-option-becomes-zero-and-is-rejected",
+   "purpose": "Normalize two spaces to 00, reject zero, and redisplay the padded validation message.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "  "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:38-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "option-above-menu-count",
+   "purpose": "Reject 07, immediately above the six-option menu count, without changing the commarea routing fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "07",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "nonnumeric-option",
+   "purpose": "With raw nonnumeric map input, normalize A followed by a space to 0A, echo it before validation, and reject it as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "A "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "0A",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:45-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:127-132",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-preserves-received-fields",
+   "purpose": "As the source does, reject PF1 without option validation or clearing an unused menu row returned by RECEIVE.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "RECEIVE": {
+      "RESP": "NORMAL",
+      "fields": {
+       "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+     }
+    }
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "99",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "clear-with-mapfail",
+   "purpose": "As the source does, ignore RECEIVE MAPFAIL and treat CLEAR as an invalid key; omit OPTION, unused rows, attributes, and cursor because their failed-RECEIVE buffer values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "RECEIVE": {
+      "RESP": "MAPFAIL"
+     }
+    }
+   },
+   "when": {
+    "aid": "CLEAR",
+    "map": "COADM1A",
+    "fields": {}
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:260"
+   ]
+  },
+  {
+   "id": "selected-program-not-installed",
+   "purpose": "On menu XCTL PGMIDERR, show the generic green message and return context 0 as the source does; the option name is not included.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "XCTL": {
+      "program": "COUSR00C",
+      "condition": "PGMIDERR"
+     }
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "01",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "signon-program-not-installed",
+   "purpose": "As the source does, route signon XCTL PGMIDERR through the same green menu message, retaining context 1 and the original source-program fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "XCTL": {
+      "program": "COSGN00C",
+      "condition": "PGMIDERR"
+     }
+    }
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "04",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  }
+ ]
+}
+
+exec
+/bin/zsh -lc 'cat legacy/app/cbl/COADM01C.cbl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      ******************************************************************        
+      * Program     : COADM01C.CBL                                              
+      * Application : CardDemo                                                  
+      * Type        : CICS COBOL Program                                        
+      * Function    : Admin Menu for Admin users                                
+      ******************************************************************        
+      * Copyright Amazon.com, Inc. or its affiliates.                           
+      * All Rights Reserved.                                                    
+      *                                                                         
+      * Licensed under the Apache License, Version 2.0 (the "License").         
+      * You may not use this file except in compliance with the License.        
+      * You may obtain a copy of the License at                                 
+      *                                                                         
+      *    http://www.apache.org/licenses/LICENSE-2.0                           
+      *                                                                         
+      * Unless required by applicable law or agreed to in writing,              
+      * software distributed under the License is distributed on an             
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,            
+      * either express or implied. See the License for the specific             
+      * language governing permissions and limitations under the License        
+      ******************************************************************        
+       IDENTIFICATION DIVISION.                                                 
+       PROGRAM-ID. COADM01C.                                                    
+       AUTHOR.     AWS.                                                         
+                                                                                
+       ENVIRONMENT DIVISION.                                                    
+       CONFIGURATION SECTION.                                                   
+                                                                                
+       DATA DIVISION.                                                           
+      *----------------------------------------------------------------*        
+      *                     WORKING STORAGE SECTION                             
+      *----------------------------------------------------------------*        
+       WORKING-STORAGE SECTION.                                                 
+                                                                                
+       01 WS-VARIABLES.                                                         
+         05 WS-PGMNAME                 PIC X(08) VALUE 'COADM01C'.              
+         05 WS-TRANID                  PIC X(04) VALUE 'CA00'.                  
+         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.                  
+         05 WS-USRSEC-FILE             PIC X(08) VALUE 'USRSEC  '.              
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.                     
+           88 ERR-FLG-ON                         VALUE 'Y'.                     
+           88 ERR-FLG-OFF                        VALUE 'N'.                     
+         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.             
+         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.             
+         05 WS-OPTION-X                PIC X(02) JUST RIGHT.                    
+         05 WS-OPTION                  PIC 9(02) VALUE 0.                       
+         05 WS-IDX                     PIC S9(04) COMP VALUE ZEROS.             
+         05 WS-ADMIN-OPT-TXT           PIC X(40) VALUE SPACES.                  
+                                                                                
+       COPY COCOM01Y.                                                           
+       COPY COADM02Y.                                                           
+                                                                                
+       COPY COADM01.                                                            
+                                                                                
+       COPY COTTL01Y.                                                           
+       COPY CSDAT01Y.                                                           
+       COPY CSMSG01Y.                                                           
+       COPY CSUSR01Y.                                                           
+                                                                                
+       COPY DFHAID.                                                             
+       COPY DFHBMSCA.                                                           
+                                                                                
+      *----------------------------------------------------------------*        
+      *                        LINKAGE SECTION                                  
+      *----------------------------------------------------------------*        
+       LINKAGE SECTION.                                                         
+       01  DFHCOMMAREA.                                                         
+         05  LK-COMMAREA                           PIC X(01)                    
+             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.                     
+                                                                                
+      *----------------------------------------------------------------*        
+      *                       PROCEDURE DIVISION                                
+      *----------------------------------------------------------------*        
+       PROCEDURE DIVISION.                                                      
+       MAIN-PARA.                                                               
+                                                                                
+           EXEC CICS
+                HANDLE CONDITION PGMIDERR(PGMIDERR-ERR-PARA)
+           END-EXEC
+
+           SET ERR-FLG-OFF TO TRUE                                              
+                                                                                
+           MOVE SPACES TO WS-MESSAGE                                            
+                          ERRMSGO OF COADM1AO                                   
+                                                                                
+           IF EIBCALEN = 0                                                      
+               MOVE 'COSGN00C' TO CDEMO-FROM-PROGRAM                            
+               PERFORM RETURN-TO-SIGNON-SCREEN                                  
+           ELSE                                                                 
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA                
+               IF NOT CDEMO-PGM-REENTER                                         
+                   SET CDEMO-PGM-REENTER    TO TRUE                             
+                   MOVE LOW-VALUES          TO COADM1AO                         
+                   PERFORM SEND-MENU-SCREEN                                     
+               ELSE                                                             
+                   PERFORM RECEIVE-MENU-SCREEN                                  
+                   EVALUATE EIBAID                                              
+                       WHEN DFHENTER                                            
+                           PERFORM PROCESS-ENTER-KEY                            
+                       WHEN DFHPF3                                              
+                           MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                  
+                           PERFORM RETURN-TO-SIGNON-SCREEN                      
+                       WHEN OTHER                                               
+                           MOVE 'Y'                       TO WS-ERR-FLG         
+                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE         
+                           PERFORM SEND-MENU-SCREEN                             
+                   END-EVALUATE                                                 
+               END-IF                                                           
+           END-IF                                                               
+                                                                                
+           EXEC CICS RETURN                                                     
+                     TRANSID (WS-TRANID)                                        
+                     COMMAREA (CARDDEMO-COMMAREA)                               
+           END-EXEC.                                                            
+                                                                                
+      *----------------------------------------------------------------*        
+      *                      PROCESS-ENTER-KEY                                  
+      *----------------------------------------------------------------*        
+       PROCESS-ENTER-KEY.                                                       
+                                                                                
+           PERFORM VARYING WS-IDX                                               
+                   FROM LENGTH OF OPTIONI OF COADM1AI BY -1 UNTIL               
+                   OPTIONI OF COADM1AI(WS-IDX:1) NOT = SPACES OR                
+                   WS-IDX = 1                                                   
+           END-PERFORM                                                          
+           MOVE OPTIONI OF COADM1AI(1:WS-IDX) TO WS-OPTION-X                    
+           INSPECT WS-OPTION-X REPLACING ALL ' ' BY '0'                         
+           MOVE WS-OPTION-X              TO WS-OPTION                           
+           MOVE WS-OPTION                TO OPTIONO OF COADM1AO                 
+                                                                                
+           IF WS-OPTION IS NOT NUMERIC OR                                       
+              WS-OPTION > CDEMO-ADMIN-OPT-COUNT OR                              
+              WS-OPTION = ZEROS                                                 
+               MOVE 'Y'     TO WS-ERR-FLG                                       
+               MOVE 'Please enter a valid option number...' TO                  
+                                       WS-MESSAGE                               
+               PERFORM SEND-MENU-SCREEN                                         
+           END-IF                                                               
+
+           IF NOT ERR-FLG-ON                                                    
+               IF CDEMO-ADMIN-OPT-PGMNAME(WS-OPTION)(1:5) NOT = 'DUMMY'
+                   MOVE WS-TRANID    TO CDEMO-FROM-TRANID                       
+                   MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM                      
+                   MOVE ZEROS        TO CDEMO-PGM-CONTEXT                       
+                   EXEC CICS                                                    
+                       XCTL PROGRAM(CDEMO-ADMIN-OPT-PGMNAME(WS-OPTION))         
+                       COMMAREA(CARDDEMO-COMMAREA)                              
+                   END-EXEC                                                     
+               END-IF                                                           
+               MOVE SPACES             TO WS-MESSAGE                            
+               MOVE DFHGREEN           TO ERRMSGC  OF COADM1AO                  
+               STRING 'This option '       DELIMITED BY SIZE                    
+      *                CDEMO-ADMIN-OPT-NAME(WS-OPTION)                          
+      *                                DELIMITED BY SIZE                        
+                       'is not installed ...'   DELIMITED BY SIZE               
+                  INTO WS-MESSAGE                                               
+               PERFORM SEND-MENU-SCREEN                                         
+           END-IF.                                                              
+                                                                                
+      *----------------------------------------------------------------*        
+      *                      RETURN-TO-SIGNON-SCREEN                            
+      *----------------------------------------------------------------*        
+       RETURN-TO-SIGNON-SCREEN.                                                 
+                                                                                
+           IF CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES                           
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                              
+           END-IF                                                               
+           EXEC CICS                                                            
+               XCTL PROGRAM(CDEMO-TO-PROGRAM)                                   
+           END-EXEC.                                                            
+                                                                                
+      *----------------------------------------------------------------*        
+      *                      SEND-MENU-SCREEN                                   
+      *----------------------------------------------------------------*        
+       SEND-MENU-SCREEN.                                                        
+                                                                                
+           PERFORM POPULATE-HEADER-INFO                                         
+           PERFORM BUILD-MENU-OPTIONS                                           
+                                                                                
+           MOVE WS-MESSAGE TO ERRMSGO OF COADM1AO                               
+                                                                                
+           EXEC CICS SEND                                                       
+                     MAP('COADM1A')                                             
+                     MAPSET('COADM01')                                          
+                     FROM(COADM1AO)                                             
+                     ERASE                                                      
+           END-EXEC.                                                            
+                                                                                
+      *----------------------------------------------------------------*        
+      *                      RECEIVE-MENU-SCREEN                                
+      *----------------------------------------------------------------*        
+       RECEIVE-MENU-SCREEN.                                                     
+                                                                                
+           EXEC CICS RECEIVE                                                    
+                     MAP('COADM1A')                                             
+                     MAPSET('COADM01')                                          
+                     INTO(COADM1AI)                                             
+                     RESP(WS-RESP-CD)                                           
+                     RESP2(WS-REAS-CD)                                          
+           END-EXEC.                                                            
+                                                                                
+      *----------------------------------------------------------------*        
+      *                      POPULATE-HEADER-INFO                               
+      *----------------------------------------------------------------*        
+       POPULATE-HEADER-INFO.                                                    
+                                                                                
+           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA                       
+                                                                                
+           MOVE CCDA-TITLE01           TO TITLE01O OF COADM1AO                  
+           MOVE CCDA-TITLE02           TO TITLE02O OF COADM1AO                  
+           MOVE WS-TRANID              TO TRNNAMEO OF COADM1AO                  
+           MOVE WS-PGMNAME             TO PGMNAMEO OF COADM1AO                  
+                                                                                
+           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM                         
+           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD                         
+           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY                         
+                                                                                
+           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COADM1AO                  
+                                                                                
+           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH                         
+           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM                         
+           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS                         
+                                                                                
+           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COADM1AO.                 
+                                                                                
+      *----------------------------------------------------------------*        
+      *                      BUILD-MENU-OPTIONS                                 
+      *----------------------------------------------------------------*        
+       BUILD-MENU-OPTIONS.                                                      
+                                                                                
+           PERFORM VARYING WS-IDX FROM 1 BY 1 UNTIL                             
+                           WS-IDX > CDEMO-ADMIN-OPT-COUNT                       
+                                                                                
+               MOVE SPACES             TO WS-ADMIN-OPT-TXT                      
+                                                                                
+               STRING CDEMO-ADMIN-OPT-NUM(WS-IDX)  DELIMITED BY SIZE            
+                      '. '                         DELIMITED BY SIZE            
+                      CDEMO-ADMIN-OPT-NAME(WS-IDX) DELIMITED BY SIZE            
+                 INTO WS-ADMIN-OPT-TXT                                          
+                                                                                
+               EVALUATE WS-IDX                                                  
+                   WHEN 1                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN001O                        
+                   WHEN 2                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN002O                        
+                   WHEN 3                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN003O                        
+                   WHEN 4                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN004O                        
+                   WHEN 5                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN005O                        
+                   WHEN 6                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN006O                        
+                   WHEN 7                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN007O                        
+                   WHEN 8                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN008O                        
+                   WHEN 9                                                       
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN009O                        
+                   WHEN 10                                                      
+                       MOVE WS-ADMIN-OPT-TXT TO OPTN010O                        
+                   WHEN OTHER                                                   
+                       CONTINUE                                                 
+               END-EVALUATE                                                     
+                                                                                
+           END-PERFORM.                                                         
+      *----------------------------------------------------------------*        
+      *      PGMIDERROR     HANDLE-MISSING MENU OPTIONS                         
+      *----------------------------------------------------------------*        
+       PGMIDERR-ERR-PARA.
+           MOVE SPACES             TO WS-MESSAGE                                
+           MOVE DFHGREEN           TO ERRMSGC  OF COADM1AO                      
+           STRING 'This option '       DELIMITED BY SIZE                        
+      *                CDEMO-ADMIN-OPT-NAME(WS-OPTION)                          
+      *                                DELIMITED BY SIZE                        
+                       'is not installed ...'   DELIMITED BY SIZE               
+           INTO WS-MESSAGE
+                                                                                
+           PERFORM SEND-MENU-SCREEN
+           EXEC CICS RETURN                                                     
+                     TRANSID (WS-TRANID)                                        
+                     COMMAREA (CARDDEMO-COMMAREA)                               
+           END-EXEC.
+           .
+                                                                                
+      *                                                                         
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:32 CDT         
+      *                                                                         
+
+exec
+/bin/zsh -lc "sed -n '620,1100p' tests/scenarios/COADM01C/scenarios.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "07",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "nonnumeric-option",
+   "purpose": "With raw nonnumeric map input, normalize A followed by a space to 0A, echo it before validation, and reject it as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "A "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "0A",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:45-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:127-132",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-preserves-received-fields",
+   "purpose": "As the source does, reject PF1 without option validation or clearing an unused menu row returned by RECEIVE.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "RECEIVE": {
+      "RESP": "NORMAL",
+      "fields": {
+       "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+     }
+    }
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "99",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "clear-with-mapfail",
+   "purpose": "As the source does, ignore RECEIVE MAPFAIL and treat CLEAR as an invalid key; omit OPTION, unused rows, attributes, and cursor because their failed-RECEIVE buffer values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "RECEIVE": {
+      "RESP": "MAPFAIL"
+     }
+    }
+   },
+   "when": {
+    "aid": "CLEAR",
+    "map": "COADM1A",
+    "fields": {}
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:260"
+   ]
+  },
+  {
+   "id": "selected-program-not-installed",
+   "purpose": "On menu XCTL PGMIDERR, show the generic green message and return context 0 as the source does; the option name is not included.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "XCTL": {
+      "program": "COUSR00C",
+      "condition": "PGMIDERR"
+     }
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "01",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "signon-program-not-installed",
+   "purpose": "As the source does, route signon XCTL PGMIDERR through the same green menu message, retaining context 1 and the original source-program fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "XCTL": {
+      "program": "COSGN00C",
+      "condition": "PGMIDERR"
+     }
+    }
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "04",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  }
+ ]
+}
+
+exec
+/bin/zsh -lc "sed -n '1,120p' legacy/app/cbl/COADM01C.cbl" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'cat legacy/app/cpy/COCOM01Y.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'cat tests/review/blind/COADM01C.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      ******************************************************************        
+      * Program     : COADM01C.CBL                                              
+      * Application : CardDemo                                                  
+      * Type        : CICS COBOL Program                                        
+      * Function    : Admin Menu for Admin users                                
+      ******************************************************************        
+      * Copyright Amazon.com, Inc. or its affiliates.                           
+      * All Rights Reserved.                                                    
+      *                                                                         
+      * Licensed under the Apache License, Version 2.0 (the "License").         
+      * You may not use this file except in compliance with the License.        
+      * You may obtain a copy of the License at                                 
+      *                                                                         
+      *    http://www.apache.org/licenses/LICENSE-2.0                           
+      *                                                                         
+      * Unless required by applicable law or agreed to in writing,              
+      * software distributed under the License is distributed on an             
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,            
+      * either express or implied. See the License for the specific             
+      * language governing permissions and limitations under the License        
+      ******************************************************************        
+       IDENTIFICATION DIVISION.                                                 
+       PROGRAM-ID. COADM01C.                                                    
+       AUTHOR.     AWS.                                                         
+                                                                                
+       ENVIRONMENT DIVISION.                                                    
+       CONFIGURATION SECTION.                                                   
+                                                                                
+       DATA DIVISION.                                                           
+      *----------------------------------------------------------------*        
+      *                     WORKING STORAGE SECTION                             
+      *----------------------------------------------------------------*        
+       WORKING-STORAGE SECTION.                                                 
+                                                                                
+       01 WS-VARIABLES.                                                         
+         05 WS-PGMNAME                 PIC X(08) VALUE 'COADM01C'.              
+         05 WS-TRANID                  PIC X(04) VALUE 'CA00'.                  
+         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.                  
+         05 WS-USRSEC-FILE             PIC X(08) VALUE 'USRSEC  '.              
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.                     
+           88 ERR-FLG-ON                         VALUE 'Y'.                     
+           88 ERR-FLG-OFF                        VALUE 'N'.                     
+         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.             
+         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.             
+         05 WS-OPTION-X                PIC X(02) JUST RIGHT.                    
+         05 WS-OPTION                  PIC 9(02) VALUE 0.                       
+         05 WS-IDX                     PIC S9(04) COMP VALUE ZEROS.             
+         05 WS-ADMIN-OPT-TXT           PIC X(40) VALUE SPACES.                  
+                                                                                
+       COPY COCOM01Y.                                                           
+       COPY COADM02Y.                                                           
+                                                                                
+       COPY COADM01.                                                            
+                                                                                
+       COPY COTTL01Y.                                                           
+       COPY CSDAT01Y.                                                           
+       COPY CSMSG01Y.                                                           
+       COPY CSUSR01Y.                                                           
+                                                                                
+       COPY DFHAID.                                                             
+       COPY DFHBMSCA.                                                           
+                                                                                
+      *----------------------------------------------------------------*        
+      *                        LINKAGE SECTION                                  
+      *----------------------------------------------------------------*        
+       LINKAGE SECTION.                                                         
+       01  DFHCOMMAREA.                                                         
+         05  LK-COMMAREA                           PIC X(01)                    
+             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.                     
+                                                                                
+      *----------------------------------------------------------------*        
+      *                       PROCEDURE DIVISION                                
+      *----------------------------------------------------------------*        
+       PROCEDURE DIVISION.                                                      
+       MAIN-PARA.                                                               
+                                                                                
+           EXEC CICS
+                HANDLE CONDITION PGMIDERR(PGMIDERR-ERR-PARA)
+           END-EXEC
+
+           SET ERR-FLG-OFF TO TRUE                                              
+                                                                                
+           MOVE SPACES TO WS-MESSAGE                                            
+                          ERRMSGO OF COADM1AO                                   
+                                                                                
+           IF EIBCALEN = 0                                                      
+               MOVE 'COSGN00C' TO CDEMO-FROM-PROGRAM                            
+               PERFORM RETURN-TO-SIGNON-SCREEN                                  
+           ELSE                                                                 
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA                
+               IF NOT CDEMO-PGM-REENTER                                         
+                   SET CDEMO-PGM-REENTER    TO TRUE                             
+                   MOVE LOW-VALUES          TO COADM1AO                         
+                   PERFORM SEND-MENU-SCREEN                                     
+               ELSE                                                             
+                   PERFORM RECEIVE-MENU-SCREEN                                  
+                   EVALUATE EIBAID                                              
+                       WHEN DFHENTER                                            
+                           PERFORM PROCESS-ENTER-KEY                            
+                       WHEN DFHPF3                                              
+                           MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                  
+                           PERFORM RETURN-TO-SIGNON-SCREEN                      
+                       WHEN OTHER                                               
+                           MOVE 'Y'                       TO WS-ERR-FLG         
+                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE         
+                           PERFORM SEND-MENU-SCREEN                             
+                   END-EVALUATE                                                 
+               END-IF                                                           
+           END-IF                                                               
+                                                                                
+           EXEC CICS RETURN                                                     
+                     TRANSID (WS-TRANID)                                        
+                     COMMAREA (CARDDEMO-COMMAREA)                               
+           END-EXEC.                                                            
+                                                                                
+      *----------------------------------------------------------------*        
+      *                      PROCESS-ENTER-KEY                                  
+      *----------------------------------------------------------------*        
+       PROCESS-ENTER-KEY.                                                       
+                                                                                
+
+ succeeded in 0ms:
+      ******************************************************************
+      * Communication area for CardDemo application programs
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ****************************************************************** 
+       01 CARDDEMO-COMMAREA.
+          05 CDEMO-GENERAL-INFO.
+             10 CDEMO-FROM-TRANID             PIC X(04).
+             10 CDEMO-FROM-PROGRAM            PIC X(08).
+             10 CDEMO-TO-TRANID               PIC X(04).
+             10 CDEMO-TO-PROGRAM              PIC X(08).
+             10 CDEMO-USER-ID                 PIC X(08).
+             10 CDEMO-USER-TYPE               PIC X(01).
+                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.
+                88 CDEMO-USRTYP-USER          VALUE 'U'.
+             10 CDEMO-PGM-CONTEXT             PIC 9(01).
+                88 CDEMO-PGM-ENTER            VALUE 0.
+                88 CDEMO-PGM-REENTER          VALUE 1.
+          05 CDEMO-CUSTOMER-INFO.
+             10 CDEMO-CUST-ID                 PIC 9(09).
+             10 CDEMO-CUST-FNAME              PIC X(25).
+             10 CDEMO-CUST-MNAME              PIC X(25).
+             10 CDEMO-CUST-LNAME              PIC X(25).
+          05 CDEMO-ACCOUNT-INFO.
+             10 CDEMO-ACCT-ID                 PIC 9(11).
+             10 CDEMO-ACCT-STATUS             PIC X(01).
+          05 CDEMO-CARD-INFO.
+             10 CDEMO-CARD-NUM                PIC 9(16).
+          05 CDEMO-MORE-INFO.
+             10  CDEMO-LAST-MAP               PIC X(7).
+             10  CDEMO-LAST-MAPSET            PIC X(7).
+      *
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT
+      *
+
+ succeeded in 0ms:
+{
+ "program": "COADM01C",
+ "scenarios": [
+  {
+   "id": "blank-option-becomes-zero-and-is-rejected",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "  "
+    }
+   }
+  },
+  {
+   "id": "clear-with-mapfail",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics": {
+     "RECEIVE": {
+      "RESP": "MAPFAIL"
+     }
+    }
+   },
+   "when": {
+    "aid": "CLEAR",
+    "map": "COADM1A",
+    "fields": {}
+   }
+  }
+ ]
+}
+exec
+/bin/zsh -lc "sed -n '25,165p' legacy/app/bms/COADM01.bms" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+               TYPE=&&SYSPARM
+COADM1A DFHMDI COLUMN=1,                                               -
+               LINE=1,                                                 -
+               SIZE=(24,80)
+        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+               COLOR=BLUE,                                             -
+               LENGTH=5,                                               -
+               POS=(1,1),                                              -
+               INITIAL='Tran:'
+TRNNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=4,                                               -
+               POS=(1,7)
+TITLE01 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=YELLOW,                                           -
+               LENGTH=40,                                              -
+               POS=(1,21)
+        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+               COLOR=BLUE,                                             -
+               LENGTH=5,                                               -
+               POS=(1,65),                                             -
+               INITIAL='Date:'
+CURDATE DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=8,                                               -
+               POS=(1,71),                                             -
+               INITIAL='mm/dd/yy'
+        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+               COLOR=BLUE,                                             -
+               LENGTH=5,                                               -
+               POS=(2,1),                                              -
+               INITIAL='Prog:'
+PGMNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=8,                                               -
+               POS=(2,7)
+TITLE02 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=YELLOW,                                           -
+               LENGTH=40,                                              -
+               POS=(2,21)
+        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+               COLOR=BLUE,                                             -
+               LENGTH=5,                                               -
+               POS=(2,65),                                             -
+               INITIAL='Time:'
+CURTIME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=8,                                               -
+               POS=(2,71),                                             -
+               INITIAL='hh:mm:ss'
+        DFHMDF ATTRB=(ASKIP,BRT),                                      -
+               COLOR=NEUTRAL,                                          -
+               LENGTH=10,                                              -
+               POS=(4,35),                                             -
+               INITIAL='Admin Menu'
+OPTN001 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(6,20),                                             -
+               INITIAL=' '
+OPTN002 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(7,20),                                             -
+               INITIAL=' '
+OPTN003 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(8,20),                                             -
+               INITIAL=' '
+OPTN004 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(9,20),                                             -
+               INITIAL=' '
+OPTN005 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(10,20),                                            -
+               INITIAL=' '
+OPTN006 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(11,20),                                            -
+               INITIAL=' '
+OPTN007 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(12,20),                                            -
+               INITIAL=' '
+OPTN008 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(13,20),                                            -
+               INITIAL=' '
+OPTN009 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(14,20),                                            -
+               INITIAL=' '
+OPTN010 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(15,20),                                            -
+               INITIAL=' '
+OPTN011 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(16,20),                                            -
+               INITIAL=' '
+OPTN012 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+               COLOR=BLUE,                                             -
+               LENGTH=40,                                              -
+               POS=(17,20),                                            -
+               INITIAL=' '
+        DFHMDF ATTRB=(ASKIP,BRT),                                      -
+               COLOR=TURQUOISE,                                        -
+               LENGTH=25,                                              -
+               POS=(20,15),                                            -
+               INITIAL='Please select an option :'
+OPTION  DFHMDF ATTRB=(FSET,IC,NORM,NUM,UNPROT),                        -
+               HILIGHT=UNDERLINE,                                      -
+               JUSTIFY=(RIGHT,ZERO),                                   -
+               LENGTH=2,                                               -
+               POS=(20,41)
+        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+               COLOR=GREEN,                                            -
+               LENGTH=0,                                               -
+               POS=(20,44)
+ERRMSG  DFHMDF ATTRB=(ASKIP,BRT,FSET),                                 -
+               COLOR=RED,                                              -
+               LENGTH=78,                                              -
+               POS=(23,1)
+        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+               COLOR=YELLOW,                                           -
+               LENGTH=23,                                              -
+               POS=(24,1),                                             -
+               INITIAL='ENTER=Continue  F3=Exit'
+        DFHMSD TYPE=FINAL
+        END
+*
+
+codex
+The two no-commarea scenarios depend on uninitialised working storage, so I’ll preserve those conditions with `platform`. The other four can use `responses`, including the field returned by RECEIVE. Everything outside the six `given` objects will stay unchanged.
+
+exec
+/bin/zsh -lc "python3 -c 'import json; from pathlib import Path
+p = Path(\"tests/scenarios/COADM01C/scenarios.json\")
+raw = p.read_text()
+original = json.loads(raw)
+updated = json.loads(raw)
+changed = []
+for s in updated[\"scenarios\"]:
+    g = s[\"given\"]
+    if \"working_storage\" in g:
+        value = g.pop(\"working_storage\")[\"CDEMO-TO-PROGRAM\"]
+        g[\"platform\"] = (\"On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly eight spaces.\" if value == \"        \" else \"On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly \\\"COUSR03C\\\".\")
+        changed.append(s[\"id\"])
+    if \"cics\" in g:
+        responses = []
+        for command, answer in g.pop(\"cics\").items():
+            entry = {\"command\": command, \"resource\": answer.get(\"program\", \"COADM1A\"), \"occurrence\": 1, \"response\": answer.get(\"RESP\", answer.get(\"condition\"))}
+            if \"fields\" in answer:
+                entry[\"detail\"] = {\"fields\": answer[\"fields\"]}
+            responses.append(entry)
+        g[\"responses\"] = responses
+        changed.append(s[\"id\"])
+allowed = {\"commarea\", \"data\", \"clock\", \"after\", \"screen\", \"state\", \"responses\", \"platform\"}
+assert len(changed) == 6
+for before, after in zip(original[\"scenarios\"], updated[\"scenarios\"]):
+    assert set(after[\"given\"]) <= allowed
+    assert {k:v for k,v in before.items() if k "'!= "given"} == {k:v for k,v in after.items() if k != "given"}
+    if before["id"] not in changed:
+        assert before == after
+assert p.read_text() == raw
+print(json.dumps(updated, indent=1))'"'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COADM01C",
+ "scenarios": [
+  {
+   "id": "no-commarea-default-signon",
+   "purpose": "With no incoming commarea and a space-filled working-storage target, transfer to signon without passing a commarea; other uninitialized working-storage fields are not asserted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly eight spaces."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-90",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:19-24"
+   ]
+  },
+  {
+   "id": "no-commarea-retains-nonblank-target",
+   "purpose": "As the source does, retain a nonblank working-storage target on entry without a commarea, even though CDEMO-FROM-PROGRAM is set to COSGN00C.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly \"COUSR03C\"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-88",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "initial-menu-with-commarea",
+   "purpose": "Display all six options on first menu entry and set reentry context; as the source does, do not reject a non-admin user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CC00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:81-114",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COCOM01Y.cpy:25-31",
+    "app/cpy/COADM02Y.cpy:22-59",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:17-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:110-157"
+   ]
+  },
+  {
+   "id": "retry-context-zero-ignores-pf3",
+   "purpose": "As the source does, context 0 returned after a missing menu program causes a fresh display that ignores PF3 and clears OPTION.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2031-12-31 23:59:58"
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "12/31/31",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "23:59:58",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:144-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "pf3-transfers-to-signon",
+   "purpose": "PF3 overrides the incoming target and transfers to signon without a COMMAREA operand, irrespective of the entered option.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR02C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cbl/COADM01C.cbl:192-200"
+   ]
+  },
+  {
+   "id": "option-one-user-list",
+   "purpose": "Normalize a trailing-space option and transfer the complete commarea to User List, changing only the source transaction, source program, and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:35-46",
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:26-29",
+    "app/cpy/COCOM01Y.cpy:19-44",
+    "app/cpy-bms/COADM01.CPY:127-132"
+   ]
+  },
+  {
+   "id": "option-two-user-add",
+   "purpose": "As the source does, allow a non-admin commarea to select User Add; a leading blank becomes zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:31-34",
+    "app/cpy/COCOM01Y.cpy:21-31"
+   ]
+  },
+  {
+   "id": "option-three-user-update",
+   "purpose": "Select User Update and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:36-39"
+   ]
+  },
+  {
+   "id": "option-four-user-delete",
+   "purpose": "Select User Delete and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:41-44"
+   ]
+  },
+  {
+   "id": "option-five-transaction-type-list",
+   "purpose": "Select Transaction Type List/Update and pass the commarea to COTRTLIC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:46-49"
+   ]
+  },
+  {
+   "id": "option-six-transaction-type-maintenance",
+   "purpose": "Accept the upper valid option boundary and pass the commarea to COTRTUPC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:22",
+    "app/cpy/COADM02Y.cpy:50-53"
+   ]
+  },
+  {
+   "id": "blank-option-becomes-zero-and-is-rejected",
+   "purpose": "Normalize two spaces to 00, reject zero, and redisplay the padded validation message.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "  "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:38-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "option-above-menu-count",
+   "purpose": "Reject 07, immediately above the six-option menu count, without changing the commarea routing fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "07",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "nonnumeric-option",
+   "purpose": "With raw nonnumeric map input, normalize A followed by a space to 0A, echo it before validation, and reject it as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "A "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "0A",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:45-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:127-132",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-preserves-received-fields",
+   "purpose": "As the source does, reject PF1 without option validation or clearing an unused menu row returned by RECEIVE.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COADM1A",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "fields": {
+        "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+       }
+      }
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "99",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "clear-with-mapfail",
+   "purpose": "As the source does, ignore RECEIVE MAPFAIL and treat CLEAR as an invalid key; omit OPTION, unused rows, attributes, and cursor because their failed-RECEIVE buffer values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COADM1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "CLEAR",
+    "map": "COADM1A",
+    "fields": {}
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:260"
+   ]
+  },
+  {
+   "id": "selected-program-not-installed",
+   "purpose": "On menu XCTL PGMIDERR, show the generic green message and return context 0 as the source does; the option name is not included.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "XCTL",
+      "resource": "COUSR00C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "01",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "signon-program-not-installed",
+   "purpose": "As the source does, route signon XCTL PGMIDERR through the same green menu message, retaining context 1 and the original source-program fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "XCTL",
+      "resource": "COSGN00C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "04",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  }
+ ]
+}
+
+codex
+The two no-commarea scenarios require specific contents of uninitialised storage; they use `platform` and cannot be run. All other conditions are expressed through `responses`. No files were modified.
+
+```json
+{
+ "program": "COADM01C",
+ "scenarios": [
+  {
+   "id": "no-commarea-default-signon",
+   "purpose": "With no incoming commarea and a space-filled working-storage target, transfer to signon without passing a commarea; other uninitialized working-storage fields are not asserted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly eight spaces."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-90",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:19-24"
+   ]
+  },
+  {
+   "id": "no-commarea-retains-nonblank-target",
+   "purpose": "As the source does, retain a nonblank working-storage target on entry without a commarea, even though CDEMO-FROM-PROGRAM is set to COSGN00C.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly \"COUSR03C\"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-88",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "initial-menu-with-commarea",
+   "purpose": "Display all six options on first menu entry and set reentry context; as the source does, do not reject a non-admin user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CC00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:81-114",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COCOM01Y.cpy:25-31",
+    "app/cpy/COADM02Y.cpy:22-59",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:17-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:110-157"
+   ]
+  },
+  {
+   "id": "retry-context-zero-ignores-pf3",
+   "purpose": "As the source does, context 0 returned after a missing menu program causes a fresh display that ignores PF3 and clears OPTION.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2031-12-31 23:59:58"
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "12/31/31",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "23:59:58",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:144-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "pf3-transfers-to-signon",
+   "purpose": "PF3 overrides the incoming target and transfers to signon without a COMMAREA operand, irrespective of the entered option.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR02C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cbl/COADM01C.cbl:192-200"
+   ]
+  },
+  {
+   "id": "option-one-user-list",
+   "purpose": "Normalize a trailing-space option and transfer the complete commarea to User List, changing only the source transaction, source program, and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:35-46",
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:26-29",
+    "app/cpy/COCOM01Y.cpy:19-44",
+    "app/cpy-bms/COADM01.CPY:127-132"
+   ]
+  },
+  {
+   "id": "option-two-user-add",
+   "purpose": "As the source does, allow a non-admin commarea to select User Add; a leading blank becomes zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:31-34",
+    "app/cpy/COCOM01Y.cpy:21-31"
+   ]
+  },
+  {
+   "id": "option-three-user-update",
+   "purpose": "Select User Update and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:36-39"
+   ]
+  },
+  {
+   "id": "option-four-user-delete",
+   "purpose": "Select User Delete and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:41-44"
+   ]
+  },
+  {
+   "id": "option-five-transaction-type-list",
+   "purpose": "Select Transaction Type List/Update and pass the commarea to COTRTLIC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:46-49"
+   ]
+  },
+  {
+   "id": "option-six-transaction-type-maintenance",
+   "purpose": "Accept the upper valid option boundary and pass the commarea to COTRTUPC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:22",
+    "app/cpy/COADM02Y.cpy:50-53"
+   ]
+  },
+  {
+   "id": "blank-option-becomes-zero-and-is-rejected",
+   "purpose": "Normalize two spaces to 00, reject zero, and redisplay the padded validation message.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "  "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:38-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "option-above-menu-count",
+   "purpose": "Reject 07, immediately above the six-option menu count, without changing the commarea routing fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "07",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "nonnumeric-option",
+   "purpose": "With raw nonnumeric map input, normalize A followed by a space to 0A, echo it before validation, and reject it as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "A "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "0A",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:45-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:127-132",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-preserves-received-fields",
+   "purpose": "As the source does, reject PF1 without option validation or clearing an unused menu row returned by RECEIVE.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COADM1A",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "fields": {
+        "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+       }
+      }
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "99",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "clear-with-mapfail",
+   "purpose": "As the source does, ignore RECEIVE MAPFAIL and treat CLEAR as an invalid key; omit OPTION, unused rows, attributes, and cursor because their failed-RECEIVE buffer values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COADM1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "CLEAR",
+    "map": "COADM1A",
+    "fields": {}
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:260"
+   ]
+  },
+  {
+   "id": "selected-program-not-installed",
+   "purpose": "On menu XCTL PGMIDERR, show the generic green message and return context 0 as the source does; the option name is not included.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "XCTL",
+      "resource": "COUSR00C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "01",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "signon-program-not-installed",
+   "purpose": "As the source does, route signon XCTL PGMIDERR through the same green menu message, retaining context 1 and the original source-program fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "XCTL",
+      "resource": "COSGN00C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "04",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  }
+ ]
+}
+```
+tokens used
+46.475
+The two no-commarea scenarios require specific contents of uninitialised storage; they use `platform` and cannot be run. All other conditions are expressed through `responses`. No files were modified.
+
+```json
+{
+ "program": "COADM01C",
+ "scenarios": [
+  {
+   "id": "no-commarea-default-signon",
+   "purpose": "With no incoming commarea and a space-filled working-storage target, transfer to signon without passing a commarea; other uninitialized working-storage fields are not asserted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly eight spaces."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-90",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:19-24"
+   ]
+  },
+  {
+   "id": "no-commarea-retains-nonblank-target",
+   "purpose": "As the source does, retain a nonblank working-storage target on entry without a commarea, even though CDEMO-FROM-PROGRAM is set to COSGN00C.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry with EIBCALEN = 0, uninitialised working-storage CDEMO-TO-PROGRAM contains exactly \"COUSR03C\"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:86-88",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "initial-menu-with-commarea",
+   "purpose": "Display all six options on first menu entry and set reentry context; as the source does, do not reject a non-admin user type.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "CC00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:81-114",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COCOM01Y.cpy:25-31",
+    "app/cpy/COADM02Y.cpy:22-59",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:17-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:110-157"
+   ]
+  },
+  {
+   "id": "retry-context-zero-ignores-pf3",
+   "purpose": "As the source does, context 0 returned after a missing menu program causes a fresh display that ignores PF3 and clears OPTION.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2031-12-31 23:59:58"
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "12/31/31",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "23:59:58",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:144-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "pf3-transfers-to-signon",
+   "purpose": "PF3 overrides the incoming target and transfers to signon without a COMMAREA operand, irrespective of the entered option.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR02C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C",
+     "commarea": null
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-170",
+    "app/cbl/COADM01C.cbl:192-200"
+   ]
+  },
+  {
+   "id": "option-one-user-list",
+   "purpose": "Normalize a trailing-space option and transfer the complete commarea to User List, changing only the source transaction, source program, and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-TRANID": "ZZ99",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "123456789",
+     "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+     "CDEMO-ACCT-ID": "12345678901",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "1234567890123456",
+     "CDEMO-LAST-MAP": "COADM1A",
+     "CDEMO-LAST-MAPSET": "COADM01"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:35-46",
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:26-29",
+    "app/cpy/COCOM01Y.cpy:19-44",
+    "app/cpy-bms/COADM01.CPY:127-132"
+   ]
+  },
+  {
+   "id": "option-two-user-add",
+   "purpose": "As the source does, allow a non-admin commarea to select User Add; a leading blank becomes zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:31-34",
+    "app/cpy/COCOM01Y.cpy:21-31"
+   ]
+  },
+  {
+   "id": "option-three-user-update",
+   "purpose": "Select User Update and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:36-39"
+   ]
+  },
+  {
+   "id": "option-four-user-delete",
+   "purpose": "Select User Delete and pass the commarea with context reset to zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COUSR03C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:41-44"
+   ]
+  },
+  {
+   "id": "option-five-transaction-type-list",
+   "purpose": "Select Transaction Type List/Update and pass the commarea to COTRTLIC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:46-49"
+   ]
+  },
+  {
+   "id": "option-six-transaction-type-maintenance",
+   "purpose": "Accept the upper valid option boundary and pass the commarea to COTRTUPC.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "        ",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-99",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cpy/COADM02Y.cpy:22",
+    "app/cpy/COADM02Y.cpy:50-53"
+   ]
+  },
+  {
+   "id": "blank-option-becomes-zero-and-is-rejected",
+   "purpose": "Normalize two spaces to 00, reject zero, and redisplay the padded validation message.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "  "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:38-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "option-above-menu-count",
+   "purpose": "Reject 07, immediately above the six-option menu count, without changing the commarea routing fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "07",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "nonnumeric-option",
+   "purpose": "With raw nonnumeric map input, normalize A followed by a space to 0A, echo it before validation, and reject it as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "A "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "0A",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:45-46",
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:121-140",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:127-132",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-preserves-received-fields",
+   "purpose": "As the source does, reject PF1 without option validation or clearing an unused menu row returned by RECEIVE.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COADM1A",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "fields": {
+        "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+       }
+      }
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "99"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "99",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-PROGRAM": "COUSR00C",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:90-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:139-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "clear-with-mapfail",
+   "purpose": "As the source does, ignore RECEIVE MAPFAIL and treat CLEAR as an invalid key; omit OPTION, unused rows, attributes, and cursor because their failed-RECEIVE buffer values are platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COADM1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "CLEAR",
+    "map": "COADM1A",
+    "fields": {}
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     }
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:96-114",
+    "app/cbl/COADM01C.cbl:175-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:260"
+   ]
+  },
+  {
+   "id": "selected-program-not-installed",
+   "purpose": "On menu XCTL PGMIDERR, show the generic green message and return context 0 as the source does; the option name is not included.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CC00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "XCTL",
+      "resource": "COUSR00C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "01",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CA00",
+     "CDEMO-FROM-PROGRAM": "COADM01C",
+     "CDEMO-TO-PROGRAM": "COADM01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:121-148",
+    "app/cbl/COADM01C.cbl:175-187",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  },
+  {
+   "id": "signon-program-not-installed",
+   "purpose": "As the source does, route signon XCTL PGMIDERR through the same green menu message, retaining context 1 and the original source-program fields.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COUSR01C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "XCTL",
+      "resource": "COSGN00C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COADM1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COADM1A",
+     "mapset": "COADM01",
+     "erase": true,
+     "fields": {
+      "TRNNAME": "CA00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COADM01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. User List (Security)                ",
+      "OPTN002": "02. User Add (Security)                 ",
+      "OPTN003": "03. User Update (Security)              ",
+      "OPTN004": "04. User Delete (Security)              ",
+      "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+      "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+      "OPTN007": "                                        ",
+      "OPTN008": "                                        ",
+      "OPTN009": "                                        ",
+      "OPTN010": "                                        ",
+      "OPTN011": "                                        ",
+      "OPTN012": "                                        ",
+      "OPTION": "04",
+      "ERRMSG": "This option is not installed ...                                              "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "GREEN"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CA00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CU03",
+     "CDEMO-FROM-PROGRAM": "COUSR03C",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "ADMIN001",
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COADM01C.cbl:77-79",
+    "app/cbl/COADM01C.cbl:90-107",
+    "app/cbl/COADM01C.cbl:163-200",
+    "app/cbl/COADM01C.cbl:205-266",
+    "app/cbl/COADM01C.cbl:270-283",
+    "app/cpy/COADM02Y.cpy:22-53",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:30-41",
+    "app/cpy-bms/COADM01.CPY:254-260",
+    "app/bms/COADM01.bms:145-157"
+   ]
+  }
+ ]
+}
+```

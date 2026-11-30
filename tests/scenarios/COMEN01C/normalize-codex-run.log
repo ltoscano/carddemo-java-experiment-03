@@ -1,0 +1,4806 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a228d5-aa1a-79e3-85df-ad66764982b0
+--------
+user
+You wrote the test scenarios in `tests/scenarios/COMEN01C/scenarios.json` for program **COMEN01C** of a legacy application, from its source
+under `legacy/`. 5 of them describe their starting state (`given`) with keys that the test harness does
+not know: cics_responses, initial_working_storage. Rewrite the `given` of those scenarios with the keys below, and **change nothing else**.
+You are read-only: do not modify any file; answer with the whole rewritten JSON.
+
+## The keys of `given`, and no others
+
+- `commarea`, `data`, `clock`: as before. A row of `data` for a hierarchical database is
+  `{"store": "IMS", "segment": "<segment name of the DBD>", "key": ..., "fields": {...}, "parent": ...}`.
+- `after`: the `id` of another scenario of this program; this one starts from the state that one leaves
+  (conversation state, data, what is on the screen).
+- `screen`: `{"map": "<MAP>", "fields": {"<FIELD>": "<value>"}}`, what the terminal holds before the key is
+  pressed, for fields the user does not retype.
+- `state`: `{"<FIELD>": "<value>"}`, working storage that a called program keeps from an earlier call.
+- `responses`: a list, in the order the commands are issued; each entry says what the platform answers at one
+  command, whatever the data would give:
+  `{"command": "READ", "resource": "USRSEC", "occurrence": 1, "response": "NOTFND", "detail": {...}}`.
+  `command` is the verb as in the source (READ, READNEXT, STARTBR, REWRITE, WRITE, DELETE, OPEN, CLOSE, SELECT,
+  FETCH, UPDATE, INSERT, GU, GN, REPL, CALL, MQGET, ...); `resource` the file or DD, table, cursor, segment,
+  queue or called program; `occurrence` which execution of that command on that resource (1 if omitted);
+  `response` the condition name or code as the program tests it (a CICS condition such as NOTFND or its
+  number, a file status such as `"35"`, an SQLCODE such as `-803`, a DL/I status such as `"GE"`, a return or
+  feedback code of a called routine); `detail` anything else the program reads back from that command
+  (RESP2, values returned in host variables or parameters).
+- `platform`: one line, only for a condition that no test could create (a control block of the operating
+  system, the content of uninitialised storage). A scenario with `platform` is kept but cannot be run: use
+  it only when none of the keys above can express the condition.
+
+## Rules
+
+- Every scenario stays, in the same order, with the same `id`.
+- `when`, `then`, `evidence`, `purpose` and `label` are copied **unchanged, character for character**. If you
+  now think an expected value is wrong, do not change it: say so in a line before the JSON.
+- A scenario whose `given` already uses only these keys is copied unchanged.
+- Do not drop information: what an old key said must be said by the new ones. If a file was said to be absent
+  or closed, that is a `responses` entry on its OPEN or a `data` row with `"absent": true`, as fits the source.
+
+## Format of the answer
+
+A few lines on anything you could not express. Then **one** fenced `json` block with the whole file:
+`{"program": "COMEN01C", "scenarios": [...]}`.
+
+codex
+I’ll read the scenarios and COMEN01C source, then translate the five affected `given` objects without modifying any files.
+exec
+/bin/zsh -lc "pwd; rg --files -g 'AGENTS.md' -g 'scenarios.json' -g '*COMEN01C*' -g '*comen01c*'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+/Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+tests/coverage-round/scenarios/COTRTUPC/scenarios.json
+program-cards/cards/COMEN01C.md
+program-cards/cards/COMEN01C.json
+tests/coverage-round/scenarios/COACTVWC/scenarios.json
+tests/scenarios/CORPT00C/scenarios.json
+tests/scenarios/COBTUPDT/scenarios.json
+tests/review/blind/COMEN01C.json
+tests/coverage-round/scenarios/CBSTM03A/scenarios.json
+tests/coverage-round/scenarios/COTRTLIC/scenarios.json
+tests/scenarios/COPAUS0C/scenarios.json
+tests/coverage-round/scenarios/COACTUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDSLC/scenarios.json
+tests/coverage-round/scenarios/COUSR00C/scenarios.json
+tests/scenarios/COTRTUPC/scenarios.json
+tests/scenarios/COACTVWC/scenarios.json
+tests/scenarios/CBSTM03A/scenarios.json
+tests/scenarios/COACCT01/scenarios.json
+tests/scenarios/CBEXPORT/scenarios.json
+tests/scenarios/COPAUA0C/scenarios.json
+tests/scenarios/COTRTLIC/scenarios.json
+tests/scenarios/COCRDSLC/scenarios.json
+tests/scenarios/COACTUPC/scenarios.json
+tests/scenarios/CBSTM03B/scenarios.json
+tests/scenarios/CBIMPORT/scenarios.json
+tests/scenarios/COTRN00C/scenarios.json
+tests/scenarios/CODATE01/scenarios.json
+tests/scenarios/COUSR01C/scenarios.json
+tests/scenarios/COBIL00C/scenarios.json
+tests/scenarios/COUSR03C/scenarios.json
+tests/scenarios/COCRDUPC/scenarios.json
+tests/scenarios/COUSR00C/scenarios.json
+tests/scenarios/COUSR02C/scenarios.json
+tests/scenarios/COTRN01C/scenarios.json
+tests/scenarios/DBUNLDGS/scenarios.json
+tests/scenarios/COTRN02C/scenarios.json
+tests/scenarios/COSGN00C/scenarios.json
+tests/scenarios/CSUTLDTC/scenarios.json
+tests/scenarios/CBPAUP0C/scenarios.json
+tests/scenarios/COPAUS2C/scenarios.json
+tests/scenarios/COMEN01C/scenarios.json
+tests/scenarios/PAUDBLOD/scenarios.json
+tests/scenarios/COCRDLIC/scenarios.json
+tests/scenarios/PAUDBUNL/scenarios.json
+tests/scenarios/COADM01C/scenarios.json
+tests/scenarios/COPAUS1C/scenarios.json
+legacy/app/cbl/COMEN01C.cbl
+
+exec
+/bin/zsh -lc 'for p in /AGENTS.md /Volumes/AGENTS.md /Volumes/Commodore/AGENTS.md /Volumes/Commodore/LAB/AGENTS.md /Volumes/Commodore/LAB/make-everything-now-b/AGENTS.md /Volumes/Commodore/LAB/make-everything-now-b/experiment-03/AGENTS.md; do if [ -f "$p" ]; then echo "$p"; cat "$p"; fi; done' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'cat legacy/app/cbl/COMEN01C.cbl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      ******************************************************************
+      * Program     : COMEN01C.CBL
+      * Application : CardDemo
+      * Type        : CICS COBOL Program
+      * Function    : Main Menu for the Regular users
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.
+      * All Rights Reserved.
+      *
+      * Licensed under the Apache License, Version 2.0 (the "License").
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at
+      *
+      *    http://www.apache.org/licenses/LICENSE-2.0
+      *
+      * Unless required by applicable law or agreed to in writing,
+      * software distributed under the License is distributed on an
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+      * either express or implied. See the License for the specific
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COMEN01C.
+       AUTHOR.     AWS.
+
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+
+       DATA DIVISION.
+      *----------------------------------------------------------------*
+      *                     WORKING STORAGE SECTION
+      *----------------------------------------------------------------*
+       WORKING-STORAGE SECTION.
+
+       01 WS-VARIABLES.
+         05 WS-PGMNAME                 PIC X(08) VALUE 'COMEN01C'.
+         05 WS-TRANID                  PIC X(04) VALUE 'CM00'.
+         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.
+         05 WS-USRSEC-FILE             PIC X(08) VALUE 'USRSEC  '.
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.
+           88 ERR-FLG-ON                         VALUE 'Y'.
+           88 ERR-FLG-OFF                        VALUE 'N'.
+         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.
+         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.
+         05 WS-OPTION-X                PIC X(02) JUST RIGHT.
+         05 WS-OPTION                  PIC 9(02) VALUE 0.
+         05 WS-IDX                     PIC S9(04) COMP VALUE ZEROS.
+         05 WS-MENU-OPT-TXT            PIC X(40) VALUE SPACES.
+
+       COPY COCOM01Y.
+       COPY COMEN02Y.
+
+       COPY COMEN01.
+
+       COPY COTTL01Y.
+       COPY CSDAT01Y.
+       COPY CSMSG01Y.
+       COPY CSUSR01Y.
+
+       COPY DFHAID.
+       COPY DFHBMSCA.
+
+      *----------------------------------------------------------------*
+      *                        LINKAGE SECTION
+      *----------------------------------------------------------------*
+       LINKAGE SECTION.
+       01  DFHCOMMAREA.
+         05  LK-COMMAREA                           PIC X(01)
+             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.
+
+      *----------------------------------------------------------------*
+      *                       PROCEDURE DIVISION
+      *----------------------------------------------------------------*
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+
+           SET ERR-FLG-OFF TO TRUE
+
+           MOVE SPACES TO WS-MESSAGE
+                          ERRMSGO OF COMEN1AO
+
+           IF EIBCALEN = 0
+               MOVE 'COSGN00C' TO CDEMO-FROM-PROGRAM
+               PERFORM RETURN-TO-SIGNON-SCREEN
+           ELSE
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA
+               IF NOT CDEMO-PGM-REENTER
+                   SET CDEMO-PGM-REENTER    TO TRUE
+                   MOVE LOW-VALUES          TO COMEN1AO
+                   PERFORM SEND-MENU-SCREEN
+               ELSE
+                   PERFORM RECEIVE-MENU-SCREEN
+                   EVALUATE EIBAID
+                       WHEN DFHENTER
+                           PERFORM PROCESS-ENTER-KEY
+                       WHEN DFHPF3
+                           MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM
+                           PERFORM RETURN-TO-SIGNON-SCREEN
+                       WHEN OTHER
+                           MOVE 'Y'                       TO WS-ERR-FLG
+                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE
+                           PERFORM SEND-MENU-SCREEN
+                   END-EVALUATE
+               END-IF
+           END-IF
+
+           EXEC CICS RETURN
+                     TRANSID (WS-TRANID)
+                     COMMAREA (CARDDEMO-COMMAREA)
+           END-EXEC.
+
+      *----------------------------------------------------------------*
+      *                      PROCESS-ENTER-KEY
+      *----------------------------------------------------------------*
+       PROCESS-ENTER-KEY.
+
+           PERFORM VARYING WS-IDX
+                   FROM LENGTH OF OPTIONI OF COMEN1AI BY -1 UNTIL
+                   OPTIONI OF COMEN1AI(WS-IDX:1) NOT = SPACES OR
+                   WS-IDX = 1
+           END-PERFORM
+           MOVE OPTIONI OF COMEN1AI(1:WS-IDX) TO WS-OPTION-X
+           INSPECT WS-OPTION-X REPLACING ALL ' ' BY '0'
+           MOVE WS-OPTION-X              TO WS-OPTION
+           MOVE WS-OPTION                TO OPTIONO OF COMEN1AO
+
+           IF WS-OPTION IS NOT NUMERIC OR
+              WS-OPTION > CDEMO-MENU-OPT-COUNT OR
+              WS-OPTION = ZEROS
+               MOVE 'Y'     TO WS-ERR-FLG
+               MOVE 'Please enter a valid option number...' TO
+                               WS-MESSAGE
+               PERFORM SEND-MENU-SCREEN
+           END-IF
+
+           IF CDEMO-USRTYP-USER AND
+              CDEMO-MENU-OPT-USRTYPE(WS-OPTION) = 'A'
+               SET ERR-FLG-ON          TO TRUE
+               MOVE SPACES             TO WS-MESSAGE
+               MOVE 'No access - Admin Only option... ' TO
+                                       WS-MESSAGE
+               PERFORM SEND-MENU-SCREEN
+           END-IF
+
+           IF NOT ERR-FLG-ON
+              EVALUATE TRUE
+                WHEN CDEMO-MENU-OPT-PGMNAME(WS-OPTION) = 'COPAUS0C'
+                   EXEC CICS INQUIRE
+                       PROGRAM(CDEMO-MENU-OPT-PGMNAME(WS-OPTION))
+                       NOHANDLE
+                   END-EXEC
+                   IF EIBRESP = DFHRESP(NORMAL)
+                      MOVE WS-TRANID    TO CDEMO-FROM-TRANID
+                      MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM
+                      MOVE ZEROS        TO CDEMO-PGM-CONTEXT
+                      EXEC CICS XCTL
+                          PROGRAM(CDEMO-MENU-OPT-PGMNAME(WS-OPTION))
+                          COMMAREA(CARDDEMO-COMMAREA)
+                      END-EXEC
+                   ELSE
+                      MOVE SPACES             TO WS-MESSAGE
+                      MOVE DFHRED             TO ERRMSGC  OF COMEN1AO
+                      STRING 'This option '       DELIMITED BY SIZE
+                               CDEMO-MENU-OPT-NAME(WS-OPTION)
+                                          DELIMITED BY '  '
+                            ' is not installed...'   DELIMITED BY SIZE
+                          INTO WS-MESSAGE
+                     END-IF
+                  WHEN CDEMO-MENU-OPT-PGMNAME(WS-OPTION)(1:5) = 'DUMMY'
+                     MOVE SPACES             TO WS-MESSAGE
+                     MOVE DFHGREEN           TO ERRMSGC  OF COMEN1AO
+                     STRING 'This option '       DELIMITED BY SIZE
+                             CDEMO-MENU-OPT-NAME(WS-OPTION)
+                                         DELIMITED BY SPACE
+                            'is coming soon ...'   DELIMITED BY SIZE
+                       INTO WS-MESSAGE
+                  WHEN OTHER
+                     MOVE WS-TRANID    TO CDEMO-FROM-TRANID
+                     MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM
+                     MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM
+      *              MOVE WS-USER-ID   TO CDEMO-USER-ID
+      *              MOVE SEC-USR-TYPE TO CDEMO-USER-TYPE
+                     MOVE ZEROS        TO CDEMO-PGM-CONTEXT
+                     EXEC CICS
+                         XCTL PROGRAM(CDEMO-MENU-OPT-PGMNAME(WS-OPTION))
+                         COMMAREA(CARDDEMO-COMMAREA)
+                     END-EXEC
+              END-EVALUATE
+
+              PERFORM SEND-MENU-SCREEN
+           END-IF.
+
+      *----------------------------------------------------------------*
+      *                      RETURN-TO-SIGNON-SCREEN
+      *----------------------------------------------------------------*
+       RETURN-TO-SIGNON-SCREEN.
+
+           IF CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM
+           END-IF
+           EXEC CICS
+               XCTL PROGRAM(CDEMO-TO-PROGRAM)
+           END-EXEC.
+
+      *----------------------------------------------------------------*
+      *                      SEND-MENU-SCREEN
+      *----------------------------------------------------------------*
+       SEND-MENU-SCREEN.
+
+           PERFORM POPULATE-HEADER-INFO
+           PERFORM BUILD-MENU-OPTIONS
+
+           MOVE WS-MESSAGE TO ERRMSGO OF COMEN1AO
+
+           EXEC CICS SEND
+                     MAP('COMEN1A')
+                     MAPSET('COMEN01')
+                     FROM(COMEN1AO)
+                     ERASE
+           END-EXEC.
+
+      *----------------------------------------------------------------*
+      *                      RECEIVE-MENU-SCREEN
+      *----------------------------------------------------------------*
+       RECEIVE-MENU-SCREEN.
+
+           EXEC CICS RECEIVE
+                     MAP('COMEN1A')
+                     MAPSET('COMEN01')
+                     INTO(COMEN1AI)
+                     RESP(WS-RESP-CD)
+                     RESP2(WS-REAS-CD)
+           END-EXEC.
+
+      *----------------------------------------------------------------*
+      *                      POPULATE-HEADER-INFO
+      *----------------------------------------------------------------*
+       POPULATE-HEADER-INFO.
+
+           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA
+
+           MOVE CCDA-TITLE01           TO TITLE01O OF COMEN1AO
+           MOVE CCDA-TITLE02           TO TITLE02O OF COMEN1AO
+           MOVE WS-TRANID              TO TRNNAMEO OF COMEN1AO
+           MOVE WS-PGMNAME             TO PGMNAMEO OF COMEN1AO
+
+           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM
+           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD
+           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY
+
+           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COMEN1AO
+
+           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH
+           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM
+           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS
+
+           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COMEN1AO.
+
+      *----------------------------------------------------------------*
+      *                      BUILD-MENU-OPTIONS
+      *----------------------------------------------------------------*
+       BUILD-MENU-OPTIONS.
+
+           PERFORM VARYING WS-IDX FROM 1 BY 1 UNTIL
+                           WS-IDX > CDEMO-MENU-OPT-COUNT
+
+               MOVE SPACES             TO WS-MENU-OPT-TXT
+
+               STRING CDEMO-MENU-OPT-NUM(WS-IDX)  DELIMITED BY SIZE
+                      '. '                         DELIMITED BY SIZE
+                      CDEMO-MENU-OPT-NAME(WS-IDX) DELIMITED BY SIZE
+                 INTO WS-MENU-OPT-TXT
+
+               EVALUATE WS-IDX
+                   WHEN 1
+                       MOVE WS-MENU-OPT-TXT TO OPTN001O
+                   WHEN 2
+                       MOVE WS-MENU-OPT-TXT TO OPTN002O
+                   WHEN 3
+                       MOVE WS-MENU-OPT-TXT TO OPTN003O
+                   WHEN 4
+                       MOVE WS-MENU-OPT-TXT TO OPTN004O
+                   WHEN 5
+                       MOVE WS-MENU-OPT-TXT TO OPTN005O
+                   WHEN 6
+                       MOVE WS-MENU-OPT-TXT TO OPTN006O
+                   WHEN 7
+                       MOVE WS-MENU-OPT-TXT TO OPTN007O
+                   WHEN 8
+                       MOVE WS-MENU-OPT-TXT TO OPTN008O
+                   WHEN 9
+                       MOVE WS-MENU-OPT-TXT TO OPTN009O
+                   WHEN 10
+                       MOVE WS-MENU-OPT-TXT TO OPTN010O
+                   WHEN 11
+                       MOVE WS-MENU-OPT-TXT TO OPTN011O
+                   WHEN 12
+                       MOVE WS-MENU-OPT-TXT TO OPTN012O
+                   WHEN OTHER
+                       CONTINUE
+               END-EVALUATE
+
+           END-PERFORM.
+
+
+      *
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:33 CDT
+      *
+
+exec
+/bin/zsh -lc 'cat tests/scenarios/COMEN01C/scenarios.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COMEN01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "With an initially blank destination, first entry transfers to signon without a COMMAREA; initial storage is an explicit platform assumption.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "initial_working_storage": {
+     "CDEMO-TO-PROGRAM": "        "
+    }
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "entry-without-commarea-keeps-nonblank-destination",
+   "purpose": "First entry sets FROM-PROGRAM rather than TO-PROGRAM, so an initially nonblank destination is used without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "initial_working_storage": {
+     "CDEMO-TO-PROGRAM": "COACTVWC"
+    }
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:198-203"
+   ]
+  },
+  {
+   "id": "first-entry-displays-menu",
+   "purpose": "A supplied commarea with context zero displays all eleven options, leaves the twelfth row blank, and returns with context one.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "SG00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-TO-TRANID": "CM00",
+      "CDEMO-TO-PROGRAM": "COMEN01C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:77-90",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41",
+    "app/bms/COMEN01.bms:135-157"
+   ]
+  },
+  {
+   "id": "pf3-exits-despite-receive-mapfail",
+   "purpose": "PF3 ignores the RECEIVE response, replaces the prior destination with COSGN00C, and transfers without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-TO-PROGRAM": "COACTVWC"
+    },
+    "cics_responses": [
+     {
+      "command": "RECEIVE",
+      "map": "COMEN1A",
+      "RESP": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COMEN1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-98",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cbl/COMEN01C.cbl:225-233"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-redisplays-and-preserves-twelfth-row",
+   "purpose": "PF1 displays the 40-character invalid-key message plus 38 spaces, preserves received OPTION and the unrebuilt twelfth row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08",
+     "OPTN012": "STALE TWELFTH OPTION                    "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "STALE TWELFTH OPTION                    ",
+      "OPTION": "08",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-110",
+    "app/cbl/COMEN01C.cbl:208-233",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy-bms/COMEN01.CPY:121-139",
+    "app/cpy-bms/COMEN01.CPY:243-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "blank-option-normalizes-to-zero",
+   "purpose": "For an admin user, two spaces normalize to 00 and display the 37-character validation message plus 41 spaces without accessing an invalid menu subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "  ",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:94-95",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:26-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy-bms/COMEN01.CPY:127-138",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "option-twelve-exceeds-menu-count",
+   "purpose": "Option 12 is rejected even though the copybook declares twelve occurrences; the populated menu count is eleven, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "12",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "12",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:21",
+    "app/cpy/COMEN02Y.cpy:94-98",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "nonnumeric-option-is-rejected",
+   "purpose": "Nonnumeric RECEIVE data AA is moved through the unsigned DISPLAY option field and redisplayed with the validation message; admin type avoids the later invalid subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "AA",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "AA",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:45-46",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy-bms/COMEN01.CPY:132",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "regular-user-zero-sends-error-before-invalid-subscript",
+   "purpose": "A regular user's zero option sends the validation message before accessing occurrence zero, as the source does; final screen, transfer and diagnostic are omitted because subsequent behaviour is platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "00",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "output_contains": [
+     "Please enter a valid option number...                                         "
+    ]
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-142",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cpy/COCOM01Y.cpy:26-28",
+    "app/cpy/COMEN02Y.cpy:94-98"
+   ]
+  },
+  {
+   "id": "option-one-trims-trailing-space-and-transfers-account-view",
+   "purpose": "A trailing space normalizes to option 01; the transfer changes only FROM-TRANID, FROM-PROGRAM and context while preserving every other commarea field.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-95",
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:25-29",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "option-two-replaces-leading-space-and-transfers-account-update",
+   "purpose": "A leading space is replaced with zero to select option 02 and transfer to account update.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:31-35"
+   ]
+  },
+  {
+   "id": "option-three-transfers-credit-card-list",
+   "purpose": "Option 03 transfers to the credit card list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:37-41"
+   ]
+  },
+  {
+   "id": "option-four-transfers-credit-card-view",
+   "purpose": "Option 04 transfers to the credit card view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDSLC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:43-47"
+   ]
+  },
+  {
+   "id": "option-five-transfers-credit-card-update",
+   "purpose": "Option 05 transfers to credit card update with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:49-53"
+   ]
+  },
+  {
+   "id": "option-six-transfers-transaction-list",
+   "purpose": "Option 06 transfers to the transaction list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:55-59"
+   ]
+  },
+  {
+   "id": "option-seven-transfers-transaction-view",
+   "purpose": "Option 07 transfers to the transaction view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:61-65"
+   ]
+  },
+  {
+   "id": "option-eight-allows-regular-user-transaction-add",
+   "purpose": "A regular user may select Transaction Add because its active menu entry has user type U, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:67-72"
+   ]
+  },
+  {
+   "id": "option-nine-transfers-transaction-reports",
+   "purpose": "Option 09 transfers to transaction reports with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "09"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "CORPT00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:74-78"
+   ]
+  },
+  {
+   "id": "option-ten-transfers-bill-payment",
+   "purpose": "Option 10 transfers to bill payment with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "10"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COBIL00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:80-84"
+   ]
+  },
+  {
+   "id": "option-eleven-installed-transfers-pending-authorizations",
+   "purpose": "Option 11 transfers to COPAUS0C only when INQUIRE PROGRAM returns NORMAL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "cics_responses": [
+     {
+      "command": "INQUIRE PROGRAM",
+      "program": "COPAUS0C",
+      "EIBRESP": "NORMAL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COPAUS0C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-159",
+    "app/cpy/COMEN02Y.cpy:86-90"
+   ]
+  },
+  {
+   "id": "option-eleven-not-installed-redisplays-red-message",
+   "purpose": "A non-NORMAL inquiry displays the full multiword option name in a red 58-character message plus 20 spaces and preserves commarea origin and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "cics_responses": [
+     {
+      "command": "INQUIRE PROGRAM",
+      "program": "COPAUS0C",
+      "EIBRESP": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "11",
+      "ERRMSG": "This option Pending Authorization View is not installed...                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-168",
+    "app/cbl/COMEN01C.cbl:190-191",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:86-90",
+    "app/cpy-bms/COMEN01.CPY:256-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  }
+ ]
+}
+
+exec
+/bin/zsh -lc "cat legacy/app/cpy/COCOM01Y.cpy; sed -n '560,820p' tests/scenarios/COMEN01C/scenarios.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      ******************************************************************
+      * Communication area for CardDemo application programs
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ****************************************************************** 
+       01 CARDDEMO-COMMAREA.
+          05 CDEMO-GENERAL-INFO.
+             10 CDEMO-FROM-TRANID             PIC X(04).
+             10 CDEMO-FROM-PROGRAM            PIC X(08).
+             10 CDEMO-TO-TRANID               PIC X(04).
+             10 CDEMO-TO-PROGRAM              PIC X(08).
+             10 CDEMO-USER-ID                 PIC X(08).
+             10 CDEMO-USER-TYPE               PIC X(01).
+                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.
+                88 CDEMO-USRTYP-USER          VALUE 'U'.
+             10 CDEMO-PGM-CONTEXT             PIC 9(01).
+                88 CDEMO-PGM-ENTER            VALUE 0.
+                88 CDEMO-PGM-REENTER          VALUE 1.
+          05 CDEMO-CUSTOMER-INFO.
+             10 CDEMO-CUST-ID                 PIC 9(09).
+             10 CDEMO-CUST-FNAME              PIC X(25).
+             10 CDEMO-CUST-MNAME              PIC X(25).
+             10 CDEMO-CUST-LNAME              PIC X(25).
+          05 CDEMO-ACCOUNT-INFO.
+             10 CDEMO-ACCT-ID                 PIC 9(11).
+             10 CDEMO-ACCT-STATUS             PIC X(01).
+          05 CDEMO-CARD-INFO.
+             10 CDEMO-CARD-NUM                PIC 9(16).
+          05 CDEMO-MORE-INFO.
+             10  CDEMO-LAST-MAP               PIC X(7).
+             10  CDEMO-LAST-MAPSET            PIC X(7).
+      *
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT
+      *
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:31-35"
+   ]
+  },
+  {
+   "id": "option-three-transfers-credit-card-list",
+   "purpose": "Option 03 transfers to the credit card list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:37-41"
+   ]
+  },
+  {
+   "id": "option-four-transfers-credit-card-view",
+   "purpose": "Option 04 transfers to the credit card view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDSLC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:43-47"
+   ]
+  },
+  {
+   "id": "option-five-transfers-credit-card-update",
+   "purpose": "Option 05 transfers to credit card update with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:49-53"
+   ]
+  },
+  {
+   "id": "option-six-transfers-transaction-list",
+   "purpose": "Option 06 transfers to the transaction list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:55-59"
+   ]
+  },
+  {
+   "id": "option-seven-transfers-transaction-view",
+   "purpose": "Option 07 transfers to the transaction view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:61-65"
+   ]
+  },
+  {
+   "id": "option-eight-allows-regular-user-transaction-add",
+   "purpose": "A regular user may select Transaction Add because its active menu entry has user type U, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:67-72"
+   ]
+  },
+  {
+   "id": "option-nine-transfers-transaction-reports",
+   "purpose": "Option 09 transfers to transaction reports with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "09"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+
+codex
+The two initial-storage cases depend on uninitialised storage, so they need `platform` and will remain non-runnable. The three CICS overrides can use `responses`: one for `RECEIVE` on `COMEN1A`, and two for `INQUIRE` on `COPAUS0C`.
+exec
+/bin/zsh -lc "python3 -c 'import json
+from pathlib import Path
+src = Path(\"tests/scenarios/COMEN01C/scenarios.json\").read_text()
+original = json.loads(src)
+result = json.loads(src)
+changed = []
+for scenario in result[\"scenarios\"]:
+    given = scenario[\"given\"]
+    if \"initial_working_storage\" in given:
+        value = given.pop(\"initial_working_storage\")[\"CDEMO-TO-PROGRAM\"]
+        given[\"platform\"] = \"On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \" + json.dumps(value) + \".\"
+        changed.append(scenario[\"id\"])
+    elif \"cics_responses\" in given:
+        given[\"responses\"] = []
+        for old in given.pop(\"cics_responses\"):
+            given[\"responses\"].append({
+                \"command\": old[\"command\"].split()[0],
+                \"resource\": old.get(\"map\", old.get(\"program\")),
+                \"occurrence\": 1,
+                \"response\": old.get(\"RESP\", old.get(\"EIBRESP\"))
+            })
+        changed.append(scenario[\"id\"])
+allowed = {\"commarea\", \"data\", \"clock\", \"after\", \"screen\", \"state\", \"responses\", \"platform\"}
+assert len(changed) == 5
+for old, new in zip(original[\"scenarios\"], result[\"scenarios\"]):
+    assert set(new[\"given\"]) <= allowed
+    assert {k:v for k,v in old.items() if k "'!= "given"} == {k:v for k,v in new.items() if k != "given"}
+    if old["id"] not in changed:
+        assert old == new
+output = src
+for old, new in zip(original["scenarios"], result["scenarios"]):
+    if old["id"] not in changed:
+        continue
+    def fragment(value):
+        return "'"\\n\".join((\"   \" if i else \"\") + line for i, line in enumerate(json.dumps(value, indent=1).splitlines()))
+    before, after = fragment(old[\"given\"]), fragment(new[\"given\"])
+    assert output.count(before) == 1
+    output = output.replace(before, after, 1)
+assert json.loads(output) == result
+print(output, end=\"\")
+'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COMEN01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "With an initially blank destination, first entry transfers to signon without a COMMAREA; initial storage is an explicit platform assumption.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"        \"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "entry-without-commarea-keeps-nonblank-destination",
+   "purpose": "First entry sets FROM-PROGRAM rather than TO-PROGRAM, so an initially nonblank destination is used without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"COACTVWC\"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:198-203"
+   ]
+  },
+  {
+   "id": "first-entry-displays-menu",
+   "purpose": "A supplied commarea with context zero displays all eleven options, leaves the twelfth row blank, and returns with context one.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "SG00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-TO-TRANID": "CM00",
+      "CDEMO-TO-PROGRAM": "COMEN01C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:77-90",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41",
+    "app/bms/COMEN01.bms:135-157"
+   ]
+  },
+  {
+   "id": "pf3-exits-despite-receive-mapfail",
+   "purpose": "PF3 ignores the RECEIVE response, replaces the prior destination with COSGN00C, and transfers without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-TO-PROGRAM": "COACTVWC"
+    },
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COMEN1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COMEN1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-98",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cbl/COMEN01C.cbl:225-233"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-redisplays-and-preserves-twelfth-row",
+   "purpose": "PF1 displays the 40-character invalid-key message plus 38 spaces, preserves received OPTION and the unrebuilt twelfth row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08",
+     "OPTN012": "STALE TWELFTH OPTION                    "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "STALE TWELFTH OPTION                    ",
+      "OPTION": "08",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-110",
+    "app/cbl/COMEN01C.cbl:208-233",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy-bms/COMEN01.CPY:121-139",
+    "app/cpy-bms/COMEN01.CPY:243-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "blank-option-normalizes-to-zero",
+   "purpose": "For an admin user, two spaces normalize to 00 and display the 37-character validation message plus 41 spaces without accessing an invalid menu subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "  ",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:94-95",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:26-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy-bms/COMEN01.CPY:127-138",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "option-twelve-exceeds-menu-count",
+   "purpose": "Option 12 is rejected even though the copybook declares twelve occurrences; the populated menu count is eleven, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "12",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "12",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:21",
+    "app/cpy/COMEN02Y.cpy:94-98",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "nonnumeric-option-is-rejected",
+   "purpose": "Nonnumeric RECEIVE data AA is moved through the unsigned DISPLAY option field and redisplayed with the validation message; admin type avoids the later invalid subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "AA",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "AA",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:45-46",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy-bms/COMEN01.CPY:132",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "regular-user-zero-sends-error-before-invalid-subscript",
+   "purpose": "A regular user's zero option sends the validation message before accessing occurrence zero, as the source does; final screen, transfer and diagnostic are omitted because subsequent behaviour is platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "00",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "output_contains": [
+     "Please enter a valid option number...                                         "
+    ]
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-142",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cpy/COCOM01Y.cpy:26-28",
+    "app/cpy/COMEN02Y.cpy:94-98"
+   ]
+  },
+  {
+   "id": "option-one-trims-trailing-space-and-transfers-account-view",
+   "purpose": "A trailing space normalizes to option 01; the transfer changes only FROM-TRANID, FROM-PROGRAM and context while preserving every other commarea field.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-95",
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:25-29",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "option-two-replaces-leading-space-and-transfers-account-update",
+   "purpose": "A leading space is replaced with zero to select option 02 and transfer to account update.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:31-35"
+   ]
+  },
+  {
+   "id": "option-three-transfers-credit-card-list",
+   "purpose": "Option 03 transfers to the credit card list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:37-41"
+   ]
+  },
+  {
+   "id": "option-four-transfers-credit-card-view",
+   "purpose": "Option 04 transfers to the credit card view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDSLC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:43-47"
+   ]
+  },
+  {
+   "id": "option-five-transfers-credit-card-update",
+   "purpose": "Option 05 transfers to credit card update with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:49-53"
+   ]
+  },
+  {
+   "id": "option-six-transfers-transaction-list",
+   "purpose": "Option 06 transfers to the transaction list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:55-59"
+   ]
+  },
+  {
+   "id": "option-seven-transfers-transaction-view",
+   "purpose": "Option 07 transfers to the transaction view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:61-65"
+   ]
+  },
+  {
+   "id": "option-eight-allows-regular-user-transaction-add",
+   "purpose": "A regular user may select Transaction Add because its active menu entry has user type U, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:67-72"
+   ]
+  },
+  {
+   "id": "option-nine-transfers-transaction-reports",
+   "purpose": "Option 09 transfers to transaction reports with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "09"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "CORPT00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:74-78"
+   ]
+  },
+  {
+   "id": "option-ten-transfers-bill-payment",
+   "purpose": "Option 10 transfers to bill payment with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "10"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COBIL00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:80-84"
+   ]
+  },
+  {
+   "id": "option-eleven-installed-transfers-pending-authorizations",
+   "purpose": "Option 11 transfers to COPAUS0C only when INQUIRE PROGRAM returns NORMAL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "responses": [
+     {
+      "command": "INQUIRE",
+      "resource": "COPAUS0C",
+      "occurrence": 1,
+      "response": "NORMAL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COPAUS0C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-159",
+    "app/cpy/COMEN02Y.cpy:86-90"
+   ]
+  },
+  {
+   "id": "option-eleven-not-installed-redisplays-red-message",
+   "purpose": "A non-NORMAL inquiry displays the full multiword option name in a red 58-character message plus 20 spaces and preserves commarea origin and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "INQUIRE",
+      "resource": "COPAUS0C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "11",
+      "ERRMSG": "This option Pending Authorization View is not installed...                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-168",
+    "app/cbl/COMEN01C.cbl:190-191",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:86-90",
+    "app/cpy-bms/COMEN01.CPY:256-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  }
+ ]
+}
+
+codex
+The two scenarios without a COMMAREA require `platform` because they specify uninitialised storage; they remain non-runnable. All other conditions are expressible with `responses`. No files were modified.
+
+```json
+{
+ "program": "COMEN01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "With an initially blank destination, first entry transfers to signon without a COMMAREA; initial storage is an explicit platform assumption.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"        \"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "entry-without-commarea-keeps-nonblank-destination",
+   "purpose": "First entry sets FROM-PROGRAM rather than TO-PROGRAM, so an initially nonblank destination is used without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"COACTVWC\"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:198-203"
+   ]
+  },
+  {
+   "id": "first-entry-displays-menu",
+   "purpose": "A supplied commarea with context zero displays all eleven options, leaves the twelfth row blank, and returns with context one.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "SG00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-TO-TRANID": "CM00",
+      "CDEMO-TO-PROGRAM": "COMEN01C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:77-90",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41",
+    "app/bms/COMEN01.bms:135-157"
+   ]
+  },
+  {
+   "id": "pf3-exits-despite-receive-mapfail",
+   "purpose": "PF3 ignores the RECEIVE response, replaces the prior destination with COSGN00C, and transfers without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-TO-PROGRAM": "COACTVWC"
+    },
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COMEN1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COMEN1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-98",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cbl/COMEN01C.cbl:225-233"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-redisplays-and-preserves-twelfth-row",
+   "purpose": "PF1 displays the 40-character invalid-key message plus 38 spaces, preserves received OPTION and the unrebuilt twelfth row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08",
+     "OPTN012": "STALE TWELFTH OPTION                    "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "STALE TWELFTH OPTION                    ",
+      "OPTION": "08",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-110",
+    "app/cbl/COMEN01C.cbl:208-233",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy-bms/COMEN01.CPY:121-139",
+    "app/cpy-bms/COMEN01.CPY:243-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "blank-option-normalizes-to-zero",
+   "purpose": "For an admin user, two spaces normalize to 00 and display the 37-character validation message plus 41 spaces without accessing an invalid menu subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "  ",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:94-95",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:26-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy-bms/COMEN01.CPY:127-138",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "option-twelve-exceeds-menu-count",
+   "purpose": "Option 12 is rejected even though the copybook declares twelve occurrences; the populated menu count is eleven, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "12",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "12",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:21",
+    "app/cpy/COMEN02Y.cpy:94-98",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "nonnumeric-option-is-rejected",
+   "purpose": "Nonnumeric RECEIVE data AA is moved through the unsigned DISPLAY option field and redisplayed with the validation message; admin type avoids the later invalid subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "AA",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "AA",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:45-46",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy-bms/COMEN01.CPY:132",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "regular-user-zero-sends-error-before-invalid-subscript",
+   "purpose": "A regular user's zero option sends the validation message before accessing occurrence zero, as the source does; final screen, transfer and diagnostic are omitted because subsequent behaviour is platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "00",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "output_contains": [
+     "Please enter a valid option number...                                         "
+    ]
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-142",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cpy/COCOM01Y.cpy:26-28",
+    "app/cpy/COMEN02Y.cpy:94-98"
+   ]
+  },
+  {
+   "id": "option-one-trims-trailing-space-and-transfers-account-view",
+   "purpose": "A trailing space normalizes to option 01; the transfer changes only FROM-TRANID, FROM-PROGRAM and context while preserving every other commarea field.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-95",
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:25-29",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "option-two-replaces-leading-space-and-transfers-account-update",
+   "purpose": "A leading space is replaced with zero to select option 02 and transfer to account update.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:31-35"
+   ]
+  },
+  {
+   "id": "option-three-transfers-credit-card-list",
+   "purpose": "Option 03 transfers to the credit card list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:37-41"
+   ]
+  },
+  {
+   "id": "option-four-transfers-credit-card-view",
+   "purpose": "Option 04 transfers to the credit card view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDSLC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:43-47"
+   ]
+  },
+  {
+   "id": "option-five-transfers-credit-card-update",
+   "purpose": "Option 05 transfers to credit card update with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:49-53"
+   ]
+  },
+  {
+   "id": "option-six-transfers-transaction-list",
+   "purpose": "Option 06 transfers to the transaction list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:55-59"
+   ]
+  },
+  {
+   "id": "option-seven-transfers-transaction-view",
+   "purpose": "Option 07 transfers to the transaction view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:61-65"
+   ]
+  },
+  {
+   "id": "option-eight-allows-regular-user-transaction-add",
+   "purpose": "A regular user may select Transaction Add because its active menu entry has user type U, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:67-72"
+   ]
+  },
+  {
+   "id": "option-nine-transfers-transaction-reports",
+   "purpose": "Option 09 transfers to transaction reports with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "09"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "CORPT00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:74-78"
+   ]
+  },
+  {
+   "id": "option-ten-transfers-bill-payment",
+   "purpose": "Option 10 transfers to bill payment with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "10"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COBIL00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:80-84"
+   ]
+  },
+  {
+   "id": "option-eleven-installed-transfers-pending-authorizations",
+   "purpose": "Option 11 transfers to COPAUS0C only when INQUIRE PROGRAM returns NORMAL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "responses": [
+     {
+      "command": "INQUIRE",
+      "resource": "COPAUS0C",
+      "occurrence": 1,
+      "response": "NORMAL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COPAUS0C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-159",
+    "app/cpy/COMEN02Y.cpy:86-90"
+   ]
+  },
+  {
+   "id": "option-eleven-not-installed-redisplays-red-message",
+   "purpose": "A non-NORMAL inquiry displays the full multiword option name in a red 58-character message plus 20 spaces and preserves commarea origin and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "INQUIRE",
+      "resource": "COPAUS0C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "11",
+      "ERRMSG": "This option Pending Authorization View is not installed...                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-168",
+    "app/cbl/COMEN01C.cbl:190-191",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:86-90",
+    "app/cpy-bms/COMEN01.CPY:256-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  }
+ ]
+}
+```
+tokens used
+41.107
+The two scenarios without a COMMAREA require `platform` because they specify uninitialised storage; they remain non-runnable. All other conditions are expressible with `responses`. No files were modified.
+
+```json
+{
+ "program": "COMEN01C",
+ "scenarios": [
+  {
+   "id": "entry-without-commarea",
+   "purpose": "With an initially blank destination, first entry transfers to signon without a COMMAREA; initial storage is an explicit platform assumption.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"        \"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cpy/COCOM01Y.cpy:21-24"
+   ]
+  },
+  {
+   "id": "entry-without-commarea-keeps-nonblank-destination",
+   "purpose": "First entry sets FROM-PROGRAM rather than TO-PROGRAM, so an initially nonblank destination is used without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "platform": "On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"COACTVWC\"."
+   },
+   "when": {
+    "link": {
+     "commarea": null
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:82-84",
+    "app/cbl/COMEN01C.cbl:198-203"
+   ]
+  },
+  {
+   "id": "first-entry-displays-menu",
+   "purpose": "A supplied commarea with context zero displays all eleven options, leaves the twelfth row blank, and returns with context one.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "CDEMO-FROM-TRANID": "SG00",
+      "CDEMO-FROM-PROGRAM": "COSGN00C",
+      "CDEMO-TO-TRANID": "CM00",
+      "CDEMO-TO-PROGRAM": "COMEN01C",
+      "CDEMO-USER-ID": "USER0001",
+      "CDEMO-USER-TYPE": "U",
+      "CDEMO-PGM-CONTEXT": "0"
+     }
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "  ",
+      "ERRMSG": "                                                                              "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "CM00",
+     "CDEMO-TO-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:77-90",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:29-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41",
+    "app/bms/COMEN01.bms:135-157"
+   ]
+  },
+  {
+   "id": "pf3-exits-despite-receive-mapfail",
+   "purpose": "PF3 ignores the RECEIVE response, replaces the prior destination with COSGN00C, and transfers without a COMMAREA, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-TO-PROGRAM": "COACTVWC"
+    },
+    "responses": [
+     {
+      "command": "RECEIVE",
+      "resource": "COMEN1A",
+      "occurrence": 1,
+      "response": "MAPFAIL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "PF3",
+    "map": "COMEN1A",
+    "fields": {}
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COSGN00C"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-98",
+    "app/cbl/COMEN01C.cbl:196-203",
+    "app/cbl/COMEN01C.cbl:225-233"
+   ]
+  },
+  {
+   "id": "unsupported-pf1-redisplays-and-preserves-twelfth-row",
+   "purpose": "PF1 displays the 40-character invalid-key message plus 38 spaces, preserves received OPTION and the unrebuilt twelfth row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "PF1",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08",
+     "OPTN012": "STALE TWELFTH OPTION                    "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "STALE TWELFTH OPTION                    ",
+      "OPTION": "08",
+      "ERRMSG": "Invalid key pressed. Please see below...                                      "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-110",
+    "app/cbl/COMEN01C.cbl:208-233",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/CSMSG01Y.cpy:20-21",
+    "app/cpy-bms/COMEN01.CPY:121-139",
+    "app/cpy-bms/COMEN01.CPY:243-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "blank-option-normalizes-to-zero",
+   "purpose": "For an admin user, two spaces normalize to 00 and display the 37-character validation message plus 41 spaces without accessing an invalid menu subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "  ",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "00",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:94-95",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COCOM01Y.cpy:26-31",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy-bms/COMEN01.CPY:127-138",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "option-twelve-exceeds-menu-count",
+   "purpose": "Option 12 is rejected even though the copybook declares twelve occurrences; the populated menu count is eleven, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "12",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "12",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:21",
+    "app/cpy/COMEN02Y.cpy:94-98",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "nonnumeric-option-is-rejected",
+   "purpose": "Nonnumeric RECEIVE data AA is moved through the unsigned DISPLAY option field and redisplayed with the validation message; admin type avoids the later invalid subscript.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "AA",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "AA",
+      "ERRMSG": "Please enter a valid option number...                                         "
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-USER-TYPE": "A",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:45-46",
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-145",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy-bms/COMEN01.CPY:132",
+    "app/cpy-bms/COMEN01.CPY:254-260",
+    "app/cpy/COMEN02Y.cpy:21-90",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  },
+  {
+   "id": "regular-user-zero-sends-error-before-invalid-subscript",
+   "purpose": "A regular user's zero option sends the validation message before accessing occurrence zero, as the source does; final screen, transfer and diagnostic are omitted because subsequent behaviour is platform-dependent.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00"
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "00",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "output_contains": [
+     "Please enter a valid option number...                                         "
+    ]
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-142",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cpy/COCOM01Y.cpy:26-28",
+    "app/cpy/COMEN02Y.cpy:94-98"
+   ]
+  },
+  {
+   "id": "option-one-trims-trailing-space-and-transfers-account-view",
+   "purpose": "A trailing space normalizes to option 01; the transfer changes only FROM-TRANID, FROM-PROGRAM and context while preserving every other commarea field.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "SG00",
+     "CDEMO-FROM-PROGRAM": "COSGN00C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "1 "
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTVWC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-TO-TRANID": "SG00",
+     "CDEMO-TO-PROGRAM": "COSGN00C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0",
+     "CDEMO-CUST-ID": "000000123",
+     "CDEMO-CUST-FNAME": "ALICE                    ",
+     "CDEMO-CUST-MNAME": "B                        ",
+     "CDEMO-CUST-LNAME": "SMITH                    ",
+     "CDEMO-ACCT-ID": "00000000456",
+     "CDEMO-ACCT-STATUS": "A",
+     "CDEMO-CARD-NUM": "4000000000000123",
+     "CDEMO-LAST-MAP": "COACTVA",
+     "CDEMO-LAST-MAPSET": "COACTVW"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:92-95",
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:25-29",
+    "app/cpy/COCOM01Y.cpy:19-44"
+   ]
+  },
+  {
+   "id": "option-two-replaces-leading-space-and-transfers-account-update",
+   "purpose": "A leading space is replaced with zero to select option 02 and transfer to account update.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": " 2"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COACTUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:31-35"
+   ]
+  },
+  {
+   "id": "option-three-transfers-credit-card-list",
+   "purpose": "Option 03 transfers to the credit card list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "03"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDLIC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:37-41"
+   ]
+  },
+  {
+   "id": "option-four-transfers-credit-card-view",
+   "purpose": "Option 04 transfers to the credit card view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "04"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDSLC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:43-47"
+   ]
+  },
+  {
+   "id": "option-five-transfers-credit-card-update",
+   "purpose": "Option 05 transfers to credit card update with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "05"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COCRDUPC"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:49-53"
+   ]
+  },
+  {
+   "id": "option-six-transfers-transaction-list",
+   "purpose": "Option 06 transfers to the transaction list with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "06"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:55-59"
+   ]
+  },
+  {
+   "id": "option-seven-transfers-transaction-view",
+   "purpose": "Option 07 transfers to the transaction view with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "07"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN01C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:61-65"
+   ]
+  },
+  {
+   "id": "option-eight-allows-regular-user-transaction-add",
+   "purpose": "A regular user may select Transaction Add because its active menu entry has user type U, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "08"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COTRN02C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:67-72"
+   ]
+  },
+  {
+   "id": "option-nine-transfers-transaction-reports",
+   "purpose": "Option 09 transfers to transaction reports with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "09"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "CORPT00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:74-78"
+   ]
+  },
+  {
+   "id": "option-ten-transfers-bill-payment",
+   "purpose": "Option 10 transfers to bill payment with the menu origin and context zero.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "10"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COBIL00C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-129",
+    "app/cbl/COMEN01C.cbl:136-187",
+    "app/cpy/COMEN02Y.cpy:80-84"
+   ]
+  },
+  {
+   "id": "option-eleven-installed-transfers-pending-authorizations",
+   "purpose": "Option 11 transfers to COPAUS0C only when INQUIRE PROGRAM returns NORMAL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "responses": [
+     {
+      "command": "INQUIRE",
+      "resource": "COPAUS0C",
+      "occurrence": 1,
+      "response": "NORMAL"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11"
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "XCTL",
+     "program": "COPAUS0C"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "CM00",
+     "CDEMO-FROM-PROGRAM": "COMEN01C",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "0"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:117-159",
+    "app/cpy/COMEN02Y.cpy:86-90"
+   ]
+  },
+  {
+   "id": "option-eleven-not-installed-redisplays-red-message",
+   "purpose": "A non-NORMAL inquiry displays the full multiword option name in a red 58-character message plus 20 spaces and preserves commarea origin and context.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    },
+    "clock": "2022-06-10 10:00:00",
+    "responses": [
+     {
+      "command": "INQUIRE",
+      "resource": "COPAUS0C",
+      "occurrence": 1,
+      "response": "PGMIDERR"
+     }
+    ]
+   },
+   "when": {
+    "aid": "ENTER",
+    "map": "COMEN1A",
+    "fields": {
+     "OPTION": "11",
+     "OPTN012": "                                        "
+    }
+   },
+   "then": {
+    "screen": {
+     "map": "COMEN1A",
+     "fields": {
+      "TRNNAME": "CM00",
+      "TITLE01": "      AWS Mainframe Modernization       ",
+      "CURDATE": "06/10/22",
+      "PGMNAME": "COMEN01C",
+      "TITLE02": "              CardDemo                  ",
+      "CURTIME": "10:00:00",
+      "OPTN001": "01. Account View                        ",
+      "OPTN002": "02. Account Update                      ",
+      "OPTN003": "03. Credit Card List                    ",
+      "OPTN004": "04. Credit Card View                    ",
+      "OPTN005": "05. Credit Card Update                  ",
+      "OPTN006": "06. Transaction List                    ",
+      "OPTN007": "07. Transaction View                    ",
+      "OPTN008": "08. Transaction Add                     ",
+      "OPTN009": "09. Transaction Reports                 ",
+      "OPTN010": "10. Bill Payment                        ",
+      "OPTN011": "11. Pending Authorization View          ",
+      "OPTN012": "                                        ",
+      "OPTION": "11",
+      "ERRMSG": "This option Pending Authorization View is not installed...                    "
+     },
+     "attributes": {
+      "ERRMSG": {
+       "color": "RED"
+      }
+     },
+     "cursor": "OPTION"
+    },
+    "transfer": {
+     "kind": "RETURN",
+     "transid": "CM00"
+    },
+    "commarea": {
+     "CDEMO-FROM-TRANID": "OLD0",
+     "CDEMO-FROM-PROGRAM": "COACTVWC",
+     "CDEMO-USER-ID": "USER0001",
+     "CDEMO-USER-TYPE": "U",
+     "CDEMO-PGM-CONTEXT": "1"
+    }
+   },
+   "evidence": [
+    "app/cbl/COMEN01C.cbl:107-110",
+    "app/cbl/COMEN01C.cbl:117-168",
+    "app/cbl/COMEN01C.cbl:190-191",
+    "app/cbl/COMEN01C.cbl:208-220",
+    "app/cbl/COMEN01C.cbl:238-303",
+    "app/cpy/COMEN02Y.cpy:86-90",
+    "app/cpy-bms/COMEN01.CPY:256-260",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy/CSDAT01Y.cpy:18-41"
+   ]
+  }
+ ]
+}
+```

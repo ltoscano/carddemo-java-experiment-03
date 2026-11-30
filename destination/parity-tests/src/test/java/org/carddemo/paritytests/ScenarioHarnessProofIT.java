@@ -1,0 +1,186 @@
+package org.carddemo.paritytests;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.function.Predicate;
+import org.carddemo.paritytests.ScenarioHarness.Setup;
+import org.carddemo.paritytests.StatedAnswer.Change;
+import org.carddemo.sharedcore.program.Programs;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/**
+ * The proof of the harness of the scenarios (step 7, section 7): with a stand-in that answers a scenario as it states,
+ * it is green, for every scenario it can set up; with one field different, another target program, or one data change
+ * missing, it is red, for that reason. The scenarios used for the negative proofs are the first (in name order) that
+ * have what is changed.
+ */
+class ScenarioHarnessProofIT {
+
+    static List<Scenario> runnable() {
+        return Scenario.all().stream().filter(s -> ScenarioHarness.cannotSetUp(s).isEmpty()).toList();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("runnable")
+    void a_stand_in_that_answers_as_stated_passes(Scenario s) {
+        assertThat(ScenarioHarness.check(s, x -> new StatedAnswer(x, Change.NONE), Setup.FULL)).isEmpty();
+    }
+
+    /** The scenario answered with one change, the scenarios it follows answered as stated. */
+    private static List<String> changed(Scenario s, Change change, Setup setup) {
+        return ScenarioHarness.check(s, x -> new StatedAnswer(x, x == s ? change : Change.NONE), setup);
+    }
+
+    private static Scenario first(Predicate<Scenario> p) {
+        return runnable().stream().filter(p).findFirst().orElseThrow(() -> new AssertionError("no runnable scenario for this proof"));
+    }
+
+    @Test
+    void one_screen_field_different_fails_on_that_field() {
+        Scenario s = first(x -> !x.batch() && x.then().path("screen").path("fields").size() > 0 && x.then().path("screen").path("map_data").isMissingNode());
+        List<String> d = changed(s, Change.ONE_FIELD_DIFFERENT, Setup.FULL);
+        assertThat(d).as(s.toString()).singleElement().asString().startsWith("screen field ");
+    }
+
+    @Test
+    void another_target_program_fails_on_the_transfer() {
+        Scenario s = first(x -> !x.batch() && x.then().path("transfer").path("program").isString());
+        List<String> d = changed(s, Change.ANOTHER_PROGRAM, Setup.FULL);
+        assertThat(d).as(s.toString()).singleElement().asString().startsWith("transfer: to program ");
+    }
+
+    @Test
+    void one_data_change_missing_fails_on_that_change() {
+        Scenario s = first(x -> Json.items(x.then().get("data_changes")).stream().findFirst()
+                .map(c -> ScenarioData.place(Json.text(c.get("store")), x.program(), x.batch() ? MethodData.batchFiles(x.program()) : java.util.Optional.empty())
+                        instanceof ScenarioData.KeyedTable && !"DELETE".equalsIgnoreCase(Json.text(c.get("operation")))).orElse(false));
+        List<String> d = changed(s, Change.ONE_DATA_CHANGE_MISSING, Setup.FULL);
+        assertThat(d).as(s.toString()).isNotEmpty();
+        assertThat(d.get(0)).as(s.toString()).startsWith(Json.text(s.then().get("data_changes").get(0).get("store")) + " ");
+    }
+
+    /** A forced response the program does not ask for is reported, and the scenario is red (PC1). */
+    @Test
+    void a_forced_response_the_program_ignores_fails() {
+        Scenario s = first(x -> !x.batch() && Json.items(x.given().get("responses")).size() > 0);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        List<String> d = changed(s, Change.IGNORES_RESPONSES, Setup.FULL);
+        assertThat(d).as(s.toString()).isNotEmpty();
+        assertThat(d.get(0)).as(s.toString()).startsWith("given.responses: the program never issued ");
+    }
+
+    /** The same for a batch program, whose hook is in the job step. */
+    @Test
+    void a_forced_response_a_batch_program_ignores_fails() {
+        Scenario s = first(x -> x.batch() && Json.items(x.given().get("responses")).size() > 0);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(changed(s, Change.IGNORES_RESPONSES, Setup.FULL)).as(s.toString()).anySatisfy(x -> assertThat(x).startsWith("given.responses: the program never issued "));
+    }
+
+    /** A scenario that follows another needs the state that one leaves: without it the stand-in answers otherwise (PC2). */
+    @Test
+    void a_scenario_run_without_the_one_it_follows_fails() {
+        Scenario s = first(x -> !x.batch() && x.given().has("after") && carriesCommarea(x) && statesAnAnswer(x));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(changed(s, Change.NONE, Setup.WITHOUT_AFTER)).as(s.toString()).isNotEmpty();
+    }
+
+    /** The scenario states a map sent or a transfer: an empty answer differs from it. */
+    private static boolean statesAnAnswer(Scenario x) {
+        return x.then().path("screen").isObject() || x.then().path("transfer").isObject() || x.then().path("commarea").size() > 0;
+    }
+
+    private static boolean carriesCommarea(Scenario x) {
+        java.util.Map<String, String> own = ScenarioHarness.strings(x.given().get("commarea"));
+        return ScenarioHarness.strings(Scenario.find(x.program(), Json.text(x.given().get("after"))).orElseThrow().then().get("commarea"))
+                .entrySet().stream().anyMatch(e -> e.getValue() != null && !own.containsKey(e.getKey()));
+    }
+
+    /** The fields the terminal holds must reach the program with the key (PC3). */
+    @Test
+    void a_scenario_run_without_its_screen_fails() {
+        Scenario s = first(x -> !x.batch() && statesAnAnswer(x) && ScenarioHarness.strings(x.given().path("screen").get("fields")).keySet().stream()
+                .anyMatch(f -> !x.when().path("fields").has(f)));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(changed(s, Change.NONE, Setup.WITHOUT_SCREEN)).as(s.toString()).isNotEmpty();
+    }
+
+    /** The working storage a called program kept must reach it (PC4). */
+    @Test
+    void a_scenario_run_without_its_state_fails() {
+        Scenario s = first(x -> !x.batch() && statesAnAnswer(x) && x.given().path("state").size() > 0);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(changed(s, Change.NONE, Setup.WITHOUT_STATE)).as(s.toString()).isNotEmpty();
+    }
+
+    /** What an online task sent before it abended must reach the harness through the abend (PC8). */
+    @Test
+    void text_sent_before_an_abend_that_the_abend_does_not_carry_fails() {
+        Scenario s = first(x -> !x.batch() && ScenarioHarness.abendCode(x.then().get("exit")) != null
+                && Json.items(x.then().get("messages")).stream().anyMatch(m -> ScenarioHarness.said(x, m).orElse(null) instanceof ScenarioHarness.Sent));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(changed(s, Change.SENDS_LOST_ON_ABEND, Setup.FULL)).as(s.toString()).singleElement().asString().startsWith("text sent: expected ");
+    }
+
+    /** The abend code is compared also when the scenario names it ABCODE, as EXEC CICS ABEND does (PC9). */
+    @Test
+    void another_abend_code_fails() {
+        Scenario s = first(x -> !x.batch() && x.then().path("exit").path("ABCODE").isString());
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(changed(s, Change.ANOTHER_ABEND_CODE, Setup.FULL)).as(s.toString()).singleElement().asString().startsWith("exit: abend ");
+    }
+
+    /** A data row's dataset is accepted only when it is the dataset of the store it names (PC6). */
+    @Test
+    void a_dataset_of_another_store_is_refused() {
+        Scenario s = first(x -> Json.items(x.given().get("data")).stream().anyMatch(r -> r.has("dataset")));
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
+        for (tools.jackson.databind.JsonNode r : Json.items(copy.get("given").get("data"))) {
+            if (r.has("dataset")) {
+                ((tools.jackson.databind.node.ObjectNode) r).put("dataset", "AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS");
+            }
+        }
+        assertThat(ScenarioHarness.cannotSetUp(s)).as(s.toString()).isEmpty();
+        assertThat(ScenarioHarness.cannotSetUp(new Scenario(s.program(), s.id() + "-planted", copy)))
+                .anySatisfy(x -> assertThat(x).contains("is not the dataset of that store"));
+    }
+
+    /**
+     * Not a proof: the list of the scenarios the harness cannot set up, with the reasons (decision P9), written to
+     * target/cannot-set-up.json for the report. It fails only if the list cannot be written.
+     */
+    @Test
+    void what_the_harness_cannot_set_up_is_listed() throws Exception {
+        StringBuilder b = new StringBuilder("[\n");
+        List<Scenario> all = Scenario.all();
+        for (int i = 0; i < all.size(); i++) {
+            Scenario s = all.get(i);
+            List<String> why = ScenarioHarness.cannotSetUp(s);
+            b.append(" {\"program\": ").append(quote(s.program())).append(", \"id\": ").append(quote(s.id())).append(", \"reasons\": [")
+                    .append(String.join(", ", why.stream().map(ScenarioHarnessProofIT::quote).toList())).append("]}").append(i + 1 < all.size() ? ",\n" : "\n");
+        }
+        java.nio.file.Files.writeString(java.nio.file.Path.of("target/cannot-set-up.json"), b.append("]\n").toString());
+        assertThat(all).isNotEmpty();
+    }
+
+    private static String quote(String s) {
+        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    @Test
+    void every_scenario_is_labelled() {
+        Scenario.all().forEach(s -> assertThat(s.toString()).endsWith("(not verified by execution)"));
+        Scenario.all().forEach(s -> assertThat(Json.text(s.json().get("label"))).isEqualTo(Scenario.LABEL));
+    }
+
+    @Test
+    void no_stand_in_is_registered_as_an_implementation() {
+        Scenario.all().stream().map(Scenario::program).distinct().forEach(p -> {
+            assertThat(Programs.batch(p)).as(p).isEmpty();
+            assertThat(Programs.online(p)).as(p).isEmpty();
+        });
+    }
+}

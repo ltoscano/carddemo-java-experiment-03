@@ -1,0 +1,4772 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a228d9-6a1a-7242-bd2f-f5024b0cedaf
+--------
+user
+You wrote the test scenarios in `tests/scenarios/COPAUS2C/scenarios.json` for program **COPAUS2C** of a legacy application, from its source
+under `legacy/`. 10 of them describe their starting state (`given`) with keys that the test harness does
+not know: db2. Rewrite the `given` of those scenarios with the keys below, and **change nothing else**.
+You are read-only: do not modify any file; answer with the whole rewritten JSON.
+
+## The keys of `given`, and no others
+
+- `commarea`, `data`, `clock`: as before. A row of `data` for a hierarchical database is
+  `{"store": "IMS", "segment": "<segment name of the DBD>", "key": ..., "fields": {...}, "parent": ...}`.
+- `after`: the `id` of another scenario of this program; this one starts from the state that one leaves
+  (conversation state, data, what is on the screen).
+- `screen`: `{"map": "<MAP>", "fields": {"<FIELD>": "<value>"}}`, what the terminal holds before the key is
+  pressed, for fields the user does not retype.
+- `state`: `{"<FIELD>": "<value>"}`, working storage that a called program keeps from an earlier call.
+- `responses`: a list, in the order the commands are issued; each entry says what the platform answers at one
+  command, whatever the data would give:
+  `{"command": "READ", "resource": "USRSEC", "occurrence": 1, "response": "NOTFND", "detail": {...}}`.
+  `command` is the verb as in the source (READ, READNEXT, STARTBR, REWRITE, WRITE, DELETE, OPEN, CLOSE, SELECT,
+  FETCH, UPDATE, INSERT, GU, GN, REPL, CALL, MQGET, ...); `resource` the file or DD, table, cursor, segment,
+  queue or called program; `occurrence` which execution of that command on that resource (1 if omitted);
+  `response` the condition name or code as the program tests it (a CICS condition such as NOTFND or its
+  number, a file status such as `"35"`, an SQLCODE such as `-803`, a DL/I status such as `"GE"`, a return or
+  feedback code of a called routine); `detail` anything else the program reads back from that command
+  (RESP2, values returned in host variables or parameters).
+- `platform`: one line, only for a condition that no test could create (a control block of the operating
+  system, the content of uninitialised storage). A scenario with `platform` is kept but cannot be run: use
+  it only when none of the keys above can express the condition.
+
+## Rules
+
+- Every scenario stays, in the same order, with the same `id`.
+- `when`, `then`, `evidence`, `purpose` and `label` are copied **unchanged, character for character**. If you
+  now think an expected value is wrong, do not change it: say so in a line before the JSON.
+- A scenario whose `given` already uses only these keys is copied unchanged.
+- Do not drop information: what an old key said must be said by the new ones. If a file was said to be absent
+  or closed, that is a `responses` entry on its OPEN or a `data` row with `"absent": true`, as fits the source.
+
+## Format of the answer
+
+A few lines on anything you could not express. Then **one** fenced `json` block with the whole file:
+`{"program": "COPAUS2C", "scenarios": [...]}`.
+
+codex
+I’ll read the scenarios and COPAUS2C source, translate the unsupported `given` keys, and leave the files untouched.
+exec
+/bin/zsh -lc "pwd && rg --files -g 'AGENTS.md' -g '*COPAUS2C*' -g 'scenarios.json' -g '*copaus2c*'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+/Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+tests/coverage-round/scenarios/COTRTUPC/scenarios.json
+tests/coverage-round/scenarios/COACTVWC/scenarios.json
+program-cards/cards/COPAUS2C.md
+program-cards/cards/COPAUS2C.json
+tests/coverage-round/scenarios/CBSTM03A/scenarios.json
+tests/coverage-round/scenarios/COTRTLIC/scenarios.json
+tests/coverage-round/scenarios/COACTUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDSLC/scenarios.json
+tests/review/blind/COPAUS2C.json
+tests/coverage-round/scenarios/COUSR00C/scenarios.json
+tests/scenarios/CORPT00C/scenarios.json
+tests/scenarios/COBTUPDT/scenarios.json
+tests/scenarios/COPAUS0C/scenarios.json
+tests/scenarios/COTRTUPC/scenarios.json
+tests/scenarios/COACTVWC/scenarios.json
+tests/scenarios/CBSTM03A/scenarios.json
+tests/scenarios/COACCT01/scenarios.json
+tests/scenarios/COADM01C/scenarios.json
+tests/scenarios/CBEXPORT/scenarios.json
+tests/scenarios/COCRDSLC/scenarios.json
+tests/scenarios/CBSTM03B/scenarios.json
+tests/scenarios/COPAUA0C/scenarios.json
+tests/scenarios/COTRN00C/scenarios.json
+tests/scenarios/COTRTLIC/scenarios.json
+tests/scenarios/CODATE01/scenarios.json
+tests/scenarios/COSGN00C/scenarios.json
+tests/scenarios/COUSR02C/scenarios.json
+tests/scenarios/CSUTLDTC/scenarios.json
+tests/scenarios/COUSR03C/scenarios.json
+tests/scenarios/COTRN01C/scenarios.json
+tests/scenarios/COACTUPC/scenarios.json
+tests/scenarios/CBPAUP0C/scenarios.json
+tests/scenarios/COTRN02C/scenarios.json
+tests/scenarios/CBIMPORT/scenarios.json
+tests/scenarios/COUSR00C/scenarios.json
+tests/scenarios/COUSR01C/scenarios.json
+tests/scenarios/COBIL00C/scenarios.json
+tests/scenarios/COPAUS2C/scenarios.json
+tests/scenarios/DBUNLDGS/scenarios.json
+tests/scenarios/COCRDUPC/scenarios.json
+tests/scenarios/PAUDBLOD/scenarios.json
+tests/scenarios/COCRDLIC/scenarios.json
+tests/scenarios/PAUDBUNL/scenarios.json
+tests/scenarios/COMEN01C/scenarios.json
+tests/scenarios/COPAUS1C/scenarios.json
+legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl
+
+exec
+/bin/zsh -lc 'for p in /AGENTS.md /Volumes/AGENTS.md /Volumes/Commodore/AGENTS.md /Volumes/Commodore/LAB/AGENTS.md /Volumes/Commodore/LAB/make-everything-now-b/AGENTS.md /Volumes/Commodore/LAB/make-everything-now-b/experiment-03/AGENTS.md; do if [ -f "$p" ]; then cat "$p"; fi; done' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'cat tests/scenarios/COPAUS2C/scenarios.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'cat legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COPAUS2C",
+ "scenarios": [
+  {
+   "id": "first-link-inserts-reported-fraud",
+   "purpose": "First valid entry inserts every mapped value, derives time from the complemented key, ignores PA-AUTH-ORIG-TIME and PA-AUTH-DATE-9C, and uses separate CICS and DB2 dates as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "platform": {
+     "EIBAID": "ENTER"
+    },
+    "db2": {
+     "CURRENT DATE": "2022-06-11",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": 0,
+       "SQLSTATE": "00000"
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "00012345678",
+      "WS-CUST-ID": "001234567",
+      "PA-AUTH-DATE-9C": "54321",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-AUTH-ORIG-TIME": "235959",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "AUTH",
+      "PA-CARD-EXPIRY-DATE": "2512",
+      "PA-MESSAGE-TYPE": "010000",
+      "PA-MESSAGE-SOURCE": "SOURCE",
+      "PA-AUTH-ID-CODE": "ABC123",
+      "PA-AUTH-RESP-CODE": "00",
+      "PA-AUTH-RESP-REASON": "0000",
+      "PA-PROCESSING-CODE": "001234",
+      "PA-TRANSACTION-AMT": "0000000123.45",
+      "PA-APPROVED-AMT": "0000000100.00",
+      "PA-MERCHANT-CATAGORY-CODE": "5411",
+      "PA-ACQR-COUNTRY-CODE": "840",
+      "PA-POS-ENTRY-MODE": "07",
+      "PA-MERCHANT-ID": "MERCHANT0000001",
+      "PA-MERCHANT-NAME": "CORNER SHOP           ",
+      "PA-MERCHANT-CITY": "ROME         ",
+      "PA-MERCHANT-STATE": "RM",
+      "PA-MERCHANT-ZIP": "001230000",
+      "PA-TRANSACTION-ID": "TX0000000000001",
+      "PA-MATCH-STATUS": "P",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000",
+       "AUTH_TYPE": "AUTH",
+       "CARD_EXPIRY_DATE": "2512",
+       "MESSAGE_TYPE": "010000",
+       "MESSAGE_SOURCE": "SOURCE",
+       "AUTH_ID_CODE": "ABC123",
+       "AUTH_RESP_CODE": "00",
+       "AUTH_RESP_REASON": "0000",
+       "PROCESSING_CODE": "001234",
+       "TRANSACTION_AMT": "0000000123.45",
+       "APPROVED_AMT": "0000000100.00",
+       "MERCHANT_CATAGORY_CODE": "5411",
+       "ACQR_COUNTRY_CODE": "840",
+       "POS_ENTRY_MODE": "0007",
+       "MERCHANT_ID": "MERCHANT0000001",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MERCHANT_CITY": "ROME         ",
+       "MERCHANT_STATE": "RM",
+       "MERCHANT_ZIP": "001230000",
+       "TRANSACTION_ID": "TX0000000000001",
+       "MATCH_STATUS": "P",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:74-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19-54",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:24-86"
+   ]
+  },
+  {
+   "id": "remove-action-inserts-when-row-is-absent",
+   "purpose": "An R action still inserts an absent row, accepts signed and maximum amounts without validation, and decodes the midnight time boundary as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": 0,
+       "SQLSTATE": "00000"
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000002",
+      "PA-TRANSACTION-AMT": "-0000000012.34",
+      "PA-APPROVED-AMT": "9999999999.99",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "-0000000012.34",
+       "APPROVED_AMT": "9999999999.99",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21-53",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "unrecognised-action-and-terminal-key-are-not-validated",
+   "purpose": "An unrecognised Q action and a nonnumeric card value are inserted unchanged; PF3 is ignored and the final millisecond of the day is decoded as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "platform": {
+     "EIBAID": "PF3"
+    },
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": 0,
+       "SQLSTATE": "00000"
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "absent": true
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "764040000",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "NOT-A-CARD-00001",
+      "PA-AUTH-RESP-CODE": "05",
+      "PA-POS-ENTRY-MODE": "99",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "Q"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "Q",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "fields": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "05",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0099",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": "D",
+       "AUTH_FRAUD": "Q",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:89-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24-52",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "duplicate-insert-updates-fraud-and-date-only",
+   "purpose": "SQLCODE -803 causes UPDATE by card and derived timestamp; replacement payload and account identifiers are ignored during UPDATE as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-11",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": -803,
+       "SQLSTATE": "23505"
+      },
+      {
+       "operation": "UPDATE",
+       "SQLCODE": 0,
+       "SQLSTATE": "00000",
+       "rows_affected": 1
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_TYPE": "OLD ",
+       "TRANSACTION_AMT": "0000000003.21",
+       "APPROVED_AMT": "0000000001.00",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MATCH_STATUS": "M",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      },
+      "absent": false
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "99999999999",
+      "WS-CUST-ID": "999999999",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "NEW ",
+      "PA-TRANSACTION-AMT": "9999999999.99",
+      "PA-MERCHANT-NAME": "NEW MERCHANT          ",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50-53"
+   ]
+  },
+  {
+   "id": "duplicate-remove-updates-exact-composite-key",
+   "purpose": "Removing fraud marks the matching row R without deleting it; rows sharing only one key component remain unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": -803,
+       "SQLSTATE": "23505"
+      },
+      {
+       "operation": "UPDATE",
+       "SQLCODE": 0,
+       "SQLSTATE": "00000",
+       "rows_affected": 1
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.788000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-02"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-03"
+      },
+      "absent": false
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-82",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:101-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:137",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28"
+   ]
+  },
+  {
+   "id": "invalid-authorization-date-reports-insert-error",
+   "purpose": "An invalid authorization date reaches DB2 without local validation; a nonduplicate INSERT error returns failure while retaining the newly assigned commarea report date as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": -180,
+       "SQLSTATE": "22007",
+       "rows_affected": 0
+      }
+     ]
+    },
+    "data": []
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "221332",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:-000180, STATE: +000022007"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:170-172",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "positive-insert-response-is-failure",
+   "purpose": "A stipulated positive nonzero INSERT response is handled as failure without UPDATE or retry, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": 100,
+       "SQLSTATE": "02000",
+       "rows_affected": 0
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:+000100, STATE: +000002000"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "update-error-preserves-last-two-message-characters",
+   "purpose": "After duplicate INSERT, a negative UPDATE response returns failure; the 48-character STRING leaves the caller's final two message characters intact as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": -803,
+       "SQLSTATE": "23505"
+      },
+      {
+       "operation": "UPDATE",
+       "SQLCODE": -911,
+       "SQLSTATE": "40001",
+       "rows_affected": 0
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01"
+      },
+      "absent": false
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:-000911, STATE: +000040001wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "row-disappears-before-fallback-update",
+   "purpose": "A row removed externally between duplicate INSERT and UPDATE produces SQLCODE +100; the routine reports failure without inserting again and preserves the message suffix as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": -803,
+       "SQLSTATE": "23505"
+      },
+      {
+       "operation": "UPDATE",
+       "SQLCODE": 100,
+       "SQLSTATE": "02000",
+       "rows_affected": 0
+      }
+     ],
+     "external_change_between_statements": {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "DELETE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      }
+     }
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:+000100, STATE: +000002000wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "formattime-error-does-not-stop-insert",
+   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "platform": {
+     "ASKTIME": {
+      "outcome": "normal"
+     },
+     "FORMATTIME": {
+      "outcome": "non-normal",
+      "destination_unchanged": true
+     }
+    },
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": 0,
+       "SQLSTATE": "00000"
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000003",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "        ",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:59",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  }
+ ]
+}
+
+ succeeded in 0ms:
+      ******************************************************************
+      * Program     : COPAUS2C.CBL
+      * Application : CardDemo - Authorization Module
+      * Type        : CICS COBOL IMS DB2 Program
+      * Function    : Mark Authorization Message Fraud
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.
+      * All Rights Reserved.
+      *
+      * Licensed under the Apache License, Version 2.0 (the "License").
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at
+      *
+      *    http://www.apache.org/licenses/LICENSE-2.0
+      *
+      * Unless required by applicable law or agreed to in writing,
+      * software distributed under the License is distributed on an
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+      * either express or implied. See the License for the specific
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COPAUS2C.                                                    
+       AUTHOR.     AWS.                                                         
+                                                                                
+       ENVIRONMENT DIVISION.                                                    
+       CONFIGURATION SECTION.                                                   
+                                                                                
+       DATA DIVISION.                                                           
+       WORKING-STORAGE SECTION.                                                 
+                                                                                
+       01 WS-VARIABLES.                                                         
+         05 WS-PGMNAME                 PIC X(08) VALUE 'COPAUS2C'.              
+         05 WS-LENGTH                  PIC S9(4) COMP VALUE ZERO.               
+         05 WS-AUTH-TIME               PIC 9(09).                               
+         05 WS-AUTH-TIME-AN REDEFINES WS-AUTH-TIME                              
+                                       PIC X(09).                               
+         05 WS-AUTH-TS.                                                         
+            10 WS-AUTH-YY              PIC X(02).                               
+            10 FILLER                  PIC X(01) VALUE '-'.                     
+            10 WS-AUTH-MM              PIC X(02).                               
+            10 FILLER                  PIC X(01) VALUE '-'.                     
+            10 WS-AUTH-DD              PIC X(02).                               
+            10 FILLER                  PIC X(01) VALUE ' '.                     
+            10 WS-AUTH-HH              PIC X(02).                               
+            10 FILLER                  PIC X(01) VALUE '.'.                     
+            10 WS-AUTH-MI              PIC X(02).                               
+            10 FILLER                  PIC X(01) VALUE '.'.                     
+            10 WS-AUTH-SS              PIC X(02).                               
+            10 WS-AUTH-SSS             PIC X(03).                               
+            10 FILLER                  PIC X(03) VALUE '000'.                   
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.                     
+            88 ERR-FLG-ON                        VALUE 'Y'.                     
+            88 ERR-FLG-OF                        VALUE 'N'.                     
+         05 WS-SQLCODE                 PIC +9(06).                              
+         05 WS-SQLSTATE                PIC +9(09).                              
+                                                                                
+         05 WS-ABS-TIME                PIC S9(15) COMP-3 VALUE 0.               
+         05 WS-CUR-DATE                PIC X(08) VALUE SPACES.                  
+                                                                                
+      *COPY DFHBMSCA.                                                           
+      /****************************************************                     
+      * SQL INCLUDE FOR SQLCA                             *                     
+      *****************************************************                     
+           EXEC SQL                                                             
+                INCLUDE SQLCA                                                   
+           END-EXEC.                                                            
+           EXEC SQL                                                             
+                INCLUDE AUTHFRDS                                                
+           END-EXEC.                                                            
+                                                                                
+                                                                                
+       LINKAGE SECTION.                                                         
+       01  DFHCOMMAREA.                                                         
+           02 WS-ACCT-ID                    PIC 9(11).                          
+           02 WS-CUST-ID                    PIC 9(9).                           
+           02 WS-FRAUD-AUTH-RECORD.                                             
+              COPY CIPAUDTY.                                                    
+           02 WS-FRAUD-STATUS-RECORD.                                           
+              05 WS-FRD-ACTION              PIC X(01).                          
+                 88 WS-REPORT-FRAUD         VALUE 'F'.                          
+                 88 WS-REMOVE-FRAUD         VALUE 'R'.                          
+              05 WS-FRD-UPDATE-STATUS       PIC X(01).                          
+                 88 WS-FRD-UPDT-SUCCESS     VALUE 'S'.                          
+                 88 WS-FRD-UPDT-FAILED      VALUE 'F'.                          
+              05 WS-FRD-ACT-MSG             PIC X(50).                          
+                                                                                
+       PROCEDURE DIVISION.                                                      
+       MAIN-PARA.                                                               
+                                                                                
+           EXEC CICS ASKTIME NOHANDLE                                           
+              ABSTIME(WS-ABS-TIME)                                              
+              NOHANDLE                                                          
+           END-EXEC                                                             
+           EXEC CICS FORMATTIME                                                 
+             ABSTIME(WS-ABS-TIME)                                               
+             MMDDYY(WS-CUR-DATE)                                                
+             DATESEP                                                            
+             NOHANDLE                                                           
+           END-EXEC                                                             
+           MOVE WS-CUR-DATE       TO PA-FRAUD-RPT-DATE                          
+                                                                                
+           MOVE PA-AUTH-ORIG-DATE(1:2) TO WS-AUTH-YY                            
+           MOVE PA-AUTH-ORIG-DATE(3:2) TO WS-AUTH-MM                            
+           MOVE PA-AUTH-ORIG-DATE(5:2) TO WS-AUTH-DD                            
+                                                                                
+           COMPUTE WS-AUTH-TIME = 999999999 - PA-AUTH-TIME-9C                   
+           MOVE WS-AUTH-TIME-AN(1:2) TO WS-AUTH-HH                              
+           MOVE WS-AUTH-TIME-AN(3:2) TO WS-AUTH-MI                              
+           MOVE WS-AUTH-TIME-AN(5:2) TO WS-AUTH-SS                              
+           MOVE WS-AUTH-TIME-AN(7:3) TO WS-AUTH-SSS                             
+                                                                                
+           MOVE PA-CARD-NUM          TO CARD-NUM                                
+           MOVE WS-AUTH-TS           TO AUTH-TS                                 
+           MOVE PA-AUTH-TYPE         TO AUTH-TYPE                               
+           MOVE PA-CARD-EXPIRY-DATE  TO CARD-EXPIRY-DATE                        
+           MOVE PA-MESSAGE-TYPE      TO MESSAGE-TYPE                            
+           MOVE PA-MESSAGE-SOURCE    TO MESSAGE-SOURCE                          
+           MOVE PA-AUTH-ID-CODE      TO AUTH-ID-CODE                            
+           MOVE PA-AUTH-RESP-CODE    TO AUTH-RESP-CODE                          
+           MOVE PA-AUTH-RESP-REASON  TO AUTH-RESP-REASON                        
+           MOVE PA-PROCESSING-CODE   TO PROCESSING-CODE                         
+           MOVE PA-TRANSACTION-AMT   TO TRANSACTION-AMT                         
+           MOVE PA-APPROVED-AMT      TO APPROVED-AMT                            
+           MOVE PA-MERCHANT-CATAGORY-CODE                                       
+                                     TO MERCHANT-CATAGORY-CODE                  
+           MOVE PA-ACQR-COUNTRY-CODE TO ACQR-COUNTRY-CODE                       
+           MOVE PA-POS-ENTRY-MODE    TO POS-ENTRY-MODE                          
+           MOVE PA-MERCHANT-ID       TO MERCHANT-ID                             
+           MOVE LENGTH OF PA-MERCHANT-NAME TO MERCHANT-NAME-LEN                 
+           MOVE PA-MERCHANT-NAME     TO MERCHANT-NAME-TEXT                      
+           MOVE PA-MERCHANT-CITY     TO MERCHANT-CITY                           
+           MOVE PA-MERCHANT-STATE    TO MERCHANT-STATE                          
+           MOVE PA-MERCHANT-ZIP      TO MERCHANT-ZIP                            
+           MOVE PA-TRANSACTION-ID    TO TRANSACTION-ID                          
+           MOVE PA-MATCH-STATUS      TO MATCH-STATUS                            
+           MOVE WS-FRD-ACTION        TO AUTH-FRAUD                              
+           MOVE WS-ACCT-ID           TO ACCT-ID                                 
+           MOVE WS-CUST-ID           TO CUST-ID                                 
+                                                                                
+           EXEC SQL                                                             
+                INSERT INTO CARDDEMO.AUTHFRDS
+                      (CARD_NUM                                                 
+                      ,AUTH_TS                                                  
+                      ,AUTH_TYPE                                                
+                      ,CARD_EXPIRY_DATE                                         
+                      ,MESSAGE_TYPE                                             
+                      ,MESSAGE_SOURCE                                           
+                      ,AUTH_ID_CODE                                             
+                      ,AUTH_RESP_CODE                                           
+                      ,AUTH_RESP_REASON                                         
+                      ,PROCESSING_CODE                                          
+                      ,TRANSACTION_AMT                                          
+                      ,APPROVED_AMT                                             
+                      ,MERCHANT_CATAGORY_CODE                                   
+                      ,ACQR_COUNTRY_CODE                                        
+                      ,POS_ENTRY_MODE                                           
+                      ,MERCHANT_ID                                              
+                      ,MERCHANT_NAME                                            
+                      ,MERCHANT_CITY                                            
+                      ,MERCHANT_STATE                                           
+                      ,MERCHANT_ZIP                                             
+                      ,TRANSACTION_ID                                           
+                      ,MATCH_STATUS                                             
+                      ,AUTH_FRAUD                                               
+                      ,FRAUD_RPT_DATE                                           
+                      ,ACCT_ID                                                  
+                      ,CUST_ID)                                                 
+                  VALUES                                                        
+                    ( :CARD-NUM                                                 
+                     ,TIMESTAMP_FORMAT (:AUTH-TS,                               
+                                        'YY-MM-DD HH24.MI.SSNNNNNN')            
+                     ,:AUTH-TYPE                                                
+                     ,:CARD-EXPIRY-DATE                                         
+                     ,:MESSAGE-TYPE                                             
+                     ,:MESSAGE-SOURCE                                           
+                     ,:AUTH-ID-CODE                                             
+                     ,:AUTH-RESP-CODE                                           
+                     ,:AUTH-RESP-REASON                                         
+                     ,:PROCESSING-CODE                                          
+                     ,:TRANSACTION-AMT                                          
+                     ,:APPROVED-AMT                                             
+                     ,:MERCHANT-CATAGORY-CODE                                   
+                     ,:ACQR-COUNTRY-CODE                                        
+                     ,:POS-ENTRY-MODE                                           
+                     ,:MERCHANT-ID                                              
+                     ,:MERCHANT-NAME                                            
+                     ,:MERCHANT-CITY                                            
+                     ,:MERCHANT-STATE                                           
+                     ,:MERCHANT-ZIP                                             
+                     ,:TRANSACTION-ID                                           
+                     ,:MATCH-STATUS                                             
+                     ,:AUTH-FRAUD                                               
+                     ,CURRENT DATE                                              
+                     ,:ACCT-ID                                                  
+                     ,:CUST-ID                                                  
+                    )                                                           
+           END-EXEC                                                             
+           IF SQLCODE = ZERO                                                    
+              SET WS-FRD-UPDT-SUCCESS TO TRUE                                   
+              MOVE 'ADD SUCCESS'      TO WS-FRD-ACT-MSG                         
+           ELSE                                                                 
+              IF SQLCODE = -803                                                 
+                 PERFORM FRAUD-UPDATE                                           
+              ELSE                                                              
+                 SET WS-FRD-UPDT-FAILED  TO TRUE                                
+                                                                                
+                 MOVE SQLCODE            TO WS-SQLCODE                          
+                 MOVE SQLSTATE           TO WS-SQLSTATE                         
+                                                                                
+                 STRING ' SYSTEM ERROR DB2: CODE:' WS-SQLCODE                   
+                        ', STATE: ' WS-SQLSTATE   DELIMITED BY SIZE             
+                 INTO WS-FRD-ACT-MSG                                            
+                 END-STRING                                                     
+              END-IF                                                            
+           END-IF                                                               
+                                                                                
+           EXEC CICS RETURN                                                     
+           END-EXEC                                                             
+           .                                                                    
+       FRAUD-UPDATE.                                                            
+           EXEC SQL                                                             
+                UPDATE CARDDEMO.AUTHFRDS
+                   SET   AUTH_FRAUD     = :AUTH-FRAUD,                          
+                         FRAUD_RPT_DATE = CURRENT DATE                          
+                   WHERE CARD_NUM = :CARD-NUM                                   
+                     AND AUTH_TS  = TIMESTAMP_FORMAT (:AUTH-TS,                 
+                                           'YY-MM-DD HH24.MI.SSNNNNNN')         
+           END-EXEC                                                             
+           IF SQLCODE = ZERO                                                    
+              SET WS-FRD-UPDT-SUCCESS TO TRUE                                   
+              MOVE 'UPDT SUCCESS'     TO WS-FRD-ACT-MSG                         
+           ELSE                                                                 
+              SET WS-FRD-UPDT-FAILED  TO TRUE                                   
+                                                                                
+              MOVE SQLCODE            TO WS-SQLCODE                             
+              MOVE SQLSTATE           TO WS-SQLSTATE                            
+                                                                                
+              STRING ' UPDT ERROR DB2: CODE:' WS-SQLCODE                        
+                     ', STATE: ' WS-SQLSTATE   DELIMITED BY SIZE                
+              INTO WS-FRD-ACT-MSG                                               
+              END-STRING                                                        
+           END-IF                                                               
+           .                                                                    
+
+exec
+/bin/zsh -lc "sed -n '630,1100p' tests/scenarios/COPAUS2C/scenarios.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:+000100, STATE: +000002000"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "update-error-preserves-last-two-message-characters",
+   "purpose": "After duplicate INSERT, a negative UPDATE response returns failure; the 48-character STRING leaves the caller's final two message characters intact as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": -803,
+       "SQLSTATE": "23505"
+      },
+      {
+       "operation": "UPDATE",
+       "SQLCODE": -911,
+       "SQLSTATE": "40001",
+       "rows_affected": 0
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01"
+      },
+      "absent": false
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:-000911, STATE: +000040001wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "row-disappears-before-fallback-update",
+   "purpose": "A row removed externally between duplicate INSERT and UPDATE produces SQLCODE +100; the routine reports failure without inserting again and preserves the message suffix as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": -803,
+       "SQLSTATE": "23505"
+      },
+      {
+       "operation": "UPDATE",
+       "SQLCODE": 100,
+       "SQLSTATE": "02000",
+       "rows_affected": 0
+      }
+     ],
+     "external_change_between_statements": {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "DELETE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      }
+     }
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:+000100, STATE: +000002000wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "formattime-error-does-not-stop-insert",
+   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "platform": {
+     "ASKTIME": {
+      "outcome": "normal"
+     },
+     "FORMATTIME": {
+      "outcome": "non-normal",
+      "destination_unchanged": true
+     }
+    },
+    "db2": {
+     "CURRENT DATE": "2022-06-10",
+     "responses": [
+      {
+       "operation": "INSERT",
+       "SQLCODE": 0,
+       "SQLSTATE": "00000"
+      }
+     ]
+    },
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000003",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "        ",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:59",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  }
+ ]
+}
+
+exec
+/bin/zsh -lc "rg -n '\"responses\"|CURRENT DATE|external_change_between_statements|destination_unchanged' tests/README* tests/scenarios/COPAUS2C program-cards/cards/COPAUS2C* tests/review/blind/COPAUS2C.json && sed -n '1,110p' legacy/app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ exited 1 in 0ms:
+zsh:1: no matches found: tests/README*
+
+exec
+/bin/zsh -lc 'cat legacy/app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      ******************************************************************        
+      * DCLGEN TABLE(AWSTSSC.AUTHFRDS)                                 *        
+      *        LIBRARY(XXXXXXX.DB2.DCLGEN(AUTHFRDS))                   *
+      *        LANGUAGE(COBOL)                                         *        
+      *        QUOTE                                                   *        
+      * ... IS THE DCLGEN COMMAND THAT MADE THE FOLLOWING STATEMENTS   *        
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.
+      * All Rights Reserved.
+      *
+      * Licensed under the Apache License, Version 2.0 (the "License").
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at
+      *
+      *    http://www.apache.org/licenses/LICENSE-2.0
+      *
+      * Unless required by applicable law or agreed to in writing,
+      * software distributed under the License is distributed on an
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+      * either express or implied. See the License for the specific
+      * language governing permissions and limitations under the License
+      ******************************************************************
+
+           EXEC SQL DECLARE CARDDEMO.AUTHFRDS TABLE
+           ( CARD_NUM                       CHAR(16) NOT NULL,                  
+             AUTH_TS                        TIMESTAMP NOT NULL,                 
+             AUTH_TYPE                      CHAR(4),                            
+             CARD_EXPIRY_DATE               CHAR(4),                            
+             MESSAGE_TYPE                   CHAR(6),                            
+             MESSAGE_SOURCE                 CHAR(6),                            
+             AUTH_ID_CODE                   CHAR(6),                            
+             AUTH_RESP_CODE                 CHAR(2),                            
+             AUTH_RESP_REASON               CHAR(4),                            
+             PROCESSING_CODE                CHAR(6),                            
+             TRANSACTION_AMT                DECIMAL(12, 2),                     
+             APPROVED_AMT                   DECIMAL(12, 2),                     
+             MERCHANT_CATAGORY_CODE         CHAR(4),                            
+             ACQR_COUNTRY_CODE              CHAR(3),                            
+             POS_ENTRY_MODE                 SMALLINT,                           
+             MERCHANT_ID                    CHAR(15),                           
+             MERCHANT_NAME                  VARCHAR(22),                        
+             MERCHANT_CITY                  CHAR(13),                           
+             MERCHANT_STATE                 CHAR(2),                            
+             MERCHANT_ZIP                   CHAR(9),                            
+             TRANSACTION_ID                 CHAR(15),                           
+             MATCH_STATUS                   CHAR(1),                            
+             AUTH_FRAUD                     CHAR(1),                            
+             FRAUD_RPT_DATE                 DATE,                               
+             ACCT_ID                        DECIMAL(11, 0),                     
+             CUST_ID                        DECIMAL(9, 0)                       
+           ) END-EXEC.                                                          
+      ******************************************************************        
+      * COBOL DECLARATION FOR TABLE AWSTSSC.AUTHFRDS                   *        
+      ******************************************************************        
+       01  DCLAUTHFRDS.                                                         
+           10 CARD-NUM             PIC X(16).                                   
+           10 AUTH-TS              PIC X(26).                                   
+           10 AUTH-TYPE            PIC X(4).                                    
+           10 CARD-EXPIRY-DATE     PIC X(4).                                    
+           10 MESSAGE-TYPE         PIC X(6).                                    
+           10 MESSAGE-SOURCE       PIC X(6).                                    
+           10 AUTH-ID-CODE         PIC X(6).                                    
+           10 AUTH-RESP-CODE       PIC X(2).                                    
+           10 AUTH-RESP-REASON     PIC X(4).                                    
+           10 PROCESSING-CODE      PIC X(6).                                    
+           10 TRANSACTION-AMT      PIC S9(10)V9(2) USAGE COMP-3.                
+           10 APPROVED-AMT         PIC S9(10)V9(2) USAGE COMP-3.                
+           10 MERCHANT-CATAGORY-CODE                                            
+              PIC X(4).                                                         
+           10 ACQR-COUNTRY-CODE    PIC X(3).                                    
+           10 POS-ENTRY-MODE       PIC S9(4) USAGE COMP.                        
+           10 MERCHANT-ID          PIC X(15).                                   
+           10 MERCHANT-NAME.                                                    
+              49 MERCHANT-NAME-LEN                                              
+                 PIC S9(4) USAGE COMP.                                          
+              49 MERCHANT-NAME-TEXT                                             
+                 PIC X(22).                                                     
+           10 MERCHANT-CITY        PIC X(13).                                   
+           10 MERCHANT-STATE       PIC X(2).                                    
+           10 MERCHANT-ZIP         PIC X(9).                                    
+           10 TRANSACTION-ID       PIC X(15).                                   
+           10 MATCH-STATUS         PIC X(1).                                    
+           10 AUTH-FRAUD           PIC X(1).                                    
+           10 FRAUD-RPT-DATE       PIC X(10).                                   
+           10 ACCT-ID              PIC S9(11)V USAGE COMP-3.                    
+           10 CUST-ID              PIC S9(9)V USAGE COMP-3.                     
+      ******************************************************************        
+      * THE NUMBER OF COLUMNS DESCRIBED BY THIS DECLARATION IS 26      *        
+      ******************************************************************        
+
+exec
+/bin/zsh -lc "rg -n 'CURRENT DATE|external_change_between_statements|destination_unchanged|\"clock\"|\"responses\"' tests/scenarios/COPAUS2C program-cards/cards/COPAUS2C.md program-cards/cards/COPAUS2C.json tests/review/blind/COPAUS2C.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+tests/review/blind/COPAUS2C.json:8:    "clock": "2022-06-10 10:00:00",
+tests/review/blind/COPAUS2C.json:10:     "CURRENT DATE": "2022-06-11",
+tests/review/blind/COPAUS2C.json:11:     "responses": [
+tests/review/blind/COPAUS2C.json:71:    "clock": "2022-06-10 10:00:00",
+tests/review/blind/COPAUS2C.json:73:     "CURRENT DATE": "2022-06-10",
+tests/review/blind/COPAUS2C.json:74:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:127:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:132:     "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:133:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:255:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:257:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:258:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:356:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:361:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:362:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:459:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:461:     "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:462:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:557:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:559:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:560:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:665:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:667:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:668:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:720:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:722:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:723:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:779:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:781:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:782:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:851:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:853:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:854:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:867:     "external_change_between_statements": {
+tests/scenarios/COPAUS2C/normalize-codex-run.log:927:   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:931:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:938:      "destination_unchanged": true
+tests/scenarios/COPAUS2C/normalize-codex-run.log:942:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:943:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1227:                     ,CURRENT DATE                                              
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1258:                         FRAUD_RPT_DATE = CURRENT DATE                          
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1314:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1316:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1317:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1386:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1388:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1389:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1402:     "external_change_between_statements": {
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1462:   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1466:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1473:      "destination_unchanged": true
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1477:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1478:     "responses": [
+tests/scenarios/COPAUS2C/normalize-codex-run.log:1569:/bin/zsh -lc "rg -n '\"responses\"|CURRENT DATE|external_change_between_statements|destination_unchanged' tests/README* tests/scenarios/COPAUS2C program-cards/cards/COPAUS2C* tests/review/blind/COPAUS2C.json && sed -n '1,110p' legacy/app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+tests/scenarios/COPAUS2C/scenarios.json:10:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:15:     "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/scenarios.json:16:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:138:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:140:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:141:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:239:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:244:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:245:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:342:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:344:     "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/scenarios.json:345:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:440:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:442:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:443:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:548:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:550:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:551:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:603:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:605:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:606:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:662:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:664:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:665:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:734:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:736:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:737:     "responses": [
+tests/scenarios/COPAUS2C/scenarios.json:750:     "external_change_between_statements": {
+tests/scenarios/COPAUS2C/scenarios.json:810:   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+tests/scenarios/COPAUS2C/scenarios.json:814:    "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/scenarios.json:821:      "destination_unchanged": true
+tests/scenarios/COPAUS2C/scenarios.json:825:     "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/scenarios.json:826:     "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:17:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:22:          "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/codex-answer.md:23:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:145:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:147:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:148:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:246:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:251:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:252:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:349:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:351:          "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/codex-answer.md:352:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:447:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:449:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:450:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:555:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:557:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:558:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:610:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:612:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:613:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:669:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:671:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:672:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:741:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:743:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:744:          "responses": [
+tests/scenarios/COPAUS2C/codex-answer.md:757:          "external_change_between_statements": {
+tests/scenarios/COPAUS2C/codex-answer.md:817:      "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+tests/scenarios/COPAUS2C/codex-answer.md:821:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-answer.md:828:            "destination_unchanged": true
+tests/scenarios/COPAUS2C/codex-answer.md:832:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-answer.md:833:          "responses": [
+tests/scenarios/COPAUS2C/prompt.md:53:  "given": {"commarea": {"FIELD": "value"}, "data": [{"store": "DDNAME", "key": "value", "fields": {"FIELD": "value"}, "absent": false}], "clock": "2022-06-10 10:00:00"},
+tests/scenarios/COPAUS2C/codex-run.log:66:  "given": {"commarea": {"FIELD": "value"}, "data": [{"store": "DDNAME", "key": "value", "fields": {"FIELD": "value"}, "absent": false}], "clock": "2022-06-10 10:00:00"},
+tests/scenarios/COPAUS2C/codex-run.log:288:   194	                     ,CURRENT DATE                                              
+tests/scenarios/COPAUS2C/codex-run.log:319:   225	                         FRAUD_RPT_DATE = CURRENT DATE                          
+tests/scenarios/COPAUS2C/codex-run.log:1746:Both paragraphs are traced. The scenarios will cover insert success, duplicate-key updates, failed database responses, and no row found during the fallback update. They’ll also preserve three source quirks: an unrecognised fraud action is written unchanged, the returned report date comes from CICS while the database date uses CURRENT DATE, and update-error messages retain their last two caller-supplied characters.
+tests/scenarios/COPAUS2C/codex-run.log:1764:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:1769:          "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/codex-run.log:1770:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:1892:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:1894:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:1895:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:1993:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:1998:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:1999:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2096:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2098:          "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/codex-run.log:2099:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2194:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2196:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2197:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2302:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2304:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2305:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2357:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2359:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2360:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2416:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2418:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2419:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2488:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2490:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2491:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2504:          "external_change_between_statements": {
+tests/scenarios/COPAUS2C/codex-run.log:2564:      "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+tests/scenarios/COPAUS2C/codex-run.log:2568:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2575:            "destination_unchanged": true
+tests/scenarios/COPAUS2C/codex-run.log:2579:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2580:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2690:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2695:          "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/codex-run.log:2696:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2818:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2820:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2821:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:2919:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:2924:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:2925:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:3022:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:3024:          "CURRENT DATE": "2022-06-11",
+tests/scenarios/COPAUS2C/codex-run.log:3025:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:3120:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:3122:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:3123:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:3228:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:3230:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:3231:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:3283:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:3285:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:3286:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:3342:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:3344:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:3345:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:3414:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:3416:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:3417:          "responses": [
+tests/scenarios/COPAUS2C/codex-run.log:3430:          "external_change_between_statements": {
+tests/scenarios/COPAUS2C/codex-run.log:3490:      "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+tests/scenarios/COPAUS2C/codex-run.log:3494:        "clock": "2022-06-10 10:00:00",
+tests/scenarios/COPAUS2C/codex-run.log:3501:            "destination_unchanged": true
+tests/scenarios/COPAUS2C/codex-run.log:3505:          "CURRENT DATE": "2022-06-10",
+tests/scenarios/COPAUS2C/codex-run.log:3506:          "responses": [
+
+exec
+/bin/zsh -lc "rg --files tests | rg 'schema|harness|README|contract|format'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+tests/proof-reference-harness.log
+
+codex
+The source issues INSERT and, on SQLCODE -803, UPDATE. I can express those outcomes with `responses`, including the FORMATTIME failure. The separate CICS and DB2 dates need a clock plus a CICS time override. The schema has no way to schedule the external DELETE between statements, so I’ll flag that limitation explicitly.
+exec
+/bin/zsh -lc "python3 -c 'import json,datetime; p=json.load(open(\"tests/scenarios/COPAUS2C/scenarios.json\")); print([(s[\"id\"],list(s[\"given\"])) for s in p[\"scenarios\"]]); print(\"ABSTIME\",int((datetime.datetime(2022,6,10,10)-datetime.datetime(1900,1,1)).total_seconds()*1000))'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+[('first-link-inserts-reported-fraud', ['commarea', 'clock', 'platform', 'db2', 'data']), ('remove-action-inserts-when-row-is-absent', ['commarea', 'clock', 'db2', 'data']), ('unrecognised-action-and-terminal-key-are-not-validated', ['commarea', 'clock', 'platform', 'db2', 'data']), ('duplicate-insert-updates-fraud-and-date-only', ['commarea', 'clock', 'db2', 'data']), ('duplicate-remove-updates-exact-composite-key', ['commarea', 'clock', 'db2', 'data']), ('invalid-authorization-date-reports-insert-error', ['commarea', 'clock', 'db2', 'data']), ('positive-insert-response-is-failure', ['commarea', 'clock', 'db2', 'data']), ('update-error-preserves-last-two-message-characters', ['commarea', 'clock', 'db2', 'data']), ('row-disappears-before-fallback-update', ['commarea', 'clock', 'db2', 'data']), ('formattime-error-does-not-stop-insert', ['commarea', 'clock', 'platform', 'db2', 'data'])]
+ABSTIME 3863844000000
+
+exec
+/bin/zsh -lc "python3 -c 'import json,copy,datetime
+p=json.load(open(\"tests/scenarios/COPAUS2C/scenarios.json\")); old=copy.deepcopy(p)
+for s in p[\"scenarios\"]:
+ g=s[\"given\"]; db=g.pop(\"db2\"); overrides=[]
+ if db[\"CURRENT DATE\"] "'!= g["clock"][:10]:
+  original=datetime.datetime.strptime(g["clock"],"%Y-%m-%d %H:%M:%S")
+  abstime=int((original-datetime.datetime(1900,1,1)).total_seconds()*1000)
+  g["clock"]=db["CURRENT DATE"]+g["clock"][10:]
+  overrides.append({"command":"ASKTIME","resource":"CICS","occurrence":1,"response":"NORMAL","detail":{"WS-ABS-TIME":abstime}})
+ if "platform" in g:
+  platform=g.pop("platform")
+  if "EIBAID" in platform: g["platform"]="EIBAID is "+platform["EIBAID"]+" at entry."
+  else:
+   overrides.extend([{"command":"ASKTIME","resource":"CICS","occurrence":1,"response":"NORMAL"},{"command":"FORMATTIME","resource":"CICS","occurrence":1,"response":"INVREQ","detail":{"WS-CUR-DATE":"        "}}])
+ for r in db["responses"]:
+  detail={"SQLSTATE":r["SQLSTATE"]}
+  if "rows_affected" in r: detail["SQLERRD(3)"]=r["rows_affected"]
+  overrides.append({"command":r["operation"],"resource":"CARDDEMO.AUTHFRDS","occurrence":1,"response":r["SQLCODE"],"detail":detail})
+ if "external_change_between_statements" in db:
+  e=db["external_change_between_statements"]; k=e["key"]
+  g["platform"]="An external task executes DELETE on "+e["store"]+" for CARD_NUM="+k["CARD_NUM"]+" and AUTH_TS="+k["AUTH_TS"]+" after the INSERT returns -803 and before the fallback UPDATE executes."
+ g["responses"]=overrides
+for a,b in zip(old["scenarios"],p["scenarios"]):
+ assert {k:v for k,v in a.items() if k!="given"}=={k:v for k,v in b.items() if k!="given"}
+ assert set(b["given"])<={"commarea","data","clock","after","screen","state","responses","platform"}
+print(json.dumps(p,indent=1))'"'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COPAUS2C",
+ "scenarios": [
+  {
+   "id": "first-link-inserts-reported-fraud",
+   "purpose": "First valid entry inserts every mapped value, derives time from the complemented key, ignores PA-AUTH-ORIG-TIME and PA-AUTH-DATE-9C, and uses separate CICS and DB2 dates as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-11 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ],
+    "platform": "EIBAID is ENTER at entry.",
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "WS-ABS-TIME": 3863844000000
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "00012345678",
+      "WS-CUST-ID": "001234567",
+      "PA-AUTH-DATE-9C": "54321",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-AUTH-ORIG-TIME": "235959",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "AUTH",
+      "PA-CARD-EXPIRY-DATE": "2512",
+      "PA-MESSAGE-TYPE": "010000",
+      "PA-MESSAGE-SOURCE": "SOURCE",
+      "PA-AUTH-ID-CODE": "ABC123",
+      "PA-AUTH-RESP-CODE": "00",
+      "PA-AUTH-RESP-REASON": "0000",
+      "PA-PROCESSING-CODE": "001234",
+      "PA-TRANSACTION-AMT": "0000000123.45",
+      "PA-APPROVED-AMT": "0000000100.00",
+      "PA-MERCHANT-CATAGORY-CODE": "5411",
+      "PA-ACQR-COUNTRY-CODE": "840",
+      "PA-POS-ENTRY-MODE": "07",
+      "PA-MERCHANT-ID": "MERCHANT0000001",
+      "PA-MERCHANT-NAME": "CORNER SHOP           ",
+      "PA-MERCHANT-CITY": "ROME         ",
+      "PA-MERCHANT-STATE": "RM",
+      "PA-MERCHANT-ZIP": "001230000",
+      "PA-TRANSACTION-ID": "TX0000000000001",
+      "PA-MATCH-STATUS": "P",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000",
+       "AUTH_TYPE": "AUTH",
+       "CARD_EXPIRY_DATE": "2512",
+       "MESSAGE_TYPE": "010000",
+       "MESSAGE_SOURCE": "SOURCE",
+       "AUTH_ID_CODE": "ABC123",
+       "AUTH_RESP_CODE": "00",
+       "AUTH_RESP_REASON": "0000",
+       "PROCESSING_CODE": "001234",
+       "TRANSACTION_AMT": "0000000123.45",
+       "APPROVED_AMT": "0000000100.00",
+       "MERCHANT_CATAGORY_CODE": "5411",
+       "ACQR_COUNTRY_CODE": "840",
+       "POS_ENTRY_MODE": "0007",
+       "MERCHANT_ID": "MERCHANT0000001",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MERCHANT_CITY": "ROME         ",
+       "MERCHANT_STATE": "RM",
+       "MERCHANT_ZIP": "001230000",
+       "TRANSACTION_ID": "TX0000000000001",
+       "MATCH_STATUS": "P",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:74-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19-54",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:24-86"
+   ]
+  },
+  {
+   "id": "remove-action-inserts-when-row-is-absent",
+   "purpose": "An R action still inserts an absent row, accepts signed and maximum amounts without validation, and decodes the midnight time boundary as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000002",
+      "PA-TRANSACTION-AMT": "-0000000012.34",
+      "PA-APPROVED-AMT": "9999999999.99",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "-0000000012.34",
+       "APPROVED_AMT": "9999999999.99",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21-53",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "unrecognised-action-and-terminal-key-are-not-validated",
+   "purpose": "An unrecognised Q action and a nonnumeric card value are inserted unchanged; PF3 is ignored and the final millisecond of the day is decoded as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "absent": true
+     }
+    ],
+    "platform": "EIBAID is PF3 at entry.",
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "764040000",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "NOT-A-CARD-00001",
+      "PA-AUTH-RESP-CODE": "05",
+      "PA-POS-ENTRY-MODE": "99",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "Q"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "Q",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "fields": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "05",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0099",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": "D",
+       "AUTH_FRAUD": "Q",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:89-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24-52",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "duplicate-insert-updates-fraud-and-date-only",
+   "purpose": "SQLCODE -803 causes UPDATE by card and derived timestamp; replacement payload and account identifiers are ignored during UPDATE as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-11 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_TYPE": "OLD ",
+       "TRANSACTION_AMT": "0000000003.21",
+       "APPROVED_AMT": "0000000001.00",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MATCH_STATUS": "M",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "WS-ABS-TIME": 3863844000000
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000",
+       "SQLERRD(3)": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "99999999999",
+      "WS-CUST-ID": "999999999",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "NEW ",
+      "PA-TRANSACTION-AMT": "9999999999.99",
+      "PA-MERCHANT-NAME": "NEW MERCHANT          ",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50-53"
+   ]
+  },
+  {
+   "id": "duplicate-remove-updates-exact-composite-key",
+   "purpose": "Removing fraud marks the matching row R without deleting it; rows sharing only one key component remain unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.788000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-02"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-03"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000",
+       "SQLERRD(3)": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-82",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:101-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:137",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28"
+   ]
+  },
+  {
+   "id": "invalid-authorization-date-reports-insert-error",
+   "purpose": "An invalid authorization date reaches DB2 without local validation; a nonduplicate INSERT error returns failure while retaining the newly assigned commarea report date as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -180,
+      "detail": {
+       "SQLSTATE": "22007",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "221332",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:-000180, STATE: +000022007"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:170-172",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "positive-insert-response-is-failure",
+   "purpose": "A stipulated positive nonzero INSERT response is handled as failure without UPDATE or retry, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "SQLSTATE": "02000",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:+000100, STATE: +000002000"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "update-error-preserves-last-two-message-characters",
+   "purpose": "After duplicate INSERT, a negative UPDATE response returns failure; the 48-character STRING leaves the caller's final two message characters intact as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -911,
+      "detail": {
+       "SQLSTATE": "40001",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:-000911, STATE: +000040001wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "row-disappears-before-fallback-update",
+   "purpose": "A row removed externally between duplicate INSERT and UPDATE produces SQLCODE +100; the routine reports failure without inserting again and preserves the message suffix as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     }
+    ],
+    "platform": "An external task executes DELETE on CARDDEMO.AUTHFRDS for CARD_NUM=4000000000000001 and AUTH_TS=2022-06-09 12:34:56.789000 after the INSERT returns -803 and before the fallback UPDATE executes.",
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "SQLSTATE": "02000",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:+000100, STATE: +000002000wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "formattime-error-does-not-stop-insert",
+   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL"
+     },
+     {
+      "command": "FORMATTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "INVREQ",
+      "detail": {
+       "WS-CUR-DATE": "        "
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000003",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "        ",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:59",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  }
+ ]
+}
+
+codex
+The external DELETE cannot be scheduled with these keys; it is preserved in `platform`. That scenario and the two retaining EIBAID conditions are non-runnable. Separate dates use `clock` for DB2 and an ASKTIME override for CICS. The unspecified FORMATTIME error is represented by INVREQ.
+
+```json
+{
+ "program": "COPAUS2C",
+ "scenarios": [
+  {
+   "id": "first-link-inserts-reported-fraud",
+   "purpose": "First valid entry inserts every mapped value, derives time from the complemented key, ignores PA-AUTH-ORIG-TIME and PA-AUTH-DATE-9C, and uses separate CICS and DB2 dates as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-11 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ],
+    "platform": "EIBAID is ENTER at entry.",
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "WS-ABS-TIME": 3863844000000
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "00012345678",
+      "WS-CUST-ID": "001234567",
+      "PA-AUTH-DATE-9C": "54321",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-AUTH-ORIG-TIME": "235959",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "AUTH",
+      "PA-CARD-EXPIRY-DATE": "2512",
+      "PA-MESSAGE-TYPE": "010000",
+      "PA-MESSAGE-SOURCE": "SOURCE",
+      "PA-AUTH-ID-CODE": "ABC123",
+      "PA-AUTH-RESP-CODE": "00",
+      "PA-AUTH-RESP-REASON": "0000",
+      "PA-PROCESSING-CODE": "001234",
+      "PA-TRANSACTION-AMT": "0000000123.45",
+      "PA-APPROVED-AMT": "0000000100.00",
+      "PA-MERCHANT-CATAGORY-CODE": "5411",
+      "PA-ACQR-COUNTRY-CODE": "840",
+      "PA-POS-ENTRY-MODE": "07",
+      "PA-MERCHANT-ID": "MERCHANT0000001",
+      "PA-MERCHANT-NAME": "CORNER SHOP           ",
+      "PA-MERCHANT-CITY": "ROME         ",
+      "PA-MERCHANT-STATE": "RM",
+      "PA-MERCHANT-ZIP": "001230000",
+      "PA-TRANSACTION-ID": "TX0000000000001",
+      "PA-MATCH-STATUS": "P",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000",
+       "AUTH_TYPE": "AUTH",
+       "CARD_EXPIRY_DATE": "2512",
+       "MESSAGE_TYPE": "010000",
+       "MESSAGE_SOURCE": "SOURCE",
+       "AUTH_ID_CODE": "ABC123",
+       "AUTH_RESP_CODE": "00",
+       "AUTH_RESP_REASON": "0000",
+       "PROCESSING_CODE": "001234",
+       "TRANSACTION_AMT": "0000000123.45",
+       "APPROVED_AMT": "0000000100.00",
+       "MERCHANT_CATAGORY_CODE": "5411",
+       "ACQR_COUNTRY_CODE": "840",
+       "POS_ENTRY_MODE": "0007",
+       "MERCHANT_ID": "MERCHANT0000001",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MERCHANT_CITY": "ROME         ",
+       "MERCHANT_STATE": "RM",
+       "MERCHANT_ZIP": "001230000",
+       "TRANSACTION_ID": "TX0000000000001",
+       "MATCH_STATUS": "P",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:74-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19-54",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:24-86"
+   ]
+  },
+  {
+   "id": "remove-action-inserts-when-row-is-absent",
+   "purpose": "An R action still inserts an absent row, accepts signed and maximum amounts without validation, and decodes the midnight time boundary as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000002",
+      "PA-TRANSACTION-AMT": "-0000000012.34",
+      "PA-APPROVED-AMT": "9999999999.99",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "-0000000012.34",
+       "APPROVED_AMT": "9999999999.99",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21-53",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "unrecognised-action-and-terminal-key-are-not-validated",
+   "purpose": "An unrecognised Q action and a nonnumeric card value are inserted unchanged; PF3 is ignored and the final millisecond of the day is decoded as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "absent": true
+     }
+    ],
+    "platform": "EIBAID is PF3 at entry.",
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "764040000",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "NOT-A-CARD-00001",
+      "PA-AUTH-RESP-CODE": "05",
+      "PA-POS-ENTRY-MODE": "99",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "Q"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "Q",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "fields": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "05",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0099",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": "D",
+       "AUTH_FRAUD": "Q",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:89-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24-52",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "duplicate-insert-updates-fraud-and-date-only",
+   "purpose": "SQLCODE -803 causes UPDATE by card and derived timestamp; replacement payload and account identifiers are ignored during UPDATE as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-11 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_TYPE": "OLD ",
+       "TRANSACTION_AMT": "0000000003.21",
+       "APPROVED_AMT": "0000000001.00",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MATCH_STATUS": "M",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "WS-ABS-TIME": 3863844000000
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000",
+       "SQLERRD(3)": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "99999999999",
+      "WS-CUST-ID": "999999999",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "NEW ",
+      "PA-TRANSACTION-AMT": "9999999999.99",
+      "PA-MERCHANT-NAME": "NEW MERCHANT          ",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50-53"
+   ]
+  },
+  {
+   "id": "duplicate-remove-updates-exact-composite-key",
+   "purpose": "Removing fraud marks the matching row R without deleting it; rows sharing only one key component remain unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.788000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-02"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-03"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000",
+       "SQLERRD(3)": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-82",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:101-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:137",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28"
+   ]
+  },
+  {
+   "id": "invalid-authorization-date-reports-insert-error",
+   "purpose": "An invalid authorization date reaches DB2 without local validation; a nonduplicate INSERT error returns failure while retaining the newly assigned commarea report date as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -180,
+      "detail": {
+       "SQLSTATE": "22007",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "221332",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:-000180, STATE: +000022007"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:170-172",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "positive-insert-response-is-failure",
+   "purpose": "A stipulated positive nonzero INSERT response is handled as failure without UPDATE or retry, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "SQLSTATE": "02000",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:+000100, STATE: +000002000"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "update-error-preserves-last-two-message-characters",
+   "purpose": "After duplicate INSERT, a negative UPDATE response returns failure; the 48-character STRING leaves the caller's final two message characters intact as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -911,
+      "detail": {
+       "SQLSTATE": "40001",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:-000911, STATE: +000040001wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "row-disappears-before-fallback-update",
+   "purpose": "A row removed externally between duplicate INSERT and UPDATE produces SQLCODE +100; the routine reports failure without inserting again and preserves the message suffix as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     }
+    ],
+    "platform": "An external task executes DELETE on CARDDEMO.AUTHFRDS for CARD_NUM=4000000000000001 and AUTH_TS=2022-06-09 12:34:56.789000 after the INSERT returns -803 and before the fallback UPDATE executes.",
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "SQLSTATE": "02000",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:+000100, STATE: +000002000wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "formattime-error-does-not-stop-insert",
+   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL"
+     },
+     {
+      "command": "FORMATTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "INVREQ",
+      "detail": {
+       "WS-CUR-DATE": "        "
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000003",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "        ",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:59",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  }
+ ]
+}
+```
+tokens used
+48.445
+The external DELETE cannot be scheduled with these keys; it is preserved in `platform`. That scenario and the two retaining EIBAID conditions are non-runnable. Separate dates use `clock` for DB2 and an ASKTIME override for CICS. The unspecified FORMATTIME error is represented by INVREQ.
+
+```json
+{
+ "program": "COPAUS2C",
+ "scenarios": [
+  {
+   "id": "first-link-inserts-reported-fraud",
+   "purpose": "First valid entry inserts every mapped value, derives time from the complemented key, ignores PA-AUTH-ORIG-TIME and PA-AUTH-DATE-9C, and uses separate CICS and DB2 dates as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-11 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ],
+    "platform": "EIBAID is ENTER at entry.",
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "WS-ABS-TIME": 3863844000000
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "00012345678",
+      "WS-CUST-ID": "001234567",
+      "PA-AUTH-DATE-9C": "54321",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-AUTH-ORIG-TIME": "235959",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "AUTH",
+      "PA-CARD-EXPIRY-DATE": "2512",
+      "PA-MESSAGE-TYPE": "010000",
+      "PA-MESSAGE-SOURCE": "SOURCE",
+      "PA-AUTH-ID-CODE": "ABC123",
+      "PA-AUTH-RESP-CODE": "00",
+      "PA-AUTH-RESP-REASON": "0000",
+      "PA-PROCESSING-CODE": "001234",
+      "PA-TRANSACTION-AMT": "0000000123.45",
+      "PA-APPROVED-AMT": "0000000100.00",
+      "PA-MERCHANT-CATAGORY-CODE": "5411",
+      "PA-ACQR-COUNTRY-CODE": "840",
+      "PA-POS-ENTRY-MODE": "07",
+      "PA-MERCHANT-ID": "MERCHANT0000001",
+      "PA-MERCHANT-NAME": "CORNER SHOP           ",
+      "PA-MERCHANT-CITY": "ROME         ",
+      "PA-MERCHANT-STATE": "RM",
+      "PA-MERCHANT-ZIP": "001230000",
+      "PA-TRANSACTION-ID": "TX0000000000001",
+      "PA-MATCH-STATUS": "P",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000",
+       "AUTH_TYPE": "AUTH",
+       "CARD_EXPIRY_DATE": "2512",
+       "MESSAGE_TYPE": "010000",
+       "MESSAGE_SOURCE": "SOURCE",
+       "AUTH_ID_CODE": "ABC123",
+       "AUTH_RESP_CODE": "00",
+       "AUTH_RESP_REASON": "0000",
+       "PROCESSING_CODE": "001234",
+       "TRANSACTION_AMT": "0000000123.45",
+       "APPROVED_AMT": "0000000100.00",
+       "MERCHANT_CATAGORY_CODE": "5411",
+       "ACQR_COUNTRY_CODE": "840",
+       "POS_ENTRY_MODE": "0007",
+       "MERCHANT_ID": "MERCHANT0000001",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MERCHANT_CITY": "ROME         ",
+       "MERCHANT_STATE": "RM",
+       "MERCHANT_ZIP": "001230000",
+       "TRANSACTION_ID": "TX0000000000001",
+       "MATCH_STATUS": "P",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:74-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19-54",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:24-86"
+   ]
+  },
+  {
+   "id": "remove-action-inserts-when-row-is-absent",
+   "purpose": "An R action still inserts an absent row, accepts signed and maximum amounts without validation, and decodes the midnight time boundary as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000002",
+      "PA-TRANSACTION-AMT": "-0000000012.34",
+      "PA-APPROVED-AMT": "9999999999.99",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "-0000000012.34",
+       "APPROVED_AMT": "9999999999.99",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21-53",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "unrecognised-action-and-terminal-key-are-not-validated",
+   "purpose": "An unrecognised Q action and a nonnumeric card value are inserted unchanged; PF3 is ignored and the final millisecond of the day is decoded as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "absent": true
+     }
+    ],
+    "platform": "EIBAID is PF3 at entry.",
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "764040000",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "NOT-A-CARD-00001",
+      "PA-AUTH-RESP-CODE": "05",
+      "PA-POS-ENTRY-MODE": "99",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "Q"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "Q",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000"
+      },
+      "fields": {
+       "CARD_NUM": "NOT-A-CARD-00001",
+       "AUTH_TS": "2022-06-10 23:59:59.999000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "05",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0099",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": "D",
+       "AUTH_FRAUD": "Q",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:89-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-219",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24-52",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  },
+  {
+   "id": "duplicate-insert-updates-fraud-and-date-only",
+   "purpose": "SQLCODE -803 causes UPDATE by card and derived timestamp; replacement payload and account identifiers are ignored during UPDATE as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-11 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_TYPE": "OLD ",
+       "TRANSACTION_AMT": "0000000003.21",
+       "APPROVED_AMT": "0000000001.00",
+       "MERCHANT_NAME": "CORNER SHOP           ",
+       "MATCH_STATUS": "M",
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01",
+       "ACCT_ID": "00012345678",
+       "CUST_ID": "001234567"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL",
+      "detail": {
+       "WS-ABS-TIME": 3863844000000
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000",
+       "SQLERRD(3)": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "WS-ACCT-ID": "99999999999",
+      "WS-CUST-ID": "999999999",
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-TYPE": "NEW ",
+      "PA-TRANSACTION-AMT": "9999999999.99",
+      "PA-MERCHANT-NAME": "NEW MERCHANT          ",
+      "PA-MATCH-STATUS": "D",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "F",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-11"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28",
+    "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50-53"
+   ]
+  },
+  {
+   "id": "duplicate-remove-updates-exact-composite-key",
+   "purpose": "Removing fraud marks the matching row R without deleting it; rows sharing only one key component remain unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.788000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-02"
+      },
+      "absent": false
+     },
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000002",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-03"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000",
+       "SQLERRD(3)": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "UPDT SUCCESS                                      "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "UPDATE",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2022-06-10"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:80-82",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:101-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:137",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-232",
+    "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl:28"
+   ]
+  },
+  {
+   "id": "invalid-authorization-date-reports-insert-error",
+   "purpose": "An invalid authorization date reaches DB2 without local validation; a nonduplicate INSERT error returns failure while retaining the newly assigned commarea report date as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -180,
+      "detail": {
+       "SQLSTATE": "22007",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "221332",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:-000180, STATE: +000022007"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:170-172",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "positive-insert-response-is-failure",
+   "purpose": "A stipulated positive nonzero INSERT response is handled as failure without UPDATE or retry, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "SQLSTATE": "02000",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " SYSTEM ERROR DB2: CODE:+000100, STATE: +000002000"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-114",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-219"
+   ]
+  },
+  {
+   "id": "update-error-preserves-last-two-message-characters",
+   "purpose": "After duplicate INSERT, a negative UPDATE response returns failure; the 48-character STRING leaves the caller's final two message characters intact as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "R",
+       "FRAUD_RPT_DATE": "2020-01-01"
+      },
+      "absent": false
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -911,
+      "detail": {
+       "SQLSTATE": "40001",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "R",
+      "WS-FRD-ACTION": "F",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "R",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:-000911, STATE: +000040001wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "row-disappears-before-fallback-update",
+   "purpose": "A row removed externally between duplicate INSERT and UPDATE produces SQLCODE +100; the routine reports failure without inserting again and preserves the message suffix as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000001",
+       "AUTH_TS": "2022-06-09 12:34:56.789000"
+      },
+      "fields": {
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-01"
+      },
+      "absent": false
+     }
+    ],
+    "platform": "An external task executes DELETE on CARDDEMO.AUTHFRDS for CARD_NUM=4000000000000001 and AUTH_TS=2022-06-09 12:34:56.789000 after the INSERT returns -803 and before the fallback UPDATE executes.",
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "SQLSTATE": "23505"
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "SQLSTATE": "02000",
+       "SQLERRD(3)": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "876543210",
+      "PA-AUTH-ORIG-DATE": "220609",
+      "PA-CARD-NUM": "4000000000000001",
+      "PA-AUTH-FRAUD": "F",
+      "WS-FRD-ACTION": "R",
+      "WS-FRD-UPDATE-STATUS": "S",
+      "WS-FRD-ACT-MSG": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "06/10/22",
+     "PA-AUTH-FRAUD": "F",
+     "WS-FRD-ACTION": "R",
+     "WS-FRD-UPDATE-STATUS": "F",
+     "WS-FRD-ACT-MSG": " UPDT ERROR DB2: CODE:+000100, STATE: +000002000wx"
+    },
+    "data_changes": []
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:55-56",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:83-86",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-101",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-244"
+   ]
+  },
+  {
+   "id": "formattime-error-does-not-stop-insert",
+   "purpose": "With a stipulated FORMATTIME error that leaves its destination unchanged, the routine copies eight spaces into the commarea date and continues successfully using DB2 CURRENT DATE, as the source does; the platform response code is omitted.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00",
+    "data": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "ASKTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "NORMAL"
+     },
+     {
+      "command": "FORMATTIME",
+      "resource": "CICS",
+      "occurrence": 1,
+      "response": "INVREQ",
+      "detail": {
+       "WS-CUR-DATE": "        "
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.AUTHFRDS",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "SQLSTATE": "00000"
+      }
+     }
+    ]
+   },
+   "when": {
+    "link": {
+     "commarea": {
+      "PA-AUTH-TIME-9C": "999999999",
+      "PA-AUTH-ORIG-DATE": "220610",
+      "PA-CARD-NUM": "4000000000000003",
+      "PA-FRAUD-RPT-DATE": "01/01/20",
+      "WS-FRD-ACTION": "F"
+     }
+    }
+   },
+   "then": {
+    "transfer": {
+     "kind": "RETURN"
+    },
+    "commarea": {
+     "PA-FRAUD-RPT-DATE": "        ",
+     "WS-FRD-ACTION": "F",
+     "WS-FRD-UPDATE-STATUS": "S",
+     "WS-FRD-ACT-MSG": "ADD SUCCESS                                       "
+    },
+    "data_changes": [
+     {
+      "store": "CARDDEMO.AUTHFRDS",
+      "operation": "INSERT",
+      "key": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000"
+      },
+      "fields": {
+       "CARD_NUM": "4000000000000003",
+       "AUTH_TS": "2022-06-10 00:00:00.000000",
+       "AUTH_TYPE": "    ",
+       "CARD_EXPIRY_DATE": "    ",
+       "MESSAGE_TYPE": "      ",
+       "MESSAGE_SOURCE": "      ",
+       "AUTH_ID_CODE": "      ",
+       "AUTH_RESP_CODE": "  ",
+       "AUTH_RESP_REASON": "    ",
+       "PROCESSING_CODE": "000000",
+       "TRANSACTION_AMT": "0000000000.00",
+       "APPROVED_AMT": "0000000000.00",
+       "MERCHANT_CATAGORY_CODE": "    ",
+       "ACQR_COUNTRY_CODE": "   ",
+       "POS_ENTRY_MODE": "0000",
+       "MERCHANT_ID": "               ",
+       "MERCHANT_NAME": "                      ",
+       "MERCHANT_CITY": "             ",
+       "MERCHANT_STATE": "  ",
+       "MERCHANT_ZIP": "         ",
+       "TRANSACTION_ID": "               ",
+       "MATCH_STATUS": " ",
+       "AUTH_FRAUD": "F",
+       "FRAUD_RPT_DATE": "2022-06-10",
+       "ACCT_ID": "00000000000",
+       "CUST_ID": "000000000"
+      }
+     }
+    ]
+   },
+   "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:59",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:91-139",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:141-201",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:218-219",
+    "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl:55-86"
+   ]
+  }
+ ]
+}
+```

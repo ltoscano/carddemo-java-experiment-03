@@ -1,0 +1,3081 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a2284f-5897-7a83-a5cf-5251bc60eb76
+--------
+user
+You are writing test scenarios for one program of a legacy application that is being migrated. The program
+cannot be executed here, so the scenarios are derived from its source. Another model will later translate
+the program; it will not see how you reasoned, only your scenarios, and its translation must satisfy them.
+You are read-only: do not modify any file. Work only from the files under `legacy/` and the files named below.
+
+Program: **CSUTLDTC**
+
+- Source: `legacy/app/cbl/CSUTLDTC.cbl` (157 lines), family: subprogram
+- Copybooks: none
+- Maps: none
+- Data: none
+- Started by: called by CORPT00C, COTRN02C
+- Transfers to: none
+
+Other files you may read: `data/layouts.json` (offset, length and storage of every field of every record),
+`data/stores.json` (the data files, their keys and layouts), `program-cards/cards/CSUTLDTC.json` (what an
+analysis found about the program), the sample data under `legacy/app/data/EBCDIC/` (EBCDIC, code page 037).
+
+## What to produce
+
+A set of scenarios that, together, pin down what the program does as seen from outside: for each one, the
+state before (`given`), one stimulus (`when`), and everything observable after (`then`). Be exact:
+
+- **Read the source, including every copybook it copies, before writing anything.** Follow the control flow
+  from the entry point: what happens on first entry, for each key the program tests, for each validation,
+  for each response of each file or database command, for each branch that sends a message.
+- **One scenario per distinct outcome**, not per line. Cover at least: first entry; every key the program
+  handles and one it does not; every validation message; record found and not found; each update, with the
+  values written; every transfer to another program, with what it passes; the error paths a user or the
+  data can cause.
+- **Expected values are literal.** A message is the exact text of the source, with its length and padding
+  as the field receives it. A value written to a file is the value the statements compute, with the
+  picture's digits and scale. If the result depends on the clock, fix the clock in `given`. Where the
+  source does not let you determine a value (it comes from the platform), leave the field out and say so
+  in the purpose.
+- **Use the names of the legacy**: map and field names as in the map (without the I/O/L/F/A suffix), DD or
+  file names and dataset names as in the program, field names of the copybooks.
+- **Cite the source for every scenario**: `evidence` lists the lines that decide the outcome, as
+  `app/...:line` or `app/...:first-last` relative to `legacy/`. At least one in the program itself.
+- **Do not improve the program.** If it does something odd (a message never shown, a field not cleared, a
+  check in the wrong order), the scenario describes what it does, and the purpose says "as the source does".
+- Paragraphs you could not cover with any scenario: list them after the JSON, one line each, with why.
+
+## Format of the answer
+
+First, in a few lines, anything a reader must know (ambiguities, behaviour that depends on the platform).
+Then **one** fenced `json` block, and nothing but the list of uncovered paragraphs after it:
+
+```json
+{"program": "CSUTLDTC", "scenarios": [
+ {"id": "lower-case-with-hyphens", "purpose": "one line",
+  "label": "not verified by execution",
+  "given": {"commarea": {"FIELD": "value"}, "data": [{"store": "DDNAME", "key": "value", "fields": {"FIELD": "value"}, "absent": false}], "clock": "2022-06-10 10:00:00"},
+  "when": {"aid": "ENTER", "map": "MAPNAME", "fields": {"FIELD": "typed value"}},
+  "then": {"screen": {"map": "MAPNAME", "fields": {"FIELD": "value shown"}, "cursor": "FIELD"},
+           "transfer": {"kind": "XCTL", "program": "NAME"},
+           "commarea": {"FIELD": "value"},
+           "data_changes": [{"store": "DDNAME", "operation": "REWRITE", "key": "value", "fields": {"FIELD": "value"}}]},
+  "evidence": ["app/cbl/NAME.cbl:120-134"]}
+]}
+```
+
+`given.commarea` is `null` on first entry. `when` is one of: `{"aid", "map", "fields"}` (a key pressed on a
+screen; keys are ENTER, CLEAR, PA1, PA2, PF1 to PF24), `{"run": true, "parm": "..."}` (a batch program),
+`{"message": {"queue", "body"}}` (a program started by a message), `{"link": {"commarea": {...}}}` (a
+program called by another). In `then`, give only what applies: `screen`, `transfer` (kind XCTL, LINK, RETURN
+with `transid`, or START), `commarea`, `data_changes` (operation WRITE, REWRITE, DELETE, INSERT, UPDATE),
+`messages`, `exit`, `output_contains`. The label is always exactly `not verified by execution`.
+
+codex
+I’ll read CSUTLDTC and the permitted metadata, then derive scenarios for its callable interface and each distinct outcome.
+exec
+/bin/zsh -lc 'cat program-cards/cards/CSUTLDTC.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cbl/CSUTLDTC.cbl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "CSUTLDTC",
+ "path": "app/cbl/CSUTLDTC.cbl",
+ "module": "base",
+ "lines": 157,
+ "code_lines": 127,
+ "family": "subprogram",
+ "starts": {
+  "transactions": [],
+  "jobs": [],
+  "called_by": [
+   "CORPT00C",
+   "COTRN02C"
+  ],
+  "control_from": []
+ },
+ "inputs": {
+  "linkage_parameters": true,
+  "screens": [],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "ims": false
+ },
+ "outputs": {
+  "screens": [],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "jobs_submitted": []
+ },
+ "control": {
+  "calls": [
+   {
+    "target": "CEEDAYS",
+    "in_tree": false,
+    "evidence": {
+     "at": "app/cbl/CSUTLDTC.cbl:116",
+     "expect": "CEEDAYS"
+    }
+   }
+  ],
+  "calls_dynamic": [],
+  "xctl": [],
+  "link": [],
+  "start": [],
+  "return_transid": [],
+  "other_cics_commands": {}
+ },
+ "copybooks": [],
+ "unresolved": [],
+ "notes": null
+}
+
+ succeeded in 0ms:
+     1	      ******************************************************************        
+     2	      *****       CALL TO CEEDAYS                                *******        
+     3	      ******************************************************************
+     4	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     5	      * All Rights Reserved.                                            
+     6	      *                                                                 
+     7	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     8	      * You may not use this file except in compliance with the License.
+     9	      * You may obtain a copy of the License at                         
+    10	      *                                                                 
+    11	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    12	      *                                                                 
+    13	      * Unless required by applicable law or agreed to in writing,      
+    14	      * software distributed under the License is distributed on an     
+    15	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    16	      * either express or implied. See the License for the specific     
+    17	      * language governing permissions and limitations under the License
+    18	      ******************************************************************        
+    19	       IDENTIFICATION DIVISION.                                                 
+    20	       PROGRAM-ID. CSUTLDTC.                                                    
+    21	       DATA DIVISION.                                                           
+    22	       WORKING-STORAGE SECTION.                                                 
+    23	                                                                                
+    24	      ****  Date passed to CEEDAYS API                                          
+    25	         01 WS-DATE-TO-TEST.                                                    
+    26	              02  Vstring-length      PIC S9(4) BINARY.                         
+    27	              02  Vstring-text.                                                 
+    28	                  03  Vstring-char    PIC X                                     
+    29	                              OCCURS 0 TO 256 TIMES                             
+    30	                              DEPENDING ON Vstring-length                       
+    31	                                 of WS-DATE-TO-TEST.                            
+    32	      ****  DATE FORMAT PASSED TO CEEDAYS API                                   
+    33	         01 WS-DATE-FORMAT.                                                     
+    34	              02  Vstring-length      PIC S9(4) BINARY.                         
+    35	              02  Vstring-text.                                                 
+    36	                  03  Vstring-char    PIC X                                     
+    37	                              OCCURS 0 TO 256 TIMES                             
+    38	                              DEPENDING ON Vstring-length                       
+    39	                                 of WS-DATE-FORMAT.                             
+    40	      ****  OUTPUT from CEEDAYS - LILLIAN DATE FORMAT                           
+    41	         01 OUTPUT-LILLIAN    PIC S9(9) USAGE IS BINARY.                        
+    42	         01 WS-MESSAGE.                                                         
+    43	              02 WS-SEVERITY  PIC X(04).                                        
+    44	              02 WS-SEVERITY-N REDEFINES WS-SEVERITY PIC 9(4).                  
+    45	              02 FILLER       PIC X(11) VALUE 'Mesg Code:'.                     
+    46	              02 WS-MSG-NO    PIC X(04).                                        
+    47	              02 WS-MSG-NO-N  REDEFINES WS-MSG-NO PIC 9(4).                     
+    48	              02 FILLER       PIC X(01) VALUE SPACE.                            
+    49	              02 WS-RESULT    PIC X(15).                                        
+    50	              02 FILLER       PIC X(01) VALUE SPACE.                            
+    51	              02 FILLER       PIC X(09) VALUE 'TstDate:'.                       
+    52	              02 WS-DATE      PIC X(10) VALUE SPACES.                           
+    53	              02 FILLER       PIC X(01) VALUE SPACE.                            
+    54	              02 FILLER       PIC X(10) VALUE 'Mask used:'.                     
+    55	              02 WS-DATE-FMT  PIC X(10).                                        
+    56	              02 FILLER       PIC X(01) VALUE SPACE.                            
+    57	              02 FILLER       PIC X(03) VALUE SPACES.                           
+    58	                                                                                
+    59	      * CEEDAYS API FEEDBACK CODE                                               
+    60	          01 FEEDBACK-CODE.                                                     
+    61	           02  FEEDBACK-TOKEN-VALUE. 
+    62	             88  FC-INVALID-DATE       VALUE X'0000000000000000'.
+    63	             88  FC-INSUFFICIENT-DATA  VALUE X'000309CB59C3C5C5'.
+    64	             88  FC-BAD-DATE-VALUE     VALUE X'000309CC59C3C5C5'.
+    65	             88  FC-INVALID-ERA        VALUE X'000309CD59C3C5C5'.
+    66	             88  FC-UNSUPP-RANGE       VALUE X'000309D159C3C5C5'.
+    67	             88  FC-INVALID-MONTH      VALUE X'000309D559C3C5C5'.
+    68	             88  FC-BAD-PIC-STRING     VALUE X'000309D659C3C5C5'.
+    69	             88  FC-NON-NUMERIC-DATA   VALUE X'000309D859C3C5C5'.
+    70	             88  FC-YEAR-IN-ERA-ZERO   VALUE X'000309D959C3C5C5'.
+    71	               03  CASE-1-CONDITION-ID.                                         
+    72	                   04  SEVERITY        PIC S9(4) BINARY.                        
+    73	                   04  MSG-NO          PIC S9(4) BINARY.                        
+    74	               03  CASE-2-CONDITION-ID                                          
+    75	                         REDEFINES CASE-1-CONDITION-ID.                         
+    76	                   04  CLASS-CODE      PIC S9(4) BINARY.                        
+    77	                   04  CAUSE-CODE      PIC S9(4) BINARY.                        
+    78	               03  CASE-SEV-CTL    PIC X.                                       
+    79	               03  FACILITY-ID     PIC XXX.                                     
+    80	           02  I-S-INFO        PIC S9(9) BINARY.                                
+    81	                                                                                
+    82	                                                                                
+    83	       LINKAGE SECTION.                                                         
+    84	          01 LS-DATE         PIC X(10).                                         
+    85	          01 LS-DATE-FORMAT  PIC X(10).                                         
+    86	          01 LS-RESULT       PIC X(80).                                         
+    87	                                                                                
+    88	       PROCEDURE DIVISION USING LS-DATE, LS-DATE-FORMAT, LS-RESULT.             
+    89	           
+    90	           INITIALIZE WS-MESSAGE
+    91	           MOVE SPACES TO WS-DATE
+    92	                                                                        
+    93	           PERFORM A000-MAIN                                                    
+    94	              THRU A000-MAIN-EXIT                                               
+    95	
+    96	      *    DISPLAY WS-MESSAGE                                                   
+    97	           MOVE WS-MESSAGE                 TO LS-RESULT 
+    98	           MOVE WS-SEVERITY-N              TO RETURN-CODE          
+    99	                                                                                
+   100	           EXIT PROGRAM                                                         
+   101	      *    GOBACK                                                               
+   102	           .                                                                    
+   103	       A000-MAIN.                                                               
+   104	                                                                                
+   105	           MOVE LENGTH OF LS-DATE                                               
+   106	                        TO VSTRING-LENGTH  OF WS-DATE-TO-TEST                   
+   107	           MOVE LS-DATE TO VSTRING-TEXT    OF WS-DATE-TO-TEST
+   108	                           WS-DATE                  
+   109	           MOVE LENGTH OF LS-DATE-FORMAT                                        
+   110	                         TO VSTRING-LENGTH OF WS-DATE-FORMAT                    
+   111	           MOVE LS-DATE-FORMAT                                                  
+   112	                         TO VSTRING-TEXT   OF WS-DATE-FORMAT   
+   113	                            WS-DATE-FMT  
+   114	           MOVE 0        TO OUTPUT-LILLIAN                              
+   115	                                                                        
+   116	           CALL "CEEDAYS" USING                                                 
+   117	                  WS-DATE-TO-TEST,                                              
+   118	                  WS-DATE-FORMAT,                                               
+   119	                  OUTPUT-LILLIAN,                                               
+   120	                  FEEDBACK-CODE                                                 
+   121	                                                                                
+   122	           MOVE WS-DATE-TO-TEST            TO WS-DATE                           
+   123	           MOVE SEVERITY OF FEEDBACK-CODE  TO WS-SEVERITY-N                     
+   124	           MOVE MSG-NO OF FEEDBACK-CODE    TO WS-MSG-NO-N                       
+   125	                                                                 
+   126	      *    WS-RESULT IS 15 CHARACTERS                                           
+   127	      *                123456789012345'                                         
+   128	           EVALUATE TRUE                                                        
+   129	              WHEN FC-INVALID-DATE                                   
+   130	                 MOVE 'Date is valid'      TO WS-RESULT              
+   131	              WHEN FC-INSUFFICIENT-DATA                              
+   132	                 MOVE 'Insufficient'       TO WS-RESULT              
+   133	              WHEN FC-BAD-DATE-VALUE                                 
+   134	                 MOVE 'Datevalue error'    TO WS-RESULT              
+   135	              WHEN FC-INVALID-ERA                                    
+   136	                 MOVE 'Invalid Era    '    TO WS-RESULT              
+   137	              WHEN FC-UNSUPP-RANGE                                   
+   138	                 MOVE 'Unsupp. Range  '    TO WS-RESULT              
+   139	              WHEN FC-INVALID-MONTH                                  
+   140	                 MOVE 'Invalid month  '    TO WS-RESULT              
+   141	              WHEN FC-BAD-PIC-STRING                                 
+   142	                 MOVE 'Bad Pic String '    TO WS-RESULT              
+   143	              WHEN FC-NON-NUMERIC-DATA                               
+   144	                 MOVE 'Nonnumeric data'    TO WS-RESULT              
+   145	              WHEN FC-YEAR-IN-ERA-ZERO                               
+   146	                 MOVE 'YearInEra is 0 '    TO WS-RESULT              
+   147	              WHEN OTHER                                             
+   148	                 MOVE 'Date is invalid'    TO WS-RESULT 
+   149	           END-EVALUATE                                                         
+   150	                                                                                
+   151	           .                                                                    
+   152	       A000-MAIN-EXIT.                                                          
+   153	           EXIT                                                                 
+   154	           .                                                                    
+   155	      *
+   156	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:35 CDT
+   157	      *
+
+exec
+/bin/zsh -lc "rg -n 'CSUTLDTC|CSUT|DATE' data/layouts.json data/stores.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+data/stores.json:78:    "CODATECN:CODATECN-REC"
+data/stores.json:817:   "entity": "AWS.M2.CARDDEMO.DATEPARM",
+data/stores.json:820:    "DATEPARM"
+data/stores.json:838:    "CBTRN03C:FD-DATEPARM-REC"
+data/stores.json:1260:  "AWS.M2.CARDDEMO.DATEPARM": {
+data/layouts.json:23:     "name": "ERR-DATE",
+data/layouts.json:179:     "name": "ERR-DATE",
+data/layouts.json:466:     "name": "PA-RQ-AUTH-DATE",
+data/layouts.json:522:     "name": "PA-RQ-CARD-EXPIRY-DATE",
+data/layouts.json:720:     "name": "PA-RQ-AUTH-DATE",
+data/layouts.json:756:     "name": "PA-RQ-CARD-EXPIRY-DATE",
+data/layouts.json:917:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:945:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:1001:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:1281:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:1311:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:1329:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:1365:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:1545:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:2180:     "name": "CURDATEL",
+data/layouts.json:2194:     "name": "CURDATEF",
+data/layouts.json:2213:     "redefines": "CURDATEF",
+data/layouts.json:2220:     "name": "CURDATEA",
+data/layouts.json:2248:     "name": "CURDATEI",
+data/layouts.json:6527:     "name": "CURDATEL",
+data/layouts.json:6536:     "name": "CURDATEF",
+data/layouts.json:6554:     "name": "CURDATEI",
+data/layouts.json:8662:     "target": "CURDATEF",
+data/layouts.json:8671:       "name": "CURDATEA",
+data/layouts.json:9972:     "name": "CURDATEC",
+data/layouts.json:9986:     "name": "CURDATEP",
+data/layouts.json:10000:     "name": "CURDATEH",
+data/layouts.json:10014:     "name": "CURDATEV",
+data/layouts.json:10028:     "name": "CURDATEO",
+data/layouts.json:14454:     "name": "CURDATEC",
+data/layouts.json:14463:     "name": "CURDATEP",
+data/layouts.json:14472:     "name": "CURDATEH",
+data/layouts.json:14481:     "name": "CURDATEV",
+data/layouts.json:14490:     "name": "CURDATEO",
+data/layouts.json:17455:     "name": "CURDATEL",
+data/layouts.json:17469:     "name": "CURDATEF",
+data/layouts.json:17488:     "redefines": "CURDATEF",
+data/layouts.json:17495:     "name": "CURDATEA",
+data/layouts.json:17523:     "name": "CURDATEI",
+data/layouts.json:20408:     "name": "CURDATEL",
+data/layouts.json:20417:     "name": "CURDATEF",
+data/layouts.json:20435:     "name": "CURDATEI",
+data/layouts.json:21863:     "target": "CURDATEF",
+data/layouts.json:21872:       "name": "CURDATEA",
+data/layouts.json:22816:     "name": "CURDATEC",
+data/layouts.json:22830:     "name": "CURDATEP",
+data/layouts.json:22844:     "name": "CURDATEH",
+data/layouts.json:22858:     "name": "CURDATEV",
+data/layouts.json:22872:     "name": "CURDATEO",
+data/layouts.json:25870:     "name": "CURDATEC",
+data/layouts.json:25879:     "name": "CURDATEP",
+data/layouts.json:25888:     "name": "CURDATEH",
+data/layouts.json:25897:     "name": "CURDATEV",
+data/layouts.json:25906:     "name": "CURDATEO",
+data/layouts.json:27953:     "name": "CURDATEL",
+data/layouts.json:27967:     "name": "CURDATEF",
+data/layouts.json:27986:     "redefines": "CURDATEF",
+data/layouts.json:27993:     "name": "CURDATEA",
+data/layouts.json:28021:     "name": "CURDATEI",
+data/layouts.json:29512:     "name": "CURDATEL",
+data/layouts.json:29521:     "name": "CURDATEF",
+data/layouts.json:29539:     "name": "CURDATEI",
+data/layouts.json:30287:     "target": "CURDATEF",
+data/layouts.json:30296:       "name": "CURDATEA",
+data/layouts.json:30883:     "name": "CURDATEC",
+data/layouts.json:30897:     "name": "CURDATEP",
+data/layouts.json:30911:     "name": "CURDATEH",
+data/layouts.json:30925:     "name": "CURDATEV",
+data/layouts.json:30939:     "name": "CURDATEO",
+data/layouts.json:32509:     "name": "CURDATEC",
+data/layouts.json:32518:     "name": "CURDATEP",
+data/layouts.json:32527:     "name": "CURDATEH",
+data/layouts.json:32536:     "name": "CURDATEV",
+data/layouts.json:32545:     "name": "CURDATEO",
+data/layouts.json:34469:     "name": "CURDATEL",
+data/layouts.json:34483:     "name": "CURDATEF",
+data/layouts.json:34502:     "redefines": "CURDATEF",
+data/layouts.json:34509:     "name": "CURDATEA",
+data/layouts.json:34537:     "name": "CURDATEI",
+data/layouts.json:35208:     "name": "CURDATEL",
+data/layouts.json:35217:     "name": "CURDATEF",
+data/layouts.json:35235:     "name": "CURDATEI",
+data/layouts.json:35583:     "target": "CURDATEF",
+data/layouts.json:35592:       "name": "CURDATEA",
+data/layouts.json:35969:     "name": "CURDATEC",
+data/layouts.json:35983:     "name": "CURDATEP",
+data/layouts.json:35997:     "name": "CURDATEH",
+data/layouts.json:36011:     "name": "CURDATEV",
+data/layouts.json:36025:     "name": "CURDATEO",
+data/layouts.json:36755:     "name": "CURDATEC",
+data/layouts.json:36764:     "name": "CURDATEP",
+data/layouts.json:36773:     "name": "CURDATEH",
+data/layouts.json:36782:     "name": "CURDATEV",
+data/layouts.json:36791:     "name": "CURDATEO",
+data/layouts.json:37829:     "name": "CURDATEL",
+data/layouts.json:37843:     "name": "CURDATEF",
+data/layouts.json:37862:     "redefines": "CURDATEF",
+data/layouts.json:37869:     "name": "CURDATEA",
+data/layouts.json:37897:     "name": "CURDATEI",
+data/layouts.json:41438:     "name": "CURDATEL",
+data/layouts.json:41447:     "name": "CURDATEF",
+data/layouts.json:41465:     "name": "CURDATEI",
+data/layouts.json:43213:     "target": "CURDATEF",
+data/layouts.json:43222:       "name": "CURDATEA",
+data/layouts.json:44334:     "name": "CURDATEC",
+data/layouts.json:44348:     "name": "CURDATEP",
+data/layouts.json:44362:     "name": "CURDATEH",
+data/layouts.json:44376:     "name": "CURDATEV",
+data/layouts.json:44390:     "name": "CURDATEO",
+data/layouts.json:48060:     "name": "CURDATEC",
+data/layouts.json:48069:     "name": "CURDATEP",
+data/layouts.json:48078:     "name": "CURDATEH",
+data/layouts.json:48087:     "name": "CURDATEV",
+data/layouts.json:48096:     "name": "CURDATEO",
+data/layouts.json:50575:     "name": "CURDATEL",
+data/layouts.json:50589:     "name": "CURDATEF",
+data/layouts.json:50608:     "redefines": "CURDATEF",
+data/layouts.json:50615:     "name": "CURDATEA",
+data/layouts.json:50643:     "name": "CURDATEI",
+data/layouts.json:51724:     "name": "CURDATEL",
+data/layouts.json:51733:     "name": "CURDATEF",
+data/layouts.json:51751:     "name": "CURDATEI",
+data/layouts.json:52299:     "target": "CURDATEF",
+data/layouts.json:52308:       "name": "CURDATEA",
+data/layouts.json:52790:     "name": "CURDATEC",
+data/layouts.json:52804:     "name": "CURDATEP",
+data/layouts.json:52818:     "name": "CURDATEH",
+data/layouts.json:52832:     "name": "CURDATEV",
+data/layouts.json:52846:     "name": "CURDATEO",
+data/layouts.json:53996:     "name": "CURDATEC",
+data/layouts.json:54005:     "name": "CURDATEP",
+data/layouts.json:54014:     "name": "CURDATEH",
+data/layouts.json:54023:     "name": "CURDATEV",
+data/layouts.json:54032:     "name": "CURDATEO",
+data/layouts.json:54891:     "name": "CURDATEL",
+data/layouts.json:54905:     "name": "CURDATEF",
+data/layouts.json:54924:     "redefines": "CURDATEF",
+data/layouts.json:54931:     "name": "CURDATEA",
+data/layouts.json:54959:     "name": "CURDATEI",
+data/layouts.json:56204:     "name": "CURDATEL",
+data/layouts.json:56213:     "name": "CURDATEF",
+data/layouts.json:56231:     "name": "CURDATEI",
+data/layouts.json:56859:     "target": "CURDATEF",
+data/layouts.json:56868:       "name": "CURDATEA",
+data/layouts.json:57392:     "name": "CURDATEC",
+data/layouts.json:57406:     "name": "CURDATEP",
+data/layouts.json:57420:     "name": "CURDATEH",
+data/layouts.json:57434:     "name": "CURDATEV",
+data/layouts.json:57448:     "name": "CURDATEO",
+data/layouts.json:58766:     "name": "CURDATEC",
+data/layouts.json:58775:     "name": "CURDATEP",
+data/layouts.json:58784:     "name": "CURDATEH",
+data/layouts.json:58793:     "name": "CURDATEV",
+data/layouts.json:58802:     "name": "CURDATEO",
+data/layouts.json:59571:  "CODATECN:CODATECN-REC": {
+data/layouts.json:59572:   "record": "CODATECN-REC",
+data/layouts.json:59573:   "source": "app/cpy/CODATECN.cpy:17",
+data/layouts.json:59580:     "name": "CODATECN-REC",
+data/layouts.json:59588:     "at": "app/cpy/CODATECN.cpy:17"
+data/layouts.json:59591:     "name": "CODATECN-IN-REC",
+data/layouts.json:59599:     "at": "app/cpy/CODATECN.cpy:18"
+data/layouts.json:59602:     "name": "CODATECN-TYPE",
+data/layouts.json:59613:     "at": "app/cpy/CODATECN.cpy:19"
+data/layouts.json:59616:     "name": "CODATECN-INP-DATE",
+data/layouts.json:59627:     "at": "app/cpy/CODATECN.cpy:22"
+data/layouts.json:59630:     "name": "CODATECN-1INP",
+data/layouts.json:59635:     "redefines": "CODATECN-INP-DATE",
+data/layouts.json:59639:     "at": "app/cpy/CODATECN.cpy:23"
+data/layouts.json:59642:     "name": "CODATECN-1YYYY",
+data/layouts.json:59653:     "at": "app/cpy/CODATECN.cpy:24"
+data/layouts.json:59656:     "name": "CODATECN-1MM",
+data/layouts.json:59667:     "at": "app/cpy/CODATECN.cpy:25"
+data/layouts.json:59670:     "name": "CODATECN-1DD",
+data/layouts.json:59681:     "at": "app/cpy/CODATECN.cpy:26"
+data/layouts.json:59684:     "name": "CODATECN-1FIL",
+data/layouts.json:59695:     "at": "app/cpy/CODATECN.cpy:27"
+data/layouts.json:59698:     "name": "CODATECN-2INP",
+data/layouts.json:59703:     "redefines": "CODATECN-INP-DATE",
+data/layouts.json:59707:     "at": "app/cpy/CODATECN.cpy:28"
+data/layouts.json:59710:     "name": "CODATECN-1O-YYYY",
+data/layouts.json:59721:     "at": "app/cpy/CODATECN.cpy:29"
+data/layouts.json:59724:     "name": "CODATECN-1I-S1",
+data/layouts.json:59735:     "at": "app/cpy/CODATECN.cpy:30"
+data/layouts.json:59738:     "name": "CODATECN-1MM",
+data/layouts.json:59749:     "at": "app/cpy/CODATECN.cpy:31"
+data/layouts.json:59752:     "name": "CODATECN-1I-S2",
+data/layouts.json:59763:     "at": "app/cpy/CODATECN.cpy:32"
+data/layouts.json:59766:     "name": "CODATECN-2YY",
+data/layouts.json:59777:     "at": "app/cpy/CODATECN.cpy:33"
+data/layouts.json:59780:     "name": "CODATECN-2FIL",
+data/layouts.json:59791:     "at": "app/cpy/CODATECN.cpy:34"
+data/layouts.json:59794:     "name": "CODATECN-OUT-REC",
+data/layouts.json:59802:     "at": "app/cpy/CODATECN.cpy:35"
+data/layouts.json:59805:     "name": "CODATECN-OUTTYPE",
+data/layouts.json:59816:     "at": "app/cpy/CODATECN.cpy:36"
+data/layouts.json:59819:     "name": "CODATECN-0UT-DATE",
+data/layouts.json:59830:     "at": "app/cpy/CODATECN.cpy:39"
+data/layouts.json:59833:     "name": "CODATECN-1OUT",
+data/layouts.json:59838:     "redefines": "CODATECN-0UT-DATE",
+data/layouts.json:59842:     "at": "app/cpy/CODATECN.cpy:40"
+data/layouts.json:59845:     "name": "CODATECN-1O-YYYY",
+data/layouts.json:59856:     "at": "app/cpy/CODATECN.cpy:41"
+data/layouts.json:59859:     "name": "CODATECN-1O-S1",
+data/layouts.json:59870:     "at": "app/cpy/CODATECN.cpy:42"
+data/layouts.json:59873:     "name": "CODATECN-1O-MM",
+data/layouts.json:59884:     "at": "app/cpy/CODATECN.cpy:43"
+data/layouts.json:59887:     "name": "CODATECN-1O-S2",
+data/layouts.json:59898:     "at": "app/cpy/CODATECN.cpy:44"
+data/layouts.json:59901:     "name": "CODATECN-1O-DD",
+data/layouts.json:59912:     "at": "app/cpy/CODATECN.cpy:45"
+data/layouts.json:59915:     "name": "CODATECN-1OFIL",
+data/layouts.json:59926:     "at": "app/cpy/CODATECN.cpy:46"
+data/layouts.json:59929:     "name": "CODATECN-2OUT",
+data/layouts.json:59934:     "redefines": "CODATECN-0UT-DATE",
+data/layouts.json:59938:     "at": "app/cpy/CODATECN.cpy:47"
+data/layouts.json:59941:     "name": "CODATECN-2O-YYYY",
+data/layouts.json:59952:     "at": "app/cpy/CODATECN.cpy:48"
+data/layouts.json:59955:     "name": "CODATECN-2O-MM",
+data/layouts.json:59966:     "at": "app/cpy/CODATECN.cpy:49"
+data/layouts.json:59969:     "name": "CODATECN-2O-DD",
+data/layouts.json:59980:     "at": "app/cpy/CODATECN.cpy:50"
+data/layouts.json:59983:     "name": "CODATECN-2OFIL",
+data/layouts.json:59994:     "at": "app/cpy/CODATECN.cpy:51"
+data/layouts.json:59997:     "name": "CODATECN-ERROR-MSG",
+data/layouts.json:60008:     "at": "app/cpy/CODATECN.cpy:52"
+data/layouts.json:60013:     "name": "CODATECN-TYPE",
+data/layouts.json:60022:     "name": "CODATECN-INP-DATE",
+data/layouts.json:60031:     "name": "CODATECN-OUTTYPE",
+data/layouts.json:60040:     "name": "CODATECN-0UT-DATE",
+data/layouts.json:60049:     "name": "CODATECN-ERROR-MSG",
+data/layouts.json:60061:     "name": "CODATECN-1INP",
+data/layouts.json:60062:     "target": "CODATECN-INP-DATE",
+data/layouts.json:60068:     "at": "app/cpy/CODATECN.cpy:23",
+data/layouts.json:60071:       "name": "CODATECN-1YYYY",
+data/layouts.json:60080:       "name": "CODATECN-1MM",
+data/layouts.json:60089:       "name": "CODATECN-1DD",
+data/layouts.json:60098:       "name": "CODATECN-1FIL",
+data/layouts.json:60109:     "name": "CODATECN-2INP",
+data/layouts.json:60110:     "target": "CODATECN-INP-DATE",
+data/layouts.json:60116:     "at": "app/cpy/CODATECN.cpy:28",
+data/layouts.json:60119:       "name": "CODATECN-1O-YYYY",
+data/layouts.json:60128:       "name": "CODATECN-1I-S1",
+data/layouts.json:60137:       "name": "CODATECN-1MM",
+data/layouts.json:60146:       "name": "CODATECN-1I-S2",
+data/layouts.json:60155:       "name": "CODATECN-2YY",
+data/layouts.json:60164:       "name": "CODATECN-2FIL",
+data/layouts.json:60175:     "name": "CODATECN-1OUT",
+data/layouts.json:60176:     "target": "CODATECN-0UT-DATE",
+data/layouts.json:60182:     "at": "app/cpy/CODATECN.cpy:40",
+data/layouts.json:60185:       "name": "CODATECN-1O-YYYY",
+data/layouts.json:60194:       "name": "CODATECN-1O-S1",
+data/layouts.json:60203:       "name": "CODATECN-1O-MM",
+data/layouts.json:60212:       "name": "CODATECN-1O-S2",
+data/layouts.json:60221:       "name": "CODATECN-1O-DD",
+data/layouts.json:60230:       "name": "CODATECN-1OFIL",
+data/layouts.json:60241:     "name": "CODATECN-2OUT",
+data/layouts.json:60242:     "target": "CODATECN-0UT-DATE",
+data/layouts.json:60248:     "at": "app/cpy/CODATECN.cpy:47",
+data/layouts.json:60251:       "name": "CODATECN-2O-YYYY",
+data/layouts.json:60260:       "name": "CODATECN-2O-MM",
+data/layouts.json:60269:       "name": "CODATECN-2O-DD",
+data/layouts.json:60278:       "name": "CODATECN-2OFIL",
+data/layouts.json:60489:     "name": "CURDATEL",
+data/layouts.json:60503:     "name": "CURDATEF",
+data/layouts.json:60522:     "redefines": "CURDATEF",
+data/layouts.json:60529:     "name": "CURDATEA",
+data/layouts.json:60557:     "name": "CURDATEI",
+data/layouts.json:62048:     "name": "CURDATEL",
+data/layouts.json:62057:     "name": "CURDATEF",
+data/layouts.json:62075:     "name": "CURDATEI",
+data/layouts.json:62823:     "target": "CURDATEF",
+data/layouts.json:62832:       "name": "CURDATEA",
+data/layouts.json:63419:     "name": "CURDATEC",
+data/layouts.json:63433:     "name": "CURDATEP",
+data/layouts.json:63447:     "name": "CURDATEH",
+data/layouts.json:63461:     "name": "CURDATEV",
+data/layouts.json:63475:     "name": "CURDATEO",
+data/layouts.json:65045:     "name": "CURDATEC",
+data/layouts.json:65054:     "name": "CURDATEP",
+data/layouts.json:65063:     "name": "CURDATEH",
+data/layouts.json:65072:     "name": "CURDATEV",
+data/layouts.json:65081:     "name": "CURDATEO",
+data/layouts.json:67806:     "name": "CURDATEL",
+data/layouts.json:67820:     "name": "CURDATEF",
+data/layouts.json:67839:     "redefines": "CURDATEF",
+data/layouts.json:67846:     "name": "CURDATEA",
+data/layouts.json:67874:     "name": "CURDATEI",
+data/layouts.json:69528:     "name": "PDATE01L",
+data/layouts.json:69542:     "name": "PDATE01F",
+data/layouts.json:69561:     "redefines": "PDATE01F",
+data/layouts.json:69568:     "name": "PDATE01A",
+data/layouts.json:69596:     "name": "PDATE01I",
+data/layouts.json:70184:     "name": "PDATE02L",
+data/layouts.json:70198:     "name": "PDATE02F",
+data/layouts.json:70217:     "redefines": "PDATE02F",
+data/layouts.json:70224:     "name": "PDATE02A",
+data/layouts.json:70252:     "name": "PDATE02I",
+data/layouts.json:70840:     "name": "PDATE03L",
+data/layouts.json:70854:     "name": "PDATE03F",
+data/layouts.json:70873:     "redefines": "PDATE03F",
+data/layouts.json:70880:     "name": "PDATE03A",
+data/layouts.json:70908:     "name": "PDATE03I",
+data/layouts.json:71496:     "name": "PDATE04L",
+data/layouts.json:71510:     "name": "PDATE04F",
+data/layouts.json:71529:     "redefines": "PDATE04F",
+data/layouts.json:71536:     "name": "PDATE04A",
+data/layouts.json:71564:     "name": "PDATE04I",
+data/layouts.json:72070:     "name": "PDATE05L",
+data/layouts.json:72084:     "name": "PDATE05F",
+data/layouts.json:72103:     "redefines": "PDATE05F",
+data/layouts.json:72110:     "name": "PDATE05A",
+data/layouts.json:72138:     "name": "PDATE05I",
+data/layouts.json:72809:     "name": "CURDATEL",
+data/layouts.json:72818:     "name": "CURDATEF",
+data/layouts.json:72836:     "name": "CURDATEI",
+data/layouts.json:73565:     "name": "PDATE01L",
+data/layouts.json:73574:     "name": "PDATE01F",
+data/layouts.json:73592:     "name": "PDATE01I",
+data/layouts.json:73853:     "name": "PDATE02L",
+data/layouts.json:73862:     "name": "PDATE02F",
+data/layouts.json:73880:     "name": "PDATE02I",
+data/layouts.json:74141:     "name": "PDATE03L",
+data/layouts.json:74150:     "name": "PDATE03F",
+data/layouts.json:74168:     "name": "PDATE03I",
+data/layouts.json:74429:     "name": "PDATE04L",
+data/layouts.json:74438:     "name": "PDATE04F",
+data/layouts.json:74456:     "name": "PDATE04I",
+data/layouts.json:74681:     "name": "PDATE05L",
+data/layouts.json:74690:     "name": "PDATE05F",
+data/layouts.json:74708:     "name": "PDATE05I",
+data/layouts.json:75264:     "target": "CURDATEF",
+data/layouts.json:75273:       "name": "CURDATEA",
+data/layouts.json:75705:     "target": "PDATE01F",
+data/layouts.json:75714:       "name": "PDATE01A",
+data/layouts.json:75873:     "target": "PDATE02F",
+data/layouts.json:75882:       "name": "PDATE02A",
+data/layouts.json:76041:     "target": "PDATE03F",
+data/layouts.json:76050:       "name": "PDATE03A",
+data/layouts.json:76209:     "target": "PDATE04F",
+data/layouts.json:76218:       "name": "PDATE04A",
+data/layouts.json:76356:     "target": "PDATE05F",
+data/layouts.json:76365:       "name": "PDATE05A",
+data/layouts.json:76742:     "name": "CURDATEC",
+data/layouts.json:76756:     "name": "CURDATEP",
+data/layouts.json:76770:     "name": "CURDATEH",
+data/layouts.json:76784:     "name": "CURDATEV",
+data/layouts.json:76798:     "name": "CURDATEO",
+data/layouts.json:78506:     "name": "PDATE01C",
+data/layouts.json:78520:     "name": "PDATE01P",
+data/layouts.json:78534:     "name": "PDATE01H",
+data/layouts.json:78548:     "name": "PDATE01V",
+data/layouts.json:78562:     "name": "PDATE01O",
+data/layouts.json:79178:     "name": "PDATE02C",
+data/layouts.json:79192:     "name": "PDATE02P",
+data/layouts.json:79206:     "name": "PDATE02H",
+data/layouts.json:79220:     "name": "PDATE02V",
+data/layouts.json:79234:     "name": "PDATE02O",
+data/layouts.json:79850:     "name": "PDATE03C",
+data/layouts.json:79864:     "name": "PDATE03P",
+data/layouts.json:79878:     "name": "PDATE03H",
+data/layouts.json:79892:     "name": "PDATE03V",
+data/layouts.json:79906:     "name": "PDATE03O",
+data/layouts.json:80522:     "name": "PDATE04C",
+data/layouts.json:80536:     "name": "PDATE04P",
+data/layouts.json:80550:     "name": "PDATE04H",
+data/layouts.json:80564:     "name": "PDATE04V",
+data/layouts.json:80578:     "name": "PDATE04O",
+data/layouts.json:81110:     "name": "PDATE05C",
+data/layouts.json:81124:     "name": "PDATE05P",
+data/layouts.json:81138:     "name": "PDATE05H",
+data/layouts.json:81152:     "name": "PDATE05V",
+data/layouts.json:81166:     "name": "PDATE05O",
+data/layouts.json:81896:     "name": "CURDATEC",
+data/layouts.json:81905:     "name": "CURDATEP",
+data/layouts.json:81914:     "name": "CURDATEH",
+data/layouts.json:81923:     "name": "CURDATEV",
+data/layouts.json:81932:     "name": "CURDATEO",
+data/layouts.json:83030:     "name": "PDATE01C",
+data/layouts.json:83039:     "name": "PDATE01P",
+data/layouts.json:83048:     "name": "PDATE01H",
+data/layouts.json:83057:     "name": "PDATE01V",
+data/layouts.json:83066:     "name": "PDATE01O",
+data/layouts.json:83462:     "name": "PDATE02C",
+data/layouts.json:83471:     "name": "PDATE02P",
+data/layouts.json:83480:     "name": "PDATE02H",
+data/layouts.json:83489:     "name": "PDATE02V",
+data/layouts.json:83498:     "name": "PDATE02O",
+data/layouts.json:83894:     "name": "PDATE03C",
+data/layouts.json:83903:     "name": "PDATE03P",
+data/layouts.json:83912:     "name": "PDATE03H",
+data/layouts.json:83921:     "name": "PDATE03V",
+data/layouts.json:83930:     "name": "PDATE03O",
+data/layouts.json:84326:     "name": "PDATE04C",
+data/layouts.json:84335:     "name": "PDATE04P",
+data/layouts.json:84344:     "name": "PDATE04H",
+data/layouts.json:84353:     "name": "PDATE04V",
+data/layouts.json:84362:     "name": "PDATE04O",
+data/layouts.json:84704:     "name": "PDATE05C",
+data/layouts.json:84713:     "name": "PDATE05P",
+data/layouts.json:84722:     "name": "PDATE05H",
+data/layouts.json:84731:     "name": "PDATE05V",
+data/layouts.json:84740:     "name": "PDATE05O",
+data/layouts.json:85329:     "name": "CURDATEL",
+data/layouts.json:85343:     "name": "CURDATEF",
+data/layouts.json:85362:     "redefines": "CURDATEF",
+data/layouts.json:85369:     "name": "CURDATEA",
+data/layouts.json:85397:     "name": "CURDATEI",
+data/layouts.json:87462:     "name": "CURDATEL",
+data/layouts.json:87471:     "name": "CURDATEF",
+data/layouts.json:87489:     "name": "CURDATEI",
+data/layouts.json:88517:     "target": "CURDATEF",
+data/layouts.json:88526:       "name": "CURDATEA",
+data/layouts.json:89260:     "name": "CURDATEC",
+data/layouts.json:89274:     "name": "CURDATEP",
+data/layouts.json:89288:     "name": "CURDATEH",
+data/layouts.json:89302:     "name": "CURDATEV",
+data/layouts.json:89316:     "name": "CURDATEO",
+data/layouts.json:91474:     "name": "CURDATEC",
+data/layouts.json:91483:     "name": "CURDATEP",
+data/layouts.json:91492:     "name": "CURDATEH",
+data/layouts.json:91501:     "name": "CURDATEV",
+data/layouts.json:91510:     "name": "CURDATEO",
+data/layouts.json:93017:     "name": "CURDATEL",
+data/layouts.json:93031:     "name": "CURDATEF",
+data/layouts.json:93050:     "redefines": "CURDATEF",
+data/layouts.json:93057:     "name": "CURDATEA",
+data/layouts.json:93085:     "name": "CURDATEI",
+data/layouts.json:94330:     "name": "CURDATEL",
+data/layouts.json:94339:     "name": "CURDATEF",
+data/layouts.json:94357:     "name": "CURDATEI",
+data/layouts.json:94985:     "target": "CURDATEF",
+data/layouts.json:94994:       "name": "CURDATEA",
+data/layouts.json:95518:     "name": "CURDATEC",
+data/layouts.json:95532:     "name": "CURDATEP",
+data/layouts.json:95546:     "name": "CURDATEH",
+data/layouts.json:95560:     "name": "CURDATEV",
+data/layouts.json:95574:     "name": "CURDATEO",
+data/layouts.json:96892:     "name": "CURDATEC",
+data/layouts.json:96901:     "name": "CURDATEP",
+data/layouts.json:96910:     "name": "CURDATEH",
+data/layouts.json:96919:     "name": "CURDATEV",
+data/layouts.json:96928:     "name": "CURDATEO",
+data/layouts.json:97895:     "name": "CURDATEL",
+data/layouts.json:97909:     "name": "CURDATEF",
+data/layouts.json:97928:     "redefines": "CURDATEF",
+data/layouts.json:97935:     "name": "CURDATEA",
+data/layouts.json:97963:     "name": "CURDATEI",
+data/layouts.json:98716:     "name": "CURDATEL",
+data/layouts.json:98725:     "name": "CURDATEF",
+data/layouts.json:98743:     "name": "CURDATEI",
+data/layouts.json:99131:     "target": "CURDATEF",
+data/layouts.json:99140:       "name": "CURDATEA",
+data/layouts.json:99538:     "name": "CURDATEC",
+data/layouts.json:99552:     "name": "CURDATEP",
+data/layouts.json:99566:     "name": "CURDATEH",
+data/layouts.json:99580:     "name": "CURDATEV",
+data/layouts.json:99594:     "name": "CURDATEO",
+data/layouts.json:100408:     "name": "CURDATEC",
+data/layouts.json:100417:     "name": "CURDATEP",
+data/layouts.json:100426:     "name": "CURDATEH",
+data/layouts.json:100435:     "name": "CURDATEV",
+data/layouts.json:100444:     "name": "CURDATEO",
+data/layouts.json:101459:     "name": "CURDATEL",
+data/layouts.json:101473:     "name": "CURDATEF",
+data/layouts.json:101492:     "redefines": "CURDATEF",
+data/layouts.json:101499:     "name": "CURDATEA",
+data/layouts.json:101527:     "name": "CURDATEI",
+data/layouts.json:102115:     "name": "TDATE01L",
+data/layouts.json:102129:     "name": "TDATE01F",
+data/layouts.json:102148:     "redefines": "TDATE01F",
+data/layouts.json:102155:     "name": "TDATE01A",
+data/layouts.json:102183:     "name": "TDATE01I",
+data/layouts.json:102525:     "name": "TDATE02L",
+data/layouts.json:102539:     "name": "TDATE02F",
+data/layouts.json:102558:     "redefines": "TDATE02F",
+data/layouts.json:102565:     "name": "TDATE02A",
+data/layouts.json:102593:     "name": "TDATE02I",
+data/layouts.json:102935:     "name": "TDATE03L",
+data/layouts.json:102949:     "name": "TDATE03F",
+data/layouts.json:102968:     "redefines": "TDATE03F",
+data/layouts.json:102975:     "name": "TDATE03A",
+data/layouts.json:103003:     "name": "TDATE03I",
+data/layouts.json:103345:     "name": "TDATE04L",
+data/layouts.json:103359:     "name": "TDATE04F",
+data/layouts.json:103378:     "redefines": "TDATE04F",
+data/layouts.json:103385:     "name": "TDATE04A",
+data/layouts.json:103413:     "name": "TDATE04I",
+data/layouts.json:103755:     "name": "TDATE05L",
+data/layouts.json:103769:     "name": "TDATE05F",
+data/layouts.json:103788:     "redefines": "TDATE05F",
+data/layouts.json:103795:     "name": "TDATE05A",
+data/layouts.json:103823:     "name": "TDATE05I",
+data/layouts.json:104165:     "name": "TDATE06L",
+data/layouts.json:104179:     "name": "TDATE06F",
+data/layouts.json:104198:     "redefines": "TDATE06F",
+data/layouts.json:104205:     "name": "TDATE06A",
+data/layouts.json:104233:     "name": "TDATE06I",
+data/layouts.json:104575:     "name": "TDATE07L",
+data/layouts.json:104589:     "name": "TDATE07F",
+data/layouts.json:104608:     "redefines": "TDATE07F",
+data/layouts.json:104615:     "name": "TDATE07A",
+data/layouts.json:104643:     "name": "TDATE07I",
+data/layouts.json:104985:     "name": "TDATE08L",
+data/layouts.json:104999:     "name": "TDATE08F",
+data/layouts.json:105018:     "redefines": "TDATE08F",
+data/layouts.json:105025:     "name": "TDATE08A",
+data/layouts.json:105053:     "name": "TDATE08I",
+data/layouts.json:105395:     "name": "TDATE09L",
+data/layouts.json:105409:     "name": "TDATE09F",
+data/layouts.json:105428:     "redefines": "TDATE09F",
+data/layouts.json:105435:     "name": "TDATE09A",
+data/layouts.json:105463:     "name": "TDATE09I",
+data/layouts.json:105805:     "name": "TDATE10L",
+data/layouts.json:105819:     "name": "TDATE10F",
+data/layouts.json:105838:     "redefines": "TDATE10F",
+data/layouts.json:105845:     "name": "TDATE10A",
+data/layouts.json:105873:     "name": "TDATE10I",
+data/layouts.json:106216:     "name": "CURDATEL",
+data/layouts.json:106225:     "name": "CURDATEF",
+data/layouts.json:106243:     "name": "CURDATEI",
+data/layouts.json:106504:     "name": "TDATE01L",
+data/layouts.json:106513:     "name": "TDATE01F",
+data/layouts.json:106531:     "name": "TDATE01I",
+data/layouts.json:106684:     "name": "TDATE02L",
+data/layouts.json:106693:     "name": "TDATE02F",
+data/layouts.json:106711:     "name": "TDATE02I",
+data/layouts.json:106864:     "name": "TDATE03L",
+data/layouts.json:106873:     "name": "TDATE03F",
+data/layouts.json:106891:     "name": "TDATE03I",
+data/layouts.json:107044:     "name": "TDATE04L",
+data/layouts.json:107053:     "name": "TDATE04F",
+data/layouts.json:107071:     "name": "TDATE04I",
+data/layouts.json:107224:     "name": "TDATE05L",
+data/layouts.json:107233:     "name": "TDATE05F",
+data/layouts.json:107251:     "name": "TDATE05I",
+data/layouts.json:107404:     "name": "TDATE06L",
+data/layouts.json:107413:     "name": "TDATE06F",
+data/layouts.json:107431:     "name": "TDATE06I",
+data/layouts.json:107584:     "name": "TDATE07L",
+data/layouts.json:107593:     "name": "TDATE07F",
+data/layouts.json:107611:     "name": "TDATE07I",
+data/layouts.json:107764:     "name": "TDATE08L",
+data/layouts.json:107773:     "name": "TDATE08F",
+data/layouts.json:107791:     "name": "TDATE08I",
+data/layouts.json:107944:     "name": "TDATE09L",
+data/layouts.json:107953:     "name": "TDATE09F",
+data/layouts.json:107971:     "name": "TDATE09I",
+data/layouts.json:108124:     "name": "TDATE10L",
+data/layouts.json:108133:     "name": "TDATE10F",
+data/layouts.json:108151:     "name": "TDATE10I",
+data/layouts.json:108551:     "target": "CURDATEF",
+data/layouts.json:108560:       "name": "CURDATEA",
+data/layouts.json:108719:     "target": "TDATE01F",
+data/layouts.json:108728:       "name": "TDATE01A",
+data/layouts.json:108824:     "target": "TDATE02F",
+data/layouts.json:108833:       "name": "TDATE02A",
+data/layouts.json:108929:     "target": "TDATE03F",
+data/layouts.json:108938:       "name": "TDATE03A",
+data/layouts.json:109034:     "target": "TDATE04F",
+data/layouts.json:109043:       "name": "TDATE04A",
+data/layouts.json:109139:     "target": "TDATE05F",
+data/layouts.json:109148:       "name": "TDATE05A",
+data/layouts.json:109244:     "target": "TDATE06F",
+data/layouts.json:109253:       "name": "TDATE06A",
+data/layouts.json:109349:     "target": "TDATE07F",
+data/layouts.json:109358:       "name": "TDATE07A",
+data/layouts.json:109454:     "target": "TDATE08F",
+data/layouts.json:109463:       "name": "TDATE08A",
+data/layouts.json:109559:     "target": "TDATE09F",
+data/layouts.json:109568:       "name": "TDATE09A",
+data/layouts.json:109664:     "target": "TDATE10F",
+data/layouts.json:109673:       "name": "TDATE10A",
+data/layouts.json:109966:     "name": "CURDATEC",
+data/layouts.json:109980:     "name": "CURDATEP",
+data/layouts.json:109994:     "name": "CURDATEH",
+data/layouts.json:110008:     "name": "CURDATEV",
+data/layouts.json:110022:     "name": "CURDATEO",
+data/layouts.json:110638:     "name": "TDATE01C",
+data/layouts.json:110652:     "name": "TDATE01P",
+data/layouts.json:110666:     "name": "TDATE01H",
+data/layouts.json:110680:     "name": "TDATE01V",
+data/layouts.json:110694:     "name": "TDATE01O",
+data/layouts.json:111058:     "name": "TDATE02C",
+data/layouts.json:111072:     "name": "TDATE02P",
+data/layouts.json:111086:     "name": "TDATE02H",
+data/layouts.json:111100:     "name": "TDATE02V",
+data/layouts.json:111114:     "name": "TDATE02O",
+data/layouts.json:111478:     "name": "TDATE03C",
+data/layouts.json:111492:     "name": "TDATE03P",
+data/layouts.json:111506:     "name": "TDATE03H",
+data/layouts.json:111520:     "name": "TDATE03V",
+data/layouts.json:111534:     "name": "TDATE03O",
+data/layouts.json:111898:     "name": "TDATE04C",
+data/layouts.json:111912:     "name": "TDATE04P",
+data/layouts.json:111926:     "name": "TDATE04H",
+data/layouts.json:111940:     "name": "TDATE04V",
+data/layouts.json:111954:     "name": "TDATE04O",
+data/layouts.json:112318:     "name": "TDATE05C",
+data/layouts.json:112332:     "name": "TDATE05P",
+data/layouts.json:112346:     "name": "TDATE05H",
+data/layouts.json:112360:     "name": "TDATE05V",
+data/layouts.json:112374:     "name": "TDATE05O",
+data/layouts.json:112738:     "name": "TDATE06C",
+data/layouts.json:112752:     "name": "TDATE06P",
+data/layouts.json:112766:     "name": "TDATE06H",
+data/layouts.json:112780:     "name": "TDATE06V",
+data/layouts.json:112794:     "name": "TDATE06O",
+data/layouts.json:113158:     "name": "TDATE07C",
+data/layouts.json:113172:     "name": "TDATE07P",
+data/layouts.json:113186:     "name": "TDATE07H",
+data/layouts.json:113200:     "name": "TDATE07V",
+data/layouts.json:113214:     "name": "TDATE07O",
+data/layouts.json:113578:     "name": "TDATE08C",
+data/layouts.json:113592:     "name": "TDATE08P",
+data/layouts.json:113606:     "name": "TDATE08H",
+data/layouts.json:113620:     "name": "TDATE08V",
+data/layouts.json:113634:     "name": "TDATE08O",
+data/layouts.json:113998:     "name": "TDATE09C",
+data/layouts.json:114012:     "name": "TDATE09P",
+data/layouts.json:114026:     "name": "TDATE09H",
+data/layouts.json:114040:     "name": "TDATE09V",
+data/layouts.json:114054:     "name": "TDATE09O",
+data/layouts.json:114418:     "name": "TDATE10C",
+data/layouts.json:114432:     "name": "TDATE10P",
+data/layouts.json:114446:     "name": "TDATE10H",
+data/layouts.json:114460:     "name": "TDATE10V",
+data/layouts.json:114474:     "name": "TDATE10O",
+data/layouts.json:114868:     "name": "CURDATEC",
+data/layouts.json:114877:     "name": "CURDATEP",
+data/layouts.json:114886:     "name": "CURDATEH",
+data/layouts.json:114895:     "name": "CURDATEV",
+data/layouts.json:114904:     "name": "CURDATEO",
+data/layouts.json:115300:     "name": "TDATE01C",
+data/layouts.json:115309:     "name": "TDATE01P",
+data/layouts.json:115318:     "name": "TDATE01H",
+data/layouts.json:115327:     "name": "TDATE01V",
+data/layouts.json:115336:     "name": "TDATE01O",
+data/layouts.json:115570:     "name": "TDATE02C",
+data/layouts.json:115579:     "name": "TDATE02P",
+data/layouts.json:115588:     "name": "TDATE02H",
+data/layouts.json:115597:     "name": "TDATE02V",
+data/layouts.json:115606:     "name": "TDATE02O",
+data/layouts.json:115840:     "name": "TDATE03C",
+data/layouts.json:115849:     "name": "TDATE03P",
+data/layouts.json:115858:     "name": "TDATE03H",
+data/layouts.json:115867:     "name": "TDATE03V",
+data/layouts.json:115876:     "name": "TDATE03O",
+data/layouts.json:116110:     "name": "TDATE04C",
+data/layouts.json:116119:     "name": "TDATE04P",
+data/layouts.json:116128:     "name": "TDATE04H",
+data/layouts.json:116137:     "name": "TDATE04V",
+data/layouts.json:116146:     "name": "TDATE04O",
+data/layouts.json:116380:     "name": "TDATE05C",
+data/layouts.json:116389:     "name": "TDATE05P",
+data/layouts.json:116398:     "name": "TDATE05H",
+data/layouts.json:116407:     "name": "TDATE05V",
+data/layouts.json:116416:     "name": "TDATE05O",
+data/layouts.json:116650:     "name": "TDATE06C",
+data/layouts.json:116659:     "name": "TDATE06P",
+data/layouts.json:116668:     "name": "TDATE06H",
+data/layouts.json:116677:     "name": "TDATE06V",
+data/layouts.json:116686:     "name": "TDATE06O",
+data/layouts.json:116920:     "name": "TDATE07C",
+data/layouts.json:116929:     "name": "TDATE07P",
+data/layouts.json:116938:     "name": "TDATE07H",
+data/layouts.json:116947:     "name": "TDATE07V",
+data/layouts.json:116956:     "name": "TDATE07O",
+data/layouts.json:117190:     "name": "TDATE08C",
+data/layouts.json:117199:     "name": "TDATE08P",
+data/layouts.json:117208:     "name": "TDATE08H",
+data/layouts.json:117217:     "name": "TDATE08V",
+data/layouts.json:117226:     "name": "TDATE08O",
+data/layouts.json:117460:     "name": "TDATE09C",
+data/layouts.json:117469:     "name": "TDATE09P",
+data/layouts.json:117478:     "name": "TDATE09H",
+data/layouts.json:117487:     "name": "TDATE09V",
+data/layouts.json:117496:     "name": "TDATE09O",
+data/layouts.json:117730:     "name": "TDATE10C",
+data/layouts.json:117739:     "name": "TDATE10P",
+data/layouts.json:117748:     "name": "TDATE10H",
+data/layouts.json:117757:     "name": "TDATE10V",
+data/layouts.json:117766:     "name": "TDATE10O",
+data/layouts.json:118139:     "name": "CURDATEL",
+data/layouts.json:118153:     "name": "CURDATEF",
+data/layouts.json:118172:     "redefines": "CURDATEF",
+data/layouts.json:118179:     "name": "CURDATEA",
+data/layouts.json:118207:     "name": "CURDATEI",
+data/layouts.json:119780:     "name": "CURDATEL",
+data/layouts.json:119789:     "name": "CURDATEF",
+data/layouts.json:119807:     "name": "CURDATEI",
+data/layouts.json:120595:     "target": "CURDATEF",
+data/layouts.json:120604:       "name": "CURDATEA",
+data/layouts.json:121212:     "name": "CURDATEC",
+data/layouts.json:121226:     "name": "CURDATEP",
+data/layouts.json:121240:     "name": "CURDATEH",
+data/layouts.json:121254:     "name": "CURDATEV",
+data/layouts.json:121268:     "name": "CURDATEO",
+data/layouts.json:122922:     "name": "CURDATEC",
+data/layouts.json:122931:     "name": "CURDATEP",
+data/layouts.json:122940:     "name": "CURDATEH",
+data/layouts.json:122949:     "name": "CURDATEV",
+data/layouts.json:122958:     "name": "CURDATEO",
+data/layouts.json:124141:     "name": "CURDATEL",
+data/layouts.json:124155:     "name": "CURDATEF",
+data/layouts.json:124174:     "redefines": "CURDATEF",
+data/layouts.json:124181:     "name": "CURDATEA",
+data/layouts.json:124209:     "name": "CURDATEI",
+data/layouts.json:125782:     "name": "CURDATEL",
+data/layouts.json:125791:     "name": "CURDATEF",
+data/layouts.json:125809:     "name": "CURDATEI",
+data/layouts.json:126597:     "target": "CURDATEF",
+data/layouts.json:126606:       "name": "CURDATEA",
+data/layouts.json:127214:     "name": "CURDATEC",
+data/layouts.json:127228:     "name": "CURDATEP",
+data/layouts.json:127242:     "name": "CURDATEH",
+data/layouts.json:127256:     "name": "CURDATEV",
+data/layouts.json:127270:     "name": "CURDATEO",
+data/layouts.json:128924:     "name": "CURDATEC",
+data/layouts.json:128933:     "name": "CURDATEP",
+data/layouts.json:128942:     "name": "CURDATEH",
+data/layouts.json:128951:     "name": "CURDATEV",
+data/layouts.json:128960:     "name": "CURDATEO",
+data/layouts.json:130143:     "name": "CURDATEL",
+data/layouts.json:130157:     "name": "CURDATEF",
+data/layouts.json:130176:     "redefines": "CURDATEF",
+data/layouts.json:130183:     "name": "CURDATEA",
+data/layouts.json:130211:     "name": "CURDATEI",
+data/layouts.json:133342:     "name": "CURDATEL",
+data/layouts.json:133351:     "name": "CURDATEF",
+data/layouts.json:133369:     "name": "CURDATEI",
+data/layouts.json:134917:     "target": "CURDATEF",
+data/layouts.json:134926:       "name": "CURDATEA",
+data/layouts.json:135933:     "name": "CURDATEC",
+data/layouts.json:135947:     "name": "CURDATEP",
+data/layouts.json:135961:     "name": "CURDATEH",
+data/layouts.json:135975:     "name": "CURDATEV",
+data/layouts.json:135989:     "name": "CURDATEO",
+data/layouts.json:139239:     "name": "CURDATEC",
+data/layouts.json:139248:     "name": "CURDATEP",
+data/layouts.json:139257:     "name": "CURDATEH",
+data/layouts.json:139266:     "name": "CURDATEV",
+data/layouts.json:139275:     "name": "CURDATEO",
+data/layouts.json:141484:     "name": "CURDATEL",
+data/layouts.json:141498:     "name": "CURDATEF",
+data/layouts.json:141517:     "redefines": "CURDATEF",
+data/layouts.json:141524:     "name": "CURDATEA",
+data/layouts.json:141552:     "name": "CURDATEI",
+data/layouts.json:142633:     "name": "CURDATEL",
+data/layouts.json:142642:     "name": "CURDATEF",
+data/layouts.json:142660:     "name": "CURDATEI",
+data/layouts.json:143208:     "target": "CURDATEF",
+data/layouts.json:143217:       "name": "CURDATEA",
+data/layouts.json:143699:     "name": "CURDATEC",
+data/layouts.json:143713:     "name": "CURDATEP",
+data/layouts.json:143727:     "name": "CURDATEH",
+data/layouts.json:143741:     "name": "CURDATEV",
+data/layouts.json:143755:     "name": "CURDATEO",
+data/layouts.json:144905:     "name": "CURDATEC",
+data/layouts.json:144914:     "name": "CURDATEP",
+data/layouts.json:144923:     "name": "CURDATEH",
+data/layouts.json:144932:     "name": "CURDATEV",
+data/layouts.json:144941:     "name": "CURDATEO",
+data/layouts.json:145895:     "name": "CURDATEL",
+data/layouts.json:145909:     "name": "CURDATEF",
+data/layouts.json:145928:     "redefines": "CURDATEF",
+data/layouts.json:145935:     "name": "CURDATEA",
+data/layouts.json:145963:     "name": "CURDATEI",
+data/layouts.json:150652:     "name": "CURDATEL",
+data/layouts.json:150661:     "name": "CURDATEF",
+data/layouts.json:150679:     "name": "CURDATEI",
+data/layouts.json:152987:     "target": "CURDATEF",
+data/layouts.json:152996:       "name": "CURDATEA",
+data/layouts.json:154402:     "name": "CURDATEC",
+data/layouts.json:154416:     "name": "CURDATEP",
+data/layouts.json:154430:     "name": "CURDATEH",
+data/layouts.json:154444:     "name": "CURDATEV",
+data/layouts.json:154458:     "name": "CURDATEO",
+data/layouts.json:159304:     "name": "CURDATEC",
+data/layouts.json:159313:     "name": "CURDATEP",
+data/layouts.json:159322:     "name": "CURDATEH",
+data/layouts.json:159331:     "name": "CURDATEV",
+data/layouts.json:159340:     "name": "CURDATEO",
+data/layouts.json:162575:     "name": "CURDATEL",
+data/layouts.json:162589:     "name": "CURDATEF",
+data/layouts.json:162608:     "redefines": "CURDATEF",
+data/layouts.json:162615:     "name": "CURDATEA",
+data/layouts.json:162643:     "name": "CURDATEI",
+data/layouts.json:163478:     "name": "CURDATEL",
+data/layouts.json:163487:     "name": "CURDATEF",
+data/layouts.json:163505:     "name": "CURDATEI",
+data/layouts.json:163933:     "target": "CURDATEF",
+data/layouts.json:163942:       "name": "CURDATEA",
+data/layouts.json:164361:     "name": "CURDATEC",
+data/layouts.json:164375:     "name": "CURDATEP",
+data/layouts.json:164389:     "name": "CURDATEH",
+data/layouts.json:164403:     "name": "CURDATEV",
+data/layouts.json:164417:     "name": "CURDATEO",
+data/layouts.json:165315:     "name": "CURDATEC",
+data/layouts.json:165324:     "name": "CURDATEP",
+data/layouts.json:165333:     "name": "CURDATEH",
+data/layouts.json:165342:     "name": "CURDATEV",
+data/layouts.json:165351:     "name": "CURDATEO",
+data/layouts.json:166048:     "name": "CURDATEL",
+data/layouts.json:166062:     "name": "CURDATEF",
+data/layouts.json:166081:     "redefines": "CURDATEF",
+data/layouts.json:166088:     "name": "CURDATEA",
+data/layouts.json:166116:     "name": "CURDATEI",
+data/layouts.json:166951:     "name": "CURDATEL",
+data/layouts.json:166960:     "name": "CURDATEF",
+data/layouts.json:166978:     "name": "CURDATEI",
+data/layouts.json:167406:     "target": "CURDATEF",
+data/layouts.json:167415:       "name": "CURDATEA",
+data/layouts.json:167834:     "name": "CURDATEC",
+data/layouts.json:167848:     "name": "CURDATEP",
+data/layouts.json:167862:     "name": "CURDATEH",
+data/layouts.json:167876:     "name": "CURDATEV",
+data/layouts.json:167890:     "name": "CURDATEO",
+data/layouts.json:168788:     "name": "CURDATEC",
+data/layouts.json:168797:     "name": "CURDATEP",
+data/layouts.json:168806:     "name": "CURDATEH",
+data/layouts.json:168815:     "name": "CURDATEV",
+data/layouts.json:168824:     "name": "CURDATEO",
+data/layouts.json:169521:     "name": "CURDATEL",
+data/layouts.json:169535:     "name": "CURDATEF",
+data/layouts.json:169554:     "redefines": "CURDATEF",
+data/layouts.json:169561:     "name": "CURDATEA",
+data/layouts.json:169589:     "name": "CURDATEI",
+data/layouts.json:170342:     "name": "CURDATEL",
+data/layouts.json:170351:     "name": "CURDATEF",
+data/layouts.json:170369:     "name": "CURDATEI",
+data/layouts.json:170757:     "target": "CURDATEF",
+data/layouts.json:170766:       "name": "CURDATEA",
+data/layouts.json:171164:     "name": "CURDATEC",
+data/layouts.json:171178:     "name": "CURDATEP",
+data/layouts.json:171192:     "name": "CURDATEH",
+data/layouts.json:171206:     "name": "CURDATEV",
+data/layouts.json:171220:     "name": "CURDATEO",
+data/layouts.json:172034:     "name": "CURDATEC",
+data/layouts.json:172043:     "name": "CURDATEP",
+data/layouts.json:172052:     "name": "CURDATEH",
+data/layouts.json:172061:     "name": "CURDATEV",
+data/layouts.json:172070:     "name": "CURDATEO",
+data/layouts.json:172515:  "CSDAT01Y:WS-DATE-TIME": {
+data/layouts.json:172516:   "record": "WS-DATE-TIME",
+data/layouts.json:172524:     "name": "WS-DATE-TIME",
+data/layouts.json:172535:     "name": "WS-CURDATE-DATA",
+data/layouts.json:172546:     "name": "WS-CURDATE",
+data/layouts.json:172557:     "name": "WS-CURDATE-YEAR",
+data/layouts.json:172571:     "name": "WS-CURDATE-MONTH",
+data/layouts.json:172585:     "name": "WS-CURDATE-DAY",
+data/layouts.json:172599:     "name": "WS-CURDATE-N",
+data/layouts.json:172607:     "redefines": "WS-CURDATE",
+data/layouts.json:172696:     "name": "WS-CURDATE-MM-DD-YY",
+data/layouts.json:172707:     "name": "WS-CURDATE-MM",
+data/layouts.json:172735:     "name": "WS-CURDATE-DD",
+data/layouts.json:172763:     "name": "WS-CURDATE-YY",
+data/layouts.json:173053:     "name": "WS-CURDATE-YEAR",
+data/layouts.json:173062:     "name": "WS-CURDATE-MONTH",
+data/layouts.json:173071:     "name": "WS-CURDATE-DAY",
+data/layouts.json:173116:     "name": "WS-CURDATE-MM",
+data/layouts.json:173134:     "name": "WS-CURDATE-DD",
+data/layouts.json:173152:     "name": "WS-CURDATE-YY",
+data/layouts.json:173326:     "name": "WS-CURDATE-N",
+data/layouts.json:173327:     "target": "WS-CURDATE",
+data/layouts.json:173336:       "name": "WS-CURDATE-N",
+data/layouts.json:174280:  "CSUTLDWY:CSUTLDWY": {
+data/layouts.json:174281:   "record": "CSUTLDWY",
+data/layouts.json:174282:   "source": "app/cpy/CSUTLDWY.cpy:4",
+data/layouts.json:174289:     "name": "CSUTLDWY",
+data/layouts.json:174297:     "at": "app/cpy/CSUTLDWY.cpy:4"
+data/layouts.json:174300:     "name": "WS-EDIT-DATE-CCYYMMDD",
+data/layouts.json:174308:     "at": "app/cpy/CSUTLDWY.cpy:4"
+data/layouts.json:174311:     "name": "WS-EDIT-DATE-CCYY",
+data/layouts.json:174319:     "at": "app/cpy/CSUTLDWY.cpy:5"
+data/layouts.json:174322:     "name": "WS-EDIT-DATE-CC",
+data/layouts.json:174333:     "at": "app/cpy/CSUTLDWY.cpy:6"
+data/layouts.json:174336:     "name": "WS-EDIT-DATE-CC-N",
+data/layouts.json:174344:     "redefines": "WS-EDIT-DATE-CC",
+data/layouts.json:174348:     "at": "app/cpy/CSUTLDWY.cpy:7"
+data/layouts.json:174351:     "name": "WS-EDIT-DATE-YY",
+data/layouts.json:174362:     "at": "app/cpy/CSUTLDWY.cpy:11"
+data/layouts.json:174365:     "name": "WS-EDIT-DATE-YY-N",
+data/layouts.json:174373:     "redefines": "WS-EDIT-DATE-YY",
+data/layouts.json:174377:     "at": "app/cpy/CSUTLDWY.cpy:12"
+data/layouts.json:174380:     "name": "WS-EDIT-DATE-CCYY-N",
+data/layouts.json:174388:     "redefines": "WS-EDIT-DATE-CCYY",
+data/layouts.json:174392:     "at": "app/cpy/CSUTLDWY.cpy:14"
+data/layouts.json:174395:     "name": "WS-EDIT-DATE-MM",
+data/layouts.json:174406:     "at": "app/cpy/CSUTLDWY.cpy:16"
+data/layouts.json:174409:     "name": "WS-EDIT-DATE-MM-N",
+data/layouts.json:174417:     "redefines": "WS-EDIT-DATE-MM",
+data/layouts.json:174421:     "at": "app/cpy/CSUTLDWY.cpy:17"
+data/layouts.json:174424:     "name": "WS-EDIT-DATE-DD",
+data/layouts.json:174435:     "at": "app/cpy/CSUTLDWY.cpy:25"
+data/layouts.json:174438:     "name": "WS-EDIT-DATE-DD-N",
+data/layouts.json:174446:     "redefines": "WS-EDIT-DATE-DD",
+data/layouts.json:174450:     "at": "app/cpy/CSUTLDWY.cpy:26"
+data/layouts.json:174453:     "name": "WS-EDIT-DATE-CCYYMMDD-N",
+data/layouts.json:174461:     "redefines": "WS-EDIT-DATE-CCYYMMDD",
+data/layouts.json:174465:     "at": "app/cpy/CSUTLDWY.cpy:35"
+data/layouts.json:174468:     "name": "WS-EDIT-DATE-BINARY",
+data/layouts.json:174479:     "at": "app/cpy/CSUTLDWY.cpy:37"
+data/layouts.json:174482:     "name": "WS-CURRENT-DATE",
+data/layouts.json:174490:     "at": "app/cpy/CSUTLDWY.cpy:38"
+data/layouts.json:174493:     "name": "WS-CURRENT-DATE-YYYYMMDD",
+data/layouts.json:174504:     "at": "app/cpy/CSUTLDWY.cpy:39"
+data/layouts.json:174507:     "name": "WS-CURRENT-DATE-YYYYMMDD-N",
+data/layouts.json:174515:     "redefines": "WS-CURRENT-DATE-YYYYMMDD",
+data/layouts.json:174519:     "at": "app/cpy/CSUTLDWY.cpy:40"
+data/layouts.json:174522:     "name": "WS-CURRENT-DATE-BINARY",
+data/layouts.json:174533:     "at": "app/cpy/CSUTLDWY.cpy:42"
+data/layouts.json:174536:     "name": "WS-EDIT-DATE-FLGS",
+data/layouts.json:174544:     "at": "app/cpy/CSUTLDWY.cpy:43"
+data/layouts.json:174558:     "at": "app/cpy/CSUTLDWY.cpy:46"
+data/layouts.json:174572:     "at": "app/cpy/CSUTLDWY.cpy:50"
+data/layouts.json:174586:     "at": "app/cpy/CSUTLDWY.cpy:54"
+data/layouts.json:174589:     "name": "WS-DATE-FORMAT",
+data/layouts.json:174600:     "at": "app/cpy/CSUTLDWY.cpy:58"
+data/layouts.json:174603:     "name": "WS-DATE-VALIDATION-RESULT",
+data/layouts.json:174611:     "at": "app/cpy/CSUTLDWY.cpy:60"
+data/layouts.json:174625:     "at": "app/cpy/CSUTLDWY.cpy:61"
+data/layouts.json:174640:     "at": "app/cpy/CSUTLDWY.cpy:62"
+data/layouts.json:174654:     "at": "app/cpy/CSUTLDWY.cpy:64"
+data/layouts.json:174668:     "at": "app/cpy/CSUTLDWY.cpy:66"
+data/layouts.json:174683:     "at": "app/cpy/CSUTLDWY.cpy:67"
+data/layouts.json:174697:     "at": "app/cpy/CSUTLDWY.cpy:69"
+data/layouts.json:174711:     "at": "app/cpy/CSUTLDWY.cpy:71"
+data/layouts.json:174725:     "at": "app/cpy/CSUTLDWY.cpy:72"
+data/layouts.json:174739:     "at": "app/cpy/CSUTLDWY.cpy:74"
+data/layouts.json:174742:     "name": "WS-DATE",
+data/layouts.json:174753:     "at": "app/cpy/CSUTLDWY.cpy:76"
+data/layouts.json:174767:     "at": "app/cpy/CSUTLDWY.cpy:77"
+data/layouts.json:174781:     "at": "app/cpy/CSUTLDWY.cpy:79"
+data/layouts.json:174784:     "name": "WS-DATE-FMT",
+data/layouts.json:174795:     "at": "app/cpy/CSUTLDWY.cpy:81"
+data/layouts.json:174809:     "at": "app/cpy/CSUTLDWY.cpy:82"
+data/layouts.json:174823:     "at": "app/cpy/CSUTLDWY.cpy:84"
+data/layouts.json:174828:     "name": "WS-EDIT-DATE-CC",
+data/layouts.json:174837:     "name": "WS-EDIT-DATE-YY",
+data/layouts.json:174846:     "name": "WS-EDIT-DATE-MM",
+data/layouts.json:174855:     "name": "WS-EDIT-DATE-DD",
+data/layouts.json:174864:     "name": "WS-EDIT-DATE-BINARY",
+data/layouts.json:174873:     "name": "WS-CURRENT-DATE-YYYYMMDD",
+data/layouts.json:174882:     "name": "WS-CURRENT-DATE-BINARY",
+data/layouts.json:174918:     "name": "WS-DATE-FORMAT",
+data/layouts.json:174990:     "name": "WS-DATE",
+data/layouts.json:175017:     "name": "WS-DATE-FMT",
+data/layouts.json:175056:     "name": "WS-EDIT-DATE-CC-N",
+data/layouts.json:175057:     "target": "WS-EDIT-DATE-CC",
+data/layouts.json:175063:     "at": "app/cpy/CSUTLDWY.cpy:7",
+data/layouts.json:175066:       "name": "WS-EDIT-DATE-CC-N",
+data/layouts.json:175077:     "name": "WS-EDIT-DATE-YY-N",
+data/layouts.json:175078:     "target": "WS-EDIT-DATE-YY",
+data/layouts.json:175084:     "at": "app/cpy/CSUTLDWY.cpy:12",
+data/layouts.json:175087:       "name": "WS-EDIT-DATE-YY-N",
+data/layouts.json:175098:     "name": "WS-EDIT-DATE-CCYY-N",
+data/layouts.json:175099:     "target": "WS-EDIT-DATE-CCYY",
+data/layouts.json:175105:     "at": "app/cpy/CSUTLDWY.cpy:14",
+data/layouts.json:175108:       "name": "WS-EDIT-DATE-CCYY-N",
+data/layouts.json:175119:     "name": "WS-EDIT-DATE-MM-N",
+data/layouts.json:175120:     "target": "WS-EDIT-DATE-MM",
+data/layouts.json:175126:     "at": "app/cpy/CSUTLDWY.cpy:17",
+data/layouts.json:175129:       "name": "WS-EDIT-DATE-MM-N",
+data/layouts.json:175140:     "name": "WS-EDIT-DATE-DD-N",
+data/layouts.json:175141:     "target": "WS-EDIT-DATE-DD",
+data/layouts.json:175147:     "at": "app/cpy/CSUTLDWY.cpy:26",
+data/layouts.json:175150:       "name": "WS-EDIT-DATE-DD-N",
+data/layouts.json:175161:     "name": "WS-EDIT-DATE-CCYYMMDD-N",
+data/layouts.json:175162:     "target": "WS-EDIT-DATE-CCYYMMDD",
+data/layouts.json:175168:     "at": "app/cpy/CSUTLDWY.cpy:35",
+data/layouts.json:175171:       "name": "WS-EDIT-DATE-CCYYMMDD-N",
+data/layouts.json:175182:     "name": "WS-CURRENT-DATE-YYYYMMDD-N",
+data/layouts.json:175183:     "target": "WS-CURRENT-DATE-YYYYMMDD",
+data/layouts.json:175189:     "at": "app/cpy/CSUTLDWY.cpy:40",
+data/layouts.json:175192:       "name": "WS-CURRENT-DATE-YYYYMMDD-N",
+data/layouts.json:175210:     "at": "app/cpy/CSUTLDWY.cpy:62",
+data/layouts.json:175231:     "at": "app/cpy/CSUTLDWY.cpy:67",
+data/layouts.json:175414:     "name": "ACCT-OPEN-DATE",
+data/layouts.json:175428:     "name": "ACCT-EXPIRAION-DATE",
+data/layouts.json:175442:     "name": "ACCT-REISSUE-DATE",
+data/layouts.json:175578:     "name": "ACCT-OPEN-DATE",
+data/layouts.json:175587:     "name": "ACCT-EXPIRAION-DATE",
+data/layouts.json:175596:     "name": "ACCT-REISSUE-DATE",
+data/layouts.json:175736:     "name": "CARD-EXPIRAION-DATE",
+data/layouts.json:175816:     "name": "CARD-EXPIRAION-DATE",
+data/layouts.json:176853:     "name": "EXPORT-DATE",
+data/layouts.json:176867:     "name": "EXPORT-DATE-TIME-SEP",
+data/layouts.json:177292:     "name": "EXP-ACCT-OPEN-DATE",
+data/layouts.json:177306:     "name": "EXP-ACCT-EXPIRAION-DATE",
+data/layouts.json:177320:     "name": "EXP-ACCT-REISSUE-DATE",
+data/layouts.json:177749:     "name": "EXP-CARD-EXPIRAION-DATE",
+data/layouts.json:177865:       "name": "EXPORT-DATE",
+data/layouts.json:177874:       "name": "EXPORT-DATE-TIME-SEP",
+data/layouts.json:178155:       "name": "EXP-ACCT-OPEN-DATE",
+data/layouts.json:178164:       "name": "EXP-ACCT-EXPIRAION-DATE",
+data/layouts.json:178173:       "name": "EXP-ACCT-REISSUE-DATE",
+data/layouts.json:178485:       "name": "EXP-CARD-EXPIRAION-DATE",
+data/layouts.json:179800:     "name": "REPT-DATE-HEADER",
+data/layouts.json:179814:     "name": "REPT-START-DATE",
+data/layouts.json:179842:     "name": "REPT-END-DATE",
+data/layouts.json:179876:     "name": "REPT-DATE-HEADER",
+data/layouts.json:179885:     "name": "REPT-START-DATE",
+data/layouts.json:179903:     "name": "REPT-END-DATE",
+data/layouts.json:182151:     "name": "OUT-ACCT-OPEN-DATE",
+data/layouts.json:182165:     "name": "OUT-ACCT-EXPIRAION-DATE",
+data/layouts.json:182179:     "name": "OUT-ACCT-REISSUE-DATE",
+data/layouts.json:182286:     "name": "OUT-ACCT-OPEN-DATE",
+data/layouts.json:182295:     "name": "OUT-ACCT-EXPIRAION-DATE",
+data/layouts.json:182304:     "name": "OUT-ACCT-REISSUE-DATE",
+data/layouts.json:183572:  "CBACT01C:WS-ACCT-REISSUE-DATE": {
+data/layouts.json:183573:   "record": "WS-ACCT-REISSUE-DATE",
+data/layouts.json:183581:     "name": "WS-ACCT-REISSUE-DATE",
+data/layouts.json:183713:  "CBACT01C:WS-REISSUE-DATE": {
+data/layouts.json:183714:   "record": "WS-REISSUE-DATE",
+data/layouts.json:183722:     "name": "WS-REISSUE-DATE",
+data/layouts.json:183730:     "redefines": "WS-ACCT-REISSUE-DATE",
+data/layouts.json:183739:     "name": "WS-REISSUE-DATE",
+data/layouts.json:187047:     "name": "PARM-DATE",
+data/layouts.json:187072:     "name": "PARM-DATE",
+data/layouts.json:187889:     "name": "WS-EXPORT-DATE",
+data/layouts.json:187947:     "name": "WS-EXPORT-DATE",
+data/layouts.json:188007:     "name": "WS-CURRENT-DATE",
+data/layouts.json:188649:     "name": "WS-IMPORT-DATE",
+data/layouts.json:188679:     "name": "WS-IMPORT-DATE",
+data/layouts.json:189155:     "name": "CURRENT-DATE",
+data/layouts.json:189183:     "name": "WS-AUTH-DATE",
+data/layouts.json:189485:     "name": "CURRENT-DATE",
+data/layouts.json:189503:     "name": "WS-AUTH-DATE",
+data/layouts.json:190493:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:190521:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:190577:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:190857:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:190887:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:190905:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:190941:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:191121:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:209118:  "CBTRN03C:FD-DATEPARM-REC": {
+data/layouts.json:209119:   "record": "FD-DATEPARM-REC",
+data/layouts.json:209123:   "fd": "DATE-PARMS-FILE",
+data/layouts.json:209127:     "name": "FD-DATEPARM-REC",
+data/layouts.json:209143:     "name": "FD-DATEPARM-REC",
+data/layouts.json:209156:    "CBTRN03C:DATE-PARMS-FILE"
+data/layouts.json:209519:  "CBTRN03C:DATEPARM-STATUS": {
+data/layouts.json:209520:   "record": "DATEPARM-STATUS",
+data/layouts.json:209528:     "name": "DATEPARM-STATUS",
+data/layouts.json:209539:     "name": "DATEPARM-STAT1",
+data/layouts.json:209553:     "name": "DATEPARM-STAT2",
+data/layouts.json:209569:     "name": "DATEPARM-STAT1",
+data/layouts.json:209578:     "name": "DATEPARM-STAT2",
+data/layouts.json:209591:  "CBTRN03C:WS-DATEPARM-RECORD": {
+data/layouts.json:209592:   "record": "WS-DATEPARM-RECORD",
+data/layouts.json:209600:     "name": "WS-DATEPARM-RECORD",
+data/layouts.json:209611:     "name": "WS-START-DATE",
+data/layouts.json:209639:     "name": "WS-END-DATE",
+data/layouts.json:209655:     "name": "WS-START-DATE",
+data/layouts.json:209673:     "name": "WS-END-DATE",
+data/layouts.json:210617:  "COACCT01:WS-DATE-TIME": {
+data/layouts.json:210618:   "record": "WS-DATE-TIME",
+data/layouts.json:210626:     "name": "WS-DATE-TIME",
+data/layouts.json:212754:     "name": "WS-OPEN-DATE-LBL",
+data/layouts.json:212768:     "name": "WS-ACCT-OPEN-DATE",
+data/layouts.json:212782:     "name": "WS-EXPR-DATE-LBL",
+data/layouts.json:212796:     "name": "WS-ACCT-EXPIRAION-DATE",
+data/layouts.json:212824:     "name": "WS-ACCT-REISSUE-DATE",
+data/layouts.json:213019:     "name": "WS-OPEN-DATE-LBL",
+data/layouts.json:213028:     "name": "WS-ACCT-OPEN-DATE",
+data/layouts.json:213037:     "name": "WS-EXPR-DATE-LBL",
+data/layouts.json:213046:     "name": "WS-ACCT-EXPIRAION-DATE",
+data/layouts.json:213064:     "name": "WS-ACCT-REISSUE-DATE",
+data/layouts.json:213798:     "name": "WS-CURR-DATE",
+data/layouts.json:214058:     "name": "WS-EDIT-OPEN-DATE-FLGS",
+data/layouts.json:214111:     "name": "WS-EXPIRY-DATE-FLGS",
+data/layouts.json:214164:     "name": "WS-EDIT-REISSUE-DATE-FLGS",
+data/layouts.json:214539:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:214558:     "redefines": "WS-EDIT-DATE-X",
+data/layouts.json:214565:     "name": "WS-EDIT-DATE-X-YEAR",
+data/layouts.json:214593:     "name": "WS-EDIT-DATE-MONTH",
+data/layouts.json:214621:     "name": "WS-EDIT-DATE-DAY",
+data/layouts.json:214635:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:214643:     "redefines": "WS-EDIT-DATE-X",
+data/layouts.json:215018:     "name": "ACCT-UPDATE-RECORD",
+data/layouts.json:215029:     "name": "ACCT-UPDATE-ID",
+data/layouts.json:215043:     "name": "ACCT-UPDATE-ACTIVE-STATUS",
+data/layouts.json:215057:     "name": "ACCT-UPDATE-CURR-BAL",
+data/layouts.json:215072:     "name": "ACCT-UPDATE-CREDIT-LIMIT",
+data/layouts.json:215087:     "name": "ACCT-UPDATE-CASH-CREDIT-LIMIT",
+data/layouts.json:215102:     "name": "ACCT-UPDATE-OPEN-DATE",
+data/layouts.json:215116:     "name": "ACCT-UPDATE-EXPIRAION-DATE",
+data/layouts.json:215130:     "name": "ACCT-UPDATE-REISSUE-DATE",
+data/layouts.json:215144:     "name": "ACCT-UPDATE-CURR-CYC-CREDIT",
+data/layouts.json:215159:     "name": "ACCT-UPDATE-CURR-CYC-DEBIT",
+data/layouts.json:215174:     "name": "ACCT-UPDATE-GROUP-ID",
+data/layouts.json:215202:     "name": "CUST-UPDATE-RECORD",
+data/layouts.json:215213:     "name": "CUST-UPDATE-ID",
+data/layouts.json:215227:     "name": "CUST-UPDATE-FIRST-NAME",
+data/layouts.json:215241:     "name": "CUST-UPDATE-MIDDLE-NAME",
+data/layouts.json:215255:     "name": "CUST-UPDATE-LAST-NAME",
+data/layouts.json:215269:     "name": "CUST-UPDATE-ADDR-LINE-1",
+data/layouts.json:215283:     "name": "CUST-UPDATE-ADDR-LINE-2",
+data/layouts.json:215297:     "name": "CUST-UPDATE-ADDR-LINE-3",
+data/layouts.json:215311:     "name": "CUST-UPDATE-ADDR-STATE-CD",
+data/layouts.json:215325:     "name": "CUST-UPDATE-ADDR-COUNTRY-CD",
+data/layouts.json:215339:     "name": "CUST-UPDATE-ADDR-ZIP",
+data/layouts.json:215353:     "name": "CUST-UPDATE-PHONE-NUM-1",
+data/layouts.json:215367:     "name": "CUST-UPDATE-PHONE-NUM-2",
+data/layouts.json:215381:     "name": "CUST-UPDATE-SSN",
+data/layouts.json:215395:     "name": "CUST-UPDATE-GOVT-ISSUED-ID",
+data/layouts.json:215409:     "name": "CUST-UPDATE-DOB-YYYY-MM-DD",
+data/layouts.json:215423:     "name": "CUST-UPDATE-EFT-ACCOUNT-ID",
+data/layouts.json:215437:     "name": "CUST-UPDATE-PRI-CARD-IND",
+data/layouts.json:215451:     "name": "CUST-UPDATE-FICO-CREDIT-SCORE",
+data/layouts.json:215757:     "name": "WS-CURR-DATE",
+data/layouts.json:216153:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:216351:     "name": "ACCT-UPDATE-ID",
+data/layouts.json:216360:     "name": "ACCT-UPDATE-ACTIVE-STATUS",
+data/layouts.json:216369:     "name": "ACCT-UPDATE-CURR-BAL",
+data/layouts.json:216379:     "name": "ACCT-UPDATE-CREDIT-LIMIT",
+data/layouts.json:216389:     "name": "ACCT-UPDATE-CASH-CREDIT-LIMIT",
+data/layouts.json:216399:     "name": "ACCT-UPDATE-OPEN-DATE",
+data/layouts.json:216408:     "name": "ACCT-UPDATE-EXPIRAION-DATE",
+data/layouts.json:216417:     "name": "ACCT-UPDATE-REISSUE-DATE",
+data/layouts.json:216426:     "name": "ACCT-UPDATE-CURR-CYC-CREDIT",
+data/layouts.json:216436:     "name": "ACCT-UPDATE-CURR-CYC-DEBIT",
+data/layouts.json:216446:     "name": "ACCT-UPDATE-GROUP-ID",
+data/layouts.json:216464:     "name": "CUST-UPDATE-ID",
+data/layouts.json:216473:     "name": "CUST-UPDATE-FIRST-NAME",
+data/layouts.json:216482:     "name": "CUST-UPDATE-MIDDLE-NAME",
+data/layouts.json:216491:     "name": "CUST-UPDATE-LAST-NAME",
+data/layouts.json:216500:     "name": "CUST-UPDATE-ADDR-LINE-1",
+data/layouts.json:216509:     "name": "CUST-UPDATE-ADDR-LINE-2",
+data/layouts.json:216518:     "name": "CUST-UPDATE-ADDR-LINE-3",
+data/layouts.json:216527:     "name": "CUST-UPDATE-ADDR-STATE-CD",
+data/layouts.json:216536:     "name": "CUST-UPDATE-ADDR-COUNTRY-CD",
+data/layouts.json:216545:     "name": "CUST-UPDATE-ADDR-ZIP",
+data/layouts.json:216554:     "name": "CUST-UPDATE-PHONE-NUM-1",
+data/layouts.json:216563:     "name": "CUST-UPDATE-PHONE-NUM-2",
+data/layouts.json:216572:     "name": "CUST-UPDATE-SSN",
+data/layouts.json:216581:     "name": "CUST-UPDATE-GOVT-ISSUED-ID",
+data/layouts.json:216590:     "name": "CUST-UPDATE-DOB-YYYY-MM-DD",
+data/layouts.json:216599:     "name": "CUST-UPDATE-EFT-ACCOUNT-ID",
+data/layouts.json:216608:     "name": "CUST-UPDATE-PRI-CARD-IND",
+data/layouts.json:216617:     "name": "CUST-UPDATE-FICO-CREDIT-SCORE",
+data/layouts.json:216961:     "target": "WS-EDIT-DATE-X",
+data/layouts.json:216970:       "name": "WS-EDIT-DATE-X-YEAR",
+data/layouts.json:216988:       "name": "WS-EDIT-DATE-MONTH",
+data/layouts.json:217006:       "name": "WS-EDIT-DATE-DAY",
+data/layouts.json:217017:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:217018:     "target": "WS-EDIT-DATE-X",
+data/layouts.json:217027:       "name": "WS-EDIT-DATE-X",
+data/layouts.json:217158:     "name": "LIT-CARDUPDATE-PGM",
+data/layouts.json:217172:     "name": "LIT-CARDUPDATE-TRANID",
+data/layouts.json:217186:     "name": "LIT-CARDUPDATE-MAPSET",
+data/layouts.json:217200:     "name": "LIT-CARDUPDATE-MAP",
+data/layouts.json:217554:     "name": "LIT-CARDUPDATE-PGM",
+data/layouts.json:217563:     "name": "LIT-CARDUPDATE-TRANID",
+data/layouts.json:217572:     "name": "LIT-CARDUPDATE-MAPSET",
+data/layouts.json:217581:     "name": "LIT-CARDUPDATE-MAP",
+data/layouts.json:218022:     "name": "ACCT-UPDATE-SCREEN-DATA",
+data/layouts.json:218202:     "name": "ACUP-OLD-OPEN-DATE",
+data/layouts.json:218216:     "name": "ACUP-OLD-OPEN-DATE-PARTS",
+data/layouts.json:218221:     "redefines": "ACUP-OLD-OPEN-DATE",
+data/layouts.json:218270:     "name": "ACUP-OLD-EXPIRAION-DATE",
+data/layouts.json:218284:     "name": "ACUP-OLD-EXPIRAION-DATE-PARTS",
+data/layouts.json:218289:     "redefines": "ACUP-OLD-EXPIRAION-DATE",
+data/layouts.json:218338:     "name": "ACUP-OLD-REISSUE-DATE",
+data/layouts.json:218352:     "name": "ACUP-OLD-REISSUE-DATE-PARTS",
+data/layouts.json:218357:     "redefines": "ACUP-OLD-REISSUE-DATE",
+data/layouts.json:219217:     "name": "ACUP-NEW-OPEN-DATE",
+data/layouts.json:219231:     "name": "ACUP-NEW-OPEN-DATE-PARTS",
+data/layouts.json:219236:     "redefines": "ACUP-NEW-OPEN-DATE",
+data/layouts.json:219285:     "name": "ACUP-NEW-EXPIRAION-DATE",
+data/layouts.json:219299:     "name": "ACUP-NEW-EXPIRAION-DATE-PARTS",
+data/layouts.json:219304:     "redefines": "ACUP-NEW-EXPIRAION-DATE",
+data/layouts.json:219353:     "name": "ACUP-NEW-REISSUE-DATE",
+data/layouts.json:219367:     "name": "ACUP-NEW-REISSUE-DATE-PARTS",
+data/layouts.json:219372:     "redefines": "ACUP-NEW-REISSUE-DATE",
+data/layouts.json:220172:     "name": "ACUP-OLD-OPEN-DATE",
+data/layouts.json:220181:     "name": "ACUP-OLD-EXPIRAION-DATE",
+data/layouts.json:220190:     "name": "ACUP-OLD-REISSUE-DATE",
+data/layouts.json:220433:     "name": "ACUP-NEW-OPEN-DATE",
+data/layouts.json:220442:     "name": "ACUP-NEW-EXPIRAION-DATE",
+data/layouts.json:220451:     "name": "ACUP-NEW-REISSUE-DATE",
+data/layouts.json:220757:     "name": "ACUP-OLD-OPEN-DATE-PARTS",
+data/layouts.json:220758:     "target": "ACUP-OLD-OPEN-DATE",
+data/layouts.json:220796:     "name": "ACUP-OLD-EXPIRAION-DATE-PARTS",
+data/layouts.json:220797:     "target": "ACUP-OLD-EXPIRAION-DATE",
+data/layouts.json:220835:     "name": "ACUP-OLD-REISSUE-DATE-PARTS",
+data/layouts.json:220836:     "target": "ACUP-OLD-REISSUE-DATE",
+data/layouts.json:221257:     "name": "ACUP-NEW-OPEN-DATE-PARTS",
+data/layouts.json:221258:     "target": "ACUP-NEW-OPEN-DATE",
+data/layouts.json:221296:     "name": "ACUP-NEW-EXPIRAION-DATE-PARTS",
+data/layouts.json:221297:     "target": "ACUP-NEW-EXPIRAION-DATE",
+data/layouts.json:221335:     "name": "ACUP-NEW-REISSUE-DATE-PARTS",
+data/layouts.json:221336:     "target": "ACUP-NEW-REISSUE-DATE",
+data/layouts.json:222588:     "name": "LIT-CARDUPDATEPGM",
+data/layouts.json:222616:     "name": "LIT-CARDUPDATEMAPSET",
+data/layouts.json:222630:     "name": "LIT-CARDUPDATEMAP",
+data/layouts.json:222956:     "name": "LIT-CARDUPDATEPGM",
+data/layouts.json:222974:     "name": "LIT-CARDUPDATEMAPSET",
+data/layouts.json:222983:     "name": "LIT-CARDUPDATEMAP",
+data/layouts.json:223862:     "name": "WS-TRAN-DATE",
+data/layouts.json:223890:     "name": "WS-CUR-DATE-X10",
+data/layouts.json:224046:     "name": "WS-TRAN-DATE",
+data/layouts.json:224064:     "name": "WS-CUR-DATE-X10",
+data/layouts.json:227178:     "name": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:227197:     "redefines": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:227274:     "name": "CARD-EXPIRAION-DATE-N",
+data/layouts.json:227282:     "redefines": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:227641:     "name": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:227852:     "target": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:227908:     "name": "CARD-EXPIRAION-DATE-N",
+data/layouts.json:227909:     "target": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:227918:       "name": "CARD-EXPIRAION-DATE-N",
+data/layouts.json:228888:     "name": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:228907:     "redefines": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:228984:     "name": "CARD-EXPIRAION-DATE-N",
+data/layouts.json:228992:     "redefines": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:229432:     "name": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:229685:     "target": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:229741:     "name": "CARD-EXPIRAION-DATE-N",
+data/layouts.json:229742:     "target": "CARD-EXPIRAION-DATE-X",
+data/layouts.json:229751:       "name": "CARD-EXPIRAION-DATE-N",
+data/layouts.json:230337:     "name": "CARD-UPDATE-SCREEN-DATA",
+data/layouts.json:230440:     "name": "CCUP-OLD-EXPIRAION-DATE",
+data/layouts.json:230585:     "name": "CCUP-NEW-EXPIRAION-DATE",
+data/layouts.json:230652:     "name": "CARD-UPDATE-RECORD",
+data/layouts.json:230663:     "name": "CARD-UPDATE-NUM",
+data/layouts.json:230677:     "name": "CARD-UPDATE-ACCT-ID",
+data/layouts.json:230691:     "name": "CARD-UPDATE-CVV-CD",
+data/layouts.json:230705:     "name": "CARD-UPDATE-EMBOSSED-NAME",
+data/layouts.json:230719:     "name": "CARD-UPDATE-EXPIRAION-DATE",
+data/layouts.json:230733:     "name": "CARD-UPDATE-ACTIVE-STATUS",
+data/layouts.json:230916:     "name": "CARD-UPDATE-NUM",
+data/layouts.json:230925:     "name": "CARD-UPDATE-ACCT-ID",
+data/layouts.json:230934:     "name": "CARD-UPDATE-CVV-CD",
+data/layouts.json:230943:     "name": "CARD-UPDATE-EMBOSSED-NAME",
+data/layouts.json:230952:     "name": "CARD-UPDATE-EXPIRAION-DATE",
+data/layouts.json:230961:     "name": "CARD-UPDATE-ACTIVE-STATUS",
+data/layouts.json:231063:  "CODATE01:WS-MQ-MSG-FLAG": {
+data/layouts.json:231065:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:13",
+data/layouts.json:231083:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:13"
+data/layouts.json:231101:  "CODATE01:WS-RESP-QUEUE-STS": {
+data/layouts.json:231103:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:16",
+data/layouts.json:231121:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:16"
+data/layouts.json:231139:  "CODATE01:WS-ERR-QUEUE-STS": {
+data/layouts.json:231141:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:19",
+data/layouts.json:231159:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:19"
+data/layouts.json:231177:  "CODATE01:WS-REPLY-QUEUE-STS": {
+data/layouts.json:231179:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:22",
+data/layouts.json:231197:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:22"
+data/layouts.json:231215:  "CODATE01:WS-CICS-RESP-CDS": {
+data/layouts.json:231217:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:26",
+data/layouts.json:231232:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:26"
+data/layouts.json:231246:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:27"
+data/layouts.json:231260:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:28"
+data/layouts.json:231274:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:29"
+data/layouts.json:231288:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:30"
+data/layouts.json:231342:  "CODATE01:WS-DATE-TIME": {
+data/layouts.json:231343:   "record": "WS-DATE-TIME",
+data/layouts.json:231344:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:35",
+data/layouts.json:231351:     "name": "WS-DATE-TIME",
+data/layouts.json:231359:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:35"
+data/layouts.json:231373:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:36"
+data/layouts.json:231387:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:37"
+data/layouts.json:231401:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:38"
+data/layouts.json:231442:  "CODATE01:MQ-QUEUE": {
+data/layouts.json:231444:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:42",
+data/layouts.json:231462:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:42"
+data/layouts.json:231480:  "CODATE01:MQ-QUEUE-REPLY": {
+data/layouts.json:231482:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:43",
+data/layouts.json:231500:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:43"
+data/layouts.json:231518:  "CODATE01:MQ-HCONN": {
+data/layouts.json:231520:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:44",
+data/layouts.json:231538:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:44"
+data/layouts.json:231561:  "CODATE01:MQ-CONDITION-CODE": {
+data/layouts.json:231563:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:45",
+data/layouts.json:231581:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:45"
+data/layouts.json:231604:  "CODATE01:MQ-REASON-CODE": {
+data/layouts.json:231606:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:46",
+data/layouts.json:231624:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:46"
+data/layouts.json:231647:  "CODATE01:MQ-HOBJ": {
+data/layouts.json:231649:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:47",
+data/layouts.json:231667:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:47"
+data/layouts.json:231690:  "CODATE01:MQ-OPTIONS": {
+data/layouts.json:231692:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:48",
+data/layouts.json:231710:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:48"
+data/layouts.json:231733:  "CODATE01:MQ-BUFFER-LENGTH": {
+data/layouts.json:231735:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:49",
+data/layouts.json:231753:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:49"
+data/layouts.json:231776:  "CODATE01:MQ-BUFFER": {
+data/layouts.json:231778:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:50",
+data/layouts.json:231796:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:50"
+data/layouts.json:231814:  "CODATE01:MQ-DATA-LENGTH": {
+data/layouts.json:231816:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:51",
+data/layouts.json:231834:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:51"
+data/layouts.json:231857:  "CODATE01:MQ-CORRELID": {
+data/layouts.json:231859:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:52",
+data/layouts.json:231877:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:52"
+data/layouts.json:231895:  "CODATE01:MQ-MSG-ID": {
+data/layouts.json:231897:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:53",
+data/layouts.json:231915:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:53"
+data/layouts.json:231933:  "CODATE01:MQ-MSG-COUNT": {
+data/layouts.json:231935:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:54",
+data/layouts.json:231953:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:54"
+data/layouts.json:231971:  "CODATE01:SAVE-CORELID": {
+data/layouts.json:231973:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:55",
+data/layouts.json:231991:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:55"
+data/layouts.json:232009:  "CODATE01:SAVE-MSGID": {
+data/layouts.json:232011:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:56",
+data/layouts.json:232029:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:56"
+data/layouts.json:232047:  "CODATE01:SAVE-REPLY2Q": {
+data/layouts.json:232049:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:57",
+data/layouts.json:232067:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:57"
+data/layouts.json:232085:  "CODATE01:MQ-ERR-DISPLAY": {
+data/layouts.json:232087:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:58",
+data/layouts.json:232102:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:58"
+data/layouts.json:232116:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:59"
+data/layouts.json:232130:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:60"
+data/layouts.json:232144:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:61"
+data/layouts.json:232158:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:62"
+data/layouts.json:232172:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:63"
+data/layouts.json:232186:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:64"
+data/layouts.json:232200:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:65"
+data/layouts.json:232214:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:66"
+data/layouts.json:232228:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:67"
+data/layouts.json:232318:  "CODATE01:MQ-GET-MESSAGE-OPTIONS": {
+data/layouts.json:232320:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:70",
+data/layouts.json:232335:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:70"
+data/layouts.json:232352:  "CODATE01:MQ-PUT-MESSAGE-OPTIONS": {
+data/layouts.json:232354:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:74",
+data/layouts.json:232369:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:74"
+data/layouts.json:232386:  "CODATE01:MQ-MESSAGE-DESCRIPTOR": {
+data/layouts.json:232388:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:78",
+data/layouts.json:232403:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:78"
+data/layouts.json:232420:  "CODATE01:MQ-OBJECT-DESCRIPTOR": {
+data/layouts.json:232422:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:82",
+data/layouts.json:232437:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:82"
+data/layouts.json:232454:  "CODATE01:MQ-CONSTANTS": {
+data/layouts.json:232456:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:86",
+data/layouts.json:232471:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:86"
+data/layouts.json:232488:  "CODATE01:MQ-GET-QUEUE-MESSAGE": {
+data/layouts.json:232490:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:89",
+data/layouts.json:232505:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:89"
+data/layouts.json:232522:  "CODATE01:QUEUE-INFO": {
+data/layouts.json:232524:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:92",
+data/layouts.json:232539:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:92"
+data/layouts.json:232553:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:93"
+data/layouts.json:232567:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:94"
+data/layouts.json:232581:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:95"
+data/layouts.json:232595:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:96"
+data/layouts.json:232640:  "CODATE01:INPUT-QUEUE-HANDLE": {
+data/layouts.json:232642:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:98",
+data/layouts.json:232660:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:98"
+data/layouts.json:232683:  "CODATE01:OUTPUT-QUEUE-HANDLE": {
+data/layouts.json:232685:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:100",
+data/layouts.json:232703:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:100"
+data/layouts.json:232726:  "CODATE01:ERROR-QUEUE-HANDLE": {
+data/layouts.json:232728:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:102",
+data/layouts.json:232746:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:102"
+data/layouts.json:232769:  "CODATE01:QMGR-HANDLE-CONN": {
+data/layouts.json:232771:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:104",
+data/layouts.json:232789:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:104"
+data/layouts.json:232812:  "CODATE01:QUEUE-MESSAGE": {
+data/layouts.json:232814:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:105",
+data/layouts.json:232832:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:105"
+data/layouts.json:232850:  "CODATE01:REQUEST-MESSAGE": {
+data/layouts.json:232852:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:106",
+data/layouts.json:232870:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:106"
+data/layouts.json:232888:  "CODATE01:REPLY-MESSAGE": {
+data/layouts.json:232890:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:107",
+data/layouts.json:232908:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:107"
+data/layouts.json:232926:  "CODATE01:ERROR-MESSAGE": {
+data/layouts.json:232928:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:108",
+data/layouts.json:232946:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:108"
+data/layouts.json:232964:  "CODATE01:REQUEST-MSG-COPY": {
+data/layouts.json:232966:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:109",
+data/layouts.json:232981:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:109"
+data/layouts.json:232995:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:110"
+data/layouts.json:233009:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:111"
+data/layouts.json:233023:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:112"
+data/layouts.json:233059:  "CODATE01:WS-VARIABLES": {
+data/layouts.json:233061:   "source": "app/app-vsam-mq/cbl/CODATE01.cbl:114",
+data/layouts.json:233076:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:114"
+data/layouts.json:233090:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:115"
+data/layouts.json:233104:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:117"
+data/layouts.json:233118:     "at": "app/app-vsam-mq/cbl/CODATE01.cbl:119"
+data/layouts.json:233742:     "name": "WS-CUR-DATE-X6",
+data/layouts.json:234212:     "name": "WS-CUR-DATE-X6",
+data/layouts.json:235572:     "name": "PA-RQ-AUTH-DATE",
+data/layouts.json:235628:     "name": "PA-RQ-CARD-EXPIRY-DATE",
+data/layouts.json:235826:     "name": "PA-RQ-AUTH-DATE",
+data/layouts.json:235862:     "name": "PA-RQ-CARD-EXPIRY-DATE",
+data/layouts.json:236585:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:236613:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:236669:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:236949:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:236979:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:236997:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:237033:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:237213:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:237657:     "name": "WS-AUTH-DATE",
+data/layouts.json:237986:     "name": "WS-AUTH-DATE",
+data/layouts.json:238849:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:238877:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:238933:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:239213:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:239243:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:239261:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:239297:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:239477:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:239760:     "name": "WS-AUTH-DATE",
+data/layouts.json:239907:     "name": "WS-AUTH-DATE",
+data/layouts.json:240659:     "name": "WS-FRD-UPDATE-STATUS",
+data/layouts.json:240725:     "name": "WS-FRD-UPDATE-STATUS",
+data/layouts.json:241176:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:241204:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:241260:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:241540:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:241570:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:241588:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:241624:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:241804:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:242211:     "name": "WS-CUR-DATE",
+data/layouts.json:242407:     "name": "WS-CUR-DATE",
+data/layouts.json:242521:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:242549:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:242605:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:242885:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:242938:     "name": "WS-FRD-UPDATE-STATUS",
+data/layouts.json:242986:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:243004:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:243040:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:243220:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:243247:     "name": "WS-FRD-UPDATE-STATUS",
+data/layouts.json:243488:     "name": "WS-START-DATE",
+data/layouts.json:243499:     "name": "WS-START-DATE-YYYY",
+data/layouts.json:243527:     "name": "WS-START-DATE-MM",
+data/layouts.json:243555:     "name": "WS-START-DATE-DD",
+data/layouts.json:243569:     "name": "WS-END-DATE",
+data/layouts.json:243580:     "name": "WS-END-DATE-YYYY",
+data/layouts.json:243608:     "name": "WS-END-DATE-MM",
+data/layouts.json:243636:     "name": "WS-END-DATE-DD",
+data/layouts.json:243650:     "name": "WS-DATE-FORMAT",
+data/layouts.json:243706:     "name": "WS-TRAN-DATE",
+data/layouts.json:243853:     "name": "WS-START-DATE-YYYY",
+data/layouts.json:243871:     "name": "WS-START-DATE-MM",
+data/layouts.json:243889:     "name": "WS-START-DATE-DD",
+data/layouts.json:243898:     "name": "WS-END-DATE-YYYY",
+data/layouts.json:243916:     "name": "WS-END-DATE-MM",
+data/layouts.json:243934:     "name": "WS-END-DATE-DD",
+data/layouts.json:243943:     "name": "WS-DATE-FORMAT",
+data/layouts.json:243979:     "name": "WS-TRAN-DATE",
+data/layouts.json:244214:     "name": "PARM-START-DATE-1",
+data/layouts.json:244267:     "name": "PARM-END-DATE-1",
+data/layouts.json:244334:     "name": "PARM-START-DATE-2",
+data/layouts.json:244362:     "name": "PARM-END-DATE-2",
+data/layouts.json:244545:     "name": "PARM-START-DATE-1",
+data/layouts.json:244572:     "name": "PARM-END-DATE-1",
+data/layouts.json:244608:     "name": "PARM-START-DATE-2",
+data/layouts.json:244626:     "name": "PARM-END-DATE-2",
+data/layouts.json:253679:  "CORPT00C:CSUTLDTC-PARM": {
+data/layouts.json:253680:   "record": "CSUTLDTC-PARM",
+data/layouts.json:253688:     "name": "CSUTLDTC-PARM",
+data/layouts.json:253699:     "name": "CSUTLDTC-DATE",
+data/layouts.json:253713:     "name": "CSUTLDTC-DATE-FORMAT",
+data/layouts.json:253727:     "name": "CSUTLDTC-RESULT",
+data/layouts.json:253738:     "name": "CSUTLDTC-RESULT-SEV-CD",
+data/layouts.json:253766:     "name": "CSUTLDTC-RESULT-MSG-NUM",
+data/layouts.json:253780:     "name": "CSUTLDTC-RESULT-MSG",
+data/layouts.json:253796:     "name": "CSUTLDTC-DATE",
+data/layouts.json:253805:     "name": "CSUTLDTC-DATE-FORMAT",
+data/layouts.json:253814:     "name": "CSUTLDTC-RESULT-SEV-CD",
+data/layouts.json:253832:     "name": "CSUTLDTC-RESULT-MSG-NUM",
+data/layouts.json:253841:     "name": "CSUTLDTC-RESULT-MSG",
+data/layouts.json:254382:     "name": "WS-TRAN-DATE",
+data/layouts.json:254515:     "name": "WS-TRAN-DATE",
+data/layouts.json:254737:     "name": "WS-TRAN-DATE",
+data/layouts.json:254834:     "name": "WS-TRAN-DATE",
+data/layouts.json:255086:     "name": "WS-TRAN-DATE",
+data/layouts.json:255171:     "name": "WS-DATE-FORMAT",
+data/layouts.json:255295:     "name": "WS-TRAN-DATE",
+data/layouts.json:255350:     "name": "WS-DATE-FORMAT",
+data/layouts.json:255372:  "COTRN02C:CSUTLDTC-PARM": {
+data/layouts.json:255373:   "record": "CSUTLDTC-PARM",
+data/layouts.json:255381:     "name": "CSUTLDTC-PARM",
+data/layouts.json:255392:     "name": "CSUTLDTC-DATE",
+data/layouts.json:255406:     "name": "CSUTLDTC-DATE-FORMAT",
+data/layouts.json:255420:     "name": "CSUTLDTC-RESULT",
+data/layouts.json:255431:     "name": "CSUTLDTC-RESULT-SEV-CD",
+data/layouts.json:255459:     "name": "CSUTLDTC-RESULT-MSG-NUM",
+data/layouts.json:255473:     "name": "CSUTLDTC-RESULT-MSG",
+data/layouts.json:255489:     "name": "CSUTLDTC-DATE",
+data/layouts.json:255498:     "name": "CSUTLDTC-DATE-FORMAT",
+data/layouts.json:255507:     "name": "CSUTLDTC-RESULT-SEV-CD",
+data/layouts.json:255525:     "name": "CSUTLDTC-RESULT-MSG-NUM",
+data/layouts.json:255534:     "name": "CSUTLDTC-RESULT-MSG",
+data/layouts.json:255819:     "name": "LIT-UPDATE-FLAG",
+data/layouts.json:256048:     "name": "LIT-UPDATE-FLAG",
+data/layouts.json:256501:     "name": "WS-UPDATE-STATUS",
+data/layouts.json:256944:     "name": "WS-UPDATES-REQUESTED",
+data/layouts.json:257589:     "name": "WS-UPDATE-STATUS",
+data/layouts.json:257751:     "name": "WS-UPDATES-REQUESTED",
+data/layouts.json:258888:     "name": "WS-CA-UPDATE-FLAG",
+data/layouts.json:258994:     "name": "WS-CA-UPDATE-FLAG",
+data/layouts.json:262295:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:262314:     "redefines": "WS-EDIT-DATE-X",
+data/layouts.json:262321:     "name": "WS-EDIT-DATE-X-YEAR",
+data/layouts.json:262349:     "name": "WS-EDIT-DATE-MONTH",
+data/layouts.json:262377:     "name": "WS-EDIT-DATE-DAY",
+data/layouts.json:262391:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:262399:     "redefines": "WS-EDIT-DATE-X",
+data/layouts.json:262487:     "name": "TTYP-UPDATE-RECORD",
+data/layouts.json:262498:     "name": "TTUP-UPDATE-TTYP-TYPE",
+data/layouts.json:262512:     "name": "TTUP-UPDATE-TTYP-TYPE-DESC",
+data/layouts.json:262732:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:262786:     "name": "TTUP-UPDATE-TTYP-TYPE",
+data/layouts.json:262795:     "name": "TTUP-UPDATE-TTYP-TYPE-DESC",
+data/layouts.json:262848:     "target": "WS-EDIT-DATE-X",
+data/layouts.json:262857:       "name": "WS-EDIT-DATE-X-YEAR",
+data/layouts.json:262875:       "name": "WS-EDIT-DATE-MONTH",
+data/layouts.json:262893:       "name": "WS-EDIT-DATE-DAY",
+data/layouts.json:262904:     "name": "WS-EDIT-DATE-X",
+data/layouts.json:262905:     "target": "WS-EDIT-DATE-X",
+data/layouts.json:262914:       "name": "WS-EDIT-DATE-X",
+data/layouts.json:263568:     "name": "TTUP-UPDATE-SCREEN-DATA",
+data/layouts.json:265714:  "CSUTLDTC:WS-DATE-TO-TEST": {
+data/layouts.json:265715:   "record": "WS-DATE-TO-TEST",
+data/layouts.json:265716:   "source": "app/cbl/CSUTLDTC.cbl:25",
+data/layouts.json:265723:     "name": "WS-DATE-TO-TEST",
+data/layouts.json:265731:     "at": "app/cbl/CSUTLDTC.cbl:25"
+data/layouts.json:265745:     "at": "app/cbl/CSUTLDTC.cbl:26"
+data/layouts.json:265756:     "at": "app/cbl/CSUTLDTC.cbl:27"
+data/layouts.json:265770:     "at": "app/cbl/CSUTLDTC.cbl:28"
+data/layouts.json:268099:  "CSUTLDTC:WS-DATE-FORMAT": {
+data/layouts.json:268100:   "record": "WS-DATE-FORMAT",
+data/layouts.json:268101:   "source": "app/cbl/CSUTLDTC.cbl:33",
+data/layouts.json:268108:     "name": "WS-DATE-FORMAT",
+data/layouts.json:268116:     "at": "app/cbl/CSUTLDTC.cbl:33"
+data/layouts.json:268130:     "at": "app/cbl/CSUTLDTC.cbl:34"
+data/layouts.json:268141:     "at": "app/cbl/CSUTLDTC.cbl:35"
+data/layouts.json:268155:     "at": "app/cbl/CSUTLDTC.cbl:36"
+data/layouts.json:270484:  "CSUTLDTC:OUTPUT-LILLIAN": {
+data/layouts.json:270486:   "source": "app/cbl/CSUTLDTC.cbl:41",
+data/layouts.json:270504:     "at": "app/cbl/CSUTLDTC.cbl:41"
+data/layouts.json:270527:  "CSUTLDTC:WS-MESSAGE": {
+data/layouts.json:270529:   "source": "app/cbl/CSUTLDTC.cbl:42",
+data/layouts.json:270544:     "at": "app/cbl/CSUTLDTC.cbl:42"
+data/layouts.json:270558:     "at": "app/cbl/CSUTLDTC.cbl:43"
+data/layouts.json:270573:     "at": "app/cbl/CSUTLDTC.cbl:44"
+data/layouts.json:270587:     "at": "app/cbl/CSUTLDTC.cbl:45"
+data/layouts.json:270601:     "at": "app/cbl/CSUTLDTC.cbl:46"
+data/layouts.json:270616:     "at": "app/cbl/CSUTLDTC.cbl:47"
+data/layouts.json:270630:     "at": "app/cbl/CSUTLDTC.cbl:48"
+data/layouts.json:270644:     "at": "app/cbl/CSUTLDTC.cbl:49"
+data/layouts.json:270658:     "at": "app/cbl/CSUTLDTC.cbl:50"
+data/layouts.json:270672:     "at": "app/cbl/CSUTLDTC.cbl:51"
+data/layouts.json:270675:     "name": "WS-DATE",
+data/layouts.json:270686:     "at": "app/cbl/CSUTLDTC.cbl:52"
+data/layouts.json:270700:     "at": "app/cbl/CSUTLDTC.cbl:53"
+data/layouts.json:270714:     "at": "app/cbl/CSUTLDTC.cbl:54"
+data/layouts.json:270717:     "name": "WS-DATE-FMT",
+data/layouts.json:270728:     "at": "app/cbl/CSUTLDTC.cbl:55"
+data/layouts.json:270742:     "at": "app/cbl/CSUTLDTC.cbl:56"
+data/layouts.json:270756:     "at": "app/cbl/CSUTLDTC.cbl:57"
+data/layouts.json:270824:     "name": "WS-DATE",
+data/layouts.json:270851:     "name": "WS-DATE-FMT",
+data/layouts.json:270888:     "at": "app/cbl/CSUTLDTC.cbl:44",
+data/layouts.json:270909:     "at": "app/cbl/CSUTLDTC.cbl:47",
+data/layouts.json:270925:  "CSUTLDTC:FEEDBACK-CODE": {
+data/layouts.json:270927:   "source": "app/cbl/CSUTLDTC.cbl:60",
+data/layouts.json:270942:     "at": "app/cbl/CSUTLDTC.cbl:60"
+data/layouts.json:270953:     "at": "app/cbl/CSUTLDTC.cbl:61"
+data/layouts.json:270964:     "at": "app/cbl/CSUTLDTC.cbl:71"
+data/layouts.json:270978:     "at": "app/cbl/CSUTLDTC.cbl:72"
+data/layouts.json:270992:     "at": "app/cbl/CSUTLDTC.cbl:73"
+data/layouts.json:271004:     "at": "app/cbl/CSUTLDTC.cbl:74"
+data/layouts.json:271018:     "at": "app/cbl/CSUTLDTC.cbl:76"
+data/layouts.json:271032:     "at": "app/cbl/CSUTLDTC.cbl:77"
+data/layouts.json:271046:     "at": "app/cbl/CSUTLDTC.cbl:78"
+data/layouts.json:271060:     "at": "app/cbl/CSUTLDTC.cbl:79"
+data/layouts.json:271074:     "at": "app/cbl/CSUTLDTC.cbl:80"
+data/layouts.json:271165:     "at": "app/cbl/CSUTLDTC.cbl:74",
+data/layouts.json:271190:  "CSUTLDTC:LS-DATE": {
+data/layouts.json:271191:   "record": "LS-DATE",
+data/layouts.json:271192:   "source": "app/cbl/CSUTLDTC.cbl:84",
+data/layouts.json:271199:     "name": "LS-DATE",
+data/layouts.json:271210:     "at": "app/cbl/CSUTLDTC.cbl:84"
+data/layouts.json:271215:     "name": "LS-DATE",
+data/layouts.json:271228:  "CSUTLDTC:LS-DATE-FORMAT": {
+data/layouts.json:271229:   "record": "LS-DATE-FORMAT",
+data/layouts.json:271230:   "source": "app/cbl/CSUTLDTC.cbl:85",
+data/layouts.json:271237:     "name": "LS-DATE-FORMAT",
+data/layouts.json:271248:     "at": "app/cbl/CSUTLDTC.cbl:85"
+data/layouts.json:271253:     "name": "LS-DATE-FORMAT",
+data/layouts.json:271266:  "CSUTLDTC:LS-RESULT": {
+data/layouts.json:271268:   "source": "app/cbl/CSUTLDTC.cbl:86",
+data/layouts.json:271286:     "at": "app/cbl/CSUTLDTC.cbl:86"
+data/layouts.json:271453:     "name": "CURRENT-DATE",
+data/layouts.json:271481:     "name": "WS-AUTH-DATE",
+data/layouts.json:271825:     "name": "CURRENT-DATE",
+data/layouts.json:271843:     "name": "WS-AUTH-DATE",
+data/layouts.json:272942:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:272970:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:273026:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:273306:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:273336:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:273354:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:273390:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:273570:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:273764:     "name": "CURRENT-DATE",
+data/layouts.json:273792:     "name": "WS-AUTH-DATE",
+data/layouts.json:274164:     "name": "CURRENT-DATE",
+data/layouts.json:274182:     "name": "WS-AUTH-DATE",
+data/layouts.json:275468:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:275496:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:275552:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:275832:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:275862:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:275880:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:275916:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:276096:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:276328:     "name": "CURRENT-DATE",
+data/layouts.json:276356:     "name": "WS-AUTH-DATE",
+data/layouts.json:276700:     "name": "CURRENT-DATE",
+data/layouts.json:276718:     "name": "WS-AUTH-DATE",
+data/layouts.json:277817:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:277845:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:277901:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:278181:     "name": "PA-FRAUD-RPT-DATE",
+data/layouts.json:278211:     "name": "PA-AUTH-DATE-9C",
+data/layouts.json:278229:     "name": "PA-AUTH-ORIG-DATE",
+data/layouts.json:278265:     "name": "PA-CARD-EXPIRY-DATE",
+data/layouts.json:278445:     "name": "PA-FRAUD-RPT-DATE",
+
+exec
+/bin/zsh -lc "python3 -c 'import json
+with open(\"data/layouts.json\") as f: layouts=json.load(f)
+print(\"Root type:\",type(layouts).__name__)
+print(\"Root keys:\",list(layouts)[:12])
+def scan(obj):
+ if isinstance(obj,dict):
+  for k,v in obj.items():
+   if k.startswith(\"CSUTLDTC:\"):
+    if isinstance(v,dict):
+     print(k,json.dumps({a:b for a,b in v.items() if a not in (\"fields\",\"flat_fields\",\"expanded_fields\")},ensure_ascii=True)[:500])
+     for field in v.get(\"fields\",[]):
+      print(json.dumps(field,ensure_ascii=True))
+   elif isinstance(v,(dict,list)): scan(v)
+ elif isinstance(obj,list):
+  for v in obj: scan(v)
+scan(layouts)'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+Root type: dict
+Root keys: ['records', 'problems']
+CSUTLDTC:WS-DATE-TO-TEST {"record": "WS-DATE-TO-TEST", "source": "app/cbl/CSUTLDTC.cbl:25", "origin": "program", "section": "WORKING-STORAGE", "fd": null, "length": 258, "elements": [{"name": "VSTRING-LENGTH", "offset": 0, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true}, {"name": "VSTRING-CHAR-1", "offset": 2, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"name": "VSTRING-CHAR-2", "offset": 3, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"n
+{"name": "WS-DATE-TO-TEST", "level": 1, "offset": 0, "length": 258, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:25"}
+{"name": "VSTRING-LENGTH", "level": 2, "offset": 0, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:26"}
+{"name": "VSTRING-TEXT", "level": 2, "offset": 2, "length": 256, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:27"}
+{"name": "VSTRING-CHAR", "level": 3, "offset": 2, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 256, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:28"}
+CSUTLDTC:WS-DATE-FORMAT {"record": "WS-DATE-FORMAT", "source": "app/cbl/CSUTLDTC.cbl:33", "origin": "program", "section": "WORKING-STORAGE", "fd": null, "length": 258, "elements": [{"name": "VSTRING-LENGTH", "offset": 0, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true}, {"name": "VSTRING-CHAR-1", "offset": 2, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"name": "VSTRING-CHAR-2", "offset": 3, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"na
+{"name": "WS-DATE-FORMAT", "level": 1, "offset": 0, "length": 258, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:33"}
+{"name": "VSTRING-LENGTH", "level": 2, "offset": 0, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:34"}
+{"name": "VSTRING-TEXT", "level": 2, "offset": 2, "length": 256, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:35"}
+{"name": "VSTRING-CHAR", "level": 3, "offset": 2, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 256, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:36"}
+CSUTLDTC:OUTPUT-LILLIAN {"record": "OUTPUT-LILLIAN", "source": "app/cbl/CSUTLDTC.cbl:41", "origin": "program", "section": "WORKING-STORAGE", "fd": null, "length": 4, "elements": [{"name": "OUTPUT-LILLIAN", "offset": 0, "length": 4, "kind": "binary", "digits": 9, "scale": 0, "signed": true}], "raw": [[0, 4]], "redefines": [], "flags": []}
+{"name": "OUTPUT-LILLIAN", "level": 1, "offset": 0, "length": 4, "kind": "binary", "digits": 9, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:41"}
+CSUTLDTC:WS-MESSAGE {"record": "WS-MESSAGE", "source": "app/cbl/CSUTLDTC.cbl:42", "origin": "program", "section": "WORKING-STORAGE", "fd": null, "length": 80, "elements": [{"name": "WS-SEVERITY", "offset": 0, "length": 4, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"name": "FILLER", "offset": 4, "length": 11, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"name": "WS-MSG-NO", "offset": 15, "length": 4, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"name": "FILLER", "off
+{"name": "WS-MESSAGE", "level": 1, "offset": 0, "length": 80, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:42"}
+{"name": "WS-SEVERITY", "level": 2, "offset": 0, "length": 4, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:43"}
+{"name": "WS-SEVERITY-N", "level": 2, "offset": 0, "length": 4, "kind": "zoned", "digits": 4, "scale": 0, "signed": false, "redefines": "WS-SEVERITY", "occurs": 1, "in_occurs": 1, "under_redefines": true, "at": "app/cbl/CSUTLDTC.cbl:44"}
+{"name": "FILLER", "level": 2, "offset": 4, "length": 11, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:45"}
+{"name": "WS-MSG-NO", "level": 2, "offset": 15, "length": 4, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:46"}
+{"name": "WS-MSG-NO-N", "level": 2, "offset": 15, "length": 4, "kind": "zoned", "digits": 4, "scale": 0, "signed": false, "redefines": "WS-MSG-NO", "occurs": 1, "in_occurs": 1, "under_redefines": true, "at": "app/cbl/CSUTLDTC.cbl:47"}
+{"name": "FILLER", "level": 2, "offset": 19, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:48"}
+{"name": "WS-RESULT", "level": 2, "offset": 20, "length": 15, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:49"}
+{"name": "FILLER", "level": 2, "offset": 35, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:50"}
+{"name": "FILLER", "level": 2, "offset": 36, "length": 9, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:51"}
+{"name": "WS-DATE", "level": 2, "offset": 45, "length": 10, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:52"}
+{"name": "FILLER", "level": 2, "offset": 55, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:53"}
+{"name": "FILLER", "level": 2, "offset": 56, "length": 10, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:54"}
+{"name": "WS-DATE-FMT", "level": 2, "offset": 66, "length": 10, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:55"}
+{"name": "FILLER", "level": 2, "offset": 76, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:56"}
+{"name": "FILLER", "level": 2, "offset": 77, "length": 3, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:57"}
+CSUTLDTC:FEEDBACK-CODE {"record": "FEEDBACK-CODE", "source": "app/cbl/CSUTLDTC.cbl:60", "origin": "program", "section": "WORKING-STORAGE", "fd": null, "length": 12, "elements": [{"name": "SEVERITY", "offset": 0, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true}, {"name": "MSG-NO", "offset": 2, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true}, {"name": "CASE-SEV-CTL", "offset": 4, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}, {"name": "FACILITY-ID"
+{"name": "FEEDBACK-CODE", "level": 1, "offset": 0, "length": 12, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:60"}
+{"name": "FEEDBACK-TOKEN-VALUE", "level": 2, "offset": 0, "length": 8, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:61"}
+{"name": "CASE-1-CONDITION-ID", "level": 3, "offset": 0, "length": 4, "kind": "group", "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:71"}
+{"name": "SEVERITY", "level": 4, "offset": 0, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:72"}
+{"name": "MSG-NO", "level": 4, "offset": 2, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:73"}
+{"name": "CASE-2-CONDITION-ID", "level": 3, "offset": 0, "length": 4, "kind": "group", "redefines": "CASE-1-CONDITION-ID", "occurs": 1, "in_occurs": 1, "under_redefines": true, "at": "app/cbl/CSUTLDTC.cbl:74"}
+{"name": "CLASS-CODE", "level": 4, "offset": 0, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": true, "at": "app/cbl/CSUTLDTC.cbl:76"}
+{"name": "CAUSE-CODE", "level": 4, "offset": 2, "length": 2, "kind": "binary", "digits": 4, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": true, "at": "app/cbl/CSUTLDTC.cbl:77"}
+{"name": "CASE-SEV-CTL", "level": 3, "offset": 4, "length": 1, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:78"}
+{"name": "FACILITY-ID", "level": 3, "offset": 5, "length": 3, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:79"}
+{"name": "I-S-INFO", "level": 2, "offset": 8, "length": 4, "kind": "binary", "digits": 9, "scale": 0, "signed": true, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:80"}
+CSUTLDTC:LS-DATE {"record": "LS-DATE", "source": "app/cbl/CSUTLDTC.cbl:84", "origin": "program", "section": "LINKAGE", "fd": null, "length": 10, "elements": [{"name": "LS-DATE", "offset": 0, "length": 10, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}], "raw": [], "redefines": [], "flags": []}
+{"name": "LS-DATE", "level": 1, "offset": 0, "length": 10, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:84"}
+CSUTLDTC:LS-DATE-FORMAT {"record": "LS-DATE-FORMAT", "source": "app/cbl/CSUTLDTC.cbl:85", "origin": "program", "section": "LINKAGE", "fd": null, "length": 10, "elements": [{"name": "LS-DATE-FORMAT", "offset": 0, "length": 10, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}], "raw": [], "redefines": [], "flags": []}
+{"name": "LS-DATE-FORMAT", "level": 1, "offset": 0, "length": 10, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:85"}
+CSUTLDTC:LS-RESULT {"record": "LS-RESULT", "source": "app/cbl/CSUTLDTC.cbl:86", "origin": "program", "section": "LINKAGE", "fd": null, "length": 80, "elements": [{"name": "LS-RESULT", "offset": 0, "length": 80, "kind": "alnum", "digits": 0, "scale": 0, "signed": false}], "raw": [], "redefines": [], "flags": []}
+{"name": "LS-RESULT", "level": 1, "offset": 0, "length": 80, "kind": "alnum", "digits": 0, "scale": 0, "signed": false, "occurs": 1, "in_occurs": 1, "under_redefines": false, "at": "app/cbl/CSUTLDTC.cbl:86"}
+
+codex
+CSUTLDTC has ten message outcomes, selected by the full eight-byte CEEDAYS feedback token. It also copies the date’s binary length prefix into the returned text, as the source does. I’ll preserve that behavior and specify CEEDAYS responses as test fixtures, since the permitted source does not define which inputs produce them.
+exec
+/bin/zsh -lc "python3 -c 'import json
+cases=[
+(\"first-entry-valid\", \"2022-06-10\", \"YYYY-MM-DD\", \"0000000000000000\", \"Date is valid\"),
+(\"insufficient-data\", \"2022      \", \"YYYY-MM-DD\", \"000309CB59C3C5C5\", \"Insufficient\"),
+(\"bad-date-value\", \"2022-02-30\", \"YYYY-MM-DD\", \"000309CC59C3C5C5\", \"Datevalue error\"),
+(\"invalid-era\", \"0000-06-10\", \"YYYY-MM-DD\", \"000309CD59C3C5C5\", \"Invalid Era    \"),
+(\"unsupported-range\", \"9999-12-31\", \"YYYY-MM-DD\", \"000309D159C3C5C5\", \"Unsupp. Range  \"),
+(\"invalid-month\", \"2022-13-10\", \"YYYY-MM-DD\", \"000309D559C3C5C5\", \"Invalid month  \"),
+(\"bad-picture-string\", \"2022-06-10\", \"XXXXXXXXXX\", \"000309D659C3C5C5\", \"Bad Pic String \"),
+(\"nonnumeric-data\", \"202A-06-10\", \"YYYY-MM-DD\", \"000309D859C3C5C5\", \"Nonnumeric data\"),
+(\"year-in-era-zero\", \"0000-06-10\", \"YYYY-MM-DD\", \"000309D959C3C5C5\", \"YearInEra is 0 \"),
+(\"unrecognized-feedback\", \"          \", \"          \", \"000209FF59C3C5C5\", \"Date is invalid\"),
+(\"same-message-different-token\", \"2022-06-10\", \"YYYY-MM-DD\", \"000309CB59C3C5C6\", \"Date is invalid\"),
+(\"zero-severity-unrecognized-token\", \"20220610  \", \"YYYYMMDD  \", \"0000000059C3C5C5\", \"Date is invalid\"),
+(\"repeat-call-replaces-result\", \"2000-02-29\", \"YYYY-MM-DD\", \"0000000000000000\", \"Date is valid\")]
+for ident,date,fmt,token,result in cases:
+ raw=bytes.fromhex(token)
+ sev=int.from_bytes(raw[:2],\"big\",signed=True)
+ msg=int.from_bytes(raw[2:4],\"big\",signed=True)
+ shown=(bytes.fromhex(\"000A\")+date.encode(\"cp037\")[:8]).decode(\"cp037\")
+ answer=f\"{sev:04d}\"+\"Mesg Code: \"+f\"{msg:04d}\"+\" \"+result.ljust(15)+\" \"+\"TstDate: \"+shown+\" \"+\"Mask used:\"+fmt+\"    \"
+ assert len(date)==len(fmt)==10
+ assert len(answer)==80
+ print(json.dumps({\"id\":ident,\"RETURN-CODE\":sev,\"LS-RESULT\":answer,\"length\":len(answer)},ensure_ascii=True))
+print(\"initial-result\",json.dumps(\"X\"*80))'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{"id": "first-entry-valid", "RETURN-CODE": 0, "LS-RESULT": "0000Mesg Code: 0000 Date is valid   TstDate: \u0000\u008e2022-06- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "insufficient-data", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2507 Insufficient    TstDate: \u0000\u008e2022     Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "bad-date-value", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2508 Datevalue error TstDate: \u0000\u008e2022-02- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "invalid-era", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2509 Invalid Era     TstDate: \u0000\u008e0000-06- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "unsupported-range", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2513 Unsupp. Range   TstDate: \u0000\u008e9999-12- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "invalid-month", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2517 Invalid month   TstDate: \u0000\u008e2022-13- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "bad-picture-string", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2518 Bad Pic String  TstDate: \u0000\u008e2022-06- Mask used:XXXXXXXXXX    ", "length": 80}
+{"id": "nonnumeric-data", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2520 Nonnumeric data TstDate: \u0000\u008e202A-06- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "year-in-era-zero", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2521 YearInEra is 0  TstDate: \u0000\u008e0000-06- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "unrecognized-feedback", "RETURN-CODE": 2, "LS-RESULT": "0002Mesg Code: 2559 Date is invalid TstDate: \u0000\u008e         Mask used:              ", "length": 80}
+{"id": "same-message-different-token", "RETURN-CODE": 3, "LS-RESULT": "0003Mesg Code: 2507 Date is invalid TstDate: \u0000\u008e2022-06- Mask used:YYYY-MM-DD    ", "length": 80}
+{"id": "zero-severity-unrecognized-token", "RETURN-CODE": 0, "LS-RESULT": "0000Mesg Code: 0000 Date is invalid TstDate: \u0000\u008e20220610 Mask used:YYYYMMDD      ", "length": 80}
+{"id": "repeat-call-replaces-result", "RETURN-CODE": 0, "LS-RESULT": "0000Mesg Code: 0000 Date is valid   TstDate: \u0000\u008e2000-02- Mask used:YYYY-MM-DD    ", "length": 80}
+initial-result "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+
+codex
+CSUTLDTC has no copybooks, screens, file operations or CICS transfers. `commarea` below represents its three positional COBOL arguments. Every scenario returns through `EXIT PROGRAM` without displaying output.
+
+All `given` states assume IBM-037 and two-byte, big-endian binary lengths. Each `LS-RESULT` is exactly 80 characters, including trailing spaces. `\u0000\u008e` represents bytes `000A`: the source copies the binary length followed by only eight date characters into `WS-DATE`, as the source does.
+
+`given.CEEDAYS.returns` supplies a dependency response; the source cannot establish which dates cause those responses. In every scenario, expect exactly one `CALL "CEEDAYS"` with `WS-DATE-TO-TEST` and `WS-DATE-FORMAT` containing length 10 and the supplied ten-character arguments, followed by `OUTPUT-LILLIAN` initially zero and `FEEDBACK-CODE`. The fixture leaves both input structures unchanged.
+
+```json
+{
+  "program": "CSUTLDTC",
+  "scenarios": [
+    {
+      "id": "first-entry-valid",
+      "purpose": "On first entry, the token named FC-INVALID-DATE produces a valid message with the binary date-length prefix, as the source does; I-S-INFO and OUTPUT-LILLIAN are not returned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "0000000000000000"},
+            "I-S-INFO": 123,
+            "OUTPUT-LILLIAN": 1234567
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0000Mesg Code: 0000 Date is valid   TstDate: \u0000\u008e2022-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 0}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:25-57",
+        "app/cbl/CSUTLDTC.cbl:60-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-130",
+        "app/cbl/CSUTLDTC.cbl:152-154"
+      ]
+    },
+    {
+      "id": "insufficient-data",
+      "purpose": "FC-INSUFFICIENT-DATA returns the padded Insufficient message; trailing input spaces are passed to CEEDAYS within a length of 10.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CB59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022      ",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022      ",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2507 Insufficient    TstDate: \u0000\u008e2022     Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:63",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:131-132"
+      ]
+    },
+    {
+      "id": "bad-date-value",
+      "purpose": "FC-BAD-DATE-VALUE returns Datevalue error and the decimal feedback message number.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CC59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-02-30",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-02-30",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2508 Datevalue error TstDate: \u0000\u008e2022-02- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:64",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:133-134"
+      ]
+    },
+    {
+      "id": "invalid-era",
+      "purpose": "FC-INVALID-ERA returns Invalid Era with four spaces in its 15-character result field.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CD59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "0000-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "0000-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2509 Invalid Era     TstDate: \u0000\u008e0000-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:65",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:135-136"
+      ]
+    },
+    {
+      "id": "unsupported-range",
+      "purpose": "FC-UNSUPP-RANGE returns the literal abbreviated message Unsupp. Range.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D159C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "9999-12-31",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "9999-12-31",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2513 Unsupp. Range   TstDate: \u0000\u008e9999-12- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:66",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:137-138"
+      ]
+    },
+    {
+      "id": "invalid-month",
+      "purpose": "FC-INVALID-MONTH returns Invalid month with the source's capitalization and padding.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D559C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-13-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-13-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2517 Invalid month   TstDate: \u0000\u008e2022-13- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:67",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:139-140"
+      ]
+    },
+    {
+      "id": "bad-picture-string",
+      "purpose": "FC-BAD-PIC-STRING returns Bad Pic String and echoes the supplied ten-character format unchanged.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D659C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-06-10",
+            "LS-DATE-FORMAT": "XXXXXXXXXX",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-06-10",
+          "LS-DATE-FORMAT": "XXXXXXXXXX",
+          "LS-RESULT": "0003Mesg Code: 2518 Bad Pic String  TstDate: \u0000\u008e2022-06- Mask used:XXXXXXXXXX    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:68",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:141-142"
+      ]
+    },
+    {
+      "id": "nonnumeric-data",
+      "purpose": "FC-NON-NUMERIC-DATA returns Nonnumeric data; the original nonnumeric input remains unchanged.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D859C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "202A-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "202A-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2520 Nonnumeric data TstDate: \u0000\u008e202A-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:69",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:143-144"
+      ]
+    },
+    {
+      "id": "year-in-era-zero",
+      "purpose": "FC-YEAR-IN-ERA-ZERO returns the literal message YearInEra is 0.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D959C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "0000-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "0000-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2521 YearInEra is 0  TstDate: \u0000\u008e0000-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:70",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:145-146"
+      ]
+    },
+    {
+      "id": "unrecognized-feedback",
+      "purpose": "An unrecognized token returns Date is invalid with the supplied severity; all-space arguments still reach CEEDAYS without local validation.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000209FF59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "          ",
+            "LS-DATE-FORMAT": "          ",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "          ",
+          "LS-DATE-FORMAT": "          ",
+          "LS-RESULT": "0002Mesg Code: 2559 Date is invalid TstDate: \u0000\u008e         Mask used:              "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 2}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-149"
+      ]
+    },
+    {
+      "id": "same-message-different-token",
+      "purpose": "Matching severity and message number alone does not select Insufficient: changing the facility bytes selects Date is invalid, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CB59C3C5C6"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2507 Date is invalid TstDate: \u0000\u008e2022-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-149"
+      ]
+    },
+    {
+      "id": "zero-severity-unrecognized-token",
+      "purpose": "An unrecognized token with zero severity returns Date is invalid and RETURN-CODE zero, as the source does; a space-padded format remains length 10.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "0000000059C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "20220610  ",
+            "LS-DATE-FORMAT": "YYYYMMDD  ",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "20220610  ",
+          "LS-DATE-FORMAT": "YYYYMMDD  ",
+          "LS-RESULT": "0000Mesg Code: 0000 Date is invalid TstDate: \u0000\u008e20220610 Mask used:YYYYMMDD      "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 0}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-149"
+      ]
+    },
+    {
+      "id": "repeat-call-replaces-result",
+      "purpose": "A subsequent call to the same resident instance replaces the previous error, date and return code, and resets OUTPUT-LILLIAN before calling CEEDAYS.",
+      "label": "not verified by execution",
+      "given": {
+        "program_state": "Same resident CSUTLDTC instance after the completed call described below",
+        "previous_call": {
+          "commarea": {
+            "LS-DATE": "2022-13-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "0003Mesg Code: 2517 Invalid month   TstDate: \u0000\u008e2022-13- Mask used:YYYY-MM-DD    "
+          },
+          "CEEDAYS_returned": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D559C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 7654321
+          },
+          "RETURN-CODE": 3
+        },
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "0000000000000000"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 1234567
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2000-02-29",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "0003Mesg Code: 2517 Invalid month   TstDate: \u0000\u008e2022-13- Mask used:YYYY-MM-DD    "
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2000-02-29",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0000Mesg Code: 0000 Date is valid   TstDate: \u0000\u008e2000-02- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 0}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:62",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-130",
+        "app/cbl/CSUTLDTC.cbl:139-140",
+        "app/cbl/CSUTLDTC.cbl:152-154"
+      ]
+    }
+  ]
+}
+```
+
+Uncovered paragraphs: none.
+tokens used
+32.763
+CSUTLDTC has no copybooks, screens, file operations or CICS transfers. `commarea` below represents its three positional COBOL arguments. Every scenario returns through `EXIT PROGRAM` without displaying output.
+
+All `given` states assume IBM-037 and two-byte, big-endian binary lengths. Each `LS-RESULT` is exactly 80 characters, including trailing spaces. `\u0000\u008e` represents bytes `000A`: the source copies the binary length followed by only eight date characters into `WS-DATE`, as the source does.
+
+`given.CEEDAYS.returns` supplies a dependency response; the source cannot establish which dates cause those responses. In every scenario, expect exactly one `CALL "CEEDAYS"` with `WS-DATE-TO-TEST` and `WS-DATE-FORMAT` containing length 10 and the supplied ten-character arguments, followed by `OUTPUT-LILLIAN` initially zero and `FEEDBACK-CODE`. The fixture leaves both input structures unchanged.
+
+```json
+{
+  "program": "CSUTLDTC",
+  "scenarios": [
+    {
+      "id": "first-entry-valid",
+      "purpose": "On first entry, the token named FC-INVALID-DATE produces a valid message with the binary date-length prefix, as the source does; I-S-INFO and OUTPUT-LILLIAN are not returned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "0000000000000000"},
+            "I-S-INFO": 123,
+            "OUTPUT-LILLIAN": 1234567
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0000Mesg Code: 0000 Date is valid   TstDate: \u0000\u008e2022-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 0}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:25-57",
+        "app/cbl/CSUTLDTC.cbl:60-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-130",
+        "app/cbl/CSUTLDTC.cbl:152-154"
+      ]
+    },
+    {
+      "id": "insufficient-data",
+      "purpose": "FC-INSUFFICIENT-DATA returns the padded Insufficient message; trailing input spaces are passed to CEEDAYS within a length of 10.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CB59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022      ",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022      ",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2507 Insufficient    TstDate: \u0000\u008e2022     Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:63",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:131-132"
+      ]
+    },
+    {
+      "id": "bad-date-value",
+      "purpose": "FC-BAD-DATE-VALUE returns Datevalue error and the decimal feedback message number.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CC59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-02-30",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-02-30",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2508 Datevalue error TstDate: \u0000\u008e2022-02- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:64",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:133-134"
+      ]
+    },
+    {
+      "id": "invalid-era",
+      "purpose": "FC-INVALID-ERA returns Invalid Era with four spaces in its 15-character result field.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CD59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "0000-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "0000-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2509 Invalid Era     TstDate: \u0000\u008e0000-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:65",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:135-136"
+      ]
+    },
+    {
+      "id": "unsupported-range",
+      "purpose": "FC-UNSUPP-RANGE returns the literal abbreviated message Unsupp. Range.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D159C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "9999-12-31",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "9999-12-31",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2513 Unsupp. Range   TstDate: \u0000\u008e9999-12- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:66",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:137-138"
+      ]
+    },
+    {
+      "id": "invalid-month",
+      "purpose": "FC-INVALID-MONTH returns Invalid month with the source's capitalization and padding.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D559C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-13-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-13-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2517 Invalid month   TstDate: \u0000\u008e2022-13- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:67",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:139-140"
+      ]
+    },
+    {
+      "id": "bad-picture-string",
+      "purpose": "FC-BAD-PIC-STRING returns Bad Pic String and echoes the supplied ten-character format unchanged.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D659C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-06-10",
+            "LS-DATE-FORMAT": "XXXXXXXXXX",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-06-10",
+          "LS-DATE-FORMAT": "XXXXXXXXXX",
+          "LS-RESULT": "0003Mesg Code: 2518 Bad Pic String  TstDate: \u0000\u008e2022-06- Mask used:XXXXXXXXXX    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:68",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:141-142"
+      ]
+    },
+    {
+      "id": "nonnumeric-data",
+      "purpose": "FC-NON-NUMERIC-DATA returns Nonnumeric data; the original nonnumeric input remains unchanged.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D859C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "202A-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "202A-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2520 Nonnumeric data TstDate: \u0000\u008e202A-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:69",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:143-144"
+      ]
+    },
+    {
+      "id": "year-in-era-zero",
+      "purpose": "FC-YEAR-IN-ERA-ZERO returns the literal message YearInEra is 0.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D959C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "0000-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "0000-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2521 YearInEra is 0  TstDate: \u0000\u008e0000-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:70",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:145-146"
+      ]
+    },
+    {
+      "id": "unrecognized-feedback",
+      "purpose": "An unrecognized token returns Date is invalid with the supplied severity; all-space arguments still reach CEEDAYS without local validation.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000209FF59C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "          ",
+            "LS-DATE-FORMAT": "          ",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "          ",
+          "LS-DATE-FORMAT": "          ",
+          "LS-RESULT": "0002Mesg Code: 2559 Date is invalid TstDate: \u0000\u008e         Mask used:              "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 2}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-149"
+      ]
+    },
+    {
+      "id": "same-message-different-token",
+      "purpose": "Matching severity and message number alone does not select Insufficient: changing the facility bytes selects Date is invalid, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309CB59C3C5C6"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2022-06-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2022-06-10",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0003Mesg Code: 2507 Date is invalid TstDate: \u0000\u008e2022-06- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 3}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-149"
+      ]
+    },
+    {
+      "id": "zero-severity-unrecognized-token",
+      "purpose": "An unrecognized token with zero severity returns Date is invalid and RETURN-CODE zero, as the source does; a space-padded format remains length 10.",
+      "label": "not verified by execution",
+      "given": {
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "0000000059C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 0
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "20220610  ",
+            "LS-DATE-FORMAT": "YYYYMMDD  ",
+            "LS-RESULT": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "20220610  ",
+          "LS-DATE-FORMAT": "YYYYMMDD  ",
+          "LS-RESULT": "0000Mesg Code: 0000 Date is invalid TstDate: \u0000\u008e20220610 Mask used:YYYYMMDD      "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 0}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-80",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-149"
+      ]
+    },
+    {
+      "id": "repeat-call-replaces-result",
+      "purpose": "A subsequent call to the same resident instance replaces the previous error, date and return code, and resets OUTPUT-LILLIAN before calling CEEDAYS.",
+      "label": "not verified by execution",
+      "given": {
+        "program_state": "Same resident CSUTLDTC instance after the completed call described below",
+        "previous_call": {
+          "commarea": {
+            "LS-DATE": "2022-13-10",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "0003Mesg Code: 2517 Invalid month   TstDate: \u0000\u008e2022-13- Mask used:YYYY-MM-DD    "
+          },
+          "CEEDAYS_returned": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "000309D559C3C5C5"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 7654321
+          },
+          "RETURN-CODE": 3
+        },
+        "CEEDAYS": {
+          "returns": {
+            "FEEDBACK-TOKEN-VALUE": {"hex": "0000000000000000"},
+            "I-S-INFO": 0,
+            "OUTPUT-LILLIAN": 1234567
+          }
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "LS-DATE": "2000-02-29",
+            "LS-DATE-FORMAT": "YYYY-MM-DD",
+            "LS-RESULT": "0003Mesg Code: 2517 Invalid month   TstDate: \u0000\u008e2022-13- Mask used:YYYY-MM-DD    "
+          }
+        }
+      },
+      "then": {
+        "commarea": {
+          "LS-DATE": "2000-02-29",
+          "LS-DATE-FORMAT": "YYYY-MM-DD",
+          "LS-RESULT": "0000Mesg Code: 0000 Date is valid   TstDate: \u0000\u008e2000-02- Mask used:YYYY-MM-DD    "
+        },
+        "exit": {"kind": "EXIT PROGRAM", "RETURN-CODE": 0}
+      },
+      "evidence": [
+        "app/cbl/CSUTLDTC.cbl:42-57",
+        "app/cbl/CSUTLDTC.cbl:62",
+        "app/cbl/CSUTLDTC.cbl:83-124",
+        "app/cbl/CSUTLDTC.cbl:128-130",
+        "app/cbl/CSUTLDTC.cbl:139-140",
+        "app/cbl/CSUTLDTC.cbl:152-154"
+      ]
+    }
+  ]
+}
+```
+
+Uncovered paragraphs: none.

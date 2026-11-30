@@ -1,0 +1,6127 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a228ee-6b6a-7e83-a283-afa0237b663e
+--------
+user
+You wrote the test scenarios in `tests/scenarios/COBTUPDT/scenarios.json` for program **COBTUPDT** of a legacy application, from its source
+under `legacy/`. 18 of them describe their starting state (`given`) with keys that the test harness does
+not know: none, but some named keys are in the wrong shape (see the last section). Rewrite the `given` of those scenarios with the keys below, and **change nothing else**.
+You are read-only: do not modify any file; answer with the whole rewritten JSON.
+
+## The keys of `given`, and no others
+
+- `commarea`, `data`, `clock`: as before. A row of `data` for a hierarchical database is
+  `{"store": "IMS", "segment": "<segment name of the DBD>", "key": ..., "fields": {...}, "parent": ...}`.
+- `after`: the `id` of another scenario of this program; this one starts from the state that one leaves
+  (conversation state, data, what is on the screen).
+- `screen`: `{"map": "<MAP>", "fields": {"<FIELD>": "<value>"}}`, what the terminal holds before the key is
+  pressed, for fields the user does not retype.
+- `state`: `{"<FIELD>": "<value>"}`, working storage that a called program keeps from an earlier call.
+- `responses`: a list, in the order the commands are issued; each entry says what the platform answers at one
+  command, whatever the data would give:
+  `{"command": "READ", "resource": "USRSEC", "occurrence": 1, "response": "NOTFND", "detail": {...}}`.
+  `command` is the verb as in the source (READ, READNEXT, STARTBR, REWRITE, WRITE, DELETE, OPEN, CLOSE, SELECT,
+  FETCH, UPDATE, INSERT, GU, GN, REPL, CALL, MQGET, ...); `resource` the file or DD, table, cursor, segment,
+  queue or called program; `occurrence` which execution of that command on that resource (1 if omitted);
+  `response` the condition name or code as the program tests it (a CICS condition such as NOTFND or its
+  number, a file status such as `"35"`, an SQLCODE such as `-803`, a DL/I status such as `"GE"`, a return or
+  feedback code of a called routine); `detail` anything else the program reads back from that command
+  (RESP2, values returned in host variables or parameters).
+- `platform`: one line, only for a condition that no test could create (a control block of the operating
+  system, the content of uninitialised storage). A scenario with `platform` is kept but cannot be run: use
+  it only when none of the keys above can express the condition.
+
+## Rules
+
+- Every scenario stays, in the same order, with the same `id`.
+- `when`, `then`, `evidence`, `purpose` and `label` are copied **unchanged, character for character**. If you
+  now think an expected value is wrong, do not change it: say so in a line before the JSON.
+- A scenario whose `given` already uses only these keys is copied unchanged.
+- Do not drop information: what an old key said must be said by the new ones. If a file was said to be absent
+  or closed, that is a `responses` entry on its OPEN or a `data` row with `"absent": true`, as fits the source.
+
+## Format of the answer
+
+A few lines on anything you could not express. Then **one** fenced `json` block with the whole file:
+`{"program": "COBTUPDT", "scenarios": [...]}`.
+
+
+## Problems found by the check in your previous answer
+
+Your previous rewrite (or the original file) still has these problems in `given`; fix them, with the same rules:
+
+- insert-success-preserves-character-key-and-description: given.responses: every entry needs "command" and "response"
+- insert-blank-key-and-description: given.responses: every entry needs "command" and "response"
+- update-existing-record: given.responses: every entry needs "command" and "response"
+- delete-existing-record: given.responses: every entry needs "command" and "response"
+- insert-negative-sqlcode: given.responses: every entry needs "command" and "response"
+- insert-positive-warning-with-change: given.responses: every entry needs "command" and "response"
+- insert-plus-one-hundred-is-ignored: given.responses: every entry needs "command" and "response"
+- update-record-not-found: given.responses: every entry needs "command" and "response"
+- update-negative-sqlcode: given.responses: every entry needs "command" and "response"
+- update-other-positive-sqlcode: given.responses: every entry needs "command" and "response"
+- delete-record-not-found: given.responses: every entry needs "command" and "response"
+- delete-negative-sqlcode: given.responses: every entry needs "command" and "response"
+- delete-other-positive-sqlcode: given.responses: every entry needs "command" and "response"
+- continue-after-errors-and-retain-message-tail: given.responses: every entry needs "command" and "response"
+- not-found-messages-retain-earlier-sql-error-tail: given.responses: every entry needs "command" and "response"
+- non-eof-read-error-reprocesses-unchanged-buffer: given.responses: every entry needs "command" and "response"
+- open-failure-message: given.responses: every entry needs "command" and "response"
+- close-error-status-is-unchecked: given.responses: every entry needs "command" and "response"
+
+codex
+I’ll check the scenarios and COBTUPDT source, then return the full JSON with only the affected `given` values changed. I won’t modify any files.
+exec
+/bin/zsh -lc "pwd && rg --files -g 'AGENTS.md' -g '*COBTUPDT*' -g 'scenarios.json'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+/Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+program-cards/cards/COBTUPDT.json
+program-cards/cards/COBTUPDT.md
+tests/coverage-round/scenarios/COTRTUPC/scenarios.json
+tests/coverage-round/scenarios/COACTVWC/scenarios.json
+tests/coverage-round/scenarios/CBSTM03A/scenarios.json
+tests/coverage-round/scenarios/COTRTLIC/scenarios.json
+tests/coverage-round/scenarios/COACTUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDSLC/scenarios.json
+tests/review/blind/COBTUPDT.json
+tests/coverage-round/scenarios/COUSR00C/scenarios.json
+tests/scenarios/CORPT00C/scenarios.json
+tests/scenarios/COBTUPDT/scenarios.json
+tests/scenarios/COPAUS0C/scenarios.json
+tests/scenarios/COTRTUPC/scenarios.json
+tests/scenarios/COACTVWC/scenarios.json
+tests/scenarios/CBSTM03A/scenarios.json
+tests/scenarios/COACCT01/scenarios.json
+tests/scenarios/CBEXPORT/scenarios.json
+tests/scenarios/COPAUA0C/scenarios.json
+tests/scenarios/COTRTLIC/scenarios.json
+tests/scenarios/COACTUPC/scenarios.json
+tests/scenarios/CBIMPORT/scenarios.json
+tests/scenarios/COUSR01C/scenarios.json
+tests/scenarios/COBIL00C/scenarios.json
+tests/scenarios/COCRDUPC/scenarios.json
+tests/scenarios/COUSR02C/scenarios.json
+tests/scenarios/COTRN01C/scenarios.json
+tests/scenarios/COTRN02C/scenarios.json
+tests/scenarios/COUSR03C/scenarios.json
+tests/scenarios/COUSR00C/scenarios.json
+tests/scenarios/DBUNLDGS/scenarios.json
+tests/scenarios/COSGN00C/scenarios.json
+tests/scenarios/PAUDBLOD/scenarios.json
+tests/scenarios/CBPAUP0C/scenarios.json
+tests/scenarios/COPAUS2C/scenarios.json
+tests/scenarios/PAUDBUNL/scenarios.json
+tests/scenarios/COCRDSLC/scenarios.json
+tests/scenarios/COPAUS1C/scenarios.json
+tests/scenarios/CBSTM03B/scenarios.json
+tests/scenarios/COTRN00C/scenarios.json
+tests/scenarios/CODATE01/scenarios.json
+tests/scenarios/COCRDLIC/scenarios.json
+tests/scenarios/COMEN01C/scenarios.json
+tests/scenarios/CSUTLDTC/scenarios.json
+tests/scenarios/COADM01C/scenarios.json
+legacy/app/app-transaction-type-db2/cbl/COBTUPDT.cbl
+
+exec
+/bin/zsh -lc 'cat legacy/app/app-transaction-type-db2/cbl/COBTUPDT.cbl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'cat tests/scenarios/COBTUPDT/scenarios.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      **************************************** *************************00010032
+      * Program:     COBTUPDT.CBL                                      *00020032
+      * Layer:       Business logic                                    *00030032
+      * Function:    Update Transaction type based on user input       *00040032
+      ******************************************************************00050032
+      * Copyright Amazon.com, Inc. or its affiliates.                   00060032
+      * All Rights Reserved.                                            00070032
+      *                                                                 00080032
+      * Licensed under the Apache License, Version 2.0 (the "License"). 00090032
+      * You may not use this file except in compliance with the License.00100032
+      * You may obtain a copy of the License at                         00110032
+      *                                                                 00120032
+      *    http://www.apache.org/licenses/LICENSE-2.0                   00130032
+      *                                                                 00140032
+      * Unless required by applicable law or agreed to in writing,      00150032
+      * software distributed under the License is distributed on an     00160032
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    00170032
+      * either express or implied. See the License for the specific     00180032
+      * language governing permissions and limitations under the License00190032
+      ******************************************************************00200032
+                                                                        00210032
+       IDENTIFICATION DIVISION.                                         00220032
+       PROGRAM-ID. COBTUPDT.                                            00230032
+                                                                        00240032
+       ENVIRONMENT DIVISION.                                            00250032
+                                                                        00260032
+       CONFIGURATION SECTION.                                           00270032
+                                                                        00280032
+       INPUT-OUTPUT SECTION.                                            00290032
+       FILE-CONTROL.                                                    00300032
+           SELECT TR-RECORD ASSIGN TO INPFILE                           00310032
+                  ORGANIZATION IS SEQUENTIAL                            00311032
+                  ACCESS MODE IS SEQUENTIAL                             00312032
+                  FILE STATUS IS WS-INF-STATUS.                         00313032
+                                                                        00314032
+       DATA DIVISION.                                                   00315032
+                                                                        00316032
+       FILE SECTION.                                                    00317032
+       FD TR-RECORD RECORDING MODE F.                                   00318032
+       01 WS-INPUT-VARS.                                                00319032
+          05 INPUT-TYPE                            PIC X(1)             00320032
+                                                   VALUE SPACES.        00330032
+          05 INPUT-TR-NUMBER                       PIC X(2)             00340032
+                                                   VALUE SPACES.        00350032
+          05 INPUT-TR-DESC                         PIC X(50)            00360032
+                                                   VALUE SPACES.        00370032
+                                                                        00380032
+       WORKING-STORAGE SECTION.                                         00390032
+                                                                        00400032
+            EXEC SQL                                                    00410032
+                INCLUDE SQLCA                                           00420032
+            END-EXEC                                                    00430032
+                                                                        00440032
+            EXEC SQL INCLUDE DCLTRTYP END-EXEC                          00450046
+                                                                        00451046
+                                                                        00460032
+       01 FLAGS.                                                        00470032
+         05 LASTREC                                PIC X(1)             00480032
+                                                   VALUE SPACES.        00490032
+       01 WORKING-VARIABLES.                                            00500032
+         05 WS-RETURN-MSG                          PIC X(80)            00510044
+                                                   VALUE SPACES.        00520032
+                                                                        00530032
+       01 WS-MISC-VARS.                                                 00540032
+         05 WS-VAR-SQLCODE                     PIC ----9.               00550032
+                                                                        00560032
+       01  WS-INF-STATUS.                                               00570032
+           05  WS-INF-STAT1       PIC X.                                00580032
+           05  WS-INF-STAT2       PIC X.                                00590032
+                                                                        00590133
+       01 WS-INPUT-REC.                                                 00591033
+          05 INPUT-REC-TYPE                        PIC X(1)             00592033
+                                                   VALUE SPACES.        00593033
+          05 INPUT-REC-NUMBER                      PIC X(2)             00594033
+                                                   VALUE SPACES.        00595033
+          05 INPUT-REC-DESC                        PIC X(50)            00596033
+                                                   VALUE SPACES.        00597033
+                                                                        00598033
+                                                                        00600032
+       PROCEDURE DIVISION.                                              00610032
+                                                                        00620032
+       0001-OPEN-FILES.                                                 00630032
+           OPEN INPUT TR-RECORD.                                        00640032
+           IF WS-INF-STATUS = '00' THEN                                 00650032
+              DISPLAY 'OPEN FILE OK'                                    00660046
+           ELSE                                                         00670032
+              DISPLAY 'OPEN FILE NOT OK'                                00680046
+           END-IF                                                       00690032
+           EXIT.                                                        00700032
+                                                                        00710032
+       1001-READ-NEXT-RECORDS.                                          00720032
+               PERFORM 1002-READ-RECORDS                                00740443
+            PERFORM UNTIL LASTREC = 'Y'                                 00740543
+               PERFORM 1003-TREAT-RECORD                                00740743
+               PERFORM 1002-READ-RECORDS                                00740843
+            END-PERFORM.                                                00740943
+            PERFORM 2001-CLOSE-STOP                                     00742041
+            EXIT.                                                       00780032
+            STOP RUN.                                                   00790041
+       1002-READ-RECORDS.                                               00840032
+           READ TR-RECORD NEXT RECORD INTO WS-INPUT-REC                 00850033
+           AT END MOVE 'Y' TO LASTREC                                   00860032
+           END-READ.                                                    00870032
+           IF LASTREC NOT EQUAL TO 'Y' THEN                             00870144
+              DISPLAY 'PROCESSING   ' WS-INPUT-REC                      00871044
+           END-IF.                                                      00872044
+           EXIT.                                                        00880032
+                                                                        00890032
+       1003-TREAT-RECORD.                                               00900032
+           EVALUATE INPUT-REC-TYPE                                      00910033
+               WHEN 'A'                                                 00920034
+                   DISPLAY 'ADDING RECORD'                              00921034
+                   PERFORM 10031-INSERT-DB                              00930032
+               WHEN 'U'                                                 00940032
+                   DISPLAY 'UPDATING RECORD'                            00941034
+                   PERFORM 10032-UPDATE-DB                              00950032
+               WHEN 'D'                                                 00960032
+                   DISPLAY 'DELETING RECORD'                            00961034
+                   PERFORM 10033-DELETE-DB                              00970032
+               WHEN '*'                                                 00971045
+                   DISPLAY 'IGNORING COMMENTED LINE'                    00972045
+               WHEN OTHER                                               00980032
+                  STRING                                                00990032
+                  'ERROR: TYPE NOT VALID'                               01000041
+                  DELIMITED BY SIZE                                     01020032
+                  INTO WS-RETURN-MSG                                    01030032
+                  END-STRING                                            01040032
+                  PERFORM 9999-ABEND                                    01050032
+           END-EVALUATE.                                                01060032
+           EXIT.                                                        01070032
+                                                                        01080041
+       10031-INSERT-DB.                                                 01090032
+      ******************************************************************01100032
+      * SQL TO INSERT THE RECORD                                        01110032
+      ******************************************************************01120032
+      *                                                                 01130032
+           EXEC SQL                                                     01140032
+                INSERT INTO CARDDEMO.TRANSACTION_TYPE                   01150032
+                (                                                       01160032
+                TR_TYPE,                                                01170032
+                TR_DESCRIPTION                                          01180032
+                )                                                       01190032
+                VALUES                                                  01200032
+                (                                                       01210032
+                :INPUT-REC-NUMBER,                                      01220033
+                :INPUT-REC-DESC                                         01230033
+                )                                                       01240032
+           END-EXEC.                                                    01250034
+           MOVE SQLCODE TO WS-VAR-SQLCODE                               01260032
+                                                                        01270032
+           EVALUATE TRUE                                                01310032
+               WHEN SQLCODE = ZERO                                      01320032
+                  DISPLAY 'RECORD INSERTED SUCCESSFULLY'                01330044
+               WHEN SQLCODE < 0                                         01340032
+                  STRING                                                01350032
+                  'Error accessing:'                                    01360032
+                  ' TRANSACTION_TYPE table. SQLCODE:'                   01370032
+                  WS-VAR-SQLCODE                                        01380044
+                  DELIMITED BY SIZE                                     01410032
+                  INTO WS-RETURN-MSG                                    01420032
+                  END-STRING                                            01430032
+                  PERFORM 9999-ABEND                                    01440032
+           END-EVALUATE                                                 01450032
+           EXIT.                                                        01460032
+                                                                        01470032
+       10032-UPDATE-DB.                                                 01480032
+      ******************************************************************01490032
+      * SQL TO UPDATE THE RECORD                                        01500032
+      ******************************************************************01510032
+      *                                                                 01520032
+           EXEC SQL                                                     01522037
+                UPDATE CARDDEMO.TRANSACTION_TYPE                        01523040
+                   SET TR_DESCRIPTION = :INPUT-REC-DESC                 01524041
+                 WHERE TR_TYPE = :INPUT-REC-NUMBER                      01525041
+           END-EXEC                                                     01526037
+           MOVE SQLCODE TO WS-VAR-SQLCODE                               01580032
+           EVALUATE TRUE                                                01630032
+               WHEN SQLCODE = ZERO                                      01640032
+                  DISPLAY 'RECORD UPDATED SUCCESSFULLY'                 01650044
+               WHEN SQLCODE = +100                                      01660032
+                  STRING 'No records found.' DELIMITED BY SIZE          01670041
+                     INTO WS-RETURN-MSG                                 01680041
+                  END-STRING                                            01690041
+                  PERFORM 9999-ABEND                                    01700041
+               WHEN SQLCODE < 0                                         01710032
+                  STRING                                                01711044
+                  'Error accessing:'                                    01712044
+                  ' TRANSACTION_TYPE table. SQLCODE:'                   01713044
+                  WS-VAR-SQLCODE                                        01714044
+                  DELIMITED BY SIZE                                     01717044
+                  INTO WS-RETURN-MSG                                    01718044
+                  END-STRING                                            01719044
+                  PERFORM 9999-ABEND                                    01719144
+           END-EVALUATE                                                 01820032
+           EXIT.                                                        01830032
+       10033-DELETE-DB.                                                 01850032
+      ******************************************************************01860032
+      * SQL TO DELETE THE RECORD                                        01870032
+      ******************************************************************01880032
+      *                                                                 01890032
+           EXEC SQL                                                     01900032
+                DELETE FROM CARDDEMO.TRANSACTION_TYPE                   01910032
+                 WHERE TR_TYPE = :INPUT-REC-NUMBER                      01920033
+           END-EXEC.                                                    01930034
+           MOVE SQLCODE TO WS-VAR-SQLCODE                               01940032
+                                                                        01950032
+           EVALUATE TRUE                                                01990032
+               WHEN SQLCODE = ZERO                                      02000032
+                  DISPLAY 'RECORD DELETED SUCCESSFULLY'                 02010032
+               WHEN SQLCODE = +100                                      02020032
+               STRING 'No records found.' DELIMITED BY SIZE             02030032
+               INTO WS-RETURN-MSG                                       02040032
+               END-STRING                                               02050032
+               PERFORM 9999-ABEND                                       02060032
+                                                                        02070032
+               WHEN SQLCODE < 0                                         02080032
+                  STRING                                                02090032
+                  'Error accessing:'                                    02100032
+                  ' TRANSACTION_TYPE table. SQLCODE:'                   02110032
+                  WS-VAR-SQLCODE                                        02120032
+                  DELIMITED BY SIZE                                     02150032
+                  INTO WS-RETURN-MSG                                    02160032
+                  END-STRING                                            02170032
+                  PERFORM 9999-ABEND                                    02180032
+           END-EVALUATE                                                 02190032
+           EXIT.                                                        02200032
+                                                                        02210032
+                                                                        02220032
+                                                                        02230032
+       9999-ABEND.                                                      02240032
+           DISPLAY WS-RETURN-MSG.                                       02250032
+           MOVE 4 TO RETURN-CODE                                        02251044
+           EXIT.                                                        02260032
+       2001-CLOSE-STOP.                                                 02261041
+           CLOSE TR-RECORD.                                             02262041
+           EXIT.                                                        02264041
+                                                                        02270032
+
+ succeeded in 0ms:
+{
+ "program": "COBTUPDT",
+ "scenarios": [
+  {
+   "id": "first-entry-empty-input",
+   "purpose": "First entry opens INPFILE, encounters EOF immediately, closes TR-RECORD and stops without processing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:57-59",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  },
+  {
+   "id": "insert-success-preserves-character-key-and-description",
+   "purpose": "A inserts the two-character key and all 50 description characters without numeric validation, trimming or case conversion, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "a ",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "a ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   Aa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "a ",
+      "fields": {
+       "TR_TYPE": "a ",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:71-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/dcl/DCLTRTYP.dcl:28-31"
+   ]
+  },
+  {
+   "id": "insert-blank-key-and-description",
+   "purpose": "Blank key and description reach INSERT without validation and are written when SQL succeeds, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "  ",
+        "INPUT-TR-DESC": "                                                  "
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "  ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A                                                    ",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "  ",
+      "fields": {
+       "TR_TYPE": "  ",
+       "TR_DESCRIPTION": "                                                  "
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:101-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "update-existing-record",
+   "purpose": "U replaces TR_DESCRIPTION for the matching TR_TYPE and leaves the key and unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-115",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-existing-record",
+   "purpose": "D deletes the matching TR_TYPE regardless of the input description and leaves unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "RECORD DELETED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "comment-record",
+   "purpose": "An asterisk record is displayed and ignored without validating its remaining characters or executing SQL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130"
+   ]
+  },
+  {
+   "id": "unsupported-lowercase-operation",
+   "purpose": "Lowercase a is unsupported; the 80-character validation message is displayed and RETURN-CODE becomes 4 without an actual abend, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "a",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   a01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ERROR: TYPE NOT VALID                                                           "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-negative-sqlcode",
+   "purpose": "INSERT returning -803 prints the edited five-character SQLCODE within the padded 80-character error message and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": -803,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-positive-warning-with-change",
+   "purpose": "A positive INSERT SQLCODE produces neither success nor error output and does not set RETURN-CODE, even when the platform reports an inserted row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": 1,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "insert-plus-one-hundred-is-ignored",
+   "purpose": "Unlike UPDATE and DELETE, INSERT has no +100 branch; this response is silently ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": 100,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ]
+  },
+  {
+   "id": "update-record-not-found",
+   "purpose": "UPDATE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "SQLCODE": 100,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-negative-sqlcode",
+   "purpose": "UPDATE returning -911 displays the database error and sets RETURN-CODE to 4; platform rollback behavior beyond the fixture is unspecified.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "SQLCODE": -911,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -911                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-other-positive-sqlcode",
+   "purpose": "UPDATE returning a positive SQLCODE other than +100 leaves RETURN-CODE unchanged and prints no SQL-result message, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "SQLCODE": 1,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-record-not-found",
+   "purpose": "DELETE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "SQLCODE": 100,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-negative-sqlcode",
+   "purpose": "DELETE returning -551 displays the database error and sets RETURN-CODE to 4 without deleting the row.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "SQLCODE": -551,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -551                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-other-positive-sqlcode",
+   "purpose": "DELETE returning a positive SQLCODE other than +100 prints no SQL-result message and leaves RETURN-CODE unchanged, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "SQLCODE": 1,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "continue-after-errors-and-retain-message-tail",
+   "purpose": "Processing continues after SQL and validation errors; a shorter validation STRING retains the previous error tail, and later success does not clear RETURN-CODE 4, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "X",
+        "INPUT-TR-NUMBER": "02",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     },
+     {
+      "command": "INSERT",
+      "SQLCODE": -803,
+      "rows_affected": 0
+     },
+     {
+      "command": "UPDATE",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   X02BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "ERROR: TYPE NOT VALIDSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "not-found-messages-retain-earlier-sql-error-tail",
+   "purpose": "Both UPDATE and DELETE not-found messages overwrite only their own 17 characters and retain the previous SQL-error tail, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": -803,
+      "rows_affected": 0
+     },
+     {
+      "command": "UPDATE",
+      "SQLCODE": 100,
+      "rows_affected": 0
+     },
+     {
+      "command": "DELETE",
+      "SQLCODE": 100,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:180-184",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:210-214",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "non-eof-read-error-reprocesses-unchanged-buffer",
+   "purpose": "If a non-EOF failed READ returns silently with the buffer unchanged, the previous record is processed again because file status is unchecked, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ],
+    "responses": [
+     {
+      "command": "READ TR-RECORD",
+      "WS-INF-STATUS": "00",
+      "record_index": 0
+     },
+     {
+      "command": "READ TR-RECORD",
+      "WS-INF-STATUS": "30",
+      "AT END": false,
+      "WS-INPUT-REC": "unchanged",
+      "returns_control": true,
+      "platform_messages": []
+     },
+     {
+      "command": "READ TR-RECORD",
+      "WS-INF-STATUS": "10",
+      "AT END": true
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:67-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-107",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:120-121"
+   ]
+  },
+  {
+   "id": "open-failure-message",
+   "purpose": "A nonzero OPEN status displays OPEN FILE NOT OK and does not explicitly stop; subsequent READ behavior, platform diagnostics and final exit are omitted because the source cannot determine them.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "OPEN INPUT TR-RECORD",
+      "WS-INF-STATUS": "35",
+      "returns_control": true
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "output_contains": [
+     "OPEN FILE NOT OK"
+    ]
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-103"
+   ]
+  },
+  {
+   "id": "close-error-status-is-unchecked",
+   "purpose": "When CLOSE returns silently with an error status, the program still reaches STOP RUN without reporting the status or setting RETURN-CODE, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ],
+    "responses": [
+     {
+      "command": "CLOSE TR-RECORD",
+      "WS-INF-STATUS": "30",
+      "returns_control": true,
+      "platform_messages": []
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  }
+ ]
+}
+
+exec
+/bin/zsh -lc 'for p in /AGENTS.md /Volumes/AGENTS.md /Volumes/Commodore/AGENTS.md /Volumes/Commodore/LAB/AGENTS.md /Volumes/Commodore/LAB/make-everything-now-b/AGENTS.md; do if [ -f "$p" ]; then cat "$p"; fi; done
+find tests legacy -name AGENTS.md -print' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "if [ -f AGENTS.md ]; then cat AGENTS.md; fi
+sed -n '780,1500p' tests/scenarios/COBTUPDT/scenarios.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+   ]
+  },
+  {
+   "id": "delete-negative-sqlcode",
+   "purpose": "DELETE returning -551 displays the database error and sets RETURN-CODE to 4 without deleting the row.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "SQLCODE": -551,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -551                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-other-positive-sqlcode",
+   "purpose": "DELETE returning a positive SQLCODE other than +100 prints no SQL-result message and leaves RETURN-CODE unchanged, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "SQLCODE": 1,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "continue-after-errors-and-retain-message-tail",
+   "purpose": "Processing continues after SQL and validation errors; a shorter validation STRING retains the previous error tail, and later success does not clear RETURN-CODE 4, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "X",
+        "INPUT-TR-NUMBER": "02",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     },
+     {
+      "command": "INSERT",
+      "SQLCODE": -803,
+      "rows_affected": 0
+     },
+     {
+      "command": "UPDATE",
+      "SQLCODE": 0,
+      "rows_affected": 1
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   X02BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "ERROR: TYPE NOT VALIDSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "not-found-messages-retain-earlier-sql-error-tail",
+   "purpose": "Both UPDATE and DELETE not-found messages overwrite only their own 17 characters and retain the previous SQL-error tail, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "SQLCODE": -803,
+      "rows_affected": 0
+     },
+     {
+      "command": "UPDATE",
+      "SQLCODE": 100,
+      "rows_affected": 0
+     },
+     {
+      "command": "DELETE",
+      "SQLCODE": 100,
+      "rows_affected": 0
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:180-184",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:210-214",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "non-eof-read-error-reprocesses-unchanged-buffer",
+   "purpose": "If a non-EOF failed READ returns silently with the buffer unchanged, the previous record is processed again because file status is unchecked, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ],
+    "responses": [
+     {
+      "command": "READ TR-RECORD",
+      "WS-INF-STATUS": "00",
+      "record_index": 0
+     },
+     {
+      "command": "READ TR-RECORD",
+      "WS-INF-STATUS": "30",
+      "AT END": false,
+      "WS-INPUT-REC": "unchanged",
+      "returns_control": true,
+      "platform_messages": []
+     },
+     {
+      "command": "READ TR-RECORD",
+      "WS-INF-STATUS": "10",
+      "AT END": true
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:67-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-107",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:120-121"
+   ]
+  },
+  {
+   "id": "open-failure-message",
+   "purpose": "A nonzero OPEN status displays OPEN FILE NOT OK and does not explicitly stop; subsequent READ behavior, platform diagnostics and final exit are omitted because the source cannot determine them.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "OPEN INPUT TR-RECORD",
+      "WS-INF-STATUS": "35",
+      "returns_control": true
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "output_contains": [
+     "OPEN FILE NOT OK"
+    ]
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-103"
+   ]
+  },
+  {
+   "id": "close-error-status-is-unchecked",
+   "purpose": "When CLOSE returns silently with an error status, the program still reaches STOP RUN without reporting the status or setting RETURN-CODE, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ],
+    "responses": [
+     {
+      "command": "CLOSE TR-RECORD",
+      "WS-INF-STATUS": "30",
+      "returns_control": true,
+      "platform_messages": []
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  }
+ ]
+}
+
+codex
+All 18 affected scenarios can be expressed with `responses`. I’ll move SQLCODE and file status values into `response`, separate file verbs from their resources, and preserve the remaining details under `detail`. Repeated commands will have explicit occurrence numbers.
+exec
+/bin/zsh -lc "python3 -c 'import json
+from collections import Counter
+from copy import deepcopy
+from pathlib import Path
+p = Path(\"tests/scenarios/COBTUPDT/scenarios.json\")
+original = json.loads(p.read_text())
+rewritten = deepcopy(original)
+changed = []
+for scenario in rewritten[\"scenarios\"]:
+    given = scenario[\"given\"]
+    if \"responses\" not in given:
+        continue
+    counts = Counter()
+    responses = []
+    for old in given[\"responses\"]:
+        old = dict(old)
+        command = old.pop(\"command\").split()[0]
+        resource = \"CARDDEMO.TRANSACTION_TYPE\" if \"SQLCODE\" in old else \"INPFILE\"
+        response = old.pop(\"SQLCODE\") if \"SQLCODE\" in old else old.pop(\"WS-INF-STATUS\")
+        counts[(command, resource)] += 1
+        entry = {\"command\": command, \"resource\": resource, \"occurrence\": counts[(command, resource)], \"response\": response}
+        if old:
+            entry[\"detail\"] = old
+        responses.append(entry)
+    given[\"responses\"] = responses
+    changed.append(scenario[\"id\"])
+assert len(changed) == 18
+assert len(original[\"scenarios\"]) == len(rewritten[\"scenarios\"])
+for before, after in zip(original[\"scenarios\"], rewritten[\"scenarios\"]):
+    assert {k:v for k,v in before.items() if k "'!= "given"} == {k:v for k,v in after.items() if k != "given"}
+    assert {k:v for k,v in before["given"].items() if k != "responses"} == {k:v for k,v in after["given"].items() if k != "responses"}
+    assert set(after["given"]) <= {"commarea","data","clock","after","screen","state","responses","platform"}
+    for entry in after["given"].get("responses", []):
+        assert {"command","resource","response"} <= set(entry)
+print(json.dumps(rewritten, indent=1, ensure_ascii=False))'"'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COBTUPDT",
+ "scenarios": [
+  {
+   "id": "first-entry-empty-input",
+   "purpose": "First entry opens INPFILE, encounters EOF immediately, closes TR-RECORD and stops without processing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:57-59",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  },
+  {
+   "id": "insert-success-preserves-character-key-and-description",
+   "purpose": "A inserts the two-character key and all 50 description characters without numeric validation, trimming or case conversion, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "a ",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "a ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   Aa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "a ",
+      "fields": {
+       "TR_TYPE": "a ",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:71-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/dcl/DCLTRTYP.dcl:28-31"
+   ]
+  },
+  {
+   "id": "insert-blank-key-and-description",
+   "purpose": "Blank key and description reach INSERT without validation and are written when SQL succeeds, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "  ",
+        "INPUT-TR-DESC": "                                                  "
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "  ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A                                                    ",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "  ",
+      "fields": {
+       "TR_TYPE": "  ",
+       "TR_DESCRIPTION": "                                                  "
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:101-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "update-existing-record",
+   "purpose": "U replaces TR_DESCRIPTION for the matching TR_TYPE and leaves the key and unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-115",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-existing-record",
+   "purpose": "D deletes the matching TR_TYPE regardless of the input description and leaves unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "RECORD DELETED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "comment-record",
+   "purpose": "An asterisk record is displayed and ignored without validating its remaining characters or executing SQL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130"
+   ]
+  },
+  {
+   "id": "unsupported-lowercase-operation",
+   "purpose": "Lowercase a is unsupported; the 80-character validation message is displayed and RETURN-CODE becomes 4 without an actual abend, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "a",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   a01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ERROR: TYPE NOT VALID                                                           "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-negative-sqlcode",
+   "purpose": "INSERT returning -803 prints the edited five-character SQLCODE within the padded 80-character error message and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-positive-warning-with-change",
+   "purpose": "A positive INSERT SQLCODE produces neither success nor error output and does not set RETURN-CODE, even when the platform reports an inserted row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "insert-plus-one-hundred-is-ignored",
+   "purpose": "Unlike UPDATE and DELETE, INSERT has no +100 branch; this response is silently ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ]
+  },
+  {
+   "id": "update-record-not-found",
+   "purpose": "UPDATE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-negative-sqlcode",
+   "purpose": "UPDATE returning -911 displays the database error and sets RETURN-CODE to 4; platform rollback behavior beyond the fixture is unspecified.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -911,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -911                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-other-positive-sqlcode",
+   "purpose": "UPDATE returning a positive SQLCODE other than +100 leaves RETURN-CODE unchanged and prints no SQL-result message, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-record-not-found",
+   "purpose": "DELETE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-negative-sqlcode",
+   "purpose": "DELETE returning -551 displays the database error and sets RETURN-CODE to 4 without deleting the row.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -551,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -551                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-other-positive-sqlcode",
+   "purpose": "DELETE returning a positive SQLCODE other than +100 prints no SQL-result message and leaves RETURN-CODE unchanged, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "continue-after-errors-and-retain-message-tail",
+   "purpose": "Processing continues after SQL and validation errors; a shorter validation STRING retains the previous error tail, and later success does not clear RETURN-CODE 4, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "X",
+        "INPUT-TR-NUMBER": "02",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 2,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   X02BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "ERROR: TYPE NOT VALIDSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "not-found-messages-retain-earlier-sql-error-tail",
+   "purpose": "Both UPDATE and DELETE not-found messages overwrite only their own 17 characters and retain the previous SQL-error tail, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:180-184",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:210-214",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "non-eof-read-error-reprocesses-unchanged-buffer",
+   "purpose": "If a non-EOF failed READ returns silently with the buffer unchanged, the previous record is processed again because file status is unchecked, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ],
+    "responses": [
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "00",
+      "detail": {
+       "record_index": 0
+      }
+     },
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 2,
+      "response": "30",
+      "detail": {
+       "AT END": false,
+       "WS-INPUT-REC": "unchanged",
+       "returns_control": true,
+       "platform_messages": []
+      }
+     },
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 3,
+      "response": "10",
+      "detail": {
+       "AT END": true
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:67-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-107",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:120-121"
+   ]
+  },
+  {
+   "id": "open-failure-message",
+   "purpose": "A nonzero OPEN status displays OPEN FILE NOT OK and does not explicitly stop; subsequent READ behavior, platform diagnostics and final exit are omitted because the source cannot determine them.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "OPEN",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "35",
+      "detail": {
+       "returns_control": true
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "output_contains": [
+     "OPEN FILE NOT OK"
+    ]
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-103"
+   ]
+  },
+  {
+   "id": "close-error-status-is-unchecked",
+   "purpose": "When CLOSE returns silently with an error status, the program still reaches STOP RUN without reporting the status or setting RETURN-CODE, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ],
+    "responses": [
+     {
+      "command": "CLOSE",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "30",
+      "detail": {
+       "returns_control": true,
+       "platform_messages": []
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  }
+ ]
+}
+
+codex
+All conditions are expressible with the allowed keys; no `platform` entries are needed. No files were modified.
+
+```json
+{
+ "program": "COBTUPDT",
+ "scenarios": [
+  {
+   "id": "first-entry-empty-input",
+   "purpose": "First entry opens INPFILE, encounters EOF immediately, closes TR-RECORD and stops without processing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:57-59",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  },
+  {
+   "id": "insert-success-preserves-character-key-and-description",
+   "purpose": "A inserts the two-character key and all 50 description characters without numeric validation, trimming or case conversion, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "a ",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "a ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   Aa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "a ",
+      "fields": {
+       "TR_TYPE": "a ",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:71-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/dcl/DCLTRTYP.dcl:28-31"
+   ]
+  },
+  {
+   "id": "insert-blank-key-and-description",
+   "purpose": "Blank key and description reach INSERT without validation and are written when SQL succeeds, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "  ",
+        "INPUT-TR-DESC": "                                                  "
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "  ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A                                                    ",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "  ",
+      "fields": {
+       "TR_TYPE": "  ",
+       "TR_DESCRIPTION": "                                                  "
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:101-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "update-existing-record",
+   "purpose": "U replaces TR_DESCRIPTION for the matching TR_TYPE and leaves the key and unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-115",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-existing-record",
+   "purpose": "D deletes the matching TR_TYPE regardless of the input description and leaves unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "RECORD DELETED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "comment-record",
+   "purpose": "An asterisk record is displayed and ignored without validating its remaining characters or executing SQL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130"
+   ]
+  },
+  {
+   "id": "unsupported-lowercase-operation",
+   "purpose": "Lowercase a is unsupported; the 80-character validation message is displayed and RETURN-CODE becomes 4 without an actual abend, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "a",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   a01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ERROR: TYPE NOT VALID                                                           "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-negative-sqlcode",
+   "purpose": "INSERT returning -803 prints the edited five-character SQLCODE within the padded 80-character error message and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-positive-warning-with-change",
+   "purpose": "A positive INSERT SQLCODE produces neither success nor error output and does not set RETURN-CODE, even when the platform reports an inserted row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "insert-plus-one-hundred-is-ignored",
+   "purpose": "Unlike UPDATE and DELETE, INSERT has no +100 branch; this response is silently ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ]
+  },
+  {
+   "id": "update-record-not-found",
+   "purpose": "UPDATE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-negative-sqlcode",
+   "purpose": "UPDATE returning -911 displays the database error and sets RETURN-CODE to 4; platform rollback behavior beyond the fixture is unspecified.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -911,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -911                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-other-positive-sqlcode",
+   "purpose": "UPDATE returning a positive SQLCODE other than +100 leaves RETURN-CODE unchanged and prints no SQL-result message, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-record-not-found",
+   "purpose": "DELETE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-negative-sqlcode",
+   "purpose": "DELETE returning -551 displays the database error and sets RETURN-CODE to 4 without deleting the row.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -551,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -551                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-other-positive-sqlcode",
+   "purpose": "DELETE returning a positive SQLCODE other than +100 prints no SQL-result message and leaves RETURN-CODE unchanged, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "continue-after-errors-and-retain-message-tail",
+   "purpose": "Processing continues after SQL and validation errors; a shorter validation STRING retains the previous error tail, and later success does not clear RETURN-CODE 4, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "X",
+        "INPUT-TR-NUMBER": "02",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 2,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   X02BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "ERROR: TYPE NOT VALIDSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "not-found-messages-retain-earlier-sql-error-tail",
+   "purpose": "Both UPDATE and DELETE not-found messages overwrite only their own 17 characters and retain the previous SQL-error tail, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:180-184",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:210-214",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "non-eof-read-error-reprocesses-unchanged-buffer",
+   "purpose": "If a non-EOF failed READ returns silently with the buffer unchanged, the previous record is processed again because file status is unchecked, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ],
+    "responses": [
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "00",
+      "detail": {
+       "record_index": 0
+      }
+     },
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 2,
+      "response": "30",
+      "detail": {
+       "AT END": false,
+       "WS-INPUT-REC": "unchanged",
+       "returns_control": true,
+       "platform_messages": []
+      }
+     },
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 3,
+      "response": "10",
+      "detail": {
+       "AT END": true
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:67-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-107",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:120-121"
+   ]
+  },
+  {
+   "id": "open-failure-message",
+   "purpose": "A nonzero OPEN status displays OPEN FILE NOT OK and does not explicitly stop; subsequent READ behavior, platform diagnostics and final exit are omitted because the source cannot determine them.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "OPEN",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "35",
+      "detail": {
+       "returns_control": true
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "output_contains": [
+     "OPEN FILE NOT OK"
+    ]
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-103"
+   ]
+  },
+  {
+   "id": "close-error-status-is-unchecked",
+   "purpose": "When CLOSE returns silently with an error status, the program still reaches STOP RUN without reporting the status or setting RETURN-CODE, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ],
+    "responses": [
+     {
+      "command": "CLOSE",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "30",
+      "detail": {
+       "returns_control": true,
+       "platform_messages": []
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  }
+ ]
+}
+```
+tokens used
+39.840
+All conditions are expressible with the allowed keys; no `platform` entries are needed. No files were modified.
+
+```json
+{
+ "program": "COBTUPDT",
+ "scenarios": [
+  {
+   "id": "first-entry-empty-input",
+   "purpose": "First entry opens INPFILE, encounters EOF immediately, closes TR-RECORD and stops without processing a record.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:57-59",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  },
+  {
+   "id": "insert-success-preserves-character-key-and-description",
+   "purpose": "A inserts the two-character key and all 50 description characters without numeric validation, trimming or case conversion, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "a ",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "a ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   Aa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "a ",
+      "fields": {
+       "TR_TYPE": "a ",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:71-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/dcl/DCLTRTYP.dcl:28-31"
+   ]
+  },
+  {
+   "id": "insert-blank-key-and-description",
+   "purpose": "Blank key and description reach INSERT without validation and are written when SQL succeeds, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "  ",
+        "INPUT-TR-DESC": "                                                  "
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "  ",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A                                                    ",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "  ",
+      "fields": {
+       "TR_TYPE": "  ",
+       "TR_DESCRIPTION": "                                                  "
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:101-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "update-existing-record",
+   "purpose": "U replaces TR_DESCRIPTION for the matching TR_TYPE and leaves the key and unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-115",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-existing-record",
+   "purpose": "D deletes the matching TR_TYPE regardless of the input description and leaves unrelated rows unchanged.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "fields": {
+       "TR_TYPE": "02",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "RECORD DELETED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "comment-record",
+   "purpose": "An asterisk record is displayed and ignored without validating its remaining characters or executing SQL.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130"
+   ]
+  },
+  {
+   "id": "unsupported-lowercase-operation",
+   "purpose": "Lowercase a is unsupported; the 80-character validation message is displayed and RETURN-CODE becomes 4 without an actual abend, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "a",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   a01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ERROR: TYPE NOT VALID                                                           "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-negative-sqlcode",
+   "purpose": "INSERT returning -803 prints the edited five-character SQLCODE within the padded 80-character error message and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "insert-positive-warning-with-change",
+   "purpose": "A positive INSERT SQLCODE produces neither success nor error output and does not set RETURN-CODE, even when the platform reports an inserted row, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-164"
+   ]
+  },
+  {
+   "id": "insert-plus-one-hundred-is-ignored",
+   "purpose": "Unlike UPDATE and DELETE, INSERT has no +100 branch; this response is silently ignored, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:111-113",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ]
+  },
+  {
+   "id": "update-record-not-found",
+   "purpose": "UPDATE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-negative-sqlcode",
+   "purpose": "UPDATE returning -911 displays the database error and sets RETURN-CODE to 4; platform rollback behavior beyond the fixture is unspecified.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -911,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -911                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "update-other-positive-sqlcode",
+   "purpose": "UPDATE returning a positive SQLCODE other than +100 leaves RETURN-CODE unchanged and prints no SQL-result message, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:114-116",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:171-195"
+   ]
+  },
+  {
+   "id": "delete-record-not-found",
+   "purpose": "DELETE returning +100 displays No records found. padded to 80 characters and sets RETURN-CODE to 4.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.                                                               "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-negative-sqlcode",
+   "purpose": "DELETE returning -551 displays the database error and sets RETURN-CODE to 4 without deleting the row.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -551,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -551                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:64-65",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "delete-other-positive-sqlcode",
+   "purpose": "DELETE returning a positive SQLCODE other than +100 prints no SQL-result message and leaves RETURN-CODE unchanged, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "responses": [
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 1,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   D01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "DELETE",
+      "key": "01"
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:117-119",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:201-226"
+   ]
+  },
+  {
+   "id": "continue-after-errors-and-retain-message-tail",
+   "purpose": "Processing continues after SQL and validation errors; a shorter validation STRING retains the previous error tail, and later success does not clear RETURN-CODE 4, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "X",
+        "INPUT-TR-NUMBER": "02",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "absent": true
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "02",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     },
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 2,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 0,
+      "detail": {
+       "rows_affected": 1
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "RECORD INSERTED SUCCESSFULLY",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   X02BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "ERROR: TYPE NOT VALIDSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U01BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "data_changes": [
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "INSERT",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "operation": "UPDATE",
+      "key": "01",
+      "fields": {
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     }
+    ],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:137-195",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "not-found-messages-retain-earlier-sql-error-tail",
+   "purpose": "Both UPDATE and DELETE not-found messages overwrite only their own 17 characters and retain the previous SQL-error tail, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "A",
+        "INPUT-TR-NUMBER": "01",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       },
+       {
+        "INPUT-TYPE": "U",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+       },
+       {
+        "INPUT-TYPE": "D",
+        "INPUT-TR-NUMBER": "99",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "01",
+      "fields": {
+       "TR_TYPE": "01",
+       "TR_DESCRIPTION": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+     },
+     {
+      "store": "CARDDEMO.TRANSACTION_TYPE",
+      "key": "99",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "INSERT",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": -803,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "UPDATE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     },
+     {
+      "command": "DELETE",
+      "resource": "CARDDEMO.TRANSACTION_TYPE",
+      "occurrence": 1,
+      "response": 100,
+      "detail": {
+       "rows_affected": 0
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   A01AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "ADDING RECORD",
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   U99BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "UPDATING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          ",
+     "PROCESSING   D99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "DELETING RECORD",
+     "No records found.TRANSACTION_TYPE table. SQLCODE: -803                          "
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 4
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:60-62",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:149-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:180-184",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:210-214",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-236"
+   ]
+  },
+  {
+   "id": "non-eof-read-error-reprocesses-unchanged-buffer",
+   "purpose": "If a non-EOF failed READ returns silently with the buffer unchanged, the previous record is processed again because file status is unchecked, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": [
+       {
+        "INPUT-TYPE": "*",
+        "INPUT-TR-NUMBER": "!?",
+        "INPUT-TR-DESC": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+       }
+      ]
+     }
+    ],
+    "responses": [
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "00",
+      "detail": {
+       "record_index": 0
+      }
+     },
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 2,
+      "response": "30",
+      "detail": {
+       "AT END": false,
+       "WS-INPUT-REC": "unchanged",
+       "returns_control": true,
+       "platform_messages": []
+      }
+     },
+     {
+      "command": "READ",
+      "resource": "INPFILE",
+      "occurrence": 3,
+      "response": "10",
+      "detail": {
+       "AT END": true
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE",
+     "PROCESSING   *!?AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "IGNORING COMMENTED LINE"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:67-77",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-107",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:120-121"
+   ]
+  },
+  {
+   "id": "open-failure-message",
+   "purpose": "A nonzero OPEN status displays OPEN FILE NOT OK and does not explicitly stop; subsequent READ behavior, platform diagnostics and final exit are omitted because the source cannot determine them.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "absent": true
+     }
+    ],
+    "responses": [
+     {
+      "command": "OPEN",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "35",
+      "detail": {
+       "returns_control": true
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "output_contains": [
+     "OPEN FILE NOT OK"
+    ]
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-103"
+   ]
+  },
+  {
+   "id": "close-error-status-is-unchecked",
+   "purpose": "When CLOSE returns silently with an error status, the program still reaches STOP RUN without reporting the status or setting RETURN-CODE, as the source does.",
+   "label": "not verified by execution",
+   "given": {
+    "commarea": null,
+    "data": [
+     {
+      "store": "INPFILE",
+      "records": []
+     }
+    ],
+    "responses": [
+     {
+      "command": "CLOSE",
+      "resource": "INPFILE",
+      "occurrence": 1,
+      "response": "30",
+      "detail": {
+       "returns_control": true,
+       "platform_messages": []
+      }
+     }
+    ]
+   },
+   "when": {
+    "run": true
+   },
+   "then": {
+    "messages": [
+     "OPEN FILE OK"
+    ],
+    "data_changes": [],
+    "exit": {
+     "kind": "STOP RUN",
+     "RETURN-CODE": 0
+    }
+   },
+   "evidence": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:31-34",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:82-106",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236"
+   ]
+  }
+ ]
+}
+```

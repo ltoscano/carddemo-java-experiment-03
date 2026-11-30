@@ -1,0 +1,3611 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a2284f-e335-7ce3-8226-d66cb0a27105
+--------
+user
+You are writing test scenarios for one program of a legacy application that is being migrated. The program
+cannot be executed here, so the scenarios are derived from its source. Another model will later translate
+the program; it will not see how you reasoned, only your scenarios, and its translation must satisfy them.
+You are read-only: do not modify any file. Work only from the files under `legacy/` and the files named below.
+
+Program: **DBUNLDGS**
+
+- Source: `legacy/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL` (366 lines), family: batch
+- Copybooks: `legacy/app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy`, `legacy/app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy`, `legacy/app/app-authorization-ims-db2-mq/cpy/IMSFUNCS.cpy`, `legacy/app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY`, `legacy/app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY`, `legacy/app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY`
+- Maps: none
+- Data: none; hierarchical database calls
+- Started by: jobs UNLDGSAM
+- Transfers to: none
+
+Other files you may read: `data/layouts.json` (offset, length and storage of every field of every record),
+`data/stores.json` (the data files, their keys and layouts), `program-cards/cards/DBUNLDGS.json` (what an
+analysis found about the program), the sample data under `legacy/app/data/EBCDIC/` (EBCDIC, code page 037).
+
+## What to produce
+
+A set of scenarios that, together, pin down what the program does as seen from outside: for each one, the
+state before (`given`), one stimulus (`when`), and everything observable after (`then`). Be exact:
+
+- **Read the source, including every copybook it copies, before writing anything.** Follow the control flow
+  from the entry point: what happens on first entry, for each key the program tests, for each validation,
+  for each response of each file or database command, for each branch that sends a message.
+- **One scenario per distinct outcome**, not per line. Cover at least: first entry; every key the program
+  handles and one it does not; every validation message; record found and not found; each update, with the
+  values written; every transfer to another program, with what it passes; the error paths a user or the
+  data can cause.
+- **Expected values are literal.** A message is the exact text of the source, with its length and padding
+  as the field receives it. A value written to a file is the value the statements compute, with the
+  picture's digits and scale. If the result depends on the clock, fix the clock in `given`. Where the
+  source does not let you determine a value (it comes from the platform), leave the field out and say so
+  in the purpose.
+- **Use the names of the legacy**: map and field names as in the map (without the I/O/L/F/A suffix), DD or
+  file names and dataset names as in the program, field names of the copybooks.
+- **Cite the source for every scenario**: `evidence` lists the lines that decide the outcome, as
+  `app/...:line` or `app/...:first-last` relative to `legacy/`. At least one in the program itself.
+- **Do not improve the program.** If it does something odd (a message never shown, a field not cleared, a
+  check in the wrong order), the scenario describes what it does, and the purpose says "as the source does".
+- Paragraphs you could not cover with any scenario: list them after the JSON, one line each, with why.
+
+## Format of the answer
+
+First, in a few lines, anything a reader must know (ambiguities, behaviour that depends on the platform).
+Then **one** fenced `json` block, and nothing but the list of uncovered paragraphs after it:
+
+```json
+{"program": "DBUNLDGS", "scenarios": [
+ {"id": "lower-case-with-hyphens", "purpose": "one line",
+  "label": "not verified by execution",
+  "given": {"commarea": {"FIELD": "value"}, "data": [{"store": "DDNAME", "key": "value", "fields": {"FIELD": "value"}, "absent": false}], "clock": "2022-06-10 10:00:00"},
+  "when": {"aid": "ENTER", "map": "MAPNAME", "fields": {"FIELD": "typed value"}},
+  "then": {"screen": {"map": "MAPNAME", "fields": {"FIELD": "value shown"}, "cursor": "FIELD"},
+           "transfer": {"kind": "XCTL", "program": "NAME"},
+           "commarea": {"FIELD": "value"},
+           "data_changes": [{"store": "DDNAME", "operation": "REWRITE", "key": "value", "fields": {"FIELD": "value"}}]},
+  "evidence": ["app/cbl/NAME.cbl:120-134"]}
+]}
+```
+
+`given.commarea` is `null` on first entry. `when` is one of: `{"aid", "map", "fields"}` (a key pressed on a
+screen; keys are ENTER, CLEAR, PA1, PA2, PF1 to PF24), `{"run": true, "parm": "..."}` (a batch program),
+`{"message": {"queue", "body"}}` (a program started by a message), `{"link": {"commarea": {...}}}` (a
+program called by another). In `then`, give only what applies: `screen`, `transfer` (kind XCTL, LINK, RETURN
+with `transid`, or START), `commarea`, `data_changes` (operation WRITE, REWRITE, DELETE, INSERT, UPDATE),
+`messages`, `exit`, `output_contains`. The label is always exactly `not verified by execution`.
+
+codex
+I’ll read DBUNLDGS and all its copybooks, then trace the database calls and outputs to build the scenarios.
+exec
+/bin/zsh -lc 'nl -ba legacy/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.
+     3	      * All Rights Reserved.
+     4	      *
+     5	      * Licensed under the Apache License, Version 2.0 (the "License").
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at
+     8	      *
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0
+    10	      *
+    11	      * Unless required by applicable law or agreed to in writing,
+    12	      * software distributed under the License is distributed on an
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    14	      * either express or implied. See the License for the specific
+    15	      * language governing permissions and limitations under the License
+    16	      ******************************************************************
+    17	       IDENTIFICATION DIVISION.                                         00010000
+    18	       PROGRAM-ID. DBUNLDGS.                                            00020000
+    19	       AUTHOR.     AWS.                                                 00030000
+    20	                                                                        00040000
+    21	       ENVIRONMENT DIVISION.                                            00050000
+    22	       CONFIGURATION SECTION.                                           00060000
+    23	                                                                        00070000
+    24	       INPUT-OUTPUT SECTION.                                            00080000
+    25	       FILE-CONTROL.                                                    00090000
+    26	      *    SELECT OPFILE1 ASSIGN TO OUTFIL1                             00100000
+    27	      *    ORGANIZATION IS SEQUENTIAL                                   00110000
+    28	      *    ACCESS MODE  IS SEQUENTIAL                                   00120000
+    29	      *    FILE STATUS IS WS-OUTFL1-STATUS.                             00130000
+    30	                                                                        00140000
+    31	      *                                                                 00150000
+    32	      *    SELECT OPFILE2 ASSIGN TO OUTFIL2                             00160000
+    33	      *    ORGANIZATION IS SEQUENTIAL                                   00170000
+    34	      *    ACCESS MODE  IS SEQUENTIAL                                   00180000
+    35	      *    FILE STATUS IS WS-OUTFL2-STATUS.                             00190000
+    36	                                                                        00200000
+    37	      *                                                                 00210000
+    38	      *----------------------------------------------------------------*00220000
+    39	       DATA DIVISION.                                                   00230000
+    40	      *----------------------------------------------------------------*00240000
+    41	      *                                                                 00250000
+    42	      *FILE SECTION.                                                    00260000
+    43	      *FD OPFILE1.                                                      00270000
+    44	      *01 OPFIL1-REC                    PIC X(100).                     00280000
+    45	      *FD OPFILE2.                                                      00290000
+    46	      *01 OPFIL2-REC.                                                   00300000
+    47	      *   05 ROOT-SEG-KEY               PIC S9(11) COMP-3.              00310000
+    48	      *   05 CHILD-SEG-REC              PIC X(200).                     00320000
+    49	      *                                                                 00330000
+    50	      *----------------------------------------------------------------*00340000
+    51	       WORKING-STORAGE SECTION.                                         00350000
+    52	      *----------------------------------------------------------------*00360000
+    53	       01 OPFIL1-REC                    PIC X(100).                     00361000
+    54	       01 OPFIL2-REC.                                                   00362000
+    55	          05 ROOT-SEG-KEY               PIC S9(11) COMP-3.              00363000
+    56	          05 CHILD-SEG-REC              PIC X(200).                     00364000
+    57	       01 WS-VARIABLES.                                                 00370000
+    58	         05 WS-PGMNAME                 PIC X(08) VALUE 'IMSUNLOD'.      00380000
+    59	         05 CURRENT-DATE               PIC 9(06).                       00390000
+    60	         05 CURRENT-YYDDD              PIC 9(05).                       00400000
+    61	         05 WS-AUTH-DATE               PIC 9(05).                       00410000
+    62	         05 WS-EXPIRY-DAYS             PIC S9(4) COMP.                  00420000
+    63	         05 WS-DAY-DIFF                PIC S9(4) COMP.                  00430000
+    64	         05 IDX                        PIC S9(4) COMP.                  00440000
+    65	         05 WS-CURR-APP-ID             PIC 9(11).                       00450000
+    66	      *                                                                 00460000
+    67	         05 WS-NO-CHKP                 PIC  9(8) VALUE 0.               00470000
+    68	         05 WS-AUTH-SMRY-PROC-CNT      PIC  9(8) VALUE 0.               00480000
+    69	         05 WS-TOT-REC-WRITTEN         PIC S9(8) COMP VALUE 0.          00490000
+    70	         05 WS-NO-SUMRY-READ           PIC S9(8) COMP VALUE 0.          00500000
+    71	         05 WS-NO-SUMRY-DELETED        PIC S9(8) COMP VALUE 0.          00510000
+    72	         05 WS-NO-DTL-READ             PIC S9(8) COMP VALUE 0.          00520000
+    73	         05 WS-NO-DTL-DELETED          PIC S9(8) COMP VALUE 0.          00530000
+    74	      *                                                                 00540000
+    75	         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.             00550000
+    76	           88 ERR-FLG-ON                         VALUE 'Y'.             00560000
+    77	           88 ERR-FLG-OFF                        VALUE 'N'.             00570000
+    78	         05 WS-END-OF-AUTHDB-FLAG      PIC X(01) VALUE 'N'.             00580000
+    79	           88 END-OF-AUTHDB                      VALUE 'Y'.             00590000
+    80	           88 NOT-END-OF-AUTHDB                  VALUE 'N'.             00600000
+    81	         05 WS-MORE-AUTHS-FLAG         PIC X(01) VALUE 'N'.             00610000
+    82	           88 MORE-AUTHS                         VALUE 'Y'.             00620000
+    83	           88 NO-MORE-AUTHS                      VALUE 'N'.             00630000
+    84	         05 WS-END-OF-ROOT-SEG         PIC X(01) VALUE SPACES.          00640000
+    85	         05 WS-END-OF-CHILD-SEG        PIC X(01) VALUE SPACES.          00650000
+    86	         05 WS-INFILE-STATUS           PIC X(02) VALUE SPACES.          00660000
+    87	         05 WS-OUTFL1-STATUS           PIC X(02) VALUE SPACES.          00670000
+    88	         05 WS-OUTFL2-STATUS           PIC X(02) VALUE SPACES.          00680000
+    89	         05 WS-CUSTID-STATUS           PIC X(02) VALUE SPACES.          00690000
+    90	            88 END-OF-FILE                       VALUE '10'.            00700000
+    91	      *                                                                 00710000
+    92	         05 WK-CHKPT-ID.                                                00720000
+    93	            10  FILLER              PIC  X(04) VALUE 'RMAD'.            00730000
+    94	            10  WK-CHKPT-ID-CTR     PIC  9(04) VALUE ZEROES.            00740000
+    95	      *                                                                 00750000
+    96	       01 WS-IMS-VARIABLES.                                             00760000
+    97	      *   05 PSB-NAME                        PIC X(8) VALUE 'IMSUNLOD'. 00770000
+    98	      *   05 PCB-OFFSET.                                                00780000
+    99	      *      10 PAUT-PCB-NUM                 PIC S9(4) COMP VALUE +2.   00790000
+   100	          05 IMS-RETURN-CODE                 PIC X(02).                 00800000
+   101	             88 STATUS-OK                    VALUE '  ', 'FW'.          00810000
+   102	             88 SEGMENT-NOT-FOUND            VALUE 'GE'.                00820000
+   103	             88 DUPLICATE-SEGMENT-FOUND      VALUE 'II'.                00830000
+   104	             88 WRONG-PARENTAGE              VALUE 'GP'.                00840000
+   105	             88 END-OF-DB                    VALUE 'GB'.                00850000
+   106	             88 DATABASE-UNAVAILABLE         VALUE 'BA'.                00860000
+   107	             88 PSB-SCHEDULED-MORE-THAN-ONCE VALUE 'TC'.                00870000
+   108	             88 COULD-NOT-SCHEDULE-PSB       VALUE 'TE'.                00880000
+   109	             88 RETRY-CONDITION              VALUE 'BA', 'FH', 'TE'.    00890000
+   110	          05 WS-IMS-PSB-SCHD-FLG             PIC X(1).                  00900000
+   111	             88  IMS-PSB-SCHD                VALUE 'Y'.                 00910000
+   112	             88  IMS-PSB-NOT-SCHD            VALUE 'N'.                 00920000
+   113	                                                                        00930000
+   114	      *                                                                 00940000
+   115	       01 ROOT-UNQUAL-SSA.                                              00950000
+   116	          05 FILLER                 PIC X(08) VALUE 'PAUTSUM0'.         00960000
+   117	          05 FILLER                 PIC X(01) VALUE ' '.                00970000
+   118	      *                                                                 00980000
+   119	       01 CHILD-UNQUAL-SSA.                                             00990000
+   120	          05 FILLER                 PIC X(08) VALUE 'PAUTDTL1'.         01000000
+   121	          05 FILLER                 PIC X(01) VALUE ' '.                01010000
+   122	      *                                                                 01020000
+   123	       01 PRM-INFO.                                                     01030000
+   124	          05 P-EXPIRY-DAYS          PIC 9(02).                          01040000
+   125	          05 FILLER                 PIC X(01).                          01050000
+   126	          05 P-CHKP-FREQ            PIC X(05).                          01060000
+   127	          05 FILLER                 PIC X(01).                          01070000
+   128	          05 P-CHKP-DIS-FREQ        PIC X(05).                          01080000
+   129	          05 FILLER                 PIC X(01).                          01090000
+   130	          05 P-DEBUG-FLAG           PIC X(01).                          01100000
+   131	             88 DEBUG-ON            VALUE 'Y'.                          01110000
+   132	             88 DEBUG-OFF           VALUE 'N'.                          01120000
+   133	          05 FILLER                 PIC X(01).                          01130000
+   134	      *                                                                 01140000
+   135	      *                                                                 01150000
+   136	       COPY IMSFUNCS.                                                   01160000
+   137	      *----------------------------------------------------------------*01170000
+   138	      *  IMS SEGMENT LAYOUT                                             01180000
+   139	      *----------------------------------------------------------------*01190000
+   140	                                                                        01200000
+   141	      *- PENDING AUTHORIZATION SUMMARY SEGMENT - ROOT                   01210000
+   142	       01 PENDING-AUTH-SUMMARY.                                         01220000
+   143	       COPY CIPAUSMY.                                                   01230000
+   144	                                                                        01240000
+   145	      *- PENDING AUTHORIZATION DETAILS SEGMENT - CHILD                  01250000
+   146	       01 PENDING-AUTH-DETAILS.                                         01260000
+   147	       COPY CIPAUDTY.                                                   01270000
+   148	                                                                        01280000
+   149	      *                                                                 01290000
+   150	      *----------------------------------------------------------------*01300000
+   151	       LINKAGE SECTION.                                                 01310000
+   152	      *----------------------------------------------------------------*01320000
+   153	      * PCB MASKS FOLLOW                                                01330000
+   154	        COPY PAUTBPCB.                                                  01340000
+   155	        COPY PASFLPCB.                                                  01341000
+   156	        COPY PADFLPCB.                                                  01342000
+   157	      *                                                                 01350000
+   158	      *----------------------------------------------------------------*01360000
+   159	       PROCEDURE DIVISION                  USING PAUTBPCB               01370000
+   160	                                                 PASFLPCB               01380000
+   161	                                                 PADFLPCB.              01381000
+   162	      *----------------------------------------------------------------*01390000
+   163	      *                                                                 01400000
+   164	       MAIN-PARA.                                                       01410000
+   165	            ENTRY 'DLITCBL'                 USING PAUTBPCB              01420000
+   166	                                                  PASFLPCB              01421000
+   167	                                                  PADFLPCB.             01422000
+   168	                                                                        01430000
+   169	      *                                                                 01440000
+   170	           PERFORM 1000-INITIALIZE                THRU 1000-EXIT        01450000
+   171	      *                                                                 01460000
+   172	           PERFORM 2000-FIND-NEXT-AUTH-SUMMARY    THRU 2000-EXIT        01470000
+   173	           UNTIL   WS-END-OF-ROOT-SEG = 'Y'                             01480000
+   174	                                                                        01490000
+   175	           PERFORM 4000-FILE-CLOSE THRU 4000-EXIT                       01500000
+   176	      *                                                                 01510000
+   177	      *                                                                 01520000
+   178	      *                                                                 01530000
+   179	           GOBACK.                                                      01540000
+   180	      *                                                                 01550000
+   181	      *----------------------------------------------------------------*01560000
+   182	       1000-INITIALIZE.                                                 01570000
+   183	      *----------------------------------------------------------------*01580000
+   184	      *                                                                 01590000
+   185	           ACCEPT CURRENT-DATE     FROM DATE                            01600000
+   186	           ACCEPT CURRENT-YYDDD    FROM DAY                             01610000
+   187	                                                                        01620000
+   188	      *    ACCEPT PRM-INFO FROM SYSIN                                   01630000
+   189	           DISPLAY 'STARTING PROGRAM DBUNLDGS::'                        01640000
+   190	           DISPLAY '*-------------------------------------*'            01650000
+   191	           DISPLAY 'TODAYS DATE            :' CURRENT-DATE              01660000
+   192	           DISPLAY ' '                                                  01670000
+   193	                                                                        01680000
+   194	           .                                                            01690000
+   195	      *    OPEN OUTPUT OPFILE1                                          01700000
+   196	      *    IF WS-OUTFL1-STATUS =  SPACES OR '00'                        01710000
+   197	      *       CONTINUE                                                  01720000
+   198	      *    ELSE                                                         01730000
+   199	      *       DISPLAY 'ERROR IN OPENING OPFILE1:' WS-OUTFL1-STATUS      01740000
+   200	      *       PERFORM 9999-ABEND                                        01750000
+   201	      *    END-IF                                                       01760000
+   202	      *                                                                 01770000
+   203	      *    OPEN OUTPUT OPFILE2                                          01780000
+   204	      *    IF WS-OUTFL2-STATUS =  SPACES OR '00'                        01790000
+   205	      *       CONTINUE                                                  01800000
+   206	      *    ELSE                                                         01810000
+   207	      *       DISPLAY 'ERROR IN OPENING OPFILE2:' WS-OUTFL2-STATUS      01820000
+   208	      *       PERFORM 9999-ABEND                                        01830000
+   209	      *    END-IF.                                                      01840000
+   210	      *                                                                 01850000
+   211	      *                                                                 01860000
+   212	       1000-EXIT.                                                       01870000
+   213	            EXIT.                                                       01880000
+   214	      *                                                                 01890000
+   215	      *----------------------------------------------------------------*01900000
+   216	       2000-FIND-NEXT-AUTH-SUMMARY.                                     01910000
+   217	      *----------------------------------------------------------------*01920000
+   218	      *                                                                 01930000
+   219	      *     DISPLAY 'IN 2000 READ ROOT SEGMENT PARA'                    01940002
+   220	      *              PAUT-PCB-STATUS                                    01950000
+   221	            INITIALIZE PAUT-PCB-STATUS                                  01960000
+   222	            CALL 'CBLTDLI'            USING  FUNC-GN                    01970000
+   223	                                        PAUTBPCB                        01980000
+   224	                                        PENDING-AUTH-SUMMARY            01990000
+   225	                                        ROOT-UNQUAL-SSA.                02000000
+   226	      *     DISPLAY ' *******************************'                  02010002
+   227	      *     DISPLAY ' AFTER THE ROOT SEG IMS CALL    '                  02020002
+   228	      *     DISPLAY 'SEG LEVEL: ' PAUT-SEG-LEVEL                        02030002
+   229	      *     DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS                       02040002
+   230	      *     DISPLAY 'SEG NAME   : ' PAUT-SEG-NAME                       02050002
+   231	      *     DISPLAY ' *******************************'                  02060000
+   232	               IF PAUT-PCB-STATUS = SPACES                              02070000
+   233	      *             SET NOT-END-OF-AUTHDB TO TRUE                       02080000
+   234	                    ADD 1                 TO WS-NO-SUMRY-READ           02090000
+   235	                    ADD 1                 TO WS-AUTH-SMRY-PROC-CNT      02100000
+   236	                    MOVE PENDING-AUTH-SUMMARY TO OPFIL1-REC             02110000
+   237	                    INITIALIZE ROOT-SEG-KEY                             02120000
+   238	                    INITIALIZE CHILD-SEG-REC                            02130000
+   239	                    MOVE PA-ACCT-ID           TO ROOT-SEG-KEY           02140000
+   240	      *             DISPLAY 'WRITING FIRST FILE'                        02150000
+   241	                    IF PA-ACCT-ID IS NUMERIC                            02160000
+   242	      *             WRITE OPFIL1-REC                                    02170000
+   243	                    PERFORM 3100-INSERT-PARENT-SEG-GSAM THRU 3100-EXIT  02171000
+   244	                    INITIALIZE WS-END-OF-CHILD-SEG                      02180000
+   245	                    PERFORM 3000-FIND-NEXT-AUTH-DTL THRU 3000-EXIT      02190000
+   246	                    UNTIL  WS-END-OF-CHILD-SEG='Y'                      02200000
+   247	                    END-IF                                              02210000
+   248	               END-IF                                                   02220000
+   249	               IF PAUT-PCB-STATUS = 'GB'                                02230000
+   250	                    SET END-OF-AUTHDB     TO TRUE                       02240000
+   251	                    MOVE 'Y' TO WS-END-OF-ROOT-SEG                      02250000
+   252	               END-IF                                                   02260000
+   253	               IF PAUT-PCB-STATUS NOT EQUAL TO  SPACES AND 'GB'         02270000
+   254	                  DISPLAY 'AUTH SUM  GN FAILED  :' PAUT-PCB-STATUS      02280000
+   255	                  DISPLAY 'KEY FEEDBACK AREA    :' PAUT-KEYFB           02290000
+   256	                    PERFORM 9999-ABEND                                  02300000
+   257	            .                                                           02310000
+   258	       2000-EXIT.                                                       02320000
+   259	            EXIT.                                                       02330000
+   260	      *                                                                 02340000
+   261	      *                                                                 02350000
+   262	      *----------------------------------------------------------------*02360000
+   263	       3000-FIND-NEXT-AUTH-DTL.                                         02370000
+   264	      *----------------------------------------------------------------*02380000
+   265	      *                                                                 02390000
+   266	      *     DISPLAY 'IN 3000 READ CHILD SEGMENT PARA'                   02400002
+   267	            CALL 'CBLTDLI'            USING  FUNC-GNP                   02410000
+   268	                                        PAUTBPCB                        02420000
+   269	                                        PENDING-AUTH-DETAILS            02430000
+   270	                                        CHILD-UNQUAL-SSA.               02440000
+   271	      *        DISPLAY '***************************'                    02450002
+   272	      *        DISPLAY ' AFTER CHILD SEG IMS CALL  '                    02460002
+   273	      *        DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS                    02470002
+   274	      *        DISPLAY 'SEG NAME   : ' PAUT-SEG-NAME                    02480002
+   275	      *        DISPLAY '***************************'                    02490002
+   276	               IF PAUT-PCB-STATUS = SPACES                              02500000
+   277	                    SET MORE-AUTHS       TO TRUE                        02510000
+   278	                    ADD 1                 TO WS-NO-SUMRY-READ           02520000
+   279	                    ADD 1                 TO WS-AUTH-SMRY-PROC-CNT      02530000
+   280	                    MOVE PENDING-AUTH-DETAILS TO CHILD-SEG-REC          02540000
+   281	      *             WRITE OPFIL2-REC                                    02550000
+   282	                    PERFORM 3200-INSERT-CHILD-SEG-GSAM THRU 3200-EXIT   02551000
+   283	               END-IF                                                   02560000
+   284	               IF PAUT-PCB-STATUS = 'GE'                                02570000
+   285	      *             SET NO-MORE-AUTHS    TO TRUE                        02580000
+   286	                    MOVE 'Y' TO WS-END-OF-CHILD-SEG                     02590000
+   287	                    DISPLAY 'CHILD SEG FLAG GE : '                      02600000
+   288	                             WS-END-OF-CHILD-SEG                        02610000
+   289	               END-IF                                                   02620000
+   290	               IF PAUT-PCB-STATUS NOT EQUAL TO  SPACES AND 'GE'         02630000
+   291	                  DISPLAY 'GNP CALL FAILED  :' PAUT-PCB-STATUS          02640000
+   292	                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB               02650000
+   293	                    PERFORM 9999-ABEND                                  02660000
+   294	               END-IF.                                                  02670000
+   295	               INITIALIZE PAUT-PCB-STATUS.                              02680000
+   296	       3000-EXIT.                                                       02690000
+   297	            EXIT.                                                       02700000
+   298	      *                                                                 02710000
+   299	      *----------------------------------------------------------------*02710100
+   300	       3100-INSERT-PARENT-SEG-GSAM.                                     02710200
+   301	      *     DISPLAY 'IN 3100 INSERT-PARENT-SEG-GSAM'                    02710302
+   302	            CALL 'CBLTDLI'       USING  FUNC-ISRT                       02710400
+   303	                                        PASFLPCB                        02710500
+   304	                                        PENDING-AUTH-SUMMARY.           02710600
+   305	      *        DISPLAY '***************************'                    02710802
+   306	      *        DISPLAY ' AFTER PARENT GSAM IMS CALL'                    02710902
+   307	      *        DISPLAY ' PASFL-DBDNAME : ' PASFL-DBDNAME                02711002
+   308	      *        DISPLAY ' PASFL-PCB-PROCOPT : ' PASFL-PCB-PROCOPT        02711102
+   309	      *        DISPLAY 'PCB STATUS: ' PASFL-PCB-STATUS                  02711202
+   310	      *        DISPLAY '***************************'                    02711302
+   311	               IF PASFL-PCB-STATUS NOT EQUAL TO SPACES                  02711401
+   312	                  DISPLAY 'GSAM PARENT FAIL :' PASFL-PCB-STATUS         02711501
+   313	                  DISPLAY 'KFB AREA IN GSAM:' PASFL-KEYFB               02711601
+   314	                  PERFORM 9999-ABEND                                    02711701
+   315	               END-IF.                                                  02711801
+   316	       3100-EXIT.                                                       02712000
+   317	            EXIT.                                                       02713000
+   318	      *----------------------------------------------------------------*02720000
+   319	       3200-INSERT-CHILD-SEG-GSAM.                                      02721000
+   320	      *     DISPLAY 'IN 3200 INSERT-CHILD-SEG-GSAM'                     02721102
+   321	            CALL 'CBLTDLI'       USING  FUNC-ISRT                       02721200
+   322	                                        PADFLPCB                        02721300
+   323	                                        PENDING-AUTH-DETAILS.           02721400
+   324	      *        DISPLAY '***************************'                    02721502
+   325	      *        DISPLAY ' AFTER CHILD GSAM IMS CALL'                     02721602
+   326	      *        DISPLAY 'PADFL-DBDNAME : ' PADFL-DBDNAME                 02721702
+   327	      *        DISPLAY 'PCB STATUS: ' PADFL-PCB-STATUS                  02721802
+   328	      *        DISPLAY 'PADFL-PCB-PROCOPT : ' PADFL-PCB-PROCOPT         02721902
+   329	      *        DISPLAY '***************************'                    02722002
+   330	               IF PADFL-PCB-STATUS NOT EQUAL TO SPACES                  02722101
+   331	                  DISPLAY 'GSAM PARENT FAIL :' PADFL-PCB-STATUS         02722201
+   332	                  DISPLAY 'KFB AREA IN GSAM:' PADFL-KEYFB               02722301
+   333	                  PERFORM 9999-ABEND                                    02722401
+   334	               END-IF.                                                  02722501
+   335	       3200-EXIT.                                                       02722601
+   336	            EXIT.                                                       02723000
+   337	      *----------------------------------------------------------------*02724000
+   338	       4000-FILE-CLOSE.                                                 02730000
+   339	            DISPLAY 'CLOSING THE FILE'.                                 02740000
+   340	      *     CLOSE OPFILE1.                                              02750000
+   341	      *                                                                 02760000
+   342	      *     IF WS-OUTFL1-STATUS =  SPACES OR '00'                       02770000
+   343	      *      CONTINUE                                                   02780000
+   344	      *     ELSE                                                        02790000
+   345	      *      DISPLAY 'ERROR IN CLOSING 1ST FILE:'WS-OUTFL1-STATUS       02800000
+   346	      *     END-IF.                                                     02810000
+   347	      *     CLOSE OPFILE2.                                              02820000
+   348	      *                                                                 02830000
+   349	      *     IF WS-OUTFL2-STATUS =  SPACES OR '00'                       02840000
+   350	      *      CONTINUE                                                   02850000
+   351	      *     ELSE                                                        02860000
+   352	      *      DISPLAY 'ERROR IN CLOSING 2ND FILE:'WS-OUTFL2-STATUS       02870000
+   353	      *     END-IF.                                                     02880000
+   354	       4000-EXIT.                                                       02890000
+   355	            EXIT.                                                       02900000
+   356	      *----------------------------------------------------------------*02910000
+   357	       9999-ABEND.                                                      02920000
+   358	      *----------------------------------------------------------------*02930000
+   359	      *                                                                 02940000
+   360	           DISPLAY 'DBUNLDGS ABENDING ...'                              02950000
+   361	                                                                        02960000
+   362	           MOVE 16 TO RETURN-CODE                                       02970000
+   363	           GOBACK.                                                      02980000
+   364	      *                                                                 02990000
+   365	       9999-EXIT.                                                       03000000
+   366	            EXIT.                                                       03010000
+
+exec
+/bin/zsh -lc "rg -n 'COPY|INCLUDE' legacy/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+136:       COPY IMSFUNCS.                                                   01160000
+143:       COPY CIPAUSMY.                                                   01230000
+147:       COPY CIPAUDTY.                                                   01270000
+154:        COPY PAUTBPCB.                                                  01340000
+155:        COPY PASFLPCB.                                                  01341000
+156:        COPY PADFLPCB.                                                  01342000
+
+exec
+/bin/zsh -lc 'cat program-cards/cards/DBUNLDGS.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "DBUNLDGS",
+ "path": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL",
+ "module": "authorization-ims-db2-mq",
+ "lines": 366,
+ "code_lines": 211,
+ "family": "batch",
+ "starts": {
+  "transactions": [],
+  "jobs": [
+   {
+    "job": "UNLDGSAM",
+    "step": "STEP01",
+    "path": "app/app-authorization-ims-db2-mq/jcl/UNLDGSAM.JCL",
+    "parm": "DLI,DBUNLDGS,DLIGSAMP,,,,,,,,,,,N"
+   }
+  ],
+  "called_by": [],
+  "control_from": []
+ },
+ "inputs": {
+  "linkage_parameters": true,
+  "screens": [],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "ims": true
+ },
+ "outputs": {
+  "screens": [],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "jobs_submitted": []
+ },
+ "control": {
+  "calls": [
+   {
+    "target": "CBLTDLI",
+    "in_tree": false,
+    "evidence": {
+     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:222",
+     "expect": "CBLTDLI"
+    }
+   }
+  ],
+  "calls_dynamic": [],
+  "xctl": [],
+  "link": [],
+  "start": [],
+  "return_transid": [],
+  "other_cics_commands": {}
+ },
+ "copybooks": [
+  {
+   "name": "CIPAUDTY",
+   "path": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy",
+   "evidence": {
+    "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:147",
+    "expect": "CIPAUDTY"
+   }
+  },
+  {
+   "name": "CIPAUSMY",
+   "path": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy",
+   "evidence": {
+    "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:143",
+    "expect": "CIPAUSMY"
+   }
+  },
+  {
+   "name": "IMSFUNCS",
+   "path": "app/app-authorization-ims-db2-mq/cpy/IMSFUNCS.cpy",
+   "evidence": {
+    "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:136",
+    "expect": "IMSFUNCS"
+   }
+  },
+  {
+   "name": "PADFLPCB",
+   "path": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY",
+   "evidence": {
+    "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:156",
+    "expect": "PADFLPCB"
+   }
+  },
+  {
+   "name": "PASFLPCB",
+   "path": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY",
+   "evidence": {
+    "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:155",
+    "expect": "PASFLPCB"
+   }
+  },
+  {
+   "name": "PAUTBPCB",
+   "path": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY",
+   "evidence": {
+    "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:154",
+    "expect": "PAUTBPCB"
+   }
+  }
+ ],
+ "unresolved": [
+  "uses IMS (DL/I): segments read and written are not extracted"
+ ],
+ "notes": null
+}
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/app-authorization-ims-db2-mq/cpy/IMSFUNCS.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'nl -ba legacy/app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.
+     3	      * All Rights Reserved.
+     4	      *
+     5	      * Licensed under the Apache License, Version 2.0 (the "License").
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at
+     8	      *
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0
+    10	      *
+    11	      * Unless required by applicable law or agreed to in writing,
+    12	      * software distributed under the License is distributed on an
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    14	      * either express or implied. See the License for the specific
+    15	      * language governing permissions and limitations under the License
+    16	      ******************************************************************
+    17	       01 FUNC-CODES.
+    18	          05 FUNC-GU                   PIC X(04)      VALUE 'GU  '.
+    19	          05 FUNC-GHU                  PIC X(04)      VALUE 'GHU '.
+    20	          05 FUNC-GN                   PIC X(04)      VALUE 'GN  '.
+    21	          05 FUNC-GHN                  PIC X(04)      VALUE 'GHN '.
+    22	          05 FUNC-GNP                  PIC X(04)      VALUE 'GNP '.
+    23	          05 FUNC-GHNP                 PIC X(04)      VALUE 'GHNP'.
+    24	          05 FUNC-REPL                 PIC X(04)      VALUE 'REPL'.
+    25	          05 FUNC-ISRT                 PIC X(04)      VALUE 'ISRT'.
+    26	          05 FUNC-DLET                 PIC X(04)      VALUE 'DLET'.
+    27	          05 PARMCOUNT                 PIC S9(05) VALUE +4 COMP-5.
+ succeeded in 0ms:
+     1	      *****************************************************************         
+     2	      *   IMS SEGMENT - PENDING AUTHORIZATION SUMMARY                           
+     3	      *****************************************************************         
+     4	      * Copyright Amazon.com, Inc. or its affiliates.
+     5	      * All Rights Reserved.
+     6	      *
+     7	      * Licensed under the Apache License, Version 2.0 (the "License").
+     8	      * You may not use this file except in compliance with the License.
+     9	      * You may obtain a copy of the License at
+    10	      *
+    11	      *    http://www.apache.org/licenses/LICENSE-2.0
+    12	      *
+    13	      * Unless required by applicable law or agreed to in writing,
+    14	      * software distributed under the License is distributed on an
+    15	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    16	      * either express or implied. See the License for the specific
+    17	      * language governing permissions and limitations under the License
+    18	      ******************************************************************
+    19	           05  PA-ACCT-ID                   PIC S9(11) COMP-3.
+    20	           05  PA-CUST-ID                   PIC  9(09).                         
+    21	           05  PA-AUTH-STATUS               PIC  X(01).                         
+    22	           05  PA-ACCOUNT-STATUS            PIC  X(02) OCCURS 5 TIMES.          
+    23	           05  PA-CREDIT-LIMIT              PIC S9(09)V99 COMP-3.               
+    24	           05  PA-CASH-LIMIT                PIC S9(09)V99 COMP-3.               
+    25	           05  PA-CREDIT-BALANCE            PIC S9(09)V99 COMP-3.               
+    26	           05  PA-CASH-BALANCE              PIC S9(09)V99 COMP-3.               
+    27	           05  PA-APPROVED-AUTH-CNT         PIC S9(04) COMP.                    
+    28	           05  PA-DECLINED-AUTH-CNT         PIC S9(04) COMP.                    
+    29	           05  PA-APPROVED-AUTH-AMT         PIC S9(09)V99 COMP-3.               
+    30	           05  PA-DECLINED-AUTH-AMT         PIC S9(09)V99 COMP-3.               
+    31	           05  FILLER                       PIC X(34).                          
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'nl -ba legacy/app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      *****************************************************************         
+     2	      *   IMS SEGMENT - PENDING AUTHORIZATION DETAILS                           
+     3	      *****************************************************************         
+     4	      * Copyright Amazon.com, Inc. or its affiliates.
+     5	      * All Rights Reserved.
+     6	      *
+     7	      * Licensed under the Apache License, Version 2.0 (the "License").
+     8	      * You may not use this file except in compliance with the License.
+     9	      * You may obtain a copy of the License at
+    10	      *
+    11	      *    http://www.apache.org/licenses/LICENSE-2.0
+    12	      *
+    13	      * Unless required by applicable law or agreed to in writing,
+    14	      * software distributed under the License is distributed on an
+    15	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    16	      * either express or implied. See the License for the specific
+    17	      * language governing permissions and limitations under the License
+    18	      ******************************************************************
+    19	           05  PA-AUTHORIZATION-KEY.
+    20	               10 PA-AUTH-DATE-9C           PIC S9(05) COMP-3.                  
+    21	               10 PA-AUTH-TIME-9C           PIC S9(09) COMP-3.                  
+    22	           05  PA-AUTH-ORIG-DATE            PIC  X(06).                         
+    23	           05  PA-AUTH-ORIG-TIME            PIC  X(06).                         
+    24	           05  PA-CARD-NUM                  PIC  X(16).                         
+    25	           05  PA-AUTH-TYPE                 PIC  X(04).                         
+    26	           05  PA-CARD-EXPIRY-DATE          PIC  X(04).                         
+    27	           05  PA-MESSAGE-TYPE              PIC  X(06).                         
+    28	           05  PA-MESSAGE-SOURCE            PIC  X(06).                         
+    29	           05  PA-AUTH-ID-CODE              PIC  X(06).                         
+    30	           05  PA-AUTH-RESP-CODE            PIC  X(02).                         
+    31	               88 PA-AUTH-APPROVED          VALUE '00'.                         
+    32	           05  PA-AUTH-RESP-REASON          PIC  X(04).                         
+    33	           05  PA-PROCESSING-CODE           PIC  9(06).                         
+    34	           05  PA-TRANSACTION-AMT           PIC S9(10)V99 COMP-3.               
+    35	           05  PA-APPROVED-AMT              PIC S9(10)V99 COMP-3.               
+    36	           05  PA-MERCHANT-CATAGORY-CODE    PIC  X(04).                         
+    37	           05  PA-ACQR-COUNTRY-CODE         PIC  X(03).                         
+    38	           05  PA-POS-ENTRY-MODE            PIC  9(02).                         
+    39	           05  PA-MERCHANT-ID               PIC  X(15).                         
+    40	           05  PA-MERCHANT-NAME             PIC  X(22).                         
+    41	           05  PA-MERCHANT-CITY             PIC  X(13).                         
+    42	           05  PA-MERCHANT-STATE            PIC  X(02).                         
+    43	           05  PA-MERCHANT-ZIP              PIC  X(09).                         
+    44	           05  PA-TRANSACTION-ID            PIC  X(15).                         
+    45	           05  PA-MATCH-STATUS              PIC  X(01).                         
+    46	               88 PA-MATCH-PENDING          VALUE 'P'.                          
+    47	               88 PA-MATCH-AUTH-DECLINED    VALUE 'D'.                          
+    48	               88 PA-MATCH-PENDING-EXPIRED  VALUE 'E'.                          
+    49	               88 PA-MATCHED-WITH-TRAN      VALUE 'M'.                          
+    50	           05  PA-AUTH-FRAUD                PIC  X(01).                         
+    51	               88 PA-FRAUD-CONFIRMED        VALUE 'F'.                          
+    52	               88 PA-FRAUD-REMOVED          VALUE 'R'.                          
+    53	           05  PA-FRAUD-RPT-DATE            PIC  X(08).                         
+    54	           05  FILLER                       PIC  X(17).                         
+
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.
+     3	      * All Rights Reserved.
+     4	      *
+     5	      * Licensed under the Apache License, Version 2.0 (the "License").
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at
+     8	      *
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0
+    10	      *
+    11	      * Unless required by applicable law or agreed to in writing,
+    12	      * software distributed under the License is distributed on an
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    14	      * either express or implied. See the License for the specific
+    15	      * language governing permissions and limitations under the License
+    16	      ******************************************************************
+    17	       01 PAUTBPCB.
+    18	          05 PAUT-DBDNAME              PIC X(08).
+    19	          05 PAUT-SEG-LEVEL            PIC X(02).
+    20	          05 PAUT-PCB-STATUS           PIC X(02).
+    21	          05 PAUT-PCB-PROCOPT          PIC X(04).
+    22	          05 FILLER                    PIC S9(05) COMP.
+    23	          05 PAUT-SEG-NAME             PIC X(08).
+    24	          05 PAUT-KEYFB-NAME           PIC S9(05) COMP.
+    25	          05 PAUT-NUM-SENSEGS          PIC S9(05) COMP.
+    26	          05 PAUT-KEYFB                PIC X(255).
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'nl -ba legacy/app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.
+     3	      * All Rights Reserved.
+     4	      *
+     5	      * Licensed under the Apache License, Version 2.0 (the "License").
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at
+     8	      *
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0
+    10	      *
+    11	      * Unless required by applicable law or agreed to in writing,
+    12	      * software distributed under the License is distributed on an
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    14	      * either express or implied. See the License for the specific
+    15	      * language governing permissions and limitations under the License
+    16	      ******************************************************************
+    17	       01 PASFLPCB.
+    18	          05 PASFL-DBDNAME             PIC X(08).
+    19	          05 PASFL-SEG-LEVEL           PIC X(02).
+    20	          05 PASFL-PCB-STATUS          PIC X(02).
+    21	          05 PASFL-PCB-PROCOPT         PIC X(04).
+    22	          05 FILLER                    PIC S9(05) COMP.
+    23	          05 PASFL-SEG-NAME            PIC X(08).
+    24	          05 PASFL-KEYFB-NAME          PIC S9(05) COMP.
+    25	          05 PASFL-NUM-SENSEGS         PIC S9(05) COMP.
+    26	          05 PASFL-KEYFB               PIC X(100).
+
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.
+     3	      * All Rights Reserved.
+     4	      *
+     5	      * Licensed under the Apache License, Version 2.0 (the "License").
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at
+     8	      *
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0
+    10	      *
+    11	      * Unless required by applicable law or agreed to in writing,
+    12	      * software distributed under the License is distributed on an
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    14	      * either express or implied. See the License for the specific
+    15	      * language governing permissions and limitations under the License
+    16	      ******************************************************************
+    17	       01 PADFLPCB.
+    18	          05 PADFL-DBDNAME             PIC X(08).
+    19	          05 PADFL-SEG-LEVEL           PIC X(02).
+    20	          05 PADFL-PCB-STATUS          PIC X(02).
+    21	          05 PADFL-PCB-PROCOPT         PIC X(04).
+    22	          05 FILLER                    PIC S9(05) COMP.
+    23	          05 PADFL-SEG-NAME            PIC X(08).
+    24	          05 PADFL-KEYFB-NAME          PIC S9(05) COMP.
+    25	          05 PADFL-NUM-SENSEGS         PIC S9(05) COMP.
+    26	          05 PADFL-KEYFB               PIC X(255).
+
+exec
+/bin/zsh -lc "rg -n 'CIPAUSMY|CIPAUDTY|PAUTBPCB|PASFLPCB|PADFLPCB|PA-ACCT-ID|DBUNLDGS' data/layouts.json data/stores.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+data/stores.json:333:   "layout": "CIPAUSMY:CIPAUSMY",
+data/stores.json:335:    "CIPAUSMY:CIPAUSMY"
+data/stores.json:355:    "DBUNLDGS",
+data/stores.json:1204:   "layout": "CIPAUSMY:CIPAUSMY",
+data/layouts.json:886:  "CIPAUDTY:CIPAUDTY": {
+data/layouts.json:887:   "record": "CIPAUDTY",
+data/layouts.json:888:   "source": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19",
+data/layouts.json:895:     "name": "CIPAUDTY",
+data/layouts.json:903:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:914:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:928:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:942:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:956:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:970:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:984:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:998:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:1012:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:1026:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:1040:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:1054:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:1068:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:1082:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:1096:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:1110:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:1124:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:1138:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:1152:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:1166:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:1180:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:1194:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:1208:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:1222:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:1236:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:1250:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:1264:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:1278:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:1292:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:1306:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:1584:  "CIPAUSMY:CIPAUSMY": {
+data/layouts.json:1585:   "record": "CIPAUSMY",
+data/layouts.json:1586:   "source": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19",
+data/layouts.json:1593:     "name": "CIPAUSMY",
+data/layouts.json:1601:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:1604:     "name": "PA-ACCT-ID",
+data/layouts.json:1615:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:1629:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:1643:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:1657:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:1671:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:1685:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:1699:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:1713:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:1727:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:1741:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:1755:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:1769:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:1783:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:1788:     "name": "PA-ACCT-ID",
+data/layouts.json:181081:  "PADFLPCB:PADFLPCB": {
+data/layouts.json:181082:   "record": "PADFLPCB",
+data/layouts.json:181083:   "source": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:17",
+data/layouts.json:181090:     "name": "PADFLPCB",
+data/layouts.json:181098:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:17"
+data/layouts.json:181112:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:18"
+data/layouts.json:181126:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:19"
+data/layouts.json:181140:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:20"
+data/layouts.json:181154:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:21"
+data/layouts.json:181168:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:22"
+data/layouts.json:181182:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:23"
+data/layouts.json:181196:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:24"
+data/layouts.json:181210:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:25"
+data/layouts.json:181224:     "at": "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:26"
+data/layouts.json:181327:  "PASFLPCB:PASFLPCB": {
+data/layouts.json:181328:   "record": "PASFLPCB",
+data/layouts.json:181329:   "source": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:17",
+data/layouts.json:181336:     "name": "PASFLPCB",
+data/layouts.json:181344:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:17"
+data/layouts.json:181358:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:18"
+data/layouts.json:181372:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:19"
+data/layouts.json:181386:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:20"
+data/layouts.json:181400:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:21"
+data/layouts.json:181414:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:22"
+data/layouts.json:181428:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:23"
+data/layouts.json:181442:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:24"
+data/layouts.json:181456:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:25"
+data/layouts.json:181470:     "at": "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:26"
+data/layouts.json:181573:  "PAUTBPCB:PAUTBPCB": {
+data/layouts.json:181574:   "record": "PAUTBPCB",
+data/layouts.json:181575:   "source": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:17",
+data/layouts.json:181582:     "name": "PAUTBPCB",
+data/layouts.json:181590:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:17"
+data/layouts.json:181604:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:18"
+data/layouts.json:181618:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:19"
+data/layouts.json:181632:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:20"
+data/layouts.json:181646:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:21"
+data/layouts.json:181660:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:22"
+data/layouts.json:181674:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:23"
+data/layouts.json:181688:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:24"
+data/layouts.json:181702:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:25"
+data/layouts.json:181716:     "at": "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:26"
+data/layouts.json:190084:     "name": "PA-ACCT-ID",
+data/layouts.json:190095:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:190109:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:190123:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:190137:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:190151:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:190165:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:190179:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:190193:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:190207:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:190221:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:190235:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:190249:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:190263:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:190268:     "name": "PA-ACCT-ID",
+data/layouts.json:190490:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:190504:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:190518:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:190532:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:190546:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:190560:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:190574:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:190588:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:190602:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:190616:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:190630:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:190644:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:190658:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:190672:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:190686:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:190700:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:190714:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:190728:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:190742:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:190756:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:190770:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:190784:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:190798:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:190812:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:190826:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:190840:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:190854:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:190868:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:190882:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:236176:     "name": "PA-ACCT-ID",
+data/layouts.json:236187:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:236201:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:236215:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:236229:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:236243:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:236257:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:236271:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:236285:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:236299:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:236313:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:236327:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:236341:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:236355:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:236360:     "name": "PA-ACCT-ID",
+data/layouts.json:236582:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:236596:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:236610:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:236624:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:236638:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:236652:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:236666:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:236680:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:236694:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:236708:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:236722:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:236736:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:236750:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:236764:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:236778:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:236792:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:236806:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:236820:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:236834:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:236848:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:236862:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:236876:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:236890:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:236904:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:236918:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:236932:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:236946:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:236960:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:236974:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:238440:     "name": "PA-ACCT-ID",
+data/layouts.json:238451:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:238465:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:238479:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:238493:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:238507:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:238521:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:238535:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:238549:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:238563:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:238577:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:238591:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:238605:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:238619:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:238624:     "name": "PA-ACCT-ID",
+data/layouts.json:238846:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:238860:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:238874:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:238888:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:238902:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:238916:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:238930:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:238944:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:238958:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:238972:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:238986:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:239000:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:239014:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:239028:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:239042:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:239056:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:239070:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:239084:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:239098:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:239112:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:239126:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:239140:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:239154:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:239168:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:239182:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:239196:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:239210:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:239224:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:239238:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:240767:     "name": "PA-ACCT-ID",
+data/layouts.json:240778:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:240792:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:240806:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:240820:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:240834:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:240848:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:240862:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:240876:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:240890:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:240904:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:240918:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:240932:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:240946:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:240951:     "name": "PA-ACCT-ID",
+data/layouts.json:241173:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:241187:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:241201:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:241215:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:241229:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:241243:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:241257:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:241271:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:241285:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:241299:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:241313:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:241327:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:241341:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:241355:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:241369:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:241383:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:241397:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:241411:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:241425:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:241439:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:241453:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:241467:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:241481:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:241495:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:241509:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:241523:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:241537:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:241551:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:241565:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:242518:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:242532:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:242546:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:242560:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:242574:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:242588:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:242602:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:242616:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:242630:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:242644:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:242658:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:242672:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:242686:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:242700:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:242714:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:242728:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:242742:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:242756:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:242770:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:242784:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:242798:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:242812:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:242826:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:242840:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:242854:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:242868:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:242882:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:242896:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:242910:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:271304:  "DBUNLDGS:OPFIL1-REC": {
+data/layouts.json:271306:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:53",
+data/layouts.json:271324:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:53"
+data/layouts.json:271342:  "DBUNLDGS:OPFIL2-REC": {
+data/layouts.json:271344:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:54",
+data/layouts.json:271359:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:54"
+data/layouts.json:271373:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:55"
+data/layouts.json:271387:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:56"
+data/layouts.json:271419:  "DBUNLDGS:WS-VARIABLES": {
+data/layouts.json:271421:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:57",
+data/layouts.json:271436:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:57"
+data/layouts.json:271450:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:58"
+data/layouts.json:271464:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:59"
+data/layouts.json:271478:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:60"
+data/layouts.json:271492:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:61"
+data/layouts.json:271506:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:62"
+data/layouts.json:271520:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:63"
+data/layouts.json:271534:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:64"
+data/layouts.json:271548:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:65"
+data/layouts.json:271562:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:67"
+data/layouts.json:271576:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:68"
+data/layouts.json:271590:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:69"
+data/layouts.json:271604:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:70"
+data/layouts.json:271618:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:71"
+data/layouts.json:271632:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:72"
+data/layouts.json:271646:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:73"
+data/layouts.json:271660:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:75"
+data/layouts.json:271674:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:78"
+data/layouts.json:271688:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:81"
+data/layouts.json:271702:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:84"
+data/layouts.json:271716:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:85"
+data/layouts.json:271730:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:86"
+data/layouts.json:271744:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:87"
+data/layouts.json:271758:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:88"
+data/layouts.json:271772:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:89"
+data/layouts.json:271783:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:92"
+data/layouts.json:271797:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:93"
+data/layouts.json:271811:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:94"
+data/layouts.json:272087:  "DBUNLDGS:WS-IMS-VARIABLES": {
+data/layouts.json:272089:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:96",
+data/layouts.json:272104:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:96"
+data/layouts.json:272118:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:100"
+data/layouts.json:272132:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:110"
+data/layouts.json:272159:  "DBUNLDGS:ROOT-UNQUAL-SSA": {
+data/layouts.json:272161:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:115",
+data/layouts.json:272176:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:115"
+data/layouts.json:272190:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:116"
+data/layouts.json:272204:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:117"
+data/layouts.json:272231:  "DBUNLDGS:CHILD-UNQUAL-SSA": {
+data/layouts.json:272233:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:119",
+data/layouts.json:272248:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:119"
+data/layouts.json:272262:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:120"
+data/layouts.json:272276:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:121"
+data/layouts.json:272303:  "DBUNLDGS:PRM-INFO": {
+data/layouts.json:272305:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:123",
+data/layouts.json:272320:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:123"
+data/layouts.json:272334:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:124"
+data/layouts.json:272348:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:125"
+data/layouts.json:272362:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:126"
+data/layouts.json:272376:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:127"
+data/layouts.json:272390:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:128"
+data/layouts.json:272404:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:129"
+data/layouts.json:272418:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:130"
+data/layouts.json:272432:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:133"
+data/layouts.json:272513:  "DBUNLDGS:PENDING-AUTH-SUMMARY": {
+data/layouts.json:272515:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:142",
+data/layouts.json:272530:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:142"
+data/layouts.json:272533:     "name": "PA-ACCT-ID",
+data/layouts.json:272544:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:272558:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:272572:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:272586:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:272600:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:272614:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:272628:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:272642:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:272656:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:272670:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:272684:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:272698:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:272712:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:272717:     "name": "PA-ACCT-ID",
+data/layouts.json:272911:  "DBUNLDGS:PENDING-AUTH-DETAILS": {
+data/layouts.json:272913:   "source": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:146",
+data/layouts.json:272928:     "at": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:146"
+data/layouts.json:272939:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:272953:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:272967:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:272981:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:272995:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:273009:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:273023:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:273037:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:273051:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:273065:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:273079:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:273093:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:273107:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:273121:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:273135:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:273149:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:273163:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:273177:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:273191:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:273205:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:273219:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:273233:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:273247:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:273261:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:273275:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:273289:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:273303:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:273317:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:273331:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:275059:     "name": "PA-ACCT-ID",
+data/layouts.json:275070:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:275084:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:275098:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:275112:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:275126:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:275140:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:275154:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:275168:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:275182:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:275196:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:275210:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:275224:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:275238:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:275243:     "name": "PA-ACCT-ID",
+data/layouts.json:275465:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:275479:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:275493:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:275507:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:275521:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:275535:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:275549:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:275563:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:275577:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:275591:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:275605:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:275619:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:275633:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:275647:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:275661:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:275675:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:275689:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:275703:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:275717:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:275731:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:275745:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:275759:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:275773:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:275787:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:275801:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:275815:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:275829:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:275843:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:275857:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+data/layouts.json:277408:     "name": "PA-ACCT-ID",
+data/layouts.json:277419:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+data/layouts.json:277433:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+data/layouts.json:277447:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+data/layouts.json:277461:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+data/layouts.json:277475:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+data/layouts.json:277489:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+data/layouts.json:277503:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+data/layouts.json:277517:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+data/layouts.json:277531:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+data/layouts.json:277545:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+data/layouts.json:277559:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+data/layouts.json:277573:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+data/layouts.json:277587:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+data/layouts.json:277592:     "name": "PA-ACCT-ID",
+data/layouts.json:277814:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+data/layouts.json:277828:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+data/layouts.json:277842:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+data/layouts.json:277856:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+data/layouts.json:277870:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+data/layouts.json:277884:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+data/layouts.json:277898:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+data/layouts.json:277912:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+data/layouts.json:277926:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+data/layouts.json:277940:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+data/layouts.json:277954:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+data/layouts.json:277968:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+data/layouts.json:277982:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+data/layouts.json:277996:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+data/layouts.json:278010:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+data/layouts.json:278024:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+data/layouts.json:278038:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+data/layouts.json:278052:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+data/layouts.json:278066:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+data/layouts.json:278080:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+data/layouts.json:278094:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+data/layouts.json:278108:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+data/layouts.json:278122:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+data/layouts.json:278136:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+data/layouts.json:278150:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+data/layouts.json:278164:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+data/layouts.json:278178:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+data/layouts.json:278192:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+data/layouts.json:278206:     "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+
+exec
+/bin/zsh -lc "python3 -c 'import json; d=json.load(open(\"data/layouts.json\")); print(type(d).__name__,list(d)[:12]); s=json.load(open(\"data/stores.json\")); print(type(s).__name__,list(s)[:12])'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+dict ['records', 'problems']
+dict ['stores', 'decisions_applied']
+
+exec
+/bin/zsh -lc "sed -n '318,365p' data/stores.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+   "writers": [
+    "PAUDBUNL"
+   ],
+   "readers": [
+    "PAUDBLOD"
+   ],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 100,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CIPAUSMY:CIPAUSMY",
+   "layout_candidates": [
+    "CIPAUSMY:CIPAUSMY"
+   ],
+   "fd_records": [
+    "PAUDBLOD:INFIL1-REC",
+    "PAUDBUNL:OPFIL1-REC"
+   ],
+   "decided": "D5. PAUDBUNL moves the root segment PENDING-AUTH-SUMMARY into the record it writes (legacy/app/app-authorization-ims-db2-mq/cbl/PAUDBUNL.CBL:227-233) and PAUDBLOD moves it back (PAUDBLOD.CBL:229).",
+   "open": []
+  },
+  {
+   "entity": "hierarchical database (segments not extracted)",
+   "context": "authorizations",
+   "names": [
+    "IMS"
+   ],
+   "writers": [
+    "CBPAUP0C",
+    "COPAUA0C",
+    "COPAUS0C",
+    "COPAUS1C",
+    "DBUNLDGS",
+    "PAUDBLOD",
+    "PAUDBUNL"
+   ],
+   "readers": [],
+   "kind": "hierarchical"
+  },
+  {
+   "entity": "table CARDDEMO.AUTHFRDS",
+   "context": "authorizations",
+   "names": [
+
+codex
+DBUNLDGS copies roots and children to GSAM through IMS calls. It accepts only a blank status as success; root `GB` and child `GE` end their respective loops. The ordinary file writes are commented out, and a child insert failure displays `GSAM PARENT FAIL :` as the source does. I’ll include those details in the scenarios.
+exec
+/bin/zsh -lc "python3 -c 'import json; d=json.load(open(\"data/layouts.json\"))[\"records\"]; print(type(d).__name__); print(json.dumps({k:v for k,v in d.items() if k in [\"CIPAUSMY:CIPAUSMY\",\"CIPAUDTY:CIPAUDTY\"]},indent=1))'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+dict
+{
+ "CIPAUDTY:CIPAUDTY": {
+  "record": "CIPAUDTY",
+  "source": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19",
+  "origin": "copybook",
+  "section": null,
+  "fd": null,
+  "length": 200,
+  "fields": [
+   {
+    "name": "CIPAUDTY",
+    "level": 1,
+    "offset": 0,
+    "length": 200,
+    "kind": "group",
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+   },
+   {
+    "name": "PA-AUTHORIZATION-KEY",
+    "level": 5,
+    "offset": 0,
+    "length": 8,
+    "kind": "group",
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19"
+   },
+   {
+    "name": "PA-AUTH-DATE-9C",
+    "level": 10,
+    "offset": 0,
+    "length": 3,
+    "kind": "packed",
+    "digits": 5,
+    "scale": 0,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:20"
+   },
+   {
+    "name": "PA-AUTH-TIME-9C",
+    "level": 10,
+    "offset": 3,
+    "length": 5,
+    "kind": "packed",
+    "digits": 9,
+    "scale": 0,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:21"
+   },
+   {
+    "name": "PA-AUTH-ORIG-DATE",
+    "level": 5,
+    "offset": 8,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:22"
+   },
+   {
+    "name": "PA-AUTH-ORIG-TIME",
+    "level": 5,
+    "offset": 14,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:23"
+   },
+   {
+    "name": "PA-CARD-NUM",
+    "level": 5,
+    "offset": 20,
+    "length": 16,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:24"
+   },
+   {
+    "name": "PA-AUTH-TYPE",
+    "level": 5,
+    "offset": 36,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:25"
+   },
+   {
+    "name": "PA-CARD-EXPIRY-DATE",
+    "level": 5,
+    "offset": 40,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:26"
+   },
+   {
+    "name": "PA-MESSAGE-TYPE",
+    "level": 5,
+    "offset": 44,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:27"
+   },
+   {
+    "name": "PA-MESSAGE-SOURCE",
+    "level": 5,
+    "offset": 50,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:28"
+   },
+   {
+    "name": "PA-AUTH-ID-CODE",
+    "level": 5,
+    "offset": 56,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:29"
+   },
+   {
+    "name": "PA-AUTH-RESP-CODE",
+    "level": 5,
+    "offset": 62,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:30"
+   },
+   {
+    "name": "PA-AUTH-RESP-REASON",
+    "level": 5,
+    "offset": 64,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:32"
+   },
+   {
+    "name": "PA-PROCESSING-CODE",
+    "level": 5,
+    "offset": 68,
+    "length": 6,
+    "kind": "zoned",
+    "digits": 6,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:33"
+   },
+   {
+    "name": "PA-TRANSACTION-AMT",
+    "level": 5,
+    "offset": 74,
+    "length": 7,
+    "kind": "packed",
+    "digits": 12,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:34"
+   },
+   {
+    "name": "PA-APPROVED-AMT",
+    "level": 5,
+    "offset": 81,
+    "length": 7,
+    "kind": "packed",
+    "digits": 12,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
+   },
+   {
+    "name": "PA-MERCHANT-CATAGORY-CODE",
+    "level": 5,
+    "offset": 88,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:36"
+   },
+   {
+    "name": "PA-ACQR-COUNTRY-CODE",
+    "level": 5,
+    "offset": 92,
+    "length": 3,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:37"
+   },
+   {
+    "name": "PA-POS-ENTRY-MODE",
+    "level": 5,
+    "offset": 95,
+    "length": 2,
+    "kind": "zoned",
+    "digits": 2,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:38"
+   },
+   {
+    "name": "PA-MERCHANT-ID",
+    "level": 5,
+    "offset": 97,
+    "length": 15,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:39"
+   },
+   {
+    "name": "PA-MERCHANT-NAME",
+    "level": 5,
+    "offset": 112,
+    "length": 22,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:40"
+   },
+   {
+    "name": "PA-MERCHANT-CITY",
+    "level": 5,
+    "offset": 134,
+    "length": 13,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:41"
+   },
+   {
+    "name": "PA-MERCHANT-STATE",
+    "level": 5,
+    "offset": 147,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:42"
+   },
+   {
+    "name": "PA-MERCHANT-ZIP",
+    "level": 5,
+    "offset": 149,
+    "length": 9,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:43"
+   },
+   {
+    "name": "PA-TRANSACTION-ID",
+    "level": 5,
+    "offset": 158,
+    "length": 15,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:44"
+   },
+   {
+    "name": "PA-MATCH-STATUS",
+    "level": 5,
+    "offset": 173,
+    "length": 1,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:45"
+   },
+   {
+    "name": "PA-AUTH-FRAUD",
+    "level": 5,
+    "offset": 174,
+    "length": 1,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:50"
+   },
+   {
+    "name": "PA-FRAUD-RPT-DATE",
+    "level": 5,
+    "offset": 175,
+    "length": 8,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:53"
+   },
+   {
+    "name": "FILLER",
+    "level": 5,
+    "offset": 183,
+    "length": 17,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:54"
+   }
+  ],
+  "elements": [
+   {
+    "name": "PA-AUTH-DATE-9C",
+    "offset": 0,
+    "length": 3,
+    "kind": "packed",
+    "digits": 5,
+    "scale": 0,
+    "signed": true
+   },
+   {
+    "name": "PA-AUTH-TIME-9C",
+    "offset": 3,
+    "length": 5,
+    "kind": "packed",
+    "digits": 9,
+    "scale": 0,
+    "signed": true
+   },
+   {
+    "name": "PA-AUTH-ORIG-DATE",
+    "offset": 8,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-AUTH-ORIG-TIME",
+    "offset": 14,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-CARD-NUM",
+    "offset": 20,
+    "length": 16,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-AUTH-TYPE",
+    "offset": 36,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-CARD-EXPIRY-DATE",
+    "offset": 40,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MESSAGE-TYPE",
+    "offset": 44,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MESSAGE-SOURCE",
+    "offset": 50,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-AUTH-ID-CODE",
+    "offset": 56,
+    "length": 6,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-AUTH-RESP-CODE",
+    "offset": 62,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-AUTH-RESP-REASON",
+    "offset": 64,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-PROCESSING-CODE",
+    "offset": 68,
+    "length": 6,
+    "kind": "zoned",
+    "digits": 6,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-TRANSACTION-AMT",
+    "offset": 74,
+    "length": 7,
+    "kind": "packed",
+    "digits": 12,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "PA-APPROVED-AMT",
+    "offset": 81,
+    "length": 7,
+    "kind": "packed",
+    "digits": 12,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "PA-MERCHANT-CATAGORY-CODE",
+    "offset": 88,
+    "length": 4,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-ACQR-COUNTRY-CODE",
+    "offset": 92,
+    "length": 3,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-POS-ENTRY-MODE",
+    "offset": 95,
+    "length": 2,
+    "kind": "zoned",
+    "digits": 2,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MERCHANT-ID",
+    "offset": 97,
+    "length": 15,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MERCHANT-NAME",
+    "offset": 112,
+    "length": 22,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MERCHANT-CITY",
+    "offset": 134,
+    "length": 13,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MERCHANT-STATE",
+    "offset": 147,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MERCHANT-ZIP",
+    "offset": 149,
+    "length": 9,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-TRANSACTION-ID",
+    "offset": 158,
+    "length": 15,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-MATCH-STATUS",
+    "offset": 173,
+    "length": 1,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-AUTH-FRAUD",
+    "offset": 174,
+    "length": 1,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-FRAUD-RPT-DATE",
+    "offset": 175,
+    "length": 8,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "FILLER",
+    "offset": 183,
+    "length": 17,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   }
+  ],
+  "raw": [
+   [
+    0,
+    3
+   ],
+   [
+    3,
+    5
+   ],
+   [
+    74,
+    7
+   ],
+   [
+    81,
+    7
+   ]
+  ],
+  "redefines": [],
+  "flags": []
+ },
+ "CIPAUSMY:CIPAUSMY": {
+  "record": "CIPAUSMY",
+  "source": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19",
+  "origin": "copybook",
+  "section": null,
+  "fd": null,
+  "length": 100,
+  "fields": [
+   {
+    "name": "CIPAUSMY",
+    "level": 1,
+    "offset": 0,
+    "length": 100,
+    "kind": "group",
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+   },
+   {
+    "name": "PA-ACCT-ID",
+    "level": 5,
+    "offset": 0,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 0,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+   },
+   {
+    "name": "PA-CUST-ID",
+    "level": 5,
+    "offset": 6,
+    "length": 9,
+    "kind": "zoned",
+    "digits": 9,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:20"
+   },
+   {
+    "name": "PA-AUTH-STATUS",
+    "level": 5,
+    "offset": 15,
+    "length": 1,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:21"
+   },
+   {
+    "name": "PA-ACCOUNT-STATUS",
+    "level": 5,
+    "offset": 16,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 5,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:22"
+   },
+   {
+    "name": "PA-CREDIT-LIMIT",
+    "level": 5,
+    "offset": 26,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:23"
+   },
+   {
+    "name": "PA-CASH-LIMIT",
+    "level": 5,
+    "offset": 32,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:24"
+   },
+   {
+    "name": "PA-CREDIT-BALANCE",
+    "level": 5,
+    "offset": 38,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:25"
+   },
+   {
+    "name": "PA-CASH-BALANCE",
+    "level": 5,
+    "offset": 44,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:26"
+   },
+   {
+    "name": "PA-APPROVED-AUTH-CNT",
+    "level": 5,
+    "offset": 50,
+    "length": 2,
+    "kind": "binary",
+    "digits": 4,
+    "scale": 0,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27"
+   },
+   {
+    "name": "PA-DECLINED-AUTH-CNT",
+    "level": 5,
+    "offset": 52,
+    "length": 2,
+    "kind": "binary",
+    "digits": 4,
+    "scale": 0,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:28"
+   },
+   {
+    "name": "PA-APPROVED-AUTH-AMT",
+    "level": 5,
+    "offset": 54,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:29"
+   },
+   {
+    "name": "PA-DECLINED-AUTH-AMT",
+    "level": 5,
+    "offset": 60,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:30"
+   },
+   {
+    "name": "FILLER",
+    "level": 5,
+    "offset": 66,
+    "length": 34,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false,
+    "occurs": 1,
+    "in_occurs": 1,
+    "under_redefines": false,
+    "at": "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:31"
+   }
+  ],
+  "elements": [
+   {
+    "name": "PA-ACCT-ID",
+    "offset": 0,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 0,
+    "signed": true
+   },
+   {
+    "name": "PA-CUST-ID",
+    "offset": 6,
+    "length": 9,
+    "kind": "zoned",
+    "digits": 9,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-AUTH-STATUS",
+    "offset": 15,
+    "length": 1,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-ACCOUNT-STATUS-1",
+    "offset": 16,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-ACCOUNT-STATUS-2",
+    "offset": 18,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-ACCOUNT-STATUS-3",
+    "offset": 20,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-ACCOUNT-STATUS-4",
+    "offset": 22,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-ACCOUNT-STATUS-5",
+    "offset": 24,
+    "length": 2,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   },
+   {
+    "name": "PA-CREDIT-LIMIT",
+    "offset": 26,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "PA-CASH-LIMIT",
+    "offset": 32,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "PA-CREDIT-BALANCE",
+    "offset": 38,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "PA-CASH-BALANCE",
+    "offset": 44,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "PA-APPROVED-AUTH-CNT",
+    "offset": 50,
+    "length": 2,
+    "kind": "binary",
+    "digits": 4,
+    "scale": 0,
+    "signed": true
+   },
+   {
+    "name": "PA-DECLINED-AUTH-CNT",
+    "offset": 52,
+    "length": 2,
+    "kind": "binary",
+    "digits": 4,
+    "scale": 0,
+    "signed": true
+   },
+   {
+    "name": "PA-APPROVED-AUTH-AMT",
+    "offset": 54,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "PA-DECLINED-AUTH-AMT",
+    "offset": 60,
+    "length": 6,
+    "kind": "packed",
+    "digits": 11,
+    "scale": 2,
+    "signed": true
+   },
+   {
+    "name": "FILLER",
+    "offset": 66,
+    "length": 34,
+    "kind": "alnum",
+    "digits": 0,
+    "scale": 0,
+    "signed": false
+   }
+  ],
+  "raw": [
+   [
+    0,
+    6
+   ],
+   [
+    26,
+    6
+   ],
+   [
+    32,
+    6
+   ],
+   [
+    38,
+    6
+   ],
+   [
+    44,
+    6
+   ],
+   [
+    50,
+    2
+   ],
+   [
+    52,
+    2
+   ],
+   [
+    54,
+    6
+   ],
+   [
+    60,
+    6
+   ]
+  ],
+  "redefines": [],
+  "flags": []
+ }
+}
+
+exec
+/bin/zsh -lc "python3 -c 's=[\"STARTING PROGRAM DBUNLDGS::\",\"*-------------------------------------*\",\"TODAYS DATE            :220610\",\" \",\"CLOSING THE FILE\",\"CHILD SEG FLAG GE : Y\",\"AUTH SUM  GN FAILED  :GE\",\"KEY FEEDBACK AREA    :\",\"GNP CALL FAILED  :GB\",\"KFB AREA IN CHILD:\",\"GSAM PARENT FAIL :FW\",\"KFB AREA IN GSAM:\",\"DBUNLDGS ABENDING ...\"]; print(\"\\n\".join(str(len(x))+\" \"+repr(x) for x in s))'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+27 'STARTING PROGRAM DBUNLDGS::'
+39 '*-------------------------------------*'
+30 'TODAYS DATE            :220610'
+1 ' '
+16 'CLOSING THE FILE'
+21 'CHILD SEG FLAG GE : Y'
+24 'AUTH SUM  GN FAILED  :GE'
+22 'KEY FEEDBACK AREA    :'
+20 'GNP CALL FAILED  :GB'
+18 'KFB AREA IN CHILD:'
+20 'GSAM PARENT FAIL :FW'
+17 'KFB AREA IN GSAM:'
+21 'DBUNLDGS ABENDING ...'
+
+exec
+/bin/zsh -lc "python3 -c 'r={\"negative-root\":bytes.fromhex(\"12345678901D\")+bytes([0xE2])*94,\"zero-root\":bytes.fromhex(\"00000000000C\")+bytes([0xE3])*94,\"positive-root\":bytes.fromhex(\"00000000001C\")+bytes([0xE4])*94,\"invalid-root\":bytes.fromhex(\"0000000000AC\")+bytes([0xE5])*94,\"child-a\":bytes([0xC1])*200,\"child-b\":bytes([0xC2])*200}; import json; print(json.dumps({k:{\"hex\":v.hex().upper(),\"length\":len(v)} for k,v in r.items()},indent=2)); print(\"PAUT/PADFL feedback:\",\"0123456789\"*25+\"12345\"); print(\"PASFL feedback:\",\"0123456789\"*10)'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+  "negative-root": {
+    "hex": "12345678901DE2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2",
+    "length": 100
+  },
+  "zero-root": {
+    "hex": "00000000000CE3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3",
+    "length": 100
+  },
+  "positive-root": {
+    "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+    "length": 100
+  },
+  "invalid-root": {
+    "hex": "0000000000ACE5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5",
+    "length": 100
+  },
+  "child-a": {
+    "hex": "C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1",
+    "length": 200
+  },
+  "child-b": {
+    "hex": "C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2",
+    "length": 200
+  }
+}
+PAUT/PADFL feedback: 012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345
+PASFL feedback: 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+
+codex
+The copybooks define a 100-byte summary and a 200-byte detail record. GSAM receives those segment buffers directly, so the detail output has no root-key prefix. `PA-ACCT-ID IS NUMERIC` is the only data validation; I’ll cover rejected account bytes, unchanged payloads, and the failure path for each IMS call.
+codex
+These are independent batch runs; there are no screens, AID keys, or program transfers. Stores use PCB names because the active source supplies no DD or dataset bindings.
+
+`ims_responses` scripts successive `CBLTDLI` replies; `record_index` selects a zero-based `given.data` entry. `messages` records the complete ordered call trace, with `using` naming the arguments. Hex values specify complete literal record bytes, including FILLER. `output_contains` lists all DISPLAY records in order; lengths exclude platform line terminators.
+
+`data_changes` records successful ISRT calls; platform commit, rollback, and failed-call side effects are unspecified. Normal RETURN-CODE is unassigned. The malformed-account scenario assumes the same-picture packed MOVE preceding validation does not trigger platform numeric checking.
+
+```json
+{
+  "program": "DBUNLDGS",
+  "scenarios": [
+    {
+      "id": "first-entry-empty-database",
+      "purpose": "First entry prints the date, ignores SYSIN, and ends on root GB without inserts; normal RETURN-CODE is omitted because the source does not assign it.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [],
+        "clock": "2022-06-10 10:00:00",
+        "SYSIN": "99 00001 00001 Y ",
+        "pcbs": {"PAUT-PCB-STATUS": "BA"},
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GB"}}
+        ]
+      },
+      "when": {"run": true, "parm": "DLI,DBUNLDGS,DLIGSAMP,,,,,,,,,,,N"},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "CLOSING THE FILE", "length": 16}
+        ],
+        "exit": {"kind": "GOBACK"}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:159-194",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:221-225",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:249-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:338-355"
+      ]
+    },
+    {
+      "id": "copy-roots-and-children-verbatim",
+      "purpose": "Negative and zero numeric account IDs pass; all other bytes, including invalid numeric payloads and FILLER, are copied as the source does; child GE is cleared before the next root and the child-loop flag is reset; normal RETURN-CODE is unassigned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "-12345678901",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "12345678901DE2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2",
+                "length": 100
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": {"PA-ACCT-ID": "-12345678901", "occurrence": 1},
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1",
+                "length": 200
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": {"PA-ACCT-ID": "-12345678901", "occurrence": 2},
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2",
+                "length": 200
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000000",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000000CE3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 1},
+          {"function": "ISRT", "pcb": "PADFLPCB", "returns": {"PADFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 2},
+          {"function": "ISRT", "pcb": "PADFLPCB", "returns": {"PADFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GE"}},
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 3},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GE"}},
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GB"}}
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PADFLPCB", "PENDING-AUTH-DETAILS"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PADFLPCB", "PENDING-AUTH-DETAILS"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "12345678901DE2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2",
+                "length": 100
+              }
+            }
+          },
+          {
+            "store": "PADFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1",
+                "length": 200
+              }
+            }
+          },
+          {
+            "store": "PADFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2",
+                "length": 200
+              }
+            }
+          },
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000000CE3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3",
+                "length": 100
+              }
+            }
+          }
+        ],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "CHILD SEG FLAG GE : Y", "length": 21},
+          {"text": "CHILD SEG FLAG GE : Y", "length": 21},
+          {"text": "CLOSING THE FILE", "length": 16}
+        ],
+        "exit": {"kind": "GOBACK"}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:170-179",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:221-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:267-295",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:300-334",
+        "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19-31",
+        "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19-54",
+        "app/app-authorization-ims-db2-mq/cpy/IMSFUNCS.cpy:20-25"
+      ]
+    },
+    {
+      "id": "nonnumeric-account-is-silently-skipped",
+      "purpose": "An invalid packed digit fails PA-ACCT-ID IS NUMERIC and silently skips both inserts and all GNP calls, as the source does; assumes the preceding same-picture MOVE does not trap; normal RETURN-CODE is unassigned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": {"hex": "0000000000AC"},
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "0000000000ACE5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GB"}}
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "CLOSING THE FILE", "length": 16}
+        ],
+        "exit": {"kind": "GOBACK"}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:232-256",
+        "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+      ]
+    },
+    {
+      "id": "root-ge-is-fatal",
+      "purpose": "A root GN returning GE is fatal rather than normal end-of-database, as the source does; PAUT-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {
+            "function": "GN  ",
+            "pcb": "PAUTBPCB",
+            "returns": {
+              "PAUT-PCB-STATUS": "GE",
+              "PAUT-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "AUTH SUM  GN FAILED  :GE", "length": 24},
+          {
+            "text": "KEY FEEDBACK AREA    :012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 277
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:221-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "root-fw-is-fatal",
+      "purpose": "Every root status other than spaces or GB is fatal (FW here), despite the unused STATUS-OK definition, as the source does; PAUT-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {
+            "function": "GN  ",
+            "pcb": "PAUTBPCB",
+            "returns": {
+              "PAUT-PCB-STATUS": "FW",
+              "PAUT-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "AUTH SUM  GN FAILED  :FW", "length": 24},
+          {
+            "text": "KEY FEEDBACK AREA    :012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 277
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:100-109",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:232-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "child-gb-is-fatal",
+      "purpose": "Every child status other than spaces or GE is fatal (GB here), after the parent insert has succeeded, as the source does; PAUT-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000001",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {
+            "function": "GNP ",
+            "pcb": "PAUTBPCB",
+            "returns": {
+              "PAUT-PCB-STATUS": "GB",
+              "PAUT-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            }
+          }
+        ],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "GNP CALL FAILED  :GB", "length": 20},
+          {
+            "text": "KFB AREA IN CHILD:012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 273
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:232-246",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:267-295",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "parent-gsam-insert-fails",
+      "purpose": "Every nonblank parent ISRT status is fatal (FW here); no child call or closing display follows, as the source does; PASFL-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000001",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {
+            "function": "ISRT",
+            "pcb": "PASFLPCB",
+            "returns": {
+              "PASFL-PCB-STATUS": "FW",
+              "PASFL-KEYFB": "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "GSAM PARENT FAIL :FW", "length": 20},
+          {
+            "text": "KFB AREA IN GSAM:0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+            "length": 117
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:236-246",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:300-315",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "child-gsam-insert-fails",
+      "purpose": "Every nonblank child ISRT status is fatal (FW here), misleadingly displaying GSAM PARENT FAIL as the source does; parent ISRT already succeeded; PADFL-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000001",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": {"PA-ACCT-ID": "+00000000001", "occurrence": 1},
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1",
+                "length": 200
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 1},
+          {
+            "function": "ISRT",
+            "pcb": "PADFLPCB",
+            "returns": {
+              "PADFL-PCB-STATUS": "FW",
+              "PADFL-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PADFLPCB", "PENDING-AUTH-DETAILS"]}
+        ],
+        "data_changes": [
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            }
+          }
+        ],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "GSAM PARENT FAIL :FW", "length": 20},
+          {
+            "text": "KFB AREA IN GSAM:012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 272
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:236-246",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:276-283",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:319-334",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:20-26"
+      ]
+    }
+  ]
+}
+```
+
+9999-EXIT — `app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:365-366`: unreachable because 9999-ABEND executes GOBACK at line 363.
+tokens used
+72.521
+These are independent batch runs; there are no screens, AID keys, or program transfers. Stores use PCB names because the active source supplies no DD or dataset bindings.
+
+`ims_responses` scripts successive `CBLTDLI` replies; `record_index` selects a zero-based `given.data` entry. `messages` records the complete ordered call trace, with `using` naming the arguments. Hex values specify complete literal record bytes, including FILLER. `output_contains` lists all DISPLAY records in order; lengths exclude platform line terminators.
+
+`data_changes` records successful ISRT calls; platform commit, rollback, and failed-call side effects are unspecified. Normal RETURN-CODE is unassigned. The malformed-account scenario assumes the same-picture packed MOVE preceding validation does not trigger platform numeric checking.
+
+```json
+{
+  "program": "DBUNLDGS",
+  "scenarios": [
+    {
+      "id": "first-entry-empty-database",
+      "purpose": "First entry prints the date, ignores SYSIN, and ends on root GB without inserts; normal RETURN-CODE is omitted because the source does not assign it.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [],
+        "clock": "2022-06-10 10:00:00",
+        "SYSIN": "99 00001 00001 Y ",
+        "pcbs": {"PAUT-PCB-STATUS": "BA"},
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GB"}}
+        ]
+      },
+      "when": {"run": true, "parm": "DLI,DBUNLDGS,DLIGSAMP,,,,,,,,,,,N"},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "CLOSING THE FILE", "length": 16}
+        ],
+        "exit": {"kind": "GOBACK"}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:159-194",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:221-225",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:249-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:338-355"
+      ]
+    },
+    {
+      "id": "copy-roots-and-children-verbatim",
+      "purpose": "Negative and zero numeric account IDs pass; all other bytes, including invalid numeric payloads and FILLER, are copied as the source does; child GE is cleared before the next root and the child-loop flag is reset; normal RETURN-CODE is unassigned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "-12345678901",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "12345678901DE2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2",
+                "length": 100
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": {"PA-ACCT-ID": "-12345678901", "occurrence": 1},
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1",
+                "length": 200
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": {"PA-ACCT-ID": "-12345678901", "occurrence": 2},
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2",
+                "length": 200
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000000",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000000CE3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 1},
+          {"function": "ISRT", "pcb": "PADFLPCB", "returns": {"PADFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 2},
+          {"function": "ISRT", "pcb": "PADFLPCB", "returns": {"PADFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GE"}},
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 3},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GE"}},
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GB"}}
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PADFLPCB", "PENDING-AUTH-DETAILS"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PADFLPCB", "PENDING-AUTH-DETAILS"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "12345678901DE2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2E2",
+                "length": 100
+              }
+            }
+          },
+          {
+            "store": "PADFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1",
+                "length": 200
+              }
+            }
+          },
+          {
+            "store": "PADFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2C2",
+                "length": 200
+              }
+            }
+          },
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000000CE3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3E3",
+                "length": 100
+              }
+            }
+          }
+        ],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "CHILD SEG FLAG GE : Y", "length": 21},
+          {"text": "CHILD SEG FLAG GE : Y", "length": 21},
+          {"text": "CLOSING THE FILE", "length": 16}
+        ],
+        "exit": {"kind": "GOBACK"}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:170-179",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:221-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:267-295",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:300-334",
+        "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19-31",
+        "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19-54",
+        "app/app-authorization-ims-db2-mq/cpy/IMSFUNCS.cpy:20-25"
+      ]
+    },
+    {
+      "id": "nonnumeric-account-is-silently-skipped",
+      "purpose": "An invalid packed digit fails PA-ACCT-ID IS NUMERIC and silently skips both inserts and all GNP calls, as the source does; assumes the preceding same-picture MOVE does not trap; normal RETURN-CODE is unassigned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": {"hex": "0000000000AC"},
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "0000000000ACE5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "GB"}}
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "CLOSING THE FILE", "length": 16}
+        ],
+        "exit": {"kind": "GOBACK"}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:232-256",
+        "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19"
+      ]
+    },
+    {
+      "id": "root-ge-is-fatal",
+      "purpose": "A root GN returning GE is fatal rather than normal end-of-database, as the source does; PAUT-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {
+            "function": "GN  ",
+            "pcb": "PAUTBPCB",
+            "returns": {
+              "PAUT-PCB-STATUS": "GE",
+              "PAUT-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "AUTH SUM  GN FAILED  :GE", "length": 24},
+          {
+            "text": "KEY FEEDBACK AREA    :012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 277
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:221-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "root-fw-is-fatal",
+      "purpose": "Every root status other than spaces or GB is fatal (FW here), despite the unused STATUS-OK definition, as the source does; PAUT-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {
+            "function": "GN  ",
+            "pcb": "PAUTBPCB",
+            "returns": {
+              "PAUT-PCB-STATUS": "FW",
+              "PAUT-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "AUTH SUM  GN FAILED  :FW", "length": 24},
+          {
+            "text": "KEY FEEDBACK AREA    :012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 277
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:100-109",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:232-256",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "child-gb-is-fatal",
+      "purpose": "Every child status other than spaces or GE is fatal (GB here), after the parent insert has succeeded, as the source does; PAUT-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000001",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {
+            "function": "GNP ",
+            "pcb": "PAUTBPCB",
+            "returns": {
+              "PAUT-PCB-STATUS": "GB",
+              "PAUT-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}}
+        ],
+        "data_changes": [
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            }
+          }
+        ],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "GNP CALL FAILED  :GB", "length": 20},
+          {
+            "text": "KFB AREA IN CHILD:012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 273
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:232-246",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:267-295",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PAUTBPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "parent-gsam-insert-fails",
+      "purpose": "Every nonblank parent ISRT status is fatal (FW here); no child call or closing display follows, as the source does; PASFL-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000001",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {
+            "function": "ISRT",
+            "pcb": "PASFLPCB",
+            "returns": {
+              "PASFL-PCB-STATUS": "FW",
+              "PASFL-KEYFB": "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]}
+        ],
+        "data_changes": [],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "GSAM PARENT FAIL :FW", "length": 20},
+          {
+            "text": "KFB AREA IN GSAM:0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+            "length": 117
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:236-246",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:300-315",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PASFLPCB.CPY:20-26"
+      ]
+    },
+    {
+      "id": "child-gsam-insert-fails",
+      "purpose": "Every nonblank child ISRT status is fatal (FW here), misleadingly displaying GSAM PARENT FAIL as the source does; parent ISRT already succeeded; PADFL-KEYFB is fixed by the stub.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "data": [
+          {
+            "store": "PAUTBPCB",
+            "key": "+00000000001",
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            },
+            "absent": false
+          },
+          {
+            "store": "PAUTBPCB",
+            "key": {"PA-ACCT-ID": "+00000000001", "occurrence": 1},
+            "fields": {
+              "PENDING-AUTH-DETAILS": {
+                "hex": "C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1C1",
+                "length": 200
+              }
+            },
+            "absent": false
+          }
+        ],
+        "clock": "2022-06-10 10:00:00",
+        "ims_responses": [
+          {"function": "GN  ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 0},
+          {"function": "ISRT", "pcb": "PASFLPCB", "returns": {"PASFL-PCB-STATUS": "  "}},
+          {"function": "GNP ", "pcb": "PAUTBPCB", "returns": {"PAUT-PCB-STATUS": "  "}, "record_index": 1},
+          {
+            "function": "ISRT",
+            "pcb": "PADFLPCB",
+            "returns": {
+              "PADFL-PCB-STATUS": "FW",
+              "PADFL-KEYFB": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345"
+            }
+          }
+        ]
+      },
+      "when": {"run": true, "parm": ""},
+      "then": {
+        "messages": [
+          {"call": "CBLTDLI", "using": ["GN  ", "PAUTBPCB", "PENDING-AUTH-SUMMARY", "PAUTSUM0 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PASFLPCB", "PENDING-AUTH-SUMMARY"]},
+          {"call": "CBLTDLI", "using": ["GNP ", "PAUTBPCB", "PENDING-AUTH-DETAILS", "PAUTDTL1 "], "input_fields": {"PAUT-PCB-STATUS": "  "}},
+          {"call": "CBLTDLI", "using": ["ISRT", "PADFLPCB", "PENDING-AUTH-DETAILS"]}
+        ],
+        "data_changes": [
+          {
+            "store": "PASFLPCB", "operation": "INSERT", "key": null,
+            "fields": {
+              "PENDING-AUTH-SUMMARY": {
+                "hex": "00000000001CE4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4E4",
+                "length": 100
+              }
+            }
+          }
+        ],
+        "output_contains": [
+          {"text": "STARTING PROGRAM DBUNLDGS::", "length": 27},
+          {"text": "*-------------------------------------*", "length": 39},
+          {"text": "TODAYS DATE            :220610", "length": 30},
+          {"text": " ", "length": 1},
+          {"text": "GSAM PARENT FAIL :FW", "length": 20},
+          {
+            "text": "KFB AREA IN GSAM:012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678912345",
+            "length": 272
+          },
+          {"text": "DBUNLDGS ABENDING ...", "length": 21}
+        ],
+        "exit": {"kind": "GOBACK", "RETURN-CODE": 16}
+      },
+      "evidence": [
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:236-246",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:276-283",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:319-334",
+        "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-363",
+        "app/app-authorization-ims-db2-mq/cpy/PADFLPCB.CPY:20-26"
+      ]
+    }
+  ]
+}
+```
+
+9999-EXIT — `app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:365-366`: unreachable because 9999-ABEND executes GOBACK at line 363.

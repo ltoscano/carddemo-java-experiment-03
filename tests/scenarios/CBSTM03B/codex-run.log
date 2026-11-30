@@ -1,0 +1,3953 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a2282e-bcfd-7f83-82e6-bcb303dd2a63
+--------
+user
+You are writing test scenarios for one program of a legacy application that is being migrated. The program
+cannot be executed here, so the scenarios are derived from its source. Another model will later translate
+the program; it will not see how you reasoned, only your scenarios, and its translation must satisfy them.
+You are read-only: do not modify any file. Work only from the files under `legacy/` and the files named below.
+
+Program: **CBSTM03B**
+
+- Source: `legacy/app/cbl/CBSTM03B.CBL` (230 lines), family: subprogram
+- Copybooks: none
+- Maps: none
+- Data: ACCTFILE (AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS): READ; CUSTFILE (AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS): READ; TRNXFILE (AWS.M2.CARDDEMO.TRXFL.VSAM.KSDS): READ; XREFFILE (AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS): READ
+- Started by: called by CBSTM03A
+- Transfers to: none
+
+Other files you may read: `data/layouts.json` (offset, length and storage of every field of every record),
+`data/stores.json` (the data files, their keys and layouts), `program-cards/cards/CBSTM03B.json` (what an
+analysis found about the program), the sample data under `legacy/app/data/EBCDIC/` (EBCDIC, code page 037).
+
+## What to produce
+
+A set of scenarios that, together, pin down what the program does as seen from outside: for each one, the
+state before (`given`), one stimulus (`when`), and everything observable after (`then`). Be exact:
+
+- **Read the source, including every copybook it copies, before writing anything.** Follow the control flow
+  from the entry point: what happens on first entry, for each key the program tests, for each validation,
+  for each response of each file or database command, for each branch that sends a message.
+- **One scenario per distinct outcome**, not per line. Cover at least: first entry; every key the program
+  handles and one it does not; every validation message; record found and not found; each update, with the
+  values written; every transfer to another program, with what it passes; the error paths a user or the
+  data can cause.
+- **Expected values are literal.** A message is the exact text of the source, with its length and padding
+  as the field receives it. A value written to a file is the value the statements compute, with the
+  picture's digits and scale. If the result depends on the clock, fix the clock in `given`. Where the
+  source does not let you determine a value (it comes from the platform), leave the field out and say so
+  in the purpose.
+- **Use the names of the legacy**: map and field names as in the map (without the I/O/L/F/A suffix), DD or
+  file names and dataset names as in the program, field names of the copybooks.
+- **Cite the source for every scenario**: `evidence` lists the lines that decide the outcome, as
+  `app/...:line` or `app/...:first-last` relative to `legacy/`. At least one in the program itself.
+- **Do not improve the program.** If it does something odd (a message never shown, a field not cleared, a
+  check in the wrong order), the scenario describes what it does, and the purpose says "as the source does".
+- Paragraphs you could not cover with any scenario: list them after the JSON, one line each, with why.
+
+## Format of the answer
+
+First, in a few lines, anything a reader must know (ambiguities, behaviour that depends on the platform).
+Then **one** fenced `json` block, and nothing but the list of uncovered paragraphs after it:
+
+```json
+{"program": "CBSTM03B", "scenarios": [
+ {"id": "lower-case-with-hyphens", "purpose": "one line",
+  "label": "not verified by execution",
+  "given": {"commarea": {"FIELD": "value"}, "data": [{"store": "DDNAME", "key": "value", "fields": {"FIELD": "value"}, "absent": false}], "clock": "2022-06-10 10:00:00"},
+  "when": {"aid": "ENTER", "map": "MAPNAME", "fields": {"FIELD": "typed value"}},
+  "then": {"screen": {"map": "MAPNAME", "fields": {"FIELD": "value shown"}, "cursor": "FIELD"},
+           "transfer": {"kind": "XCTL", "program": "NAME"},
+           "commarea": {"FIELD": "value"},
+           "data_changes": [{"store": "DDNAME", "operation": "REWRITE", "key": "value", "fields": {"FIELD": "value"}}]},
+  "evidence": ["app/cbl/NAME.cbl:120-134"]}
+]}
+```
+
+`given.commarea` is `null` on first entry. `when` is one of: `{"aid", "map", "fields"}` (a key pressed on a
+screen; keys are ENTER, CLEAR, PA1, PA2, PF1 to PF24), `{"run": true, "parm": "..."}` (a batch program),
+`{"message": {"queue", "body"}}` (a program started by a message), `{"link": {"commarea": {...}}}` (a
+program called by another). In `then`, give only what applies: `screen`, `transfer` (kind XCTL, LINK, RETURN
+with `transid`, or START), `commarea`, `data_changes` (operation WRITE, REWRITE, DELETE, INSERT, UPDATE),
+`messages`, `exit`, `output_contains`. The label is always exactly `not verified by execution`.
+
+codex
+I’ll read CBSTM03B and its record layouts, then derive scenarios for each distinct result and error path.
+exec
+/bin/zsh -lc "pwd && rg --files legacy data program-cards/cards | rg '("'^legacy/app/cbl/CBSTM03B'"\\.CBL"'$|''^data/(layouts|stores)'"\\.json"'$|''^program-cards/cards/CBSTM03B'"\\.json"'$|''^legacy/.*(AGENTS'"\\.md)"'$)'"'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+/Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+data/layouts.json
+data/stores.json
+program-cards/cards/CBSTM03B.json
+legacy/app/cbl/CBSTM03B.CBL
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cbl/CBSTM03B.CBL' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	       IDENTIFICATION DIVISION.
+     2	       PROGRAM-ID.    CBSTM03B.
+     3	       AUTHOR.        AWS.
+     4	      ******************************************************************
+     5	      * Program     : CBSTM03B.CBL
+     6	      * Application : CardDemo
+     7	      * Type        : BATCH COBOL Subroutine
+     8	      * Function    : Does file processing related to Transact Report
+     9	      ******************************************************************
+    10	      * Copyright Amazon.com, Inc. or its affiliates.
+    11	      * All Rights Reserved.
+    12	      *
+    13	      * Licensed under the Apache License, Version 2.0 (the "License").
+    14	      * You may not use this file except in compliance with the License.
+    15	      * You may obtain a copy of the License at
+    16	      *
+    17	      *    http://www.apache.org/licenses/LICENSE-2.0
+    18	      *
+    19	      * Unless required by applicable law or agreed to in writing,
+    20	      * software distributed under the License is distributed on an
+    21	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+    22	      * either express or implied. See the License for the specific
+    23	      * language governing permissions and limitations under the License
+    24	      ******************************************************************
+    25	      * This program is to called by the statement create program
+    26	      * It does file handling
+    27	      ******************************************************************
+    28	       ENVIRONMENT DIVISION.
+    29	       INPUT-OUTPUT SECTION.
+    30	       FILE-CONTROL.
+    31	           SELECT TRNX-FILE ASSIGN TO TRNXFILE
+    32	                  ORGANIZATION IS INDEXED
+    33	                  ACCESS MODE  IS SEQUENTIAL
+    34	                  RECORD KEY   IS FD-TRNXS-ID
+    35	                  FILE STATUS  IS TRNXFILE-STATUS.
+    36	
+    37	           SELECT XREF-FILE ASSIGN TO   XREFFILE
+    38	                  ORGANIZATION IS INDEXED
+    39	                  ACCESS MODE  IS SEQUENTIAL
+    40	                  RECORD KEY   IS FD-XREF-CARD-NUM
+    41	                  FILE STATUS  IS XREFFILE-STATUS.
+    42	
+    43	           SELECT CUST-FILE ASSIGN TO CUSTFILE
+    44	                  ORGANIZATION IS INDEXED
+    45	                  ACCESS MODE  IS RANDOM
+    46	                  RECORD KEY   IS FD-CUST-ID
+    47	                  FILE STATUS  IS CUSTFILE-STATUS.
+    48	
+    49	           SELECT ACCT-FILE ASSIGN TO ACCTFILE
+    50	                  ORGANIZATION IS INDEXED
+    51	                  ACCESS MODE  IS RANDOM
+    52	                  RECORD KEY   IS FD-ACCT-ID
+    53	                  FILE STATUS  IS ACCTFILE-STATUS.
+    54	
+    55	      *
+    56	       DATA DIVISION.
+    57	       FILE SECTION.
+    58	       FD  TRNX-FILE.
+    59	       01  FD-TRNXFILE-REC.
+    60	           05 FD-TRNXS-ID.
+    61	              10  FD-TRNX-CARD                  PIC X(16).
+    62	              10  FD-TRNX-ID                    PIC X(16).
+    63	           05 FD-ACCT-DATA                      PIC X(318).
+    64	
+    65	       FD  XREF-FILE.
+    66	       01  FD-XREFFILE-REC.
+    67	           05 FD-XREF-CARD-NUM                  PIC X(16).
+    68	           05 FD-XREF-DATA                      PIC X(34).
+    69	
+    70	       FD  CUST-FILE.
+    71	       01  FD-CUSTFILE-REC.
+    72	           05 FD-CUST-ID                        PIC X(09).
+    73	           05 FD-CUST-DATA                      PIC X(491).
+    74	
+    75	       FD  ACCT-FILE.
+    76	       01  FD-ACCTFILE-REC.
+    77	           05 FD-ACCT-ID                        PIC 9(11).
+    78	           05 FD-ACCT-DATA                      PIC X(289).
+    79	
+    80	       WORKING-STORAGE SECTION.
+    81	
+    82	      *****************************************************************
+    83	       01  TRNXFILE-STATUS.
+    84	           05  TRNXFILE-STAT1      PIC X.
+    85	           05  TRNXFILE-STAT2      PIC X.
+    86	
+    87	       01  XREFFILE-STATUS.
+    88	           05  XREFFILE-STAT1      PIC X.
+    89	           05  XREFFILE-STAT2      PIC X.
+    90	
+    91	       01  CUSTFILE-STATUS.
+    92	           05  CUSTFILE-STAT1      PIC X.
+    93	           05  CUSTFILE-STAT2      PIC X.
+    94	
+    95	       01  ACCTFILE-STATUS.
+    96	           05  ACCTFILE-STAT1      PIC X.
+    97	           05  ACCTFILE-STAT2      PIC X.
+    98	
+    99	       LINKAGE SECTION.
+   100	       01  LK-M03B-AREA.
+   101	           05  LK-M03B-DD          PIC X(08).
+   102	           05  LK-M03B-OPER        PIC X(01).
+   103	             88  M03B-OPEN       VALUE 'O'.
+   104	             88  M03B-CLOSE      VALUE 'C'.
+   105	             88  M03B-READ       VALUE 'R'.
+   106	             88  M03B-READ-K     VALUE 'K'.
+   107	             88  M03B-WRITE      VALUE 'W'.
+   108	             88  M03B-REWRITE    VALUE 'Z'.
+   109	           05  LK-M03B-RC          PIC X(02).
+   110	           05  LK-M03B-KEY         PIC X(25).
+   111	           05  LK-M03B-KEY-LN      PIC S9(4).
+   112	           05  LK-M03B-FLDT        PIC X(1000).
+   113	
+   114	       PROCEDURE DIVISION USING LK-M03B-AREA.
+   115	
+   116	       0000-START.
+   117	
+   118	           EVALUATE LK-M03B-DD
+   119	             WHEN 'TRNXFILE'
+   120	               PERFORM 1000-TRNXFILE-PROC THRU 1999-EXIT
+   121	             WHEN 'XREFFILE'
+   122	               PERFORM 2000-XREFFILE-PROC THRU 2999-EXIT
+   123	             WHEN 'CUSTFILE'
+   124	               PERFORM 3000-CUSTFILE-PROC THRU 3999-EXIT
+   125	             WHEN 'ACCTFILE'
+   126	               PERFORM 4000-ACCTFILE-PROC THRU 4999-EXIT
+   127	             WHEN OTHER
+   128	               GO TO 9999-GOBACK.
+   129	
+   130	       9999-GOBACK.
+   131	           GOBACK.
+   132	
+   133	       1000-TRNXFILE-PROC.
+   134	
+   135	           IF M03B-OPEN
+   136	               OPEN INPUT TRNX-FILE
+   137	               GO TO 1900-EXIT
+   138	           END-IF.
+   139	
+   140	           IF M03B-READ
+   141	               READ TRNX-FILE INTO LK-M03B-FLDT
+   142	               END-READ
+   143	               GO TO 1900-EXIT
+   144	           END-IF.
+   145	
+   146	           IF M03B-CLOSE
+   147	               CLOSE TRNX-FILE
+   148	               GO TO 1900-EXIT
+   149	           END-IF.
+   150	
+   151	       1900-EXIT.
+   152	           MOVE TRNXFILE-STATUS TO LK-M03B-RC.
+   153	
+   154	       1999-EXIT.
+   155	           EXIT.
+   156	
+   157	       2000-XREFFILE-PROC.
+   158	
+   159	           IF M03B-OPEN
+   160	               OPEN INPUT XREF-FILE
+   161	               GO TO 2900-EXIT
+   162	           END-IF.
+   163	
+   164	           IF M03B-READ
+   165	               READ XREF-FILE INTO LK-M03B-FLDT
+   166	               END-READ
+   167	               GO TO 2900-EXIT
+   168	           END-IF.
+   169	
+   170	           IF M03B-CLOSE
+   171	               CLOSE XREF-FILE
+   172	               GO TO 2900-EXIT
+   173	           END-IF.
+   174	
+   175	       2900-EXIT.
+   176	           MOVE XREFFILE-STATUS TO LK-M03B-RC.
+   177	
+   178	       2999-EXIT.
+   179	           EXIT.
+   180	
+   181	       3000-CUSTFILE-PROC.
+   182	
+   183	           IF M03B-OPEN
+   184	               OPEN INPUT CUST-FILE
+   185	               GO TO 3900-EXIT
+   186	           END-IF.
+   187	
+   188	           IF M03B-READ-K
+   189	               MOVE LK-M03B-KEY (1:LK-M03B-KEY-LN) TO FD-CUST-ID
+   190	               READ CUST-FILE INTO LK-M03B-FLDT
+   191	               END-READ
+   192	               GO TO 3900-EXIT
+   193	           END-IF.
+   194	
+   195	           IF M03B-CLOSE
+   196	               CLOSE CUST-FILE
+   197	               GO TO 3900-EXIT
+   198	           END-IF.
+   199	
+   200	       3900-EXIT.
+   201	           MOVE CUSTFILE-STATUS TO LK-M03B-RC.
+   202	
+   203	       3999-EXIT.
+   204	           EXIT.
+   205	
+   206	       4000-ACCTFILE-PROC.
+   207	
+   208	           IF M03B-OPEN
+   209	               OPEN INPUT ACCT-FILE
+   210	               GO TO 4900-EXIT
+   211	           END-IF.
+   212	
+   213	           IF M03B-READ-K
+   214	               MOVE LK-M03B-KEY (1:LK-M03B-KEY-LN) TO FD-ACCT-ID
+   215	               READ ACCT-FILE INTO LK-M03B-FLDT
+   216	               END-READ
+   217	               GO TO 4900-EXIT
+   218	           END-IF.
+   219	
+   220	           IF M03B-CLOSE
+   221	               CLOSE ACCT-FILE
+   222	               GO TO 4900-EXIT
+   223	           END-IF.
+   224	
+   225	       4900-EXIT.
+   226	           MOVE ACCTFILE-STATUS TO LK-M03B-RC.
+   227	
+   228	       4999-EXIT.
+   229	           EXIT.
+   230	
+
+exec
+/bin/zsh -lc 'cat data/stores.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'cat program-cards/cards/CBSTM03B.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "stores": [
+  {
+   "entity": "AWS.M2.CARDDEMO.ACCTDATA.ARRYPS",
+   "context": "accounts",
+   "names": [
+    "ARRYFILE"
+   ],
+   "writers": [
+    "CBACT01C"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 110,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CBACT01C:ARR-ARRAY-REC",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBACT01C:ARR-ARRAY-REC"
+   ],
+   "decided": "D2. CBACT01C writes its FD record directly (legacy/app/cbl/CBACT01C.cbl:72-78, WRITE at :264); it holds COMP-3 fields, so the program record is the layout, not text.",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.ACCTDATA.PSCOMP",
+   "context": "accounts",
+   "names": [
+    "OUTFILE"
+   ],
+   "writers": [
+    "CBACT01C"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 107,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CBACT01C:OUT-ACCT-REC",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBACT01C:OUT-ACCT-REC"
+   ],
+   "decided": "D2. CBACT01C writes its FD record directly (legacy/app/cbl/CBACT01C.cbl:57-69, WRITE at :243); OUT-ACCT-CURR-CYC-DEBIT is COMP-3.",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.ACCTDATA.VBPS",
+   "context": "accounts",
+   "names": [
+    "VBRCFILE"
+   ],
+   "writers": [
+    "CBACT01C"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 80,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [
+    "CODATECN:CODATECN-REC"
+   ],
+   "fd_records": [
+    "CBACT01C:VBR-REC"
+   ],
+   "decided": "D2. Variable-length file (RECORDING MODE V, 10 to 80 bytes, legacy/app/cbl/CBACT01C.cbl:80-85) with two records told apart by length only: VBRC-REC1 12 bytes and VBRC-REC2 39 bytes (:296-309, :123-130). Both are DISPLAY only (zoned overpunch is a character), so the bytes are characters; 80 is the maximum length, not a fixed one.",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS",
+   "context": "accounts",
+   "names": [
+    "ACCTDAT",
+    "ACCTFILE"
+   ],
+   "writers": [
+    "CBACT04C",
+    "CBTRN02C",
+    "COACTUPC",
+    "COBIL00C"
+   ],
+   "readers": [
+    "CBACT01C",
+    "CBEXPORT",
+    "CBSTM03B",
+    "CBTRN01C",
+    "COACCT01",
+    "COACTVWC",
+    "COPAUA0C",
+    "COPAUS0C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 300,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 11
+   },
+   "defined_at": "app/jcl/ACCTFILE.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.ACCTDATA.PS",
+     "at": "app/jcl/ACCTFILE.jcl:35"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.ACCTDATA.PS",
+   "layout": "CVACT01Y:ACCOUNT-RECORD",
+   "layout_candidates": [
+    "CVACT01Y:ACCOUNT-RECORD"
+   ],
+   "fd_records": [
+    "CBACT01C:FD-ACCTFILE-REC",
+    "CBACT04C:FD-ACCTFILE-REC",
+    "CBACT04C:FD-ACCTFILE-REC",
+    "CBSTM03B:FD-ACCTFILE-REC",
+    "CBTRN01C:FD-ACCTFILE-REC",
+    "CBTRN02C:FD-ACCTFILE-REC",
+    "CBTRN02C:FD-ACCTFILE-REC",
+    "CVACT01Y:ACCOUNT-RECORD"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS",
+   "context": "accounts",
+   "names": [
+    "CUSTDAT",
+    "CUSTFILE"
+   ],
+   "writers": [
+    "COACTUPC"
+   ],
+   "readers": [
+    "CBCUS01C",
+    "CBEXPORT",
+    "CBSTM03B",
+    "CBTRN01C",
+    "COACTVWC",
+    "COPAUA0C",
+    "COPAUS0C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 500,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 9
+   },
+   "defined_at": "app/jcl/CUSTFILE.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.CUSTDATA.PS",
+     "at": "app/jcl/CUSTFILE.jcl:41"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.CUSTDATA.PS",
+   "layout": "CVCUS01Y:CUSTOMER-RECORD",
+   "layout_candidates": [
+    "CVCUS01Y:CUSTOMER-RECORD"
+   ],
+   "fd_records": [
+    "CBCUS01C:FD-CUSTFILE-REC",
+    "CBSTM03B:FD-CUSTFILE-REC",
+    "CBTRN01C:FD-CUSTFILE-REC",
+    "CVCUS01Y:CUSTOMER-RECORD"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.STATEMNT.HTML",
+   "context": "accounts",
+   "names": [
+    "HTMLFILE"
+   ],
+   "writers": [
+    "CBSTM03A"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": null,
+   "record_length": 100,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBSTM03A:FD-HTMLFILE-REC"
+   ],
+   "decided": "D3. HTML lines, FD record PIC X(100) (legacy/app/cbl/CBSTM03A.CBL:46-47, lines from HTML-LINES :148).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.STATEMNT.PS",
+   "context": "accounts",
+   "names": [
+    "STMTFILE"
+   ],
+   "writers": [
+    "CBSTM03A"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": null,
+   "record_length": 80,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBSTM03A:FD-STMTFILE-REC"
+   ],
+   "decided": "D3. Statement print lines, FD record PIC X(80) (legacy/app/cbl/CBSTM03A.CBL:44-45).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TRXFL.VSAM.KSDS",
+   "context": "accounts",
+   "names": [
+    "TRNXFILE"
+   ],
+   "writers": [],
+   "readers": [
+    "CBSTM03B"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 350,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 32
+   },
+   "defined_at": "app/jcl/CREASTMT.JCL",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.TRXFL.SEQ",
+     "at": "app/jcl/CREASTMT.JCL:39"
+    }
+   ],
+   "sample": null,
+   "layout": "COSTM01:TRNX-RECORD",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBSTM03B:FD-TRNXFILE-REC"
+   ],
+   "decided": "D4. The record read through CBSTM03B (FD X(32)+X(318), legacy/app/cbl/CBSTM03B.CBL:59-63) is moved into TRNX-RECORD (legacy/app/cbl/CBSTM03A.CBL:756, :839); 350 bytes, key = TRNX-CARD-NUM + TRNX-ID, as the sort that builds the file puts them (legacy/app/jcl/CREASTMT.JCL SORT FIELDS=(263,16,CH,A,1,16,CH,A)).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.PAUTDB.CHILD.FILEO",
+   "context": "authorizations",
+   "names": [
+    "INFILE2",
+    "OUTFIL2"
+   ],
+   "writers": [
+    "PAUDBUNL"
+   ],
+   "readers": [
+    "PAUDBLOD"
+   ],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 206,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": null,
+   "layout_candidates": [],
+   "fd_records": [
+    "PAUDBLOD:INFIL2-REC",
+    "PAUDBUNL:OPFIL2-REC"
+   ],
+   "open": [
+    "layout"
+   ]
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.PAUTDB.ROOT.FILEO",
+   "context": "authorizations",
+   "names": [
+    "INFILE1",
+    "OUTFIL1"
+   ],
+   "writers": [
+    "PAUDBUNL"
+   ],
+   "readers": [
+    "PAUDBLOD"
+   ],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 100,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CIPAUSMY:CIPAUSMY",
+   "layout_candidates": [
+    "CIPAUSMY:CIPAUSMY"
+   ],
+   "fd_records": [
+    "PAUDBLOD:INFIL1-REC",
+    "PAUDBUNL:OPFIL1-REC"
+   ],
+   "decided": "D5. PAUDBUNL moves the root segment PENDING-AUTH-SUMMARY into the record it writes (legacy/app/app-authorization-ims-db2-mq/cbl/PAUDBUNL.CBL:227-233) and PAUDBLOD moves it back (PAUDBLOD.CBL:229).",
+   "open": []
+  },
+  {
+   "entity": "hierarchical database (segments not extracted)",
+   "context": "authorizations",
+   "names": [
+    "IMS"
+   ],
+   "writers": [
+    "CBPAUP0C",
+    "COPAUA0C",
+    "COPAUS0C",
+    "COPAUS1C",
+    "DBUNLDGS",
+    "PAUDBLOD",
+    "PAUDBUNL"
+   ],
+   "readers": [],
+   "kind": "hierarchical"
+  },
+  {
+   "entity": "table CARDDEMO.AUTHFRDS",
+   "context": "authorizations",
+   "names": [
+    "CARDDEMO.AUTHFRDS"
+   ],
+   "writers": [
+    "COPAUS2C"
+   ],
+   "readers": [],
+   "kind": "table"
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS",
+   "context": "cards",
+   "names": [
+    "CARDAIX",
+    "CARDDAT",
+    "CARDFILE"
+   ],
+   "writers": [
+    "COCRDUPC"
+   ],
+   "readers": [
+    "CBACT02C",
+    "CBEXPORT",
+    "CBTRN01C",
+    "COCRDLIC",
+    "COCRDSLC"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 150,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 16
+   },
+   "defined_at": "app/jcl/CARDFILE.jcl",
+   "alternate_keys": [
+    {
+     "name": "AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX",
+     "key": {
+      "offset": 16,
+      "length": 11
+     },
+     "unique": false,
+     "at": "app/jcl/CARDFILE.jcl"
+    }
+   ],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.CARDDATA.PS",
+     "at": "app/jcl/CARDFILE.jcl:45"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.CARDDATA.PS",
+   "layout": "CVACT02Y:CARD-RECORD",
+   "layout_candidates": [
+    "CVACT02Y:CARD-RECORD"
+   ],
+   "fd_records": [
+    "CBACT02C:FD-CARDFILE-REC",
+    "CBTRN01C:FD-CARDFILE-REC",
+    "CVACT02Y:CARD-RECORD"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS",
+   "context": "cards",
+   "names": [
+    "CARDXREF",
+    "CCXREF",
+    "CXACAIX",
+    "XREFFILE"
+   ],
+   "writers": [],
+   "readers": [
+    "CBACT03C",
+    "CBACT04C",
+    "CBEXPORT",
+    "CBSTM03B",
+    "CBTRN01C",
+    "CBTRN02C",
+    "CBTRN03C",
+    "COACTUPC",
+    "COACTVWC",
+    "COBIL00C",
+    "COPAUA0C",
+    "COPAUS0C",
+    "COTRN02C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 50,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 16
+   },
+   "defined_at": "app/jcl/XREFFILE.jcl",
+   "alternate_keys": [
+    {
+     "name": "AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX",
+     "key": {
+      "offset": 25,
+      "length": 11
+     },
+     "unique": false,
+     "at": "app/jcl/XREFFILE.jcl"
+    }
+   ],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.CARDXREF.PS",
+     "at": "app/jcl/XREFFILE.jcl:38"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS",
+   "layout": "CVACT03Y:CARD-XREF-RECORD",
+   "layout_candidates": [
+    "CVACT03Y:CARD-XREF-RECORD"
+   ],
+   "fd_records": [
+    "CBACT03C:FD-XREFFILE-REC",
+    "CBACT04C:FD-XREFFILE-REC",
+    "CBSTM03B:FD-XREFFILE-REC",
+    "CBTRN01C:FD-XREFFILE-REC",
+    "CBTRN02C:FD-XREFFILE-REC",
+    "CBTRN03C:FD-CARDXREF-REC",
+    "CVACT03Y:CARD-XREF-RECORD"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.ACCTDATA.IMPORT",
+   "context": "export-import",
+   "names": [
+    "ACCTOUT"
+   ],
+   "writers": [
+    "CBIMPORT"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 300,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CVACT01Y:ACCOUNT-RECORD",
+   "layout_candidates": [
+    "CVACT01Y:ACCOUNT-RECORD"
+   ],
+   "fd_records": [
+    "CVACT01Y:ACCOUNT-RECORD"
+   ],
+   "decided": "D6. The FD of ACCOUNT-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:86-89).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.CARDXREF.IMPORT",
+   "context": "export-import",
+   "names": [
+    "XREFOUT"
+   ],
+   "writers": [
+    "CBIMPORT"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 50,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CVACT03Y:CARD-XREF-RECORD",
+   "layout_candidates": [
+    "CVACT03Y:CARD-XREF-RECORD"
+   ],
+   "fd_records": [
+    "CVACT03Y:CARD-XREF-RECORD"
+   ],
+   "decided": "D6. The FD of XREF-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:91-94).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.CUSTDATA.IMPORT",
+   "context": "export-import",
+   "names": [
+    "CUSTOUT"
+   ],
+   "writers": [
+    "CBIMPORT"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 500,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CVCUS01Y:CUSTOMER-RECORD",
+   "layout_candidates": [
+    "CVCUS01Y:CUSTOMER-RECORD",
+    "CVEXPORT:EXPORT-RECORD"
+   ],
+   "fd_records": [
+    "CVCUS01Y:CUSTOMER-RECORD"
+   ],
+   "decided": "D6. The FD of CUSTOMER-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:81-84); CVEXPORT is the input record, not this file's.",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.EXPORT.DATA",
+   "context": "export-import",
+   "names": [
+    "EXPFILE"
+   ],
+   "writers": [
+    "CBEXPORT"
+   ],
+   "readers": [
+    "CBIMPORT"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 500,
+   "variable_length": false,
+   "key": {
+    "offset": 27,
+    "length": 4
+   },
+   "defined_at": "app/jcl/CBEXPORT.jcl",
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.EXPORT.DATA.PS",
+   "layout": "CVEXPORT:EXPORT-RECORD",
+   "layout_candidates": [
+    "CVEXPORT:EXPORT-RECORD"
+   ],
+   "fd_records": [
+    "CBEXPORT:EXPORT-OUTPUT-RECORD",
+    "CBIMPORT:EXPORT-INPUT-RECORD"
+   ],
+   "discriminator": {
+    "field": "EXPORT-REC-TYPE",
+    "values": {
+     "C": "EXPORT-CUSTOMER-DATA",
+     "A": "EXPORT-ACCOUNT-DATA",
+     "X": "EXPORT-CARD-XREF-DATA",
+     "T": "EXPORT-TRANSACTION-DATA",
+     "D": "EXPORT-CARD-DATA"
+    }
+   },
+   "columns": {
+    "EXPORT-RECORD-DATA": "bytea"
+   },
+   "decided": "D7. Discriminator: the EVALUATE of CBIMPORT (legacy/app/cbl/CBIMPORT.cbl:272-285). Sample: the 500 records of 500 bytes in the tree, not named by any load job. Key: the RECORD KEY the programs declare, EXPORT-SEQUENCE-NUM at offset 27 (CBIMPORT.cbl:40; CVEXPORT.cpy), not KEYS(4 28) of the cluster (legacy/app/jcl/CBEXPORT.jcl:32), which starts one byte later and splits two fields. EXPORT-RECORD-DATA holds binary and packed fields in four of its five readings, so its column keeps the bytes.",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.IMPORT.ERRORS",
+   "context": "export-import",
+   "names": [
+    "ERROUT"
+   ],
+   "writers": [
+    "CBIMPORT"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 132,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBIMPORT:ERROR-OUTPUT-RECORD"
+   ],
+   "decided": "D6. Written FROM WS-ERROR-RECORD, DISPLAY fields only (legacy/app/cbl/CBIMPORT.cbl:152-159, :439).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TRANSACT.IMPORT",
+   "context": "export-import",
+   "names": [
+    "TRNXOUT"
+   ],
+   "writers": [
+    "CBIMPORT"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 350,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CVTRA05Y:TRAN-RECORD",
+   "layout_candidates": [
+    "CVTRA05Y:TRAN-RECORD"
+   ],
+   "fd_records": [
+    "CVTRA05Y:TRAN-RECORD"
+   ],
+   "decided": "D6. The FD of TRANSACTION-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:96-99).",
+   "open": []
+  },
+  {
+   "entity": "CARDOUT",
+   "context": "export-import",
+   "names": [
+    "CARDOUT"
+   ],
+   "writers": [
+    "CBIMPORT"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 150,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CVACT02Y:CARD-RECORD",
+   "layout_candidates": [
+    "CVACT02Y:CARD-RECORD"
+   ],
+   "fd_records": [
+    "CVACT02Y:CARD-RECORD"
+   ],
+   "decided": "D6. The FD of CARD-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:101-104).",
+   "open": []
+  },
+  {
+   "entity": "INPFILE",
+   "context": "transaction-types",
+   "names": [
+    "INPFILE"
+   ],
+   "writers": [],
+   "readers": [
+    "COBTUPDT"
+   ],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 54,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [],
+   "fd_records": [
+    "COBTUPDT:WS-INPUT-VARS"
+   ],
+   "decided": "D8. Update cards of COBTUPDT, PIC X fields only (legacy/app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46; card format in jcl/MNTTRDB2.jcl:8-16).",
+   "open": []
+  },
+  {
+   "entity": "table CARDDEMO.TRANSACTION_TYPE",
+   "context": "transaction-types",
+   "names": [
+    "CARDDEMO.TRANSACTION_TYPE"
+   ],
+   "writers": [
+    "COBTUPDT",
+    "COTRTLIC",
+    "COTRTUPC"
+   ],
+   "readers": [],
+   "kind": "table"
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.DALYREJS(+1)",
+   "context": "transactions",
+   "names": [
+    "DALYREJS"
+   ],
+   "writers": [
+    "CBTRN02C"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 430,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBTRN02C:FD-REJS-RECORD"
+   ],
+   "decided": "D9. Written FROM REJECT-RECORD: the daily transaction (X(350), CVTRA06Y is DISPLAY only) and a trailer 9(04)+X(76) (legacy/app/cbl/CBTRN02C.cbl:176-182, :451).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.DALYTRAN.PS",
+   "context": "transactions",
+   "names": [
+    "DALYTRAN"
+   ],
+   "writers": [],
+   "readers": [
+    "CBTRN01C",
+    "CBTRN02C"
+   ],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 350,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS",
+   "layout": "CVTRA06Y:DALYTRAN-RECORD",
+   "layout_candidates": [
+    "CVTRA06Y:DALYTRAN-RECORD"
+   ],
+   "fd_records": [
+    "CBTRN01C:FD-TRAN-RECORD",
+    "CBTRN02C:FD-TRAN-RECORD"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.DATEPARM",
+   "context": "transactions",
+   "names": [
+    "DATEPARM"
+   ],
+   "writers": [],
+   "readers": [
+    "CBTRN03C"
+   ],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 80,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [],
+   "fd_records": [
+    "CBTRN03C:FD-DATEPARM-REC"
+   ],
+   "decided": "D10. Parameter card PIC X(80) read INTO two dates (legacy/app/cbl/CBTRN03C.cbl:88, :122-125, :221).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.DISCGRP.VSAM.KSDS",
+   "context": "transactions",
+   "names": [
+    "DISCGRP"
+   ],
+   "writers": [],
+   "readers": [
+    "CBACT04C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 50,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 16
+   },
+   "defined_at": "app/jcl/DISCGRP.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.DISCGRP.PS",
+     "at": "app/jcl/DISCGRP.jcl:35"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.DISCGRP.PS",
+   "layout": "CVTRA02Y:DIS-GROUP-RECORD",
+   "layout_candidates": [
+    "CVTRA02Y:DIS-GROUP-RECORD"
+   ],
+   "fd_records": [
+    "CBACT04C:FD-DISCGRP-REC"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.SYSTRAN(+1)",
+   "context": "transactions",
+   "names": [
+    "TRANSACT"
+   ],
+   "writers": [
+    "CBACT04C"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 350,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CVTRA05Y:TRAN-RECORD",
+   "layout_candidates": [
+    "CVTRA05Y:TRAN-RECORD"
+   ],
+   "fd_records": [
+    "CBACT04C:FD-TRANFILE-REC"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS",
+   "context": "transactions",
+   "names": [
+    "TCATBALF"
+   ],
+   "writers": [
+    "CBTRN02C"
+   ],
+   "readers": [
+    "CBACT04C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 50,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 17
+   },
+   "defined_at": "app/jcl/TCATBALF.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.TCATBALF.PS",
+     "at": "app/jcl/TCATBALF.jcl:35"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.TCATBALF.PS",
+   "layout": "CVTRA01Y:TRAN-CAT-BAL-RECORD",
+   "layout_candidates": [
+    "CVTRA01Y:TRAN-CAT-BAL-RECORD"
+   ],
+   "fd_records": [
+    "CBACT04C:FD-TRAN-CAT-BAL-RECORD",
+    "CBTRN02C:FD-TRAN-CAT-BAL-RECORD",
+    "CBTRN02C:FD-TRAN-CAT-BAL-RECORD"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TRANCATG.VSAM.KSDS",
+   "context": "transactions",
+   "names": [
+    "TRANCATG"
+   ],
+   "writers": [],
+   "readers": [
+    "CBTRN03C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 60,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 6
+   },
+   "defined_at": "app/jcl/TRANCATG.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.TRANCATG.PS",
+     "at": "app/jcl/TRANCATG.jcl:35"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS",
+   "layout": "CVTRA04Y:TRAN-CAT-RECORD",
+   "layout_candidates": [
+    "CVTRA04Y:TRAN-CAT-RECORD"
+   ],
+   "fd_records": [
+    "CBTRN03C:FD-TRAN-CAT-RECORD"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TRANREPT(+1)",
+   "context": "transactions",
+   "names": [
+    "TRANREPT"
+   ],
+   "writers": [
+    "CBTRN03C"
+   ],
+   "readers": [],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 133,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "text",
+   "layout_candidates": [
+    "CVTRA07Y:TRANSACTION-HEADER-2"
+   ],
+   "fd_records": [
+    "CBTRN03C:FD-REPTFILE-REC"
+   ],
+   "decided": "D10. Report lines PIC X(133) moved from headers and edited totals (legacy/app/cbl/CBTRN03C.cbl:85, :295-329).",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TRANSACT.DALY(+1)",
+   "context": "transactions",
+   "names": [
+    "TRANFILE"
+   ],
+   "writers": [],
+   "readers": [
+    "CBTRN03C"
+   ],
+   "kind": "file",
+   "organization": "SEQUENTIAL",
+   "record_length": 350,
+   "variable_length": false,
+   "key": null,
+   "defined_at": null,
+   "alternate_keys": [],
+   "loaded_from": [],
+   "sample": null,
+   "layout": "CVTRA05Y:TRAN-RECORD",
+   "layout_candidates": [
+    "CVTRA05Y:TRAN-RECORD"
+   ],
+   "fd_records": [
+    "CBTRN03C:FD-TRANFILE-REC"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS",
+   "context": "transactions",
+   "names": [
+    "TRANFILE",
+    "TRANSACT"
+   ],
+   "writers": [
+    "CBTRN02C",
+    "COBIL00C",
+    "COTRN02C"
+   ],
+   "readers": [
+    "CBEXPORT",
+    "CBTRN01C",
+    "COTRN00C",
+    "COTRN01C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 350,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 16
+   },
+   "defined_at": "app/jcl/TRANBKP.jcl",
+   "alternate_keys": [
+    {
+     "name": "AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX",
+     "key": {
+      "offset": 304,
+      "length": 26
+     },
+     "unique": false,
+     "at": "app/jcl/TRANFILE.jcl"
+    }
+   ],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.TRANSACT.COMBINED(+1)",
+     "at": "app/jcl/COMBTRAN.jcl:26"
+    },
+    {
+     "from": "AWS.M2.CARDDEMO.DALYTRAN.PS.INIT",
+     "at": "app/jcl/TRANFILE.jcl:45"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT",
+   "layout": "CVTRA05Y:TRAN-RECORD",
+   "layout_candidates": [
+    "CVTRA05Y:TRAN-RECORD"
+   ],
+   "fd_records": [
+    "CBTRN01C:FD-TRANFILE-REC",
+    "CBTRN02C:FD-TRANFILE-REC",
+    "CVTRA05Y:TRAN-RECORD"
+   ],
+   "irregular_data_accepted": "The only sample is the record of low values that the definition job loads (legacy/app/jcl/TRANFILE.jcl:70-74); its three numeric fields are low values, carried as NULL by the destination.",
+   "decided": "Decisions D12 and D15, recorded for the data check by M25.",
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.TRANTYPE.VSAM.KSDS",
+   "context": "transactions",
+   "names": [
+    "TRANTYPE"
+   ],
+   "writers": [],
+   "readers": [
+    "CBTRN03C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 60,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 2
+   },
+   "defined_at": "app/jcl/TRANTYPE.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.TRANTYPE.PS",
+     "at": "app/jcl/TRANTYPE.jcl:35"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS",
+   "layout": "CVTRA03Y:TRAN-TYPE-RECORD",
+   "layout_candidates": [
+    "CVTRA03Y:TRAN-TYPE-RECORD"
+   ],
+   "fd_records": [
+    "CBTRN03C:FD-TRANTYPE-REC"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+   "context": "users",
+   "names": [
+    "USRSEC"
+   ],
+   "writers": [
+    "COUSR01C",
+    "COUSR02C",
+    "COUSR03C"
+   ],
+   "readers": [
+    "COSGN00C",
+    "COUSR00C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 80,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 8
+   },
+   "defined_at": "app/jcl/DUSRSECJ.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.USRSEC.PS",
+     "at": "app/jcl/DUSRSECJ.jcl:47"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS",
+   "layout": "CSUSR01Y:SEC-USER-DATA",
+   "layout_candidates": [
+    "CSUSR01Y:SEC-USER-DATA"
+   ],
+   "fd_records": [],
+   "open": []
+  }
+ ],
+ "decisions_applied": {
+  "AWS.M2.CARDDEMO.ACCTDATA.ARRYPS": {
+   "layout": "CBACT01C:ARR-ARRAY-REC",
+   "reason": "D2. CBACT01C writes its FD record directly (legacy/app/cbl/CBACT01C.cbl:72-78, WRITE at :264); it holds COMP-3 fields, so the program record is the layout, not text."
+  },
+  "AWS.M2.CARDDEMO.ACCTDATA.PSCOMP": {
+   "layout": "CBACT01C:OUT-ACCT-REC",
+   "reason": "D2. CBACT01C writes its FD record directly (legacy/app/cbl/CBACT01C.cbl:57-69, WRITE at :243); OUT-ACCT-CURR-CYC-DEBIT is COMP-3."
+  },
+  "AWS.M2.CARDDEMO.ACCTDATA.VBPS": {
+   "layout": "text",
+   "reason": "D2. Variable-length file (RECORDING MODE V, 10 to 80 bytes, legacy/app/cbl/CBACT01C.cbl:80-85) with two records told apart by length only: VBRC-REC1 12 bytes and VBRC-REC2 39 bytes (:296-309, :123-130). Both are DISPLAY only (zoned overpunch is a character), so the bytes are characters; 80 is the maximum length, not a fixed one."
+  },
+  "AWS.M2.CARDDEMO.STATEMNT.PS": {
+   "layout": "text",
+   "reason": "D3. Statement print lines, FD record PIC X(80) (legacy/app/cbl/CBSTM03A.CBL:44-45)."
+  },
+  "AWS.M2.CARDDEMO.STATEMNT.HTML": {
+   "layout": "text",
+   "reason": "D3. HTML lines, FD record PIC X(100) (legacy/app/cbl/CBSTM03A.CBL:46-47, lines from HTML-LINES :148)."
+  },
+  "AWS.M2.CARDDEMO.TRXFL.VSAM.KSDS": {
+   "layout": "COSTM01:TRNX-RECORD",
+   "reason": "D4. The record read through CBSTM03B (FD X(32)+X(318), legacy/app/cbl/CBSTM03B.CBL:59-63) is moved into TRNX-RECORD (legacy/app/cbl/CBSTM03A.CBL:756, :839); 350 bytes, key = TRNX-CARD-NUM + TRNX-ID, as the sort that builds the file puts them (legacy/app/jcl/CREASTMT.JCL SORT FIELDS=(263,16,CH,A,1,16,CH,A))."
+  },
+  "AWS.M2.CARDDEMO.PAUTDB.ROOT.FILEO": {
+   "layout": "CIPAUSMY:CIPAUSMY",
+   "reason": "D5. PAUDBUNL moves the root segment PENDING-AUTH-SUMMARY into the record it writes (legacy/app/app-authorization-ims-db2-mq/cbl/PAUDBUNL.CBL:227-233) and PAUDBLOD moves it back (PAUDBLOD.CBL:229)."
+  },
+  "AWS.M2.CARDDEMO.ACCTDATA.IMPORT": {
+   "layout": "CVACT01Y:ACCOUNT-RECORD",
+   "reason": "D6. The FD of ACCOUNT-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:86-89)."
+  },
+  "AWS.M2.CARDDEMO.CARDXREF.IMPORT": {
+   "layout": "CVACT03Y:CARD-XREF-RECORD",
+   "reason": "D6. The FD of XREF-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:91-94)."
+  },
+  "AWS.M2.CARDDEMO.CUSTDATA.IMPORT": {
+   "layout": "CVCUS01Y:CUSTOMER-RECORD",
+   "reason": "D6. The FD of CUSTOMER-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:81-84); CVEXPORT is the input record, not this file's."
+  },
+  "AWS.M2.CARDDEMO.TRANSACT.IMPORT": {
+   "layout": "CVTRA05Y:TRAN-RECORD",
+   "reason": "D6. The FD of TRANSACTION-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:96-99)."
+  },
+  "CARDOUT": {
+   "layout": "CVACT02Y:CARD-RECORD",
+   "reason": "D6. The FD of CARD-OUTPUT is the copybook (legacy/app/cbl/CBIMPORT.cbl:101-104)."
+  },
+  "AWS.M2.CARDDEMO.IMPORT.ERRORS": {
+   "layout": "text",
+   "reason": "D6. Written FROM WS-ERROR-RECORD, DISPLAY fields only (legacy/app/cbl/CBIMPORT.cbl:152-159, :439)."
+  },
+  "AWS.M2.CARDDEMO.EXPORT.DATA": {
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.EXPORT.DATA.PS",
+   "key": {
+    "offset": 27,
+    "length": 4
+   },
+   "discriminator": {
+    "field": "EXPORT-REC-TYPE",
+    "values": {
+     "C": "EXPORT-CUSTOMER-DATA",
+     "A": "EXPORT-ACCOUNT-DATA",
+     "X": "EXPORT-CARD-XREF-DATA",
+     "T": "EXPORT-TRANSACTION-DATA",
+     "D": "EXPORT-CARD-DATA"
+    }
+   },
+   "columns": {
+    "EXPORT-RECORD-DATA": "bytea"
+   },
+   "reason": "D7. Discriminator: the EVALUATE of CBIMPORT (legacy/app/cbl/CBIMPORT.cbl:272-285). Sample: the 500 records of 500 bytes in the tree, not named by any load job. Key: the RECORD KEY the programs declare, EXPORT-SEQUENCE-NUM at offset 27 (CBIMPORT.cbl:40; CVEXPORT.cpy), not KEYS(4 28) of the cluster (legacy/app/jcl/CBEXPORT.jcl:32), which starts one byte later and splits two fields. EXPORT-RECORD-DATA holds binary and packed fields in four of its five readings, so its column keeps the bytes."
+  },
+  "INPFILE": {
+   "layout": "text",
+   "reason": "D8. Update cards of COBTUPDT, PIC X fields only (legacy/app/app-transaction-type-db2/cbl/COBTUPDT.cbl:39-46; card format in jcl/MNTTRDB2.jcl:8-16)."
+  },
+  "AWS.M2.CARDDEMO.DALYREJS(+1)": {
+   "layout": "text",
+   "reason": "D9. Written FROM REJECT-RECORD: the daily transaction (X(350), CVTRA06Y is DISPLAY only) and a trailer 9(04)+X(76) (legacy/app/cbl/CBTRN02C.cbl:176-182, :451)."
+  },
+  "AWS.M2.CARDDEMO.DATEPARM": {
+   "layout": "text",
+   "reason": "D10. Parameter card PIC X(80) read INTO two dates (legacy/app/cbl/CBTRN03C.cbl:88, :122-125, :221)."
+  },
+  "AWS.M2.CARDDEMO.TRANREPT(+1)": {
+   "layout": "text",
+   "reason": "D10. Report lines PIC X(133) moved from headers and edited totals (legacy/app/cbl/CBTRN03C.cbl:85, :295-329)."
+  },
+  "AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS": {
+   "irregular_data_accepted": "The only sample is the record of low values that the definition job loads (legacy/app/jcl/TRANFILE.jcl:70-74); its three numeric fields are low values, carried as NULL by the destination.",
+   "reason": "Decisions D12 and D15, recorded for the data check by M25."
+  }
+ }
+}
+
+ succeeded in 0ms:
+{
+ "program": "CBSTM03B",
+ "path": "app/cbl/CBSTM03B.CBL",
+ "module": "base",
+ "lines": 230,
+ "code_lines": 162,
+ "family": "subprogram",
+ "starts": {
+  "transactions": [],
+  "jobs": [],
+  "called_by": [
+   "CBSTM03A"
+  ],
+  "control_from": []
+ },
+ "inputs": {
+  "linkage_parameters": true,
+  "screens": [],
+  "data": [
+   {
+    "store": "ACCTFILE",
+    "dataset": "AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS",
+    "access": "batch",
+    "operations": [
+     "READ"
+    ],
+    "records": [
+     "LK-M03B-FLDT"
+    ],
+    "evidence": [
+     {
+      "at": "app/cbl/CBSTM03B.CBL:215",
+      "expect": "READ"
+     }
+    ],
+    "file": "ACCT-FILE",
+    "organization": "INDEXED",
+    "open_modes": [
+     "INPUT"
+    ],
+    "dataset_from_job_of_caller": "CBSTM03A"
+   },
+   {
+    "store": "CUSTFILE",
+    "dataset": "AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS",
+    "access": "batch",
+    "operations": [
+     "READ"
+    ],
+    "records": [
+     "LK-M03B-FLDT"
+    ],
+    "evidence": [
+     {
+      "at": "app/cbl/CBSTM03B.CBL:190",
+      "expect": "READ"
+     }
+    ],
+    "file": "CUST-FILE",
+    "organization": "INDEXED",
+    "open_modes": [
+     "INPUT"
+    ],
+    "dataset_from_job_of_caller": "CBSTM03A"
+   },
+   {
+    "store": "TRNXFILE",
+    "dataset": "AWS.M2.CARDDEMO.TRXFL.VSAM.KSDS",
+    "access": "batch",
+    "operations": [
+     "READ"
+    ],
+    "records": [
+     "LK-M03B-FLDT"
+    ],
+    "evidence": [
+     {
+      "at": "app/cbl/CBSTM03B.CBL:141",
+      "expect": "READ"
+     }
+    ],
+    "file": "TRNX-FILE",
+    "organization": "INDEXED",
+    "open_modes": [
+     "INPUT"
+    ],
+    "dataset_from_job_of_caller": "CBSTM03A"
+   },
+   {
+    "store": "XREFFILE",
+    "dataset": "AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS",
+    "access": "batch",
+    "operations": [
+     "READ"
+    ],
+    "records": [
+     "LK-M03B-FLDT"
+    ],
+    "evidence": [
+     {
+      "at": "app/cbl/CBSTM03B.CBL:165",
+      "expect": "READ"
+     }
+    ],
+    "file": "XREF-FILE",
+    "organization": "INDEXED",
+    "open_modes": [
+     "INPUT"
+    ],
+    "dataset_from_job_of_caller": "CBSTM03A"
+   }
+  ],
+  "sql": [],
+  "messages": [],
+  "ims": false
+ },
+ "outputs": {
+  "screens": [],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "jobs_submitted": []
+ },
+ "control": {
+  "calls": [],
+  "calls_dynamic": [],
+  "xctl": [],
+  "link": [],
+  "start": [],
+  "return_transid": [],
+  "other_cics_commands": {}
+ },
+ "copybooks": [],
+ "unresolved": [],
+ "notes": {
+  "source": "written by a model, not extracted",
+  "text": "## Resolved by reading the source\n- \"DD name TRNXFILE is not resolved to a dataset: no job step that runs this program defines it\": AWS.M2.CARDDEMO.TRXFL.VSAM.KSDS, because CBSTM03B is a subprogram whose only caller is CBSTM03A (`app/cbl/CBSTM03A.CBL:351`, and the census lists no other caller), it opens the file in its caller's job step (`SELECT TRNX-FILE ASSIGN TO TRNXFILE`, `app/cbl/CBSTM03B.CBL:31`), and the only step that runs CBSTM03A, CREASTMT STEP040 (`app/jcl/CREASTMT.JCL:79`), defines `TRNXFILE` with that dataset (`app/jcl/CREASTMT.JCL:83`).\n- \"DD name XREFFILE is not resolved ...\": AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS, same reasoning: `app/cbl/CBSTM03B.CBL:37`, `app/jcl/CREASTMT.JCL:84`.\n- \"DD name ACCTFILE is not resolved ...\": AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS, same reasoning: `app/cbl/CBSTM03B.CBL:49`, `app/jcl/CREASTMT.JCL:85`.\n- \"DD name CUSTFILE is not resolved ...\": AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS, same reasoning: `app/cbl/CBSTM03B.CBL:43`, `app/jcl/CREASTMT.JCL:86`.\n\n## Still unknown\n- Nothing for the items above. The card builder resolves DD names only through the job steps that run the program\n  itself, never through the step of a caller, so these four stay listed as unresolved on the extracted part of the card.\n"
+ }
+}
+
+exec
+/bin/zsh -lc 'rg --files legacy/app/data/EBCDIC | head -50' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.ACCTDATA.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.ACCDATA.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.TCATBALF.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.DISCGRP.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.CARDDATA.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.EXPORT.DATA.PS
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.CUSTDATA.PS
+
+exec
+/bin/zsh -lc "python3 -c 'import json; p=json.load(open(\"data/layouts.json\")); print(type(p).__name__); print(list(p)[:15]); print(str(p)[:1200])'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+dict
+['records', 'problems']
+{'records': {'CCPAUERY:ERROR-LOG-RECORD': {'record': 'ERROR-LOG-RECORD', 'source': 'app/app-authorization-ims-db2-mq/cpy/CCPAUERY.cpy:19', 'origin': 'copybook', 'section': None, 'fd': None, 'length': 122, 'fields': [{'name': 'ERROR-LOG-RECORD', 'level': 1, 'offset': 0, 'length': 122, 'kind': 'group', 'occurs': 1, 'in_occurs': 1, 'under_redefines': False, 'at': 'app/app-authorization-ims-db2-mq/cpy/CCPAUERY.cpy:19'}, {'name': 'ERR-DATE', 'level': 5, 'offset': 0, 'length': 6, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False, 'occurs': 1, 'in_occurs': 1, 'under_redefines': False, 'at': 'app/app-authorization-ims-db2-mq/cpy/CCPAUERY.cpy:20'}, {'name': 'ERR-TIME', 'level': 5, 'offset': 6, 'length': 6, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False, 'occurs': 1, 'in_occurs': 1, 'under_redefines': False, 'at': 'app/app-authorization-ims-db2-mq/cpy/CCPAUERY.cpy:21'}, {'name': 'ERR-APPLICATION', 'level': 5, 'offset': 12, 'length': 8, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False, 'occurs': 1, 'in_occurs': 1, 'under_redefines': False, 'at': 'app/app-authorization-ims-db2-mq/cpy/CCPAUERY.cpy:22'}, {'name': 'ERR-PROGRAM', 'level': 5, 'offset': 20, 'length': 8, '
+
+exec
+/bin/zsh -lc "nl -ba legacy/app/cbl/CBSTM03A.CBL | sed -n '280,365p;700,870p'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+   280	               ELSE
+   281	                   DISPLAY ': ' TIOCDDNM ' --  null UCB'
+   282	               END-IF
+   283	               COMPUTE BUMP-TIOT = BUMP-TIOT + LENGTH OF TIOT-SEG
+   284	               SET ADDRESS OF TIOT-ENTRY TO TIOT-INDEX
+   285	           END-PERFORM.
+   286	
+   287	           IF NOT NULL-UCB
+   288	               DISPLAY ': ' TIOCDDNM ' -- valid UCB'
+   289	           ELSE
+   290	               DISPLAY ': ' TIOCDDNM ' -- null  UCB'
+   291	           END-IF.
+   292	
+   293	           OPEN OUTPUT STMT-FILE HTML-FILE.
+   294	           INITIALIZE WS-TRNX-TABLE WS-TRN-TBL-CNTR.
+   295	
+   296	       0000-START.
+   297	
+   298	           EVALUATE WS-FL-DD
+   299	             WHEN 'TRNXFILE'
+   300	               ALTER 8100-FILE-OPEN TO PROCEED TO 8100-TRNXFILE-OPEN
+   301	               GO TO 8100-FILE-OPEN
+   302	             WHEN 'XREFFILE'
+   303	               ALTER 8100-FILE-OPEN TO PROCEED TO 8200-XREFFILE-OPEN
+   304	               GO TO 8100-FILE-OPEN
+   305	             WHEN 'CUSTFILE'
+   306	               ALTER 8100-FILE-OPEN TO PROCEED TO 8300-CUSTFILE-OPEN
+   307	               GO TO 8100-FILE-OPEN
+   308	             WHEN 'ACCTFILE'
+   309	               ALTER 8100-FILE-OPEN TO PROCEED TO 8400-ACCTFILE-OPEN
+   310	               GO TO 8100-FILE-OPEN
+   311	             WHEN 'READTRNX'
+   312	               GO TO 8500-READTRNX-READ
+   313	             WHEN OTHER
+   314	               GO TO 9999-GOBACK.
+   315	
+   316	       1000-MAINLINE.
+   317	           PERFORM UNTIL END-OF-FILE = 'Y'
+   318	               IF  END-OF-FILE = 'N'
+   319	                   PERFORM 1000-XREFFILE-GET-NEXT
+   320	                   IF  END-OF-FILE = 'N'
+   321	                       PERFORM 2000-CUSTFILE-GET
+   322	                       PERFORM 3000-ACCTFILE-GET
+   323	                       PERFORM 5000-CREATE-STATEMENT
+   324	                       MOVE 1 TO CR-JMP
+   325	                       MOVE ZERO TO WS-TOTAL-AMT
+   326	                       PERFORM 4000-TRNXFILE-GET
+   327	                   END-IF
+   328	               END-IF
+   329	           END-PERFORM.
+   330	
+   331	           PERFORM 9100-TRNXFILE-CLOSE.
+   332	
+   333	           PERFORM 9200-XREFFILE-CLOSE.
+   334	
+   335	           PERFORM 9300-CUSTFILE-CLOSE.
+   336	
+   337	           PERFORM 9400-ACCTFILE-CLOSE.
+   338	
+   339	           CLOSE STMT-FILE HTML-FILE.
+   340	
+   341	       9999-GOBACK.
+   342	           GOBACK.
+   343	
+   344	      *---------------------------------------------------------------*
+   345	       1000-XREFFILE-GET-NEXT.
+   346	
+   347	           MOVE 'XREFFILE' TO WS-M03B-DD.
+   348	           SET M03B-READ TO TRUE.
+   349	           MOVE ZERO TO WS-M03B-RC.
+   350	           MOVE SPACES TO WS-M03B-FLDT.
+   351	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   352	
+   353	           EVALUATE WS-M03B-RC
+   354	             WHEN '00'
+   355	               CONTINUE
+   356	             WHEN '10'
+   357	               MOVE 'Y' TO END-OF-FILE
+   358	             WHEN OTHER
+   359	               DISPLAY 'ERROR READING XREFFILE'
+   360	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   361	               PERFORM 9999-ABEND-PROGRAM
+   362	           END-EVALUATE.
+   363	
+   364	           MOVE WS-M03B-FLDT TO CARD-XREF-RECORD.
+   365	
+   700	                  ST-TRANDT DELIMITED BY '*'
+   701	                  '</p>' DELIMITED BY '*'
+   702	                  INTO HTML-TRAN-LN
+   703	           END-STRING.
+   704	           WRITE FD-HTMLFILE-REC FROM HTML-TRAN-LN.
+   705	           SET HTML-LTDE TO TRUE.
+   706	           WRITE FD-HTMLFILE-REC FROM HTML-FIXED-LN.
+   707	
+   708	           SET HTML-L64 TO TRUE.
+   709	           WRITE FD-HTMLFILE-REC FROM HTML-FIXED-LN.
+   710	           MOVE SPACES TO HTML-TRAN-LN.
+   711	           STRING '<p>' DELIMITED BY '*'
+   712	                  ST-TRANAMT DELIMITED BY '*'
+   713	                  '</p>' DELIMITED BY '*'
+   714	                  INTO HTML-TRAN-LN
+   715	           END-STRING.
+   716	           WRITE FD-HTMLFILE-REC FROM HTML-TRAN-LN.
+   717	           SET HTML-LTDE TO TRUE.
+   718	           WRITE FD-HTMLFILE-REC FROM HTML-FIXED-LN.
+   719	
+   720	           SET HTML-LTRE TO TRUE.
+   721	           WRITE FD-HTMLFILE-REC FROM HTML-FIXED-LN.
+   722	
+   723	           EXIT.
+   724	
+   725	      *---------------------------------------------------------------*
+   726	       8100-FILE-OPEN.
+   727	           GO TO 8100-TRNXFILE-OPEN
+   728	           .
+   729	
+   730	       8100-TRNXFILE-OPEN.
+   731	           MOVE 'TRNXFILE' TO WS-M03B-DD.
+   732	           SET M03B-OPEN TO TRUE.
+   733	           MOVE ZERO TO WS-M03B-RC.
+   734	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   735	
+   736	           IF WS-M03B-RC = '00' OR '04'
+   737	               CONTINUE
+   738	           ELSE
+   739	               DISPLAY 'ERROR OPENING TRNXFILE'
+   740	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   741	               PERFORM 9999-ABEND-PROGRAM
+   742	           END-IF.
+   743	
+   744	           SET M03B-READ TO TRUE.
+   745	           MOVE SPACES TO WS-M03B-FLDT.
+   746	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   747	
+   748	           IF WS-M03B-RC = '00' OR '04'
+   749	               CONTINUE
+   750	           ELSE
+   751	               DISPLAY 'ERROR READING TRNXFILE'
+   752	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   753	               PERFORM 9999-ABEND-PROGRAM
+   754	           END-IF.
+   755	
+   756	           MOVE WS-M03B-FLDT TO TRNX-RECORD.
+   757	           MOVE TRNX-CARD-NUM TO WS-SAVE-CARD.
+   758	           MOVE 1 TO CR-CNT.
+   759	           MOVE 0 TO TR-CNT.
+   760	           MOVE 'READTRNX' TO WS-FL-DD.
+   761	           GO TO 0000-START.
+   762	           EXIT.
+   763	
+   764	      *---------------------------------------------------------------*
+   765	       8200-XREFFILE-OPEN.
+   766	           MOVE 'XREFFILE' TO WS-M03B-DD.
+   767	           SET M03B-OPEN TO TRUE.
+   768	           MOVE ZERO TO WS-M03B-RC.
+   769	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   770	
+   771	           IF WS-M03B-RC = '00' OR '04'
+   772	               CONTINUE
+   773	           ELSE
+   774	               DISPLAY 'ERROR OPENING XREFFILE'
+   775	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   776	               PERFORM 9999-ABEND-PROGRAM
+   777	           END-IF.
+   778	
+   779	           MOVE 'CUSTFILE' TO WS-FL-DD.
+   780	           GO TO 0000-START.
+   781	           EXIT.
+   782	      *---------------------------------------------------------------*
+   783	       8300-CUSTFILE-OPEN.
+   784	           MOVE 'CUSTFILE' TO WS-M03B-DD.
+   785	           SET M03B-OPEN TO TRUE.
+   786	           MOVE ZERO TO WS-M03B-RC.
+   787	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   788	
+   789	           IF WS-M03B-RC = '00' OR '04'
+   790	               CONTINUE
+   791	           ELSE
+   792	               DISPLAY 'ERROR OPENING CUSTFILE'
+   793	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   794	               PERFORM 9999-ABEND-PROGRAM
+   795	           END-IF.
+   796	
+   797	           MOVE 'ACCTFILE' TO WS-FL-DD.
+   798	           GO TO 0000-START.
+   799	           EXIT.
+   800	      *---------------------------------------------------------------*
+   801	       8400-ACCTFILE-OPEN.
+   802	           MOVE 'ACCTFILE' TO WS-M03B-DD.
+   803	           SET M03B-OPEN TO TRUE.
+   804	           MOVE ZERO TO WS-M03B-RC.
+   805	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   806	
+   807	           IF WS-M03B-RC = '00' OR '04'
+   808	               CONTINUE
+   809	           ELSE
+   810	               DISPLAY 'ERROR OPENING ACCTFILE'
+   811	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   812	               PERFORM 9999-ABEND-PROGRAM
+   813	           END-IF.
+   814	
+   815	           GO TO 1000-MAINLINE.
+   816	           EXIT.
+   817	      *---------------------------------------------------------------*
+   818	       8500-READTRNX-READ.
+   819	           IF WS-SAVE-CARD = TRNX-CARD-NUM
+   820	               ADD 1 TO TR-CNT
+   821	           ELSE
+   822	               MOVE TR-CNT TO WS-TRCT (CR-CNT)
+   823	               ADD 1 TO CR-CNT
+   824	               MOVE 1 TO TR-CNT
+   825	           END-IF.
+   826	
+   827	           MOVE TRNX-CARD-NUM TO WS-CARD-NUM (CR-CNT).
+   828	           MOVE TRNX-ID TO WS-TRAN-NUM (CR-CNT, TR-CNT).
+   829	           MOVE TRNX-REST TO WS-TRAN-REST (CR-CNT, TR-CNT).
+   830	           MOVE TRNX-CARD-NUM TO WS-SAVE-CARD.
+   831	
+   832	           MOVE 'TRNXFILE' TO WS-M03B-DD.
+   833	           SET M03B-READ TO TRUE.
+   834	           MOVE SPACES TO WS-M03B-FLDT.
+   835	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   836	
+   837	           EVALUATE WS-M03B-RC
+   838	             WHEN '00'
+   839	               MOVE WS-M03B-FLDT TO TRNX-RECORD
+   840	               GO TO 8500-READTRNX-READ
+   841	             WHEN '10'
+   842	               GO TO 8599-EXIT
+   843	             WHEN OTHER
+   844	               DISPLAY 'ERROR READING TRNXFILE'
+   845	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   846	               PERFORM 9999-ABEND-PROGRAM
+   847	           END-EVALUATE.
+   848	
+   849	       8599-EXIT.
+   850	           MOVE TR-CNT TO WS-TRCT (CR-CNT).
+   851	           MOVE 'XREFFILE' TO WS-FL-DD.
+   852	           GO TO 0000-START.
+   853	           EXIT.
+   854	
+   855	      *---------------------------------------------------------------*
+   856	       9100-TRNXFILE-CLOSE.
+   857	           MOVE 'TRNXFILE' TO WS-M03B-DD.
+   858	           SET M03B-CLOSE TO TRUE.
+   859	           MOVE ZERO TO WS-M03B-RC.
+   860	           CALL 'CBSTM03B' USING WS-M03B-AREA.
+   861	
+   862	           IF WS-M03B-RC = '00' OR '04'
+   863	               CONTINUE
+   864	           ELSE
+   865	               DISPLAY 'ERROR CLOSING TRNXFILE'
+   866	               DISPLAY 'RETURN CODE: ' WS-M03B-RC
+   867	               PERFORM 9999-ABEND-PROGRAM
+   868	           END-IF.
+   869	
+   870	           EXIT.
+
+codex
+CBSTM03B has no screens, messages, validation, or file updates. It dispatches by DD name, performs open/read/close operations, and returns the file status. Unsupported operations return the previous status; sequential reads ignore the supplied key. I’ll cover those behaviors and make platform-supplied error statuses explicit in the fixtures.
+exec
+/bin/zsh -lc "python3 -c 'import json; p=json.load(open(\"data/layouts.json\"))[\"records\"]; names=[k for k in p if k.startswith(\"CBSTM03B:\")]; print(json.dumps({k:p[k] for k in names},indent=2))'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+  "CBSTM03B:FD-TRNXFILE-REC": {
+    "record": "FD-TRNXFILE-REC",
+    "source": "app/cbl/CBSTM03B.CBL:59",
+    "origin": "program",
+    "section": "FILE",
+    "fd": "TRNX-FILE",
+    "length": 350,
+    "fields": [
+      {
+        "name": "FD-TRNXFILE-REC",
+        "level": 1,
+        "offset": 0,
+        "length": 350,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:59"
+      },
+      {
+        "name": "FD-TRNXS-ID",
+        "level": 5,
+        "offset": 0,
+        "length": 32,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:60"
+      },
+      {
+        "name": "FD-TRNX-CARD",
+        "level": 10,
+        "offset": 0,
+        "length": 16,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:61"
+      },
+      {
+        "name": "FD-TRNX-ID",
+        "level": 10,
+        "offset": 16,
+        "length": 16,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:62"
+      },
+      {
+        "name": "FD-ACCT-DATA",
+        "level": 5,
+        "offset": 32,
+        "length": 318,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:63"
+      }
+    ],
+    "elements": [
+      {
+        "name": "FD-TRNX-CARD",
+        "offset": 0,
+        "length": 16,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "FD-TRNX-ID",
+        "offset": 16,
+        "length": 16,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "FD-ACCT-DATA",
+        "offset": 32,
+        "length": 318,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": [],
+    "used_as_fd_record_in": [
+      "CBSTM03B:TRNX-FILE"
+    ]
+  },
+  "CBSTM03B:FD-XREFFILE-REC": {
+    "record": "FD-XREFFILE-REC",
+    "source": "app/cbl/CBSTM03B.CBL:66",
+    "origin": "program",
+    "section": "FILE",
+    "fd": "XREF-FILE",
+    "length": 50,
+    "fields": [
+      {
+        "name": "FD-XREFFILE-REC",
+        "level": 1,
+        "offset": 0,
+        "length": 50,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:66"
+      },
+      {
+        "name": "FD-XREF-CARD-NUM",
+        "level": 5,
+        "offset": 0,
+        "length": 16,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:67"
+      },
+      {
+        "name": "FD-XREF-DATA",
+        "level": 5,
+        "offset": 16,
+        "length": 34,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:68"
+      }
+    ],
+    "elements": [
+      {
+        "name": "FD-XREF-CARD-NUM",
+        "offset": 0,
+        "length": 16,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "FD-XREF-DATA",
+        "offset": 16,
+        "length": 34,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": [],
+    "used_as_fd_record_in": [
+      "CBSTM03B:XREF-FILE"
+    ]
+  },
+  "CBSTM03B:FD-CUSTFILE-REC": {
+    "record": "FD-CUSTFILE-REC",
+    "source": "app/cbl/CBSTM03B.CBL:71",
+    "origin": "program",
+    "section": "FILE",
+    "fd": "CUST-FILE",
+    "length": 500,
+    "fields": [
+      {
+        "name": "FD-CUSTFILE-REC",
+        "level": 1,
+        "offset": 0,
+        "length": 500,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:71"
+      },
+      {
+        "name": "FD-CUST-ID",
+        "level": 5,
+        "offset": 0,
+        "length": 9,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:72"
+      },
+      {
+        "name": "FD-CUST-DATA",
+        "level": 5,
+        "offset": 9,
+        "length": 491,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:73"
+      }
+    ],
+    "elements": [
+      {
+        "name": "FD-CUST-ID",
+        "offset": 0,
+        "length": 9,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "FD-CUST-DATA",
+        "offset": 9,
+        "length": 491,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": [],
+    "used_as_fd_record_in": [
+      "CBSTM03B:CUST-FILE"
+    ]
+  },
+  "CBSTM03B:FD-ACCTFILE-REC": {
+    "record": "FD-ACCTFILE-REC",
+    "source": "app/cbl/CBSTM03B.CBL:76",
+    "origin": "program",
+    "section": "FILE",
+    "fd": "ACCT-FILE",
+    "length": 300,
+    "fields": [
+      {
+        "name": "FD-ACCTFILE-REC",
+        "level": 1,
+        "offset": 0,
+        "length": 300,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:76"
+      },
+      {
+        "name": "FD-ACCT-ID",
+        "level": 5,
+        "offset": 0,
+        "length": 11,
+        "kind": "zoned",
+        "digits": 11,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:77"
+      },
+      {
+        "name": "FD-ACCT-DATA",
+        "level": 5,
+        "offset": 11,
+        "length": 289,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:78"
+      }
+    ],
+    "elements": [
+      {
+        "name": "FD-ACCT-ID",
+        "offset": 0,
+        "length": 11,
+        "kind": "zoned",
+        "digits": 11,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "FD-ACCT-DATA",
+        "offset": 11,
+        "length": 289,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": [],
+    "used_as_fd_record_in": [
+      "CBSTM03B:ACCT-FILE"
+    ]
+  },
+  "CBSTM03B:TRNXFILE-STATUS": {
+    "record": "TRNXFILE-STATUS",
+    "source": "app/cbl/CBSTM03B.CBL:83",
+    "origin": "program",
+    "section": "WORKING-STORAGE",
+    "fd": null,
+    "length": 2,
+    "fields": [
+      {
+        "name": "TRNXFILE-STATUS",
+        "level": 1,
+        "offset": 0,
+        "length": 2,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:83"
+      },
+      {
+        "name": "TRNXFILE-STAT1",
+        "level": 5,
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:84"
+      },
+      {
+        "name": "TRNXFILE-STAT2",
+        "level": 5,
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:85"
+      }
+    ],
+    "elements": [
+      {
+        "name": "TRNXFILE-STAT1",
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "TRNXFILE-STAT2",
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": []
+  },
+  "CBSTM03B:XREFFILE-STATUS": {
+    "record": "XREFFILE-STATUS",
+    "source": "app/cbl/CBSTM03B.CBL:87",
+    "origin": "program",
+    "section": "WORKING-STORAGE",
+    "fd": null,
+    "length": 2,
+    "fields": [
+      {
+        "name": "XREFFILE-STATUS",
+        "level": 1,
+        "offset": 0,
+        "length": 2,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:87"
+      },
+      {
+        "name": "XREFFILE-STAT1",
+        "level": 5,
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:88"
+      },
+      {
+        "name": "XREFFILE-STAT2",
+        "level": 5,
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:89"
+      }
+    ],
+    "elements": [
+      {
+        "name": "XREFFILE-STAT1",
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "XREFFILE-STAT2",
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": []
+  },
+  "CBSTM03B:CUSTFILE-STATUS": {
+    "record": "CUSTFILE-STATUS",
+    "source": "app/cbl/CBSTM03B.CBL:91",
+    "origin": "program",
+    "section": "WORKING-STORAGE",
+    "fd": null,
+    "length": 2,
+    "fields": [
+      {
+        "name": "CUSTFILE-STATUS",
+        "level": 1,
+        "offset": 0,
+        "length": 2,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:91"
+      },
+      {
+        "name": "CUSTFILE-STAT1",
+        "level": 5,
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:92"
+      },
+      {
+        "name": "CUSTFILE-STAT2",
+        "level": 5,
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:93"
+      }
+    ],
+    "elements": [
+      {
+        "name": "CUSTFILE-STAT1",
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "CUSTFILE-STAT2",
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": []
+  },
+  "CBSTM03B:ACCTFILE-STATUS": {
+    "record": "ACCTFILE-STATUS",
+    "source": "app/cbl/CBSTM03B.CBL:95",
+    "origin": "program",
+    "section": "WORKING-STORAGE",
+    "fd": null,
+    "length": 2,
+    "fields": [
+      {
+        "name": "ACCTFILE-STATUS",
+        "level": 1,
+        "offset": 0,
+        "length": 2,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:95"
+      },
+      {
+        "name": "ACCTFILE-STAT1",
+        "level": 5,
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:96"
+      },
+      {
+        "name": "ACCTFILE-STAT2",
+        "level": 5,
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:97"
+      }
+    ],
+    "elements": [
+      {
+        "name": "ACCTFILE-STAT1",
+        "offset": 0,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "ACCTFILE-STAT2",
+        "offset": 1,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": []
+  },
+  "CBSTM03B:LK-M03B-AREA": {
+    "record": "LK-M03B-AREA",
+    "source": "app/cbl/CBSTM03B.CBL:100",
+    "origin": "program",
+    "section": "LINKAGE",
+    "fd": null,
+    "length": 1040,
+    "fields": [
+      {
+        "name": "LK-M03B-AREA",
+        "level": 1,
+        "offset": 0,
+        "length": 1040,
+        "kind": "group",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:100"
+      },
+      {
+        "name": "LK-M03B-DD",
+        "level": 5,
+        "offset": 0,
+        "length": 8,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:101"
+      },
+      {
+        "name": "LK-M03B-OPER",
+        "level": 5,
+        "offset": 8,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:102"
+      },
+      {
+        "name": "LK-M03B-RC",
+        "level": 5,
+        "offset": 9,
+        "length": 2,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:109"
+      },
+      {
+        "name": "LK-M03B-KEY",
+        "level": 5,
+        "offset": 11,
+        "length": 25,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:110"
+      },
+      {
+        "name": "LK-M03B-KEY-LN",
+        "level": 5,
+        "offset": 36,
+        "length": 4,
+        "kind": "zoned",
+        "digits": 4,
+        "scale": 0,
+        "signed": true,
+        "sign": "trailing",
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:111"
+      },
+      {
+        "name": "LK-M03B-FLDT",
+        "level": 5,
+        "offset": 40,
+        "length": 1000,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false,
+        "occurs": 1,
+        "in_occurs": 1,
+        "under_redefines": false,
+        "at": "app/cbl/CBSTM03B.CBL:112"
+      }
+    ],
+    "elements": [
+      {
+        "name": "LK-M03B-DD",
+        "offset": 0,
+        "length": 8,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "LK-M03B-OPER",
+        "offset": 8,
+        "length": 1,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "LK-M03B-RC",
+        "offset": 9,
+        "length": 2,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "LK-M03B-KEY",
+        "offset": 11,
+        "length": 25,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      },
+      {
+        "name": "LK-M03B-KEY-LN",
+        "offset": 36,
+        "length": 4,
+        "kind": "zoned",
+        "digits": 4,
+        "scale": 0,
+        "signed": true,
+        "sign": "trailing"
+      },
+      {
+        "name": "LK-M03B-FLDT",
+        "offset": 40,
+        "length": 1000,
+        "kind": "alnum",
+        "digits": 0,
+        "scale": 0,
+        "signed": false
+      }
+    ],
+    "raw": [],
+    "redefines": [],
+    "flags": []
+  }
+}
+
+codex
+The scenarios now cover all four files, sequential reads and EOF, keyed reads found and missing, open/read/close failures, and every operation code. They also capture customer-key padding and truncation, unchanged buffers after failed reads, and the indeterminate status returned by an unsupported operation before any file operation has initialized it.
+codex
+Read all 230 source lines; there are no COPY statements. This subprogram has no screens, messages, transfers, clock dependency, or file updates.
+
+Fixture conventions: omitted request fields are `LK-M03B-RC = "??"`, `LK-M03B-KEY = 25 spaces`, `LK-M03B-KEY-LN = 0`, and `LK-M03B-FLDT = 1000 "~" characters`. Fixture record fields are right-space-padded to their FD lengths. Expected buffer strings below include literal trailing spaces. Unlisted returned linkage fields remain unchanged, except fields explicitly identified as indeterminate in the purpose. Every scenario expects no messages or data changes.
+
+`file_state` and `working_storage` describe prior state; `runtime_results` supplies returned platform statuses. The source copies statuses without interpreting them. Invalid linkage or out-of-range reference modification has runtime-dependent behavior for which the source supplies no definite result. DD names refer to the datasets specified in the question.
+
+```json
+{
+  "program": "CBSTM03B",
+  "scenarios": [
+    {
+      "id": "trnxfile-open-input",
+      "purpose": "Open TRNXFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"TRNXFILE": {"open": false}}, "runtime_results": {"TRNXFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-138", "app/cbl/CBSTM03B.CBL:151-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"TRNXFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-138", "app/cbl/CBSTM03B.CBL:151-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-open-input",
+      "purpose": "Open XREFFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"XREFFILE": {"open": false}}, "runtime_results": {"XREFFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-162", "app/cbl/CBSTM03B.CBL:175-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"XREFFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-162", "app/cbl/CBSTM03B.CBL:175-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-open-input",
+      "purpose": "Open CUSTFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"CUSTFILE": {"open": false}}, "runtime_results": {"CUSTFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-186", "app/cbl/CBSTM03B.CBL:200-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"CUSTFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-186", "app/cbl/CBSTM03B.CBL:200-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-open-input",
+      "purpose": "Open ACCTFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"ACCTFILE": {"open": false}}, "runtime_results": {"ACCTFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-211", "app/cbl/CBSTM03B.CBL:225-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"ACCTFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-211", "app/cbl/CBSTM03B.CBL:225-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-first-ignores-key",
+      "purpose": "Read the lowest indexed key after OPEN INPUT, ignoring the caller's key and negative key length, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"TRNXFILE": {"open": "INPUT", "previous_successful_read_keys": []}},
+        "data": [
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000002", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000002", "FD-ACCT-DATA": "T2"}, "absent": false},
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000001", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000001", "FD-ACCT-DATA": "T1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "40000000000000010000000000000001T1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:31-35", "app/cbl/CBSTM03B.CBL:58-63", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-next",
+      "purpose": "Continue the same open sequential file on a later call; return the next indexed key.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"TRNXFILE": {"open": "INPUT", "previous_successful_read_keys": ["40000000000000010000000000000001"]}},
+        "data": [
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000002", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000002", "FD-ACCT-DATA": "T2"}, "absent": false},
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000001", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000001", "FD-ACCT-DATA": "T1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "40000000000000010000000000000002T2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:31-35", "app/cbl/CBSTM03B.CBL:58-63", "app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-eof",
+      "purpose": "Return end-of-file status and preserve LK-M03B-FLDT when no next record exists.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "next_record_exists": false}}, "runtime_results": {"TRNXFILE": {"READ": "10"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-closed",
+      "purpose": "Attempt READ without opening; propagate the supplied runtime status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false}}, "runtime_results": {"TRNXFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-first-ignores-key",
+      "purpose": "Read the lowest indexed key after OPEN INPUT, ignoring the caller's key and negative key length, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"XREFFILE": {"open": "INPUT", "previous_successful_read_keys": []}},
+        "data": [
+          {"store": "XREFFILE", "key": "4000000000000002", "fields": {"FD-XREF-CARD-NUM": "4000000000000002", "FD-XREF-DATA": "X2"}, "absent": false},
+          {"store": "XREFFILE", "key": "4000000000000001", "fields": {"FD-XREF-CARD-NUM": "4000000000000001", "FD-XREF-DATA": "X1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "4000000000000001X1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:37-41", "app/cbl/CBSTM03B.CBL:65-68", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-next",
+      "purpose": "Continue the same open sequential file on a later call; return the next indexed key.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"XREFFILE": {"open": "INPUT", "previous_successful_read_keys": ["4000000000000001"]}},
+        "data": [
+          {"store": "XREFFILE", "key": "4000000000000002", "fields": {"FD-XREF-CARD-NUM": "4000000000000002", "FD-XREF-DATA": "X2"}, "absent": false},
+          {"store": "XREFFILE", "key": "4000000000000001", "fields": {"FD-XREF-CARD-NUM": "4000000000000001", "FD-XREF-DATA": "X1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "4000000000000002X2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:37-41", "app/cbl/CBSTM03B.CBL:65-68", "app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-eof",
+      "purpose": "Return end-of-file status and preserve LK-M03B-FLDT when no next record exists.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "next_record_exists": false}}, "runtime_results": {"XREFFILE": {"READ": "10"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-closed",
+      "purpose": "Attempt READ without opening; propagate the supplied runtime status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": false}}, "runtime_results": {"XREFFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-keyed-read-found",
+      "purpose": "Read by the exact nine-character customer key and space-pad the returned 500-byte record to 1000 bytes.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [{"store": "CUSTFILE", "key": "000000123", "fields": {"FD-CUST-ID": "000000123", "FD-CUST-DATA": "CUSTOMER"}, "absent": false}]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "000000123IGNORED-SUFFIX  ", "LK-M03B-KEY-LN": 9}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "000000123CUSTOMER                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:43-47", "app/cbl/CBSTM03B.CBL:70-73", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-keyed-read-found",
+      "purpose": "Read by the eleven-digit account key and space-pad the returned 300-byte record to 1000 bytes.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"ACCTFILE": {"open": "INPUT"}},
+        "data": [{"store": "ACCTFILE", "key": "00000000042", "fields": {"FD-ACCT-ID": "00000000042", "FD-ACCT-DATA": "ACCOUNT"}, "absent": false}]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "00000000042IGNORED-SUFFIX", "LK-M03B-KEY-LN": 11}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "00000000042ACCOUNT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:49-53", "app/cbl/CBSTM03B.CBL:75-78", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:213-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-keyed-read-not-found",
+      "purpose": "Return the runtime's not-found status with LK-M03B-FLDT unchanged; perform no validation or fallback lookup.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [{"store": "CUSTFILE", "key": "999999999", "fields": {}, "absent": true}],
+        "runtime_results": {"CUSTFILE": {"READ": "23"}}
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "999999999                ", "LK-M03B-KEY-LN": 9}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-keyed-read-closed",
+      "purpose": "Attempt the keyed READ even when the file is closed; propagate status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": false}}, "runtime_results": {"CUSTFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "999999999                ", "LK-M03B-KEY-LN": 9}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-keyed-read-not-found",
+      "purpose": "Return the runtime's not-found status with LK-M03B-FLDT unchanged; perform no validation or fallback lookup.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"ACCTFILE": {"open": "INPUT"}},
+        "data": [{"store": "ACCTFILE", "key": "99999999999", "fields": {}, "absent": true}],
+        "runtime_results": {"ACCTFILE": {"READ": "23"}}
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "99999999999              ", "LK-M03B-KEY-LN": 11}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:213-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-keyed-read-closed",
+      "purpose": "Attempt the keyed READ even when the file is closed; propagate status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false}}, "runtime_results": {"ACCTFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "99999999999              ", "LK-M03B-KEY-LN": 11}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:213-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT"}}, "runtime_results": {"TRNXFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:146-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false}}, "runtime_results": {"TRNXFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:146-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT"}}, "runtime_results": {"XREFFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:170-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": false}}, "runtime_results": {"XREFFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:170-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT"}}, "runtime_results": {"CUSTFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:195-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": false}}, "runtime_results": {"CUSTFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:195-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": "INPUT"}}, "runtime_results": {"ACCTFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:220-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false}}, "runtime_results": {"ACCTFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:220-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-unsupported-read-mode",
+      "purpose": "Operation K performs no I/O and returns TRNXFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "status": "10"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "K"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return TRNXFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "status": "10"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return TRNXFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "status": "10"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-unsupported-read-mode",
+      "purpose": "Operation K performs no I/O and returns XREFFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "status": "00"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "K"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return XREFFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "status": "00"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return XREFFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "status": "00"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-unsupported-read-mode",
+      "purpose": "Operation R performs no I/O and returns CUSTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT", "status": "23"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return CUSTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT", "status": "23"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return CUSTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT", "status": "23"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-unsupported-read-mode",
+      "purpose": "Operation R performs no I/O and returns ACCTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "status": "47"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return ACCTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "status": "47"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return ACCTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "status": "47"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-lowercase-operation",
+      "purpose": "A lowercase o is not OPEN; perform no I/O and return the retained status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false, "status": "35"}}, "working_storage": {"TRNXFILE-STATUS": "35"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "o"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "unknown-dd-leaves-area-unchanged",
+      "purpose": "An unrecognized lowercase DD immediately returns without validating the operation or overwriting the caller's return code.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"TRNXFILE": {"open": false}, "XREFFILE": {"open": false}, "CUSTFILE": {"open": false}, "ACCTFILE": {"open": false}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "trnxfile", "LK-M03B-OPER": "O", "LK-M03B-RC": "XY"}}},
+      "then": {"commarea": {"LK-M03B-RC": "XY"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-131"]
+    },
+    {
+      "id": "first-call-unsupported-operation-status-indeterminate",
+      "purpose": "On a first call, W does no I/O but copies uninitialized TRNXFILE-STATUS, as the source does; omit the platform-dependent LK-M03B-RC.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"TRNXFILE": {"open": false}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:80-85", "app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:133-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-open-already-open",
+      "purpose": "Attempt OPEN again without checking current state; return the runtime's status and do not read.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT"}}, "runtime_results": {"TRNXFILE": {"OPEN INPUT": "41"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "41"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:135-138", "app/cbl/CBSTM03B.CBL:151-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-read-other-runtime-error",
+      "purpose": "Propagate an additional runtime READ failure without converting it to not-found or displaying a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT"}}, "runtime_results": {"CUSTFILE": {"READ": "90"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "000000123                ", "LK-M03B-KEY-LN": 9}}},
+      "then": {"commarea": {"LK-M03B-RC": "90"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-short-key-padded",
+      "purpose": "A four-character substring is space-padded into FD-CUST-ID; read that key without checking a nine-character length, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [
+          {"store": "CUSTFILE", "key": "1234     ", "fields": {"FD-CUST-ID": "1234     ", "FD-CUST-DATA": "SHORT"}, "absent": false},
+          {"store": "CUSTFILE", "key": "123456789", "fields": {"FD-CUST-ID": "123456789", "FD-CUST-DATA": "WRONG"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "123456789IGNORED-SUFFIX  ", "LK-M03B-KEY-LN": 4}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "1234     SHORT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:70-73", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-long-key-truncated",
+      "purpose": "A twelve-character substring is truncated on the right into FD-CUST-ID; no length validation runs, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [{"store": "CUSTFILE", "key": "000000123", "fields": {"FD-CUST-ID": "000000123", "FD-CUST-DATA": "LONG"}, "absent": false}]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "000000123XYZ             ", "LK-M03B-KEY-LN": 12}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "000000123LONG                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:70-73", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-length-mismatch",
+      "purpose": "Return runtime status 04 without interpreting or retrying it; omit LK-M03B-FLDT because transfer of the malformed-length record depends on the runtime.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT"}}, "runtime_results": {"TRNXFILE": {"READ": "04"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "04"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    }
+  ]
+}
+```
+
+Uncovered paragraphs: none.
+tokens used
+73.779
+Read all 230 source lines; there are no COPY statements. This subprogram has no screens, messages, transfers, clock dependency, or file updates.
+
+Fixture conventions: omitted request fields are `LK-M03B-RC = "??"`, `LK-M03B-KEY = 25 spaces`, `LK-M03B-KEY-LN = 0`, and `LK-M03B-FLDT = 1000 "~" characters`. Fixture record fields are right-space-padded to their FD lengths. Expected buffer strings below include literal trailing spaces. Unlisted returned linkage fields remain unchanged, except fields explicitly identified as indeterminate in the purpose. Every scenario expects no messages or data changes.
+
+`file_state` and `working_storage` describe prior state; `runtime_results` supplies returned platform statuses. The source copies statuses without interpreting them. Invalid linkage or out-of-range reference modification has runtime-dependent behavior for which the source supplies no definite result. DD names refer to the datasets specified in the question.
+
+```json
+{
+  "program": "CBSTM03B",
+  "scenarios": [
+    {
+      "id": "trnxfile-open-input",
+      "purpose": "Open TRNXFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"TRNXFILE": {"open": false}}, "runtime_results": {"TRNXFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-138", "app/cbl/CBSTM03B.CBL:151-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"TRNXFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-138", "app/cbl/CBSTM03B.CBL:151-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-open-input",
+      "purpose": "Open XREFFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"XREFFILE": {"open": false}}, "runtime_results": {"XREFFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-162", "app/cbl/CBSTM03B.CBL:175-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"XREFFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-162", "app/cbl/CBSTM03B.CBL:175-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-open-input",
+      "purpose": "Open CUSTFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"CUSTFILE": {"open": false}}, "runtime_results": {"CUSTFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-186", "app/cbl/CBSTM03B.CBL:200-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"CUSTFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-186", "app/cbl/CBSTM03B.CBL:200-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-open-input",
+      "purpose": "Open ACCTFILE for input on first invocation; return without automatically reading.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"ACCTFILE": {"open": false}}, "runtime_results": {"ACCTFILE": {"OPEN INPUT": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-211", "app/cbl/CBSTM03B.CBL:225-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-open-missing-dataset",
+      "purpose": "Propagate the runtime's missing-dataset OPEN status without issuing a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "dataset_present": false}}, "runtime_results": {"ACCTFILE": {"OPEN INPUT": "35"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-211", "app/cbl/CBSTM03B.CBL:225-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-first-ignores-key",
+      "purpose": "Read the lowest indexed key after OPEN INPUT, ignoring the caller's key and negative key length, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"TRNXFILE": {"open": "INPUT", "previous_successful_read_keys": []}},
+        "data": [
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000002", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000002", "FD-ACCT-DATA": "T2"}, "absent": false},
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000001", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000001", "FD-ACCT-DATA": "T1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "40000000000000010000000000000001T1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:31-35", "app/cbl/CBSTM03B.CBL:58-63", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-next",
+      "purpose": "Continue the same open sequential file on a later call; return the next indexed key.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"TRNXFILE": {"open": "INPUT", "previous_successful_read_keys": ["40000000000000010000000000000001"]}},
+        "data": [
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000002", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000002", "FD-ACCT-DATA": "T2"}, "absent": false},
+          {"store": "TRNXFILE", "key": "40000000000000010000000000000001", "fields": {"FD-TRNX-CARD": "4000000000000001", "FD-TRNX-ID": "0000000000000001", "FD-ACCT-DATA": "T1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "40000000000000010000000000000002T2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:31-35", "app/cbl/CBSTM03B.CBL:58-63", "app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-eof",
+      "purpose": "Return end-of-file status and preserve LK-M03B-FLDT when no next record exists.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "next_record_exists": false}}, "runtime_results": {"TRNXFILE": {"READ": "10"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-closed",
+      "purpose": "Attempt READ without opening; propagate the supplied runtime status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false}}, "runtime_results": {"TRNXFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-first-ignores-key",
+      "purpose": "Read the lowest indexed key after OPEN INPUT, ignoring the caller's key and negative key length, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"XREFFILE": {"open": "INPUT", "previous_successful_read_keys": []}},
+        "data": [
+          {"store": "XREFFILE", "key": "4000000000000002", "fields": {"FD-XREF-CARD-NUM": "4000000000000002", "FD-XREF-DATA": "X2"}, "absent": false},
+          {"store": "XREFFILE", "key": "4000000000000001", "fields": {"FD-XREF-CARD-NUM": "4000000000000001", "FD-XREF-DATA": "X1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "4000000000000001X1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:37-41", "app/cbl/CBSTM03B.CBL:65-68", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-next",
+      "purpose": "Continue the same open sequential file on a later call; return the next indexed key.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"XREFFILE": {"open": "INPUT", "previous_successful_read_keys": ["4000000000000001"]}},
+        "data": [
+          {"store": "XREFFILE", "key": "4000000000000002", "fields": {"FD-XREF-CARD-NUM": "4000000000000002", "FD-XREF-DATA": "X2"}, "absent": false},
+          {"store": "XREFFILE", "key": "4000000000000001", "fields": {"FD-XREF-CARD-NUM": "4000000000000001", "FD-XREF-DATA": "X1"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R", "LK-M03B-KEY": "9999999999999999999999999", "LK-M03B-KEY-LN": -1}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "4000000000000002X2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:37-41", "app/cbl/CBSTM03B.CBL:65-68", "app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-eof",
+      "purpose": "Return end-of-file status and preserve LK-M03B-FLDT when no next record exists.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "next_record_exists": false}}, "runtime_results": {"XREFFILE": {"READ": "10"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-read-closed",
+      "purpose": "Attempt READ without opening; propagate the supplied runtime status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": false}}, "runtime_results": {"XREFFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:164-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-keyed-read-found",
+      "purpose": "Read by the exact nine-character customer key and space-pad the returned 500-byte record to 1000 bytes.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [{"store": "CUSTFILE", "key": "000000123", "fields": {"FD-CUST-ID": "000000123", "FD-CUST-DATA": "CUSTOMER"}, "absent": false}]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "000000123IGNORED-SUFFIX  ", "LK-M03B-KEY-LN": 9}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "000000123CUSTOMER                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:43-47", "app/cbl/CBSTM03B.CBL:70-73", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-keyed-read-found",
+      "purpose": "Read by the eleven-digit account key and space-pad the returned 300-byte record to 1000 bytes.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"ACCTFILE": {"open": "INPUT"}},
+        "data": [{"store": "ACCTFILE", "key": "00000000042", "fields": {"FD-ACCT-ID": "00000000042", "FD-ACCT-DATA": "ACCOUNT"}, "absent": false}]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "00000000042IGNORED-SUFFIX", "LK-M03B-KEY-LN": 11}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "00000000042ACCOUNT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:49-53", "app/cbl/CBSTM03B.CBL:75-78", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:213-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-keyed-read-not-found",
+      "purpose": "Return the runtime's not-found status with LK-M03B-FLDT unchanged; perform no validation or fallback lookup.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [{"store": "CUSTFILE", "key": "999999999", "fields": {}, "absent": true}],
+        "runtime_results": {"CUSTFILE": {"READ": "23"}}
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "999999999                ", "LK-M03B-KEY-LN": 9}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-keyed-read-closed",
+      "purpose": "Attempt the keyed READ even when the file is closed; propagate status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": false}}, "runtime_results": {"CUSTFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "999999999                ", "LK-M03B-KEY-LN": 9}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-keyed-read-not-found",
+      "purpose": "Return the runtime's not-found status with LK-M03B-FLDT unchanged; perform no validation or fallback lookup.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"ACCTFILE": {"open": "INPUT"}},
+        "data": [{"store": "ACCTFILE", "key": "99999999999", "fields": {}, "absent": true}],
+        "runtime_results": {"ACCTFILE": {"READ": "23"}}
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "99999999999              ", "LK-M03B-KEY-LN": 11}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:213-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-keyed-read-closed",
+      "purpose": "Attempt the keyed READ even when the file is closed; propagate status and preserve the caller's buffer.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false}}, "runtime_results": {"ACCTFILE": {"READ": "47"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "99999999999              ", "LK-M03B-KEY-LN": 11}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:213-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT"}}, "runtime_results": {"TRNXFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:146-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false}}, "runtime_results": {"TRNXFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:146-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT"}}, "runtime_results": {"XREFFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:170-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": false}}, "runtime_results": {"XREFFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:170-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT"}}, "runtime_results": {"CUSTFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:195-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": false}}, "runtime_results": {"CUSTFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:195-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-close",
+      "purpose": "Close the selected input file and return its successful status.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": "INPUT"}}, "runtime_results": {"ACCTFILE": {"CLOSE": "00"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:220-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-close-already-closed",
+      "purpose": "Attempt CLOSE on a closed file; return the runtime's status without a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false}}, "runtime_results": {"ACCTFILE": {"CLOSE": "42"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "C"}}},
+      "then": {"commarea": {"LK-M03B-RC": "42"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:220-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-unsupported-read-mode",
+      "purpose": "Operation K performs no I/O and returns TRNXFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "status": "10"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "K"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return TRNXFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "status": "10"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return TRNXFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT", "status": "10"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "10"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-unsupported-read-mode",
+      "purpose": "Operation K performs no I/O and returns XREFFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "status": "00"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "K"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return XREFFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "status": "00"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "xreffile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return XREFFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"XREFFILE": {"open": "INPUT", "status": "00"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "XREFFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "00"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:121-122", "app/cbl/CBSTM03B.CBL:159-179", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-unsupported-read-mode",
+      "purpose": "Operation R performs no I/O and returns CUSTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT", "status": "23"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return CUSTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT", "status": "23"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return CUSTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT", "status": "23"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "23"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:123-124", "app/cbl/CBSTM03B.CBL:183-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-unsupported-read-mode",
+      "purpose": "Operation R performs no I/O and returns ACCTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "status": "47"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-write-is-no-op",
+      "purpose": "Declared operation W does not write; return ACCTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "status": "47"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "acctfile-rewrite-is-no-op",
+      "purpose": "Declared operation Z does not rewrite; return ACCTFILE's previous status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"ACCTFILE": {"open": false, "status": "47"}}, "working_storage": {"TRNXFILE-STATUS": "10", "XREFFILE-STATUS": "00", "CUSTFILE-STATUS": "23", "ACCTFILE-STATUS": "47"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "ACCTFILE", "LK-M03B-OPER": "Z"}}},
+      "then": {"commarea": {"LK-M03B-RC": "47"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:125-126", "app/cbl/CBSTM03B.CBL:208-229", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-lowercase-operation",
+      "purpose": "A lowercase o is not OPEN; perform no I/O and return the retained status, as the source does.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": false, "status": "35"}}, "working_storage": {"TRNXFILE-STATUS": "35"}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "o"}}},
+      "then": {"commarea": {"LK-M03B-RC": "35"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:135-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "unknown-dd-leaves-area-unchanged",
+      "purpose": "An unrecognized lowercase DD immediately returns without validating the operation or overwriting the caller's return code.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"TRNXFILE": {"open": false}, "XREFFILE": {"open": false}, "CUSTFILE": {"open": false}, "ACCTFILE": {"open": false}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "trnxfile", "LK-M03B-OPER": "O", "LK-M03B-RC": "XY"}}},
+      "then": {"commarea": {"LK-M03B-RC": "XY"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:118-131"]
+    },
+    {
+      "id": "first-call-unsupported-operation-status-indeterminate",
+      "purpose": "On a first call, W does no I/O but copies uninitialized TRNXFILE-STATUS, as the source does; omit the platform-dependent LK-M03B-RC.",
+      "label": "not verified by execution",
+      "given": {"commarea": null, "file_state": {"TRNXFILE": {"open": false}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "W"}}},
+      "then": {"exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:80-85", "app/cbl/CBSTM03B.CBL:102-109", "app/cbl/CBSTM03B.CBL:118-120", "app/cbl/CBSTM03B.CBL:133-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-open-already-open",
+      "purpose": "Attempt OPEN again without checking current state; return the runtime's status and do not read.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT"}}, "runtime_results": {"TRNXFILE": {"OPEN INPUT": "41"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "O"}}},
+      "then": {"commarea": {"LK-M03B-RC": "41"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:135-138", "app/cbl/CBSTM03B.CBL:151-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-read-other-runtime-error",
+      "purpose": "Propagate an additional runtime READ failure without converting it to not-found or displaying a message.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"CUSTFILE": {"open": "INPUT"}}, "runtime_results": {"CUSTFILE": {"READ": "90"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "000000123                ", "LK-M03B-KEY-LN": 9}}},
+      "then": {"commarea": {"LK-M03B-RC": "90"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-short-key-padded",
+      "purpose": "A four-character substring is space-padded into FD-CUST-ID; read that key without checking a nine-character length, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [
+          {"store": "CUSTFILE", "key": "1234     ", "fields": {"FD-CUST-ID": "1234     ", "FD-CUST-DATA": "SHORT"}, "absent": false},
+          {"store": "CUSTFILE", "key": "123456789", "fields": {"FD-CUST-ID": "123456789", "FD-CUST-DATA": "WRONG"}, "absent": false}
+        ]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "123456789IGNORED-SUFFIX  ", "LK-M03B-KEY-LN": 4}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "1234     SHORT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:70-73", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "custfile-long-key-truncated",
+      "purpose": "A twelve-character substring is truncated on the right into FD-CUST-ID; no length validation runs, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "file_state": {"CUSTFILE": {"open": "INPUT"}},
+        "data": [{"store": "CUSTFILE", "key": "000000123", "fields": {"FD-CUST-ID": "000000123", "FD-CUST-DATA": "LONG"}, "absent": false}]
+      },
+      "when": {"link": {"commarea": {"LK-M03B-DD": "CUSTFILE", "LK-M03B-OPER": "K", "LK-M03B-KEY": "000000123XYZ             ", "LK-M03B-KEY-LN": 12}}},
+      "then": {
+        "commarea": {
+          "LK-M03B-RC": "00",
+          "LK-M03B-FLDT": "000000123LONG                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           "
+        },
+        "exit": "GOBACK"
+      },
+      "evidence": ["app/cbl/CBSTM03B.CBL:70-73", "app/cbl/CBSTM03B.CBL:110-112", "app/cbl/CBSTM03B.CBL:188-204", "app/cbl/CBSTM03B.CBL:130-131"]
+    },
+    {
+      "id": "trnxfile-read-length-mismatch",
+      "purpose": "Return runtime status 04 without interpreting or retrying it; omit LK-M03B-FLDT because transfer of the malformed-length record depends on the runtime.",
+      "label": "not verified by execution",
+      "given": {"file_state": {"TRNXFILE": {"open": "INPUT"}}, "runtime_results": {"TRNXFILE": {"READ": "04"}}},
+      "when": {"link": {"commarea": {"LK-M03B-DD": "TRNXFILE", "LK-M03B-OPER": "R"}}},
+      "then": {"commarea": {"LK-M03B-RC": "04"}, "exit": "GOBACK"},
+      "evidence": ["app/cbl/CBSTM03B.CBL:140-155", "app/cbl/CBSTM03B.CBL:130-131"]
+    }
+  ]
+}
+```
+
+Uncovered paragraphs: none.

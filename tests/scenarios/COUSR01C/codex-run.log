@@ -1,0 +1,3827 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a2284c-5c20-7553-87bf-fb862cabc664
+--------
+user
+You are writing test scenarios for one program of a legacy application that is being migrated. The program
+cannot be executed here, so the scenarios are derived from its source. Another model will later translate
+the program; it will not see how you reasoned, only your scenarios, and its translation must satisfy them.
+You are read-only: do not modify any file. Work only from the files under `legacy/` and the files named below.
+
+Program: **COUSR01C**
+
+- Source: `legacy/app/cbl/COUSR01C.cbl` (299 lines), family: online
+- Copybooks: `legacy/app/cpy/COCOM01Y.cpy`, `legacy/app/cpy/COTTL01Y.cpy`, `legacy/app/cpy-bms/COUSR01.CPY`, `legacy/app/cpy/CSDAT01Y.cpy`, `legacy/app/cpy/CSMSG01Y.cpy`, `legacy/app/cpy/CSUSR01Y.cpy`
+- Maps: COUSR1A (drawn in `data/screens/COUSR1A.txt`)
+- Data: USRSEC (AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS): WRITE
+- Started by: transactions CU01; control from COADM01C
+- Transfers to: COADM01C, COSGN00C; returns with transaction CU01
+
+Other files you may read: `data/layouts.json` (offset, length and storage of every field of every record),
+`data/stores.json` (the data files, their keys and layouts), `program-cards/cards/COUSR01C.json` (what an
+analysis found about the program), the sample data under `legacy/app/data/EBCDIC/` (EBCDIC, code page 037).
+
+## What to produce
+
+A set of scenarios that, together, pin down what the program does as seen from outside: for each one, the
+state before (`given`), one stimulus (`when`), and everything observable after (`then`). Be exact:
+
+- **Read the source, including every copybook it copies, before writing anything.** Follow the control flow
+  from the entry point: what happens on first entry, for each key the program tests, for each validation,
+  for each response of each file or database command, for each branch that sends a message.
+- **One scenario per distinct outcome**, not per line. Cover at least: first entry; every key the program
+  handles and one it does not; every validation message; record found and not found; each update, with the
+  values written; every transfer to another program, with what it passes; the error paths a user or the
+  data can cause.
+- **Expected values are literal.** A message is the exact text of the source, with its length and padding
+  as the field receives it. A value written to a file is the value the statements compute, with the
+  picture's digits and scale. If the result depends on the clock, fix the clock in `given`. Where the
+  source does not let you determine a value (it comes from the platform), leave the field out and say so
+  in the purpose.
+- **Use the names of the legacy**: map and field names as in the map (without the I/O/L/F/A suffix), DD or
+  file names and dataset names as in the program, field names of the copybooks.
+- **Cite the source for every scenario**: `evidence` lists the lines that decide the outcome, as
+  `app/...:line` or `app/...:first-last` relative to `legacy/`. At least one in the program itself.
+- **Do not improve the program.** If it does something odd (a message never shown, a field not cleared, a
+  check in the wrong order), the scenario describes what it does, and the purpose says "as the source does".
+- Paragraphs you could not cover with any scenario: list them after the JSON, one line each, with why.
+
+## Format of the answer
+
+First, in a few lines, anything a reader must know (ambiguities, behaviour that depends on the platform).
+Then **one** fenced `json` block, and nothing but the list of uncovered paragraphs after it:
+
+```json
+{"program": "COUSR01C", "scenarios": [
+ {"id": "lower-case-with-hyphens", "purpose": "one line",
+  "label": "not verified by execution",
+  "given": {"commarea": {"FIELD": "value"}, "data": [{"store": "DDNAME", "key": "value", "fields": {"FIELD": "value"}, "absent": false}], "clock": "2022-06-10 10:00:00"},
+  "when": {"aid": "ENTER", "map": "MAPNAME", "fields": {"FIELD": "typed value"}},
+  "then": {"screen": {"map": "MAPNAME", "fields": {"FIELD": "value shown"}, "cursor": "FIELD"},
+           "transfer": {"kind": "XCTL", "program": "NAME"},
+           "commarea": {"FIELD": "value"},
+           "data_changes": [{"store": "DDNAME", "operation": "REWRITE", "key": "value", "fields": {"FIELD": "value"}}]},
+  "evidence": ["app/cbl/NAME.cbl:120-134"]}
+]}
+```
+
+`given.commarea` is `null` on first entry. `when` is one of: `{"aid", "map", "fields"}` (a key pressed on a
+screen; keys are ENTER, CLEAR, PA1, PA2, PF1 to PF24), `{"run": true, "parm": "..."}` (a batch program),
+`{"message": {"queue", "body"}}` (a program started by a message), `{"link": {"commarea": {...}}}` (a
+program called by another). In `then`, give only what applies: `screen`, `transfer` (kind XCTL, LINK, RETURN
+with `transid`, or START), `commarea`, `data_changes` (operation WRITE, REWRITE, DELETE, INSERT, UPDATE),
+`messages`, `exit`, `output_contains`. The label is always exactly `not verified by execution`.
+
+codex
+I’ll read the source and all its copybooks, then trace the entry, key, validation, and file-response paths. I won’t modify any files.
+exec
+/bin/zsh -lc "pwd && rg -n '"'^|COPY'"' legacy/app/cbl/COUSR01C.cbl" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+/Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+1:      ******************************************************************        
+2:      * Program     : COUSR01C.CBL
+3:      * Application : CardDemo
+4:      * Type        : CICS COBOL Program
+5:      * Function    : Add a new Regular/Admin user to USRSEC file
+6:      ******************************************************************
+7:      * Copyright Amazon.com, Inc. or its affiliates.                   
+8:      * All Rights Reserved.                                            
+9:      *                                                                 
+10:      * Licensed under the Apache License, Version 2.0 (the "License"). 
+11:      * You may not use this file except in compliance with the License.
+12:      * You may obtain a copy of the License at                         
+13:      *                                                                 
+14:      *    http://www.apache.org/licenses/LICENSE-2.0                   
+15:      *                                                                 
+16:      * Unless required by applicable law or agreed to in writing,      
+17:      * software distributed under the License is distributed on an     
+18:      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+19:      * either express or implied. See the License for the specific     
+20:      * language governing permissions and limitations under the License
+21:      ****************************************************************** 
+22:       IDENTIFICATION DIVISION.
+23:       PROGRAM-ID. COUSR01C.
+24:       AUTHOR.     AWS.
+25:
+26:       ENVIRONMENT DIVISION.
+27:       CONFIGURATION SECTION.
+28:
+29:       DATA DIVISION.
+30:      *----------------------------------------------------------------*
+31:      *                     WORKING STORAGE SECTION
+32:      *----------------------------------------------------------------*
+33:       WORKING-STORAGE SECTION.
+34:
+35:       01 WS-VARIABLES.
+36:         05 WS-PGMNAME                 PIC X(08) VALUE 'COUSR01C'.
+37:         05 WS-TRANID                  PIC X(04) VALUE 'CU01'.
+38:         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.
+39:         05 WS-USRSEC-FILE             PIC X(08) VALUE 'USRSEC  '.
+40:         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.
+41:           88 ERR-FLG-ON                         VALUE 'Y'.
+42:           88 ERR-FLG-OFF                        VALUE 'N'.
+43:         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.
+44:         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.
+45:
+46:       COPY COCOM01Y.
+47:
+48:       COPY COUSR01.
+49:
+50:       COPY COTTL01Y.
+51:       COPY CSDAT01Y.
+52:       COPY CSMSG01Y.
+53:       COPY CSUSR01Y.
+54:
+55:       COPY DFHAID.
+56:       COPY DFHBMSCA.
+57:      *COPY DFHATTR.
+58:
+59:      *----------------------------------------------------------------*
+60:      *                        LINKAGE SECTION
+61:      *----------------------------------------------------------------*
+62:       LINKAGE SECTION.
+63:       01  DFHCOMMAREA.
+64:         05  LK-COMMAREA                           PIC X(01)
+65:             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.
+66:
+67:      *----------------------------------------------------------------*
+68:      *                      PROCEDURE DIVISION
+69:      *----------------------------------------------------------------*
+70:       PROCEDURE DIVISION.
+71:       MAIN-PARA.
+72:
+73:           SET ERR-FLG-OFF TO TRUE
+74:
+75:           MOVE SPACES TO WS-MESSAGE
+76:                          ERRMSGO OF COUSR1AO
+77:
+78:           IF EIBCALEN = 0
+79:               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM
+80:               PERFORM RETURN-TO-PREV-SCREEN
+81:           ELSE
+82:               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA
+83:               IF NOT CDEMO-PGM-REENTER
+84:                   SET CDEMO-PGM-REENTER    TO TRUE
+85:                   MOVE LOW-VALUES          TO COUSR1AO
+86:                   MOVE -1       TO FNAMEL OF COUSR1AI
+87:                   PERFORM SEND-USRADD-SCREEN
+88:               ELSE
+89:                   PERFORM RECEIVE-USRADD-SCREEN
+90:                   EVALUATE EIBAID
+91:                       WHEN DFHENTER
+92:                           PERFORM PROCESS-ENTER-KEY
+93:                       WHEN DFHPF3
+94:                           MOVE 'COADM01C' TO CDEMO-TO-PROGRAM
+95:                           PERFORM RETURN-TO-PREV-SCREEN
+96:                       WHEN DFHPF4
+97:                           PERFORM CLEAR-CURRENT-SCREEN
+98:                       WHEN OTHER
+99:                           MOVE 'Y'                       TO WS-ERR-FLG
+100:                           MOVE -1       TO FNAMEL OF COUSR1AI
+101:                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE
+102:                           PERFORM SEND-USRADD-SCREEN
+103:                   END-EVALUATE
+104:               END-IF
+105:           END-IF
+106:
+107:           EXEC CICS RETURN
+108:                     TRANSID (WS-TRANID)
+109:                     COMMAREA (CARDDEMO-COMMAREA)
+110:           END-EXEC.
+111:
+112:      *----------------------------------------------------------------*
+113:      *                      PROCESS-ENTER-KEY
+114:      *----------------------------------------------------------------*
+115:       PROCESS-ENTER-KEY.
+116:
+117:           EVALUATE TRUE
+118:               WHEN FNAMEI OF COUSR1AI = SPACES OR LOW-VALUES
+119:                   MOVE 'Y'     TO WS-ERR-FLG
+120:                   MOVE 'First Name can NOT be empty...' TO
+121:                                   WS-MESSAGE
+122:                   MOVE -1       TO FNAMEL OF COUSR1AI
+123:                   PERFORM SEND-USRADD-SCREEN
+124:               WHEN LNAMEI OF COUSR1AI = SPACES OR LOW-VALUES
+125:                   MOVE 'Y'     TO WS-ERR-FLG
+126:                   MOVE 'Last Name can NOT be empty...' TO
+127:                                   WS-MESSAGE
+128:                   MOVE -1       TO LNAMEL OF COUSR1AI
+129:                   PERFORM SEND-USRADD-SCREEN
+130:               WHEN USERIDI OF COUSR1AI = SPACES OR LOW-VALUES
+131:                   MOVE 'Y'     TO WS-ERR-FLG
+132:                   MOVE 'User ID can NOT be empty...' TO
+133:                                   WS-MESSAGE
+134:                   MOVE -1       TO USERIDL OF COUSR1AI
+135:                   PERFORM SEND-USRADD-SCREEN
+136:               WHEN PASSWDI OF COUSR1AI = SPACES OR LOW-VALUES
+137:                   MOVE 'Y'     TO WS-ERR-FLG
+138:                   MOVE 'Password can NOT be empty...' TO
+139:                                   WS-MESSAGE
+140:                   MOVE -1       TO PASSWDL OF COUSR1AI
+141:                   PERFORM SEND-USRADD-SCREEN
+142:               WHEN USRTYPEI OF COUSR1AI = SPACES OR LOW-VALUES
+143:                   MOVE 'Y'     TO WS-ERR-FLG
+144:                   MOVE 'User Type can NOT be empty...' TO
+145:                                   WS-MESSAGE
+146:                   MOVE -1       TO USRTYPEL OF COUSR1AI
+147:                   PERFORM SEND-USRADD-SCREEN
+148:               WHEN OTHER
+149:                   MOVE -1       TO FNAMEL OF COUSR1AI
+150:                   CONTINUE
+151:           END-EVALUATE
+152:
+153:           IF NOT ERR-FLG-ON
+154:               MOVE USERIDI  OF COUSR1AI TO SEC-USR-ID
+155:               MOVE FNAMEI   OF COUSR1AI TO SEC-USR-FNAME
+156:               MOVE LNAMEI   OF COUSR1AI TO SEC-USR-LNAME
+157:               MOVE PASSWDI  OF COUSR1AI TO SEC-USR-PWD
+158:               MOVE USRTYPEI OF COUSR1AI TO SEC-USR-TYPE
+159:               PERFORM WRITE-USER-SEC-FILE
+160:           END-IF.
+161:
+162:      *----------------------------------------------------------------*
+163:      *                      RETURN-TO-PREV-SCREEN
+164:      *----------------------------------------------------------------*
+165:       RETURN-TO-PREV-SCREEN.
+166:
+167:           IF CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES
+168:               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM
+169:           END-IF
+170:           MOVE WS-TRANID    TO CDEMO-FROM-TRANID
+171:           MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM
+172:      *    MOVE WS-USER-ID   TO CDEMO-USER-ID
+173:      *    MOVE SEC-USR-TYPE TO CDEMO-USER-TYPE
+174:           MOVE ZEROS        TO CDEMO-PGM-CONTEXT
+175:           EXEC CICS
+176:               XCTL PROGRAM(CDEMO-TO-PROGRAM)
+177:               COMMAREA(CARDDEMO-COMMAREA)
+178:           END-EXEC.
+179:
+180:
+181:      *----------------------------------------------------------------*
+182:      *                      SEND-USRADD-SCREEN
+183:      *----------------------------------------------------------------*
+184:       SEND-USRADD-SCREEN.
+185:
+186:           PERFORM POPULATE-HEADER-INFO
+187:
+188:           MOVE WS-MESSAGE TO ERRMSGO OF COUSR1AO
+189:
+190:           EXEC CICS SEND
+191:                     MAP('COUSR1A')
+192:                     MAPSET('COUSR01')
+193:                     FROM(COUSR1AO)
+194:                     ERASE
+195:                     CURSOR
+196:           END-EXEC.
+197:
+198:      *----------------------------------------------------------------*
+199:      *                      RECEIVE-USRADD-SCREEN
+200:      *----------------------------------------------------------------*
+201:       RECEIVE-USRADD-SCREEN.
+202:
+203:           EXEC CICS RECEIVE
+204:                     MAP('COUSR1A')
+205:                     MAPSET('COUSR01')
+206:                     INTO(COUSR1AI)
+207:                     RESP(WS-RESP-CD)
+208:                     RESP2(WS-REAS-CD)
+209:           END-EXEC.
+210:
+211:      *----------------------------------------------------------------*
+212:      *                      POPULATE-HEADER-INFO
+213:      *----------------------------------------------------------------*
+214:       POPULATE-HEADER-INFO.
+215:
+216:           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA
+217:
+218:           MOVE CCDA-TITLE01           TO TITLE01O OF COUSR1AO
+219:           MOVE CCDA-TITLE02           TO TITLE02O OF COUSR1AO
+220:           MOVE WS-TRANID              TO TRNNAMEO OF COUSR1AO
+221:           MOVE WS-PGMNAME             TO PGMNAMEO OF COUSR1AO
+222:
+223:           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM
+224:           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD
+225:           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY
+226:
+227:           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COUSR1AO
+228:
+229:           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH
+230:           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM
+231:           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS
+232:
+233:           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COUSR1AO.
+234:
+235:      *----------------------------------------------------------------*
+236:      *                      WRITE-USER-SEC-FILE
+237:      *----------------------------------------------------------------*
+238:       WRITE-USER-SEC-FILE.
+239:
+240:           EXEC CICS WRITE
+241:                DATASET   (WS-USRSEC-FILE)
+242:                FROM      (SEC-USER-DATA)
+243:                LENGTH    (LENGTH OF SEC-USER-DATA)
+244:                RIDFLD    (SEC-USR-ID)
+245:                KEYLENGTH (LENGTH OF SEC-USR-ID)
+246:                RESP      (WS-RESP-CD)
+247:                RESP2     (WS-REAS-CD)
+248:           END-EXEC.
+249:
+250:           EVALUATE WS-RESP-CD
+251:               WHEN DFHRESP(NORMAL)
+252:                   PERFORM INITIALIZE-ALL-FIELDS
+253:                   MOVE SPACES             TO WS-MESSAGE
+254:                   MOVE DFHGREEN           TO ERRMSGC  OF COUSR1AO
+255:                   STRING 'User '     DELIMITED BY SIZE
+256:                          SEC-USR-ID  DELIMITED BY SPACE
+257:                          ' has been added ...' DELIMITED BY SIZE
+258:                     INTO WS-MESSAGE
+259:                   PERFORM SEND-USRADD-SCREEN
+260:               WHEN DFHRESP(DUPKEY)
+261:               WHEN DFHRESP(DUPREC)
+262:                   MOVE 'Y'     TO WS-ERR-FLG
+263:                   MOVE 'User ID already exist...' TO
+264:                                   WS-MESSAGE
+265:                   MOVE -1       TO USERIDL OF COUSR1AI
+266:                   PERFORM SEND-USRADD-SCREEN
+267:               WHEN OTHER
+268:      *            DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD
+269:                   MOVE 'Y'     TO WS-ERR-FLG
+270:                   MOVE 'Unable to Add User...' TO
+271:                                   WS-MESSAGE
+272:                   MOVE -1       TO FNAMEL OF COUSR1AI
+273:                   PERFORM SEND-USRADD-SCREEN
+274:           END-EVALUATE.
+275:
+276:      *----------------------------------------------------------------*
+277:      *                      CLEAR-CURRENT-SCREEN
+278:      *----------------------------------------------------------------*
+279:       CLEAR-CURRENT-SCREEN.
+280:
+281:           PERFORM INITIALIZE-ALL-FIELDS.
+282:           PERFORM SEND-USRADD-SCREEN.
+283:
+284:      *----------------------------------------------------------------*
+285:      *                      INITIALIZE-ALL-FIELDS
+286:      *----------------------------------------------------------------*
+287:       INITIALIZE-ALL-FIELDS.
+288:
+289:           MOVE -1              TO FNAMEL OF COUSR1AI
+290:           MOVE SPACES          TO USERIDI  OF COUSR1AI
+291:                                   FNAMEI   OF COUSR1AI
+292:                                   LNAMEI   OF COUSR1AI
+293:                                   PASSWDI  OF COUSR1AI
+294:                                   USRTYPEI OF COUSR1AI
+295:                                   WS-MESSAGE.
+296:
+297:      *
+298:      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT
+299:      *
+
+exec
+/bin/zsh -lc 'wc -l legacy/app/cpy/COCOM01Y.cpy legacy/app/cpy/COTTL01Y.cpy legacy/app/cpy-bms/COUSR01.CPY legacy/app/cpy/CSDAT01Y.cpy legacy/app/cpy/CSMSG01Y.cpy legacy/app/cpy/CSUSR01Y.cpy data/screens/COUSR1A.txt data/layouts.json data/stores.json program-cards/cards/COUSR01C.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+      47 legacy/app/cpy/COCOM01Y.cpy
+      27 legacy/app/cpy/COTTL01Y.cpy
+     164 legacy/app/cpy-bms/COUSR01.CPY
+      58 legacy/app/cpy/CSDAT01Y.cpy
+      24 legacy/app/cpy/CSMSG01Y.cpy
+      26 legacy/app/cpy/CSUSR01Y.cpy
+      41 data/screens/COUSR1A.txt
+  278496 data/layouts.json
+    1273 data/stores.json
+     159 program-cards/cards/COUSR01C.json
+  280315 total
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy-bms/COUSR01.CPY && cat data/screens/COUSR1A.txt && cat program-cards/cards/COUSR01C.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01  COUSR1AI.
+    18	           02  FILLER PIC X(12).
+    19	           02  TRNNAMEL    COMP  PIC  S9(4).
+    20	           02  TRNNAMEF    PICTURE X.
+    21	           02  FILLER REDEFINES TRNNAMEF.
+    22	             03 TRNNAMEA    PICTURE X.
+    23	           02  FILLER   PICTURE X(4).
+    24	           02  TRNNAMEI  PIC X(4).
+    25	           02  TITLE01L    COMP  PIC  S9(4).
+    26	           02  TITLE01F    PICTURE X.
+    27	           02  FILLER REDEFINES TITLE01F.
+    28	             03 TITLE01A    PICTURE X.
+    29	           02  FILLER   PICTURE X(4).
+    30	           02  TITLE01I  PIC X(40).
+    31	           02  CURDATEL    COMP  PIC  S9(4).
+    32	           02  CURDATEF    PICTURE X.
+    33	           02  FILLER REDEFINES CURDATEF.
+    34	             03 CURDATEA    PICTURE X.
+    35	           02  FILLER   PICTURE X(4).
+    36	           02  CURDATEI  PIC X(8).
+    37	           02  PGMNAMEL    COMP  PIC  S9(4).
+    38	           02  PGMNAMEF    PICTURE X.
+    39	           02  FILLER REDEFINES PGMNAMEF.
+    40	             03 PGMNAMEA    PICTURE X.
+    41	           02  FILLER   PICTURE X(4).
+    42	           02  PGMNAMEI  PIC X(8).
+    43	           02  TITLE02L    COMP  PIC  S9(4).
+    44	           02  TITLE02F    PICTURE X.
+    45	           02  FILLER REDEFINES TITLE02F.
+    46	             03 TITLE02A    PICTURE X.
+    47	           02  FILLER   PICTURE X(4).
+    48	           02  TITLE02I  PIC X(40).
+    49	           02  CURTIMEL    COMP  PIC  S9(4).
+    50	           02  CURTIMEF    PICTURE X.
+    51	           02  FILLER REDEFINES CURTIMEF.
+    52	             03 CURTIMEA    PICTURE X.
+    53	           02  FILLER   PICTURE X(4).
+    54	           02  CURTIMEI  PIC X(8).
+    55	           02  FNAMEL    COMP  PIC  S9(4).
+    56	           02  FNAMEF    PICTURE X.
+    57	           02  FILLER REDEFINES FNAMEF.
+    58	             03 FNAMEA    PICTURE X.
+    59	           02  FILLER   PICTURE X(4).
+    60	           02  FNAMEI  PIC X(20).
+    61	           02  LNAMEL    COMP  PIC  S9(4).
+    62	           02  LNAMEF    PICTURE X.
+    63	           02  FILLER REDEFINES LNAMEF.
+    64	             03 LNAMEA    PICTURE X.
+    65	           02  FILLER   PICTURE X(4).
+    66	           02  LNAMEI  PIC X(20).
+    67	           02  USERIDL    COMP  PIC  S9(4).
+    68	           02  USERIDF    PICTURE X.
+    69	           02  FILLER REDEFINES USERIDF.
+    70	             03 USERIDA    PICTURE X.
+    71	           02  FILLER   PICTURE X(4).
+    72	           02  USERIDI  PIC X(8).
+    73	           02  PASSWDL    COMP  PIC  S9(4).
+    74	           02  PASSWDF    PICTURE X.
+    75	           02  FILLER REDEFINES PASSWDF.
+    76	             03 PASSWDA    PICTURE X.
+    77	           02  FILLER   PICTURE X(4).
+    78	           02  PASSWDI  PIC X(8).
+    79	           02  USRTYPEL    COMP  PIC  S9(4).
+    80	           02  USRTYPEF    PICTURE X.
+    81	           02  FILLER REDEFINES USRTYPEF.
+    82	             03 USRTYPEA    PICTURE X.
+    83	           02  FILLER   PICTURE X(4).
+    84	           02  USRTYPEI  PIC X(1).
+    85	           02  ERRMSGL    COMP  PIC  S9(4).
+    86	           02  ERRMSGF    PICTURE X.
+    87	           02  FILLER REDEFINES ERRMSGF.
+    88	             03 ERRMSGA    PICTURE X.
+    89	           02  FILLER   PICTURE X(4).
+    90	           02  ERRMSGI  PIC X(78).
+    91	       01  COUSR1AO REDEFINES COUSR1AI.
+    92	           02  FILLER PIC X(12).
+    93	           02  FILLER PICTURE X(3).
+    94	           02  TRNNAMEC    PICTURE X.
+    95	           02  TRNNAMEP    PICTURE X.
+    96	           02  TRNNAMEH    PICTURE X.
+    97	           02  TRNNAMEV    PICTURE X.
+    98	           02  TRNNAMEO  PIC X(4).
+    99	           02  FILLER PICTURE X(3).
+   100	           02  TITLE01C    PICTURE X.
+   101	           02  TITLE01P    PICTURE X.
+   102	           02  TITLE01H    PICTURE X.
+   103	           02  TITLE01V    PICTURE X.
+   104	           02  TITLE01O  PIC X(40).
+   105	           02  FILLER PICTURE X(3).
+   106	           02  CURDATEC    PICTURE X.
+   107	           02  CURDATEP    PICTURE X.
+   108	           02  CURDATEH    PICTURE X.
+   109	           02  CURDATEV    PICTURE X.
+   110	           02  CURDATEO  PIC X(8).
+   111	           02  FILLER PICTURE X(3).
+   112	           02  PGMNAMEC    PICTURE X.
+   113	           02  PGMNAMEP    PICTURE X.
+   114	           02  PGMNAMEH    PICTURE X.
+   115	           02  PGMNAMEV    PICTURE X.
+   116	           02  PGMNAMEO  PIC X(8).
+   117	           02  FILLER PICTURE X(3).
+   118	           02  TITLE02C    PICTURE X.
+   119	           02  TITLE02P    PICTURE X.
+   120	           02  TITLE02H    PICTURE X.
+   121	           02  TITLE02V    PICTURE X.
+   122	           02  TITLE02O  PIC X(40).
+   123	           02  FILLER PICTURE X(3).
+   124	           02  CURTIMEC    PICTURE X.
+   125	           02  CURTIMEP    PICTURE X.
+   126	           02  CURTIMEH    PICTURE X.
+   127	           02  CURTIMEV    PICTURE X.
+   128	           02  CURTIMEO  PIC X(8).
+   129	           02  FILLER PICTURE X(3).
+   130	           02  FNAMEC    PICTURE X.
+   131	           02  FNAMEP    PICTURE X.
+   132	           02  FNAMEH    PICTURE X.
+   133	           02  FNAMEV    PICTURE X.
+   134	           02  FNAMEO  PIC X(20).
+   135	           02  FILLER PICTURE X(3).
+   136	           02  LNAMEC    PICTURE X.
+   137	           02  LNAMEP    PICTURE X.
+   138	           02  LNAMEH    PICTURE X.
+   139	           02  LNAMEV    PICTURE X.
+   140	           02  LNAMEO  PIC X(20).
+   141	           02  FILLER PICTURE X(3).
+   142	           02  USERIDC    PICTURE X.
+   143	           02  USERIDP    PICTURE X.
+   144	           02  USERIDH    PICTURE X.
+   145	           02  USERIDV    PICTURE X.
+   146	           02  USERIDO  PIC X(8).
+   147	           02  FILLER PICTURE X(3).
+   148	           02  PASSWDC    PICTURE X.
+   149	           02  PASSWDP    PICTURE X.
+   150	           02  PASSWDH    PICTURE X.
+   151	           02  PASSWDV    PICTURE X.
+   152	           02  PASSWDO  PIC X(8).
+   153	           02  FILLER PICTURE X(3).
+   154	           02  USRTYPEC    PICTURE X.
+   155	           02  USRTYPEP    PICTURE X.
+   156	           02  USRTYPEH    PICTURE X.
+   157	           02  USRTYPEV    PICTURE X.
+   158	           02  USRTYPEO  PIC X(1).
+   159	           02  FILLER PICTURE X(3).
+   160	           02  ERRMSGC    PICTURE X.
+   161	           02  ERRMSGP    PICTURE X.
+   162	           02  ERRMSGH    PICTURE X.
+   163	           02  ERRMSGV    PICTURE X.
+   164	           02  ERRMSGO  PIC X(78).
+COUSR1A (map set COUSR01, app/bms/COUSR01.bms:26), 24x80
++--------------------------------------------------------------------------------+
+| Tran: ....          ........................................    Date: mm/dd/yy |
+| Prog: ........      ........................................    Time: hh:mm:ss |
+|                                                                                |
+|                                   Add User                                     |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|      First Name: ____________________       Last Name: ____________________    |
+|                                                                                |
+|                                                                                |
+|      User ID: ________ (8 Char)             Password: ________ (8 Char)        |
+|                                                                                |
+|                                                                                |
+|      User Type: _ (A=Admin, U=User)                                            |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+| .............................................................................. |
+| ENTER=Add User  F3=Back  F4=Clear  F12=Exit                                    |
++--------------------------------------------------------------------------------+
+
+Named fields (12):
+TRNNAME    row  1 col  8 len   4  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:34)
+TITLE01    row  1 col 22 len  40  output  ASKIP,FSET,NORM  YELLOW  (app/bms/COUSR01.bms:38)
+CURDATE    row  1 col 72 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:47)
+PGMNAME    row  2 col  8 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:57)
+TITLE02    row  2 col 22 len  40  output  ASKIP,FSET,NORM  YELLOW  (app/bms/COUSR01.bms:61)
+CURTIME    row  2 col 72 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:70)
+FNAME      row  8 col 19 len  20  input   FSET,IC,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:84)
+LNAME      row  8 col 57 len  20  input   FSET,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:97)
+USERID     row 11 col 16 len   8  input   FSET,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:111)
+PASSWD     row 11 col 56 len   8  input   DRK,FSET,UNPROT  GREEN  (app/bms/COUSR01.bms:126)
+USRTYPE    row 14 col 18 len   1  input   FSET,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:141)
+ERRMSG     row 23 col  2 len  78  output  ASKIP,BRT,FSET  RED  (app/bms/COUSR01.bms:151)
+{
+ "program": "COUSR01C",
+ "path": "app/cbl/COUSR01C.cbl",
+ "module": "base",
+ "lines": 299,
+ "code_lines": 198,
+ "family": "online",
+ "starts": {
+  "transactions": [
+   "CU01"
+  ],
+  "jobs": [],
+  "called_by": [],
+  "control_from": [
+   {
+    "program": "COADM01C",
+    "kind": "XCTL"
+   }
+  ]
+ },
+ "inputs": {
+  "linkage_parameters": false,
+  "screens": [
+   {
+    "map": "COUSR1A",
+    "mapset": "COUSR01",
+    "evidence": {
+     "at": "app/cbl/COUSR01C.cbl:203",
+     "expect": "RECEIVE"
+    }
+   }
+  ],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "ims": false
+ },
+ "outputs": {
+  "screens": [
+   {
+    "map": "COUSR1A",
+    "mapset": "COUSR01",
+    "evidence": {
+     "at": "app/cbl/COUSR01C.cbl:190",
+     "expect": "SEND"
+    }
+   }
+  ],
+  "data": [
+   {
+    "store": "USRSEC",
+    "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+    "access": "cics",
+    "operations": [
+     "WRITE"
+    ],
+    "records": [
+     "SEC-USER-DATA"
+    ],
+    "evidence": [
+     {
+      "at": "app/cbl/COUSR01C.cbl:240",
+      "expect": "WRITE"
+     }
+    ]
+   }
+  ],
+  "sql": [],
+  "messages": [],
+  "jobs_submitted": []
+ },
+ "control": {
+  "calls": [],
+  "calls_dynamic": [],
+  "xctl": [
+   "COADM01C",
+   "COSGN00C"
+  ],
+  "link": [],
+  "start": [],
+  "return_transid": [
+   "CU01"
+  ],
+  "other_cics_commands": {
+   "RETURN": 1,
+   "XCTL": 1
+  }
+ },
+ "copybooks": [
+  {
+   "name": "COCOM01Y",
+   "path": "app/cpy/COCOM01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:46",
+    "expect": "COCOM01Y"
+   }
+  },
+  {
+   "name": "COTTL01Y",
+   "path": "app/cpy/COTTL01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:50",
+    "expect": "COTTL01Y"
+   }
+  },
+  {
+   "name": "COUSR01",
+   "path": "app/cpy-bms/COUSR01.CPY",
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:48",
+    "expect": "COUSR01"
+   }
+  },
+  {
+   "name": "CSDAT01Y",
+   "path": "app/cpy/CSDAT01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:51",
+    "expect": "CSDAT01Y"
+   }
+  },
+  {
+   "name": "CSMSG01Y",
+   "path": "app/cpy/CSMSG01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:52",
+    "expect": "CSMSG01Y"
+   }
+  },
+  {
+   "name": "CSUSR01Y",
+   "path": "app/cpy/CSUSR01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:53",
+    "expect": "CSUSR01Y"
+   }
+  },
+  {
+   "name": "DFHAID",
+   "path": null,
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:55",
+    "expect": "DFHAID"
+   },
+   "in_tree": false
+  },
+  {
+   "name": "DFHBMSCA",
+   "path": null,
+   "evidence": {
+    "at": "app/cbl/COUSR01C.cbl:56",
+    "expect": "DFHBMSCA"
+   },
+   "in_tree": false
+  }
+ ],
+ "unresolved": [],
+ "notes": null
+}
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy/COCOM01Y.cpy && nl -ba legacy/app/cpy/COTTL01Y.cpy && nl -ba legacy/app/cpy/CSDAT01Y.cpy && nl -ba legacy/app/cpy/CSMSG01Y.cpy && nl -ba legacy/app/cpy/CSUSR01Y.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Communication area for CardDemo application programs
+     3	      ******************************************************************
+     4	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     5	      * All Rights Reserved.                                            
+     6	      *                                                                 
+     7	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     8	      * You may not use this file except in compliance with the License.
+     9	      * You may obtain a copy of the License at                         
+    10	      *                                                                 
+    11	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    12	      *                                                                 
+    13	      * Unless required by applicable law or agreed to in writing,      
+    14	      * software distributed under the License is distributed on an     
+    15	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    16	      * either express or implied. See the License for the specific     
+    17	      * language governing permissions and limitations under the License
+    18	      ****************************************************************** 
+    19	       01 CARDDEMO-COMMAREA.
+    20	          05 CDEMO-GENERAL-INFO.
+    21	             10 CDEMO-FROM-TRANID             PIC X(04).
+    22	             10 CDEMO-FROM-PROGRAM            PIC X(08).
+    23	             10 CDEMO-TO-TRANID               PIC X(04).
+    24	             10 CDEMO-TO-PROGRAM              PIC X(08).
+    25	             10 CDEMO-USER-ID                 PIC X(08).
+    26	             10 CDEMO-USER-TYPE               PIC X(01).
+    27	                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.
+    28	                88 CDEMO-USRTYP-USER          VALUE 'U'.
+    29	             10 CDEMO-PGM-CONTEXT             PIC 9(01).
+    30	                88 CDEMO-PGM-ENTER            VALUE 0.
+    31	                88 CDEMO-PGM-REENTER          VALUE 1.
+    32	          05 CDEMO-CUSTOMER-INFO.
+    33	             10 CDEMO-CUST-ID                 PIC 9(09).
+    34	             10 CDEMO-CUST-FNAME              PIC X(25).
+    35	             10 CDEMO-CUST-MNAME              PIC X(25).
+    36	             10 CDEMO-CUST-LNAME              PIC X(25).
+    37	          05 CDEMO-ACCOUNT-INFO.
+    38	             10 CDEMO-ACCT-ID                 PIC 9(11).
+    39	             10 CDEMO-ACCT-STATUS             PIC X(01).
+    40	          05 CDEMO-CARD-INFO.
+    41	             10 CDEMO-CARD-NUM                PIC 9(16).
+    42	          05 CDEMO-MORE-INFO.
+    43	             10  CDEMO-LAST-MAP               PIC X(7).
+    44	             10  CDEMO-LAST-MAPSET            PIC X(7).
+    45	      *
+    46	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT
+    47	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 CCDA-SCREEN-TITLE.
+    18	         05 CCDA-TITLE01    PIC X(40) VALUE
+    19	            '      AWS Mainframe Modernization       '.
+    20	         05 CCDA-TITLE02    PIC X(40) VALUE
+    21	      *     '  Credit Card Demo Application (CCDA)   '.
+    22	            '              CardDemo                  '.
+    23	         05 CCDA-THANK-YOU  PIC X(40) VALUE
+    24	            'Thank you for using CCDA application... '.
+    25	      *
+    26	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    27	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 WS-DATE-TIME.
+    18	         05 WS-CURDATE-DATA.
+    19	           10  WS-CURDATE.
+    20	             15  WS-CURDATE-YEAR         PIC 9(04).
+    21	             15  WS-CURDATE-MONTH        PIC 9(02).
+    22	             15  WS-CURDATE-DAY          PIC 9(02).
+    23	           10 WS-CURDATE-N REDEFINES WS-CURDATE PIC 9(08).
+    24	           10  WS-CURTIME.
+    25	             15  WS-CURTIME-HOURS        PIC 9(02).
+    26	             15  WS-CURTIME-MINUTE       PIC 9(02).
+    27	             15  WS-CURTIME-SECOND       PIC 9(02).
+    28	             15  WS-CURTIME-MILSEC       PIC 9(02).
+    29	           10 WS-CURTIME-N REDEFINES WS-CURTIME PIC 9(08).
+    30	         05 WS-CURDATE-MM-DD-YY.
+    31	           10  WS-CURDATE-MM             PIC 9(02).
+    32	           10  FILLER                    PIC X(01) VALUE '/'.
+    33	           10  WS-CURDATE-DD             PIC 9(02).
+    34	           10  FILLER                    PIC X(01) VALUE '/'.
+    35	           10  WS-CURDATE-YY             PIC 9(02).
+    36	         05 WS-CURTIME-HH-MM-SS.
+    37	           10  WS-CURTIME-HH             PIC 9(02).
+    38	           10  FILLER                    PIC X(01) VALUE ':'.
+    39	           10  WS-CURTIME-MM             PIC 9(02).
+    40	           10  FILLER                    PIC X(01) VALUE ':'.
+    41	           10  WS-CURTIME-SS             PIC 9(02).
+    42	         05 WS-TIMESTAMP.
+    43	           10  WS-TIMESTAMP-DT-YYYY      PIC 9(04).
+    44	           10  FILLER                    PIC X(01) VALUE '-'.
+    45	           10  WS-TIMESTAMP-DT-MM        PIC 9(02).
+    46	           10  FILLER                    PIC X(01) VALUE '-'.
+    47	           10  WS-TIMESTAMP-DT-DD        PIC 9(02).
+    48	           10  FILLER                    PIC X(01) VALUE ' '.
+    49	           10  WS-TIMESTAMP-TM-HH        PIC 9(02).
+    50	           10  FILLER                    PIC X(01) VALUE ':'.
+    51	           10  WS-TIMESTAMP-TM-MM        PIC 9(02).
+    52	           10  FILLER                    PIC X(01) VALUE ':'.
+    53	           10  WS-TIMESTAMP-TM-SS        PIC 9(02).
+    54	           10  FILLER                    PIC X(01) VALUE '.'.
+    55	           10  WS-TIMESTAMP-TM-MS6       PIC 9(06).
+    56	      *
+    57	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    58	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 CCDA-COMMON-MESSAGES.
+    18	         05 CCDA-MSG-THANK-YOU         PIC X(50) VALUE
+    19	              'Thank you for using CardDemo application...      '.
+    20	         05 CCDA-MSG-INVALID-KEY       PIC X(50) VALUE
+    21	              'Invalid key pressed. Please see below...         '.
+    22	      *
+    23	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    24	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 SEC-USER-DATA.
+    18	         05 SEC-USR-ID                 PIC X(08).
+    19	         05 SEC-USR-FNAME              PIC X(20).
+    20	         05 SEC-USR-LNAME              PIC X(20).
+    21	         05 SEC-USR-PWD                PIC X(08).
+    22	         05 SEC-USR-TYPE               PIC X(01).
+    23	         05 SEC-USR-FILLER             PIC X(23).
+    24	      *
+    25	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+    26	      *
+
+exec
+/bin/zsh -lc "rg --files legacy/ | rg '(DFHAID|DFHBMSCA|COUSR01|USRSEC)' && rg -n 'USRSEC|SEC-USER-DATA|COUSR01' data/stores.json data/layouts.json" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS
+legacy/app/cpy-bms/COUSR01.CPY
+legacy/app/bms/COUSR01.bms
+legacy/app/cbl/COUSR01C.cbl
+legacy/app/jcl/DUSRSECJ.jcl
+data/stores.json:1139:   "entity": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+data/stores.json:1142:    "USRSEC"
+data/stores.json:1145:    "COUSR01C",
+data/stores.json:1161:   "defined_at": "app/jcl/DUSRSECJ.jcl",
+data/stores.json:1165:     "from": "AWS.M2.CARDDEMO.USRSEC.PS",
+data/stores.json:1166:     "at": "app/jcl/DUSRSECJ.jcl:47"
+data/stores.json:1169:   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS",
+data/stores.json:1170:   "layout": "CSUSR01Y:SEC-USER-DATA",
+data/stores.json:1172:    "CSUSR01Y:SEC-USER-DATA"
+data/layouts.json:162377:  "COUSR01:COUSR1AI": {
+data/layouts.json:162379:   "source": "app/cpy-bms/COUSR01.CPY:17",
+data/layouts.json:162394:     "at": "app/cpy-bms/COUSR01.CPY:17"
+data/layouts.json:162408:     "at": "app/cpy-bms/COUSR01.CPY:18"
+data/layouts.json:162422:     "at": "app/cpy-bms/COUSR01.CPY:19"
+data/layouts.json:162436:     "at": "app/cpy-bms/COUSR01.CPY:20"
+data/layouts.json:162448:     "at": "app/cpy-bms/COUSR01.CPY:21"
+data/layouts.json:162462:     "at": "app/cpy-bms/COUSR01.CPY:22"
+data/layouts.json:162476:     "at": "app/cpy-bms/COUSR01.CPY:23"
+data/layouts.json:162490:     "at": "app/cpy-bms/COUSR01.CPY:24"
+data/layouts.json:162504:     "at": "app/cpy-bms/COUSR01.CPY:25"
+data/layouts.json:162518:     "at": "app/cpy-bms/COUSR01.CPY:26"
+data/layouts.json:162530:     "at": "app/cpy-bms/COUSR01.CPY:27"
+data/layouts.json:162544:     "at": "app/cpy-bms/COUSR01.CPY:28"
+data/layouts.json:162558:     "at": "app/cpy-bms/COUSR01.CPY:29"
+data/layouts.json:162572:     "at": "app/cpy-bms/COUSR01.CPY:30"
+data/layouts.json:162586:     "at": "app/cpy-bms/COUSR01.CPY:31"
+data/layouts.json:162600:     "at": "app/cpy-bms/COUSR01.CPY:32"
+data/layouts.json:162612:     "at": "app/cpy-bms/COUSR01.CPY:33"
+data/layouts.json:162626:     "at": "app/cpy-bms/COUSR01.CPY:34"
+data/layouts.json:162640:     "at": "app/cpy-bms/COUSR01.CPY:35"
+data/layouts.json:162654:     "at": "app/cpy-bms/COUSR01.CPY:36"
+data/layouts.json:162668:     "at": "app/cpy-bms/COUSR01.CPY:37"
+data/layouts.json:162682:     "at": "app/cpy-bms/COUSR01.CPY:38"
+data/layouts.json:162694:     "at": "app/cpy-bms/COUSR01.CPY:39"
+data/layouts.json:162708:     "at": "app/cpy-bms/COUSR01.CPY:40"
+data/layouts.json:162722:     "at": "app/cpy-bms/COUSR01.CPY:41"
+data/layouts.json:162736:     "at": "app/cpy-bms/COUSR01.CPY:42"
+data/layouts.json:162750:     "at": "app/cpy-bms/COUSR01.CPY:43"
+data/layouts.json:162764:     "at": "app/cpy-bms/COUSR01.CPY:44"
+data/layouts.json:162776:     "at": "app/cpy-bms/COUSR01.CPY:45"
+data/layouts.json:162790:     "at": "app/cpy-bms/COUSR01.CPY:46"
+data/layouts.json:162804:     "at": "app/cpy-bms/COUSR01.CPY:47"
+data/layouts.json:162818:     "at": "app/cpy-bms/COUSR01.CPY:48"
+data/layouts.json:162832:     "at": "app/cpy-bms/COUSR01.CPY:49"
+data/layouts.json:162846:     "at": "app/cpy-bms/COUSR01.CPY:50"
+data/layouts.json:162858:     "at": "app/cpy-bms/COUSR01.CPY:51"
+data/layouts.json:162872:     "at": "app/cpy-bms/COUSR01.CPY:52"
+data/layouts.json:162886:     "at": "app/cpy-bms/COUSR01.CPY:53"
+data/layouts.json:162900:     "at": "app/cpy-bms/COUSR01.CPY:54"
+data/layouts.json:162914:     "at": "app/cpy-bms/COUSR01.CPY:55"
+data/layouts.json:162928:     "at": "app/cpy-bms/COUSR01.CPY:56"
+data/layouts.json:162940:     "at": "app/cpy-bms/COUSR01.CPY:57"
+data/layouts.json:162954:     "at": "app/cpy-bms/COUSR01.CPY:58"
+data/layouts.json:162968:     "at": "app/cpy-bms/COUSR01.CPY:59"
+data/layouts.json:162982:     "at": "app/cpy-bms/COUSR01.CPY:60"
+data/layouts.json:162996:     "at": "app/cpy-bms/COUSR01.CPY:61"
+data/layouts.json:163010:     "at": "app/cpy-bms/COUSR01.CPY:62"
+data/layouts.json:163022:     "at": "app/cpy-bms/COUSR01.CPY:63"
+data/layouts.json:163036:     "at": "app/cpy-bms/COUSR01.CPY:64"
+data/layouts.json:163050:     "at": "app/cpy-bms/COUSR01.CPY:65"
+data/layouts.json:163064:     "at": "app/cpy-bms/COUSR01.CPY:66"
+data/layouts.json:163078:     "at": "app/cpy-bms/COUSR01.CPY:67"
+data/layouts.json:163092:     "at": "app/cpy-bms/COUSR01.CPY:68"
+data/layouts.json:163104:     "at": "app/cpy-bms/COUSR01.CPY:69"
+data/layouts.json:163118:     "at": "app/cpy-bms/COUSR01.CPY:70"
+data/layouts.json:163132:     "at": "app/cpy-bms/COUSR01.CPY:71"
+data/layouts.json:163146:     "at": "app/cpy-bms/COUSR01.CPY:72"
+data/layouts.json:163160:     "at": "app/cpy-bms/COUSR01.CPY:73"
+data/layouts.json:163174:     "at": "app/cpy-bms/COUSR01.CPY:74"
+data/layouts.json:163186:     "at": "app/cpy-bms/COUSR01.CPY:75"
+data/layouts.json:163200:     "at": "app/cpy-bms/COUSR01.CPY:76"
+data/layouts.json:163214:     "at": "app/cpy-bms/COUSR01.CPY:77"
+data/layouts.json:163228:     "at": "app/cpy-bms/COUSR01.CPY:78"
+data/layouts.json:163242:     "at": "app/cpy-bms/COUSR01.CPY:79"
+data/layouts.json:163256:     "at": "app/cpy-bms/COUSR01.CPY:80"
+data/layouts.json:163268:     "at": "app/cpy-bms/COUSR01.CPY:81"
+data/layouts.json:163282:     "at": "app/cpy-bms/COUSR01.CPY:82"
+data/layouts.json:163296:     "at": "app/cpy-bms/COUSR01.CPY:83"
+data/layouts.json:163310:     "at": "app/cpy-bms/COUSR01.CPY:84"
+data/layouts.json:163324:     "at": "app/cpy-bms/COUSR01.CPY:85"
+data/layouts.json:163338:     "at": "app/cpy-bms/COUSR01.CPY:86"
+data/layouts.json:163350:     "at": "app/cpy-bms/COUSR01.CPY:87"
+data/layouts.json:163364:     "at": "app/cpy-bms/COUSR01.CPY:88"
+data/layouts.json:163378:     "at": "app/cpy-bms/COUSR01.CPY:89"
+data/layouts.json:163392:     "at": "app/cpy-bms/COUSR01.CPY:90"
+data/layouts.json:163897:     "at": "app/cpy-bms/COUSR01.CPY:21",
+data/layouts.json:163918:     "at": "app/cpy-bms/COUSR01.CPY:27",
+data/layouts.json:163939:     "at": "app/cpy-bms/COUSR01.CPY:33",
+data/layouts.json:163960:     "at": "app/cpy-bms/COUSR01.CPY:39",
+data/layouts.json:163981:     "at": "app/cpy-bms/COUSR01.CPY:45",
+data/layouts.json:164002:     "at": "app/cpy-bms/COUSR01.CPY:51",
+data/layouts.json:164023:     "at": "app/cpy-bms/COUSR01.CPY:57",
+data/layouts.json:164044:     "at": "app/cpy-bms/COUSR01.CPY:63",
+data/layouts.json:164065:     "at": "app/cpy-bms/COUSR01.CPY:69",
+data/layouts.json:164086:     "at": "app/cpy-bms/COUSR01.CPY:75",
+data/layouts.json:164107:     "at": "app/cpy-bms/COUSR01.CPY:81",
+data/layouts.json:164128:     "at": "app/cpy-bms/COUSR01.CPY:87",
+data/layouts.json:164144:  "COUSR01:COUSR1AO": {
+data/layouts.json:164146:   "source": "app/cpy-bms/COUSR01.CPY:91",
+data/layouts.json:164162:     "at": "app/cpy-bms/COUSR01.CPY:91"
+data/layouts.json:164176:     "at": "app/cpy-bms/COUSR01.CPY:92"
+data/layouts.json:164190:     "at": "app/cpy-bms/COUSR01.CPY:93"
+data/layouts.json:164204:     "at": "app/cpy-bms/COUSR01.CPY:94"
+data/layouts.json:164218:     "at": "app/cpy-bms/COUSR01.CPY:95"
+data/layouts.json:164232:     "at": "app/cpy-bms/COUSR01.CPY:96"
+data/layouts.json:164246:     "at": "app/cpy-bms/COUSR01.CPY:97"
+data/layouts.json:164260:     "at": "app/cpy-bms/COUSR01.CPY:98"
+data/layouts.json:164274:     "at": "app/cpy-bms/COUSR01.CPY:99"
+data/layouts.json:164288:     "at": "app/cpy-bms/COUSR01.CPY:100"
+data/layouts.json:164302:     "at": "app/cpy-bms/COUSR01.CPY:101"
+data/layouts.json:164316:     "at": "app/cpy-bms/COUSR01.CPY:102"
+data/layouts.json:164330:     "at": "app/cpy-bms/COUSR01.CPY:103"
+data/layouts.json:164344:     "at": "app/cpy-bms/COUSR01.CPY:104"
+data/layouts.json:164358:     "at": "app/cpy-bms/COUSR01.CPY:105"
+data/layouts.json:164372:     "at": "app/cpy-bms/COUSR01.CPY:106"
+data/layouts.json:164386:     "at": "app/cpy-bms/COUSR01.CPY:107"
+data/layouts.json:164400:     "at": "app/cpy-bms/COUSR01.CPY:108"
+data/layouts.json:164414:     "at": "app/cpy-bms/COUSR01.CPY:109"
+data/layouts.json:164428:     "at": "app/cpy-bms/COUSR01.CPY:110"
+data/layouts.json:164442:     "at": "app/cpy-bms/COUSR01.CPY:111"
+data/layouts.json:164456:     "at": "app/cpy-bms/COUSR01.CPY:112"
+data/layouts.json:164470:     "at": "app/cpy-bms/COUSR01.CPY:113"
+data/layouts.json:164484:     "at": "app/cpy-bms/COUSR01.CPY:114"
+data/layouts.json:164498:     "at": "app/cpy-bms/COUSR01.CPY:115"
+data/layouts.json:164512:     "at": "app/cpy-bms/COUSR01.CPY:116"
+data/layouts.json:164526:     "at": "app/cpy-bms/COUSR01.CPY:117"
+data/layouts.json:164540:     "at": "app/cpy-bms/COUSR01.CPY:118"
+data/layouts.json:164554:     "at": "app/cpy-bms/COUSR01.CPY:119"
+data/layouts.json:164568:     "at": "app/cpy-bms/COUSR01.CPY:120"
+data/layouts.json:164582:     "at": "app/cpy-bms/COUSR01.CPY:121"
+data/layouts.json:164596:     "at": "app/cpy-bms/COUSR01.CPY:122"
+data/layouts.json:164610:     "at": "app/cpy-bms/COUSR01.CPY:123"
+data/layouts.json:164624:     "at": "app/cpy-bms/COUSR01.CPY:124"
+data/layouts.json:164638:     "at": "app/cpy-bms/COUSR01.CPY:125"
+data/layouts.json:164652:     "at": "app/cpy-bms/COUSR01.CPY:126"
+data/layouts.json:164666:     "at": "app/cpy-bms/COUSR01.CPY:127"
+data/layouts.json:164680:     "at": "app/cpy-bms/COUSR01.CPY:128"
+data/layouts.json:164694:     "at": "app/cpy-bms/COUSR01.CPY:129"
+data/layouts.json:164708:     "at": "app/cpy-bms/COUSR01.CPY:130"
+data/layouts.json:164722:     "at": "app/cpy-bms/COUSR01.CPY:131"
+data/layouts.json:164736:     "at": "app/cpy-bms/COUSR01.CPY:132"
+data/layouts.json:164750:     "at": "app/cpy-bms/COUSR01.CPY:133"
+data/layouts.json:164764:     "at": "app/cpy-bms/COUSR01.CPY:134"
+data/layouts.json:164778:     "at": "app/cpy-bms/COUSR01.CPY:135"
+data/layouts.json:164792:     "at": "app/cpy-bms/COUSR01.CPY:136"
+data/layouts.json:164806:     "at": "app/cpy-bms/COUSR01.CPY:137"
+data/layouts.json:164820:     "at": "app/cpy-bms/COUSR01.CPY:138"
+data/layouts.json:164834:     "at": "app/cpy-bms/COUSR01.CPY:139"
+data/layouts.json:164848:     "at": "app/cpy-bms/COUSR01.CPY:140"
+data/layouts.json:164862:     "at": "app/cpy-bms/COUSR01.CPY:141"
+data/layouts.json:164876:     "at": "app/cpy-bms/COUSR01.CPY:142"
+data/layouts.json:164890:     "at": "app/cpy-bms/COUSR01.CPY:143"
+data/layouts.json:164904:     "at": "app/cpy-bms/COUSR01.CPY:144"
+data/layouts.json:164918:     "at": "app/cpy-bms/COUSR01.CPY:145"
+data/layouts.json:164932:     "at": "app/cpy-bms/COUSR01.CPY:146"
+data/layouts.json:164946:     "at": "app/cpy-bms/COUSR01.CPY:147"
+data/layouts.json:164960:     "at": "app/cpy-bms/COUSR01.CPY:148"
+data/layouts.json:164974:     "at": "app/cpy-bms/COUSR01.CPY:149"
+data/layouts.json:164988:     "at": "app/cpy-bms/COUSR01.CPY:150"
+data/layouts.json:165002:     "at": "app/cpy-bms/COUSR01.CPY:151"
+data/layouts.json:165016:     "at": "app/cpy-bms/COUSR01.CPY:152"
+data/layouts.json:165030:     "at": "app/cpy-bms/COUSR01.CPY:153"
+data/layouts.json:165044:     "at": "app/cpy-bms/COUSR01.CPY:154"
+data/layouts.json:165058:     "at": "app/cpy-bms/COUSR01.CPY:155"
+data/layouts.json:165072:     "at": "app/cpy-bms/COUSR01.CPY:156"
+data/layouts.json:165086:     "at": "app/cpy-bms/COUSR01.CPY:157"
+data/layouts.json:165100:     "at": "app/cpy-bms/COUSR01.CPY:158"
+data/layouts.json:165114:     "at": "app/cpy-bms/COUSR01.CPY:159"
+data/layouts.json:165128:     "at": "app/cpy-bms/COUSR01.CPY:160"
+data/layouts.json:165142:     "at": "app/cpy-bms/COUSR01.CPY:161"
+data/layouts.json:165156:     "at": "app/cpy-bms/COUSR01.CPY:162"
+data/layouts.json:165170:     "at": "app/cpy-bms/COUSR01.CPY:163"
+data/layouts.json:165184:     "at": "app/cpy-bms/COUSR01.CPY:164"
+data/layouts.json:174116:  "CSUSR01Y:SEC-USER-DATA": {
+data/layouts.json:174117:   "record": "SEC-USER-DATA",
+data/layouts.json:174125:     "name": "SEC-USER-DATA",
+data/layouts.json:223374:     "name": "WS-USRSEC-FILE",
+data/layouts.json:223515:     "name": "WS-USRSEC-FILE",
+data/layouts.json:233225:     "name": "WS-USRSEC-FILE",
+data/layouts.json:233366:     "name": "WS-USRSEC-FILE",
+data/layouts.json:253958:     "name": "WS-USRSEC-FILE",
+data/layouts.json:254071:     "name": "WS-USRSEC-FILE",
+data/layouts.json:263886:     "name": "WS-USRSEC-FILE",
+data/layouts.json:264041:     "name": "WS-USRSEC-FILE",
+data/layouts.json:264954:  "COUSR01C:WS-VARIABLES": {
+data/layouts.json:264956:   "source": "app/cbl/COUSR01C.cbl:35",
+data/layouts.json:264971:     "at": "app/cbl/COUSR01C.cbl:35"
+data/layouts.json:264985:     "at": "app/cbl/COUSR01C.cbl:36"
+data/layouts.json:264999:     "at": "app/cbl/COUSR01C.cbl:37"
+data/layouts.json:265013:     "at": "app/cbl/COUSR01C.cbl:38"
+data/layouts.json:265016:     "name": "WS-USRSEC-FILE",
+data/layouts.json:265027:     "at": "app/cbl/COUSR01C.cbl:39"
+data/layouts.json:265041:     "at": "app/cbl/COUSR01C.cbl:40"
+data/layouts.json:265055:     "at": "app/cbl/COUSR01C.cbl:43"
+data/layouts.json:265069:     "at": "app/cbl/COUSR01C.cbl:44"
+data/layouts.json:265101:     "name": "WS-USRSEC-FILE",
+data/layouts.json:265150:  "COUSR01C:DFHCOMMAREA": {
+data/layouts.json:265152:   "source": "app/cbl/COUSR01C.cbl:63",
+data/layouts.json:265167:     "at": "app/cbl/COUSR01C.cbl:63"
+data/layouts.json:265181:     "at": "app/cbl/COUSR01C.cbl:64"
+data/layouts.json:265254:     "name": "WS-USRSEC-FILE",
+data/layouts.json:265353:     "name": "WS-USRSEC-FILE",
+data/layouts.json:265515:     "name": "WS-USRSEC-FILE",
+data/layouts.json:265614:     "name": "WS-USRSEC-FILE",
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy-bms/COUSR01.CPY' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01  COUSR1AI.
+    18	           02  FILLER PIC X(12).
+    19	           02  TRNNAMEL    COMP  PIC  S9(4).
+    20	           02  TRNNAMEF    PICTURE X.
+    21	           02  FILLER REDEFINES TRNNAMEF.
+    22	             03 TRNNAMEA    PICTURE X.
+    23	           02  FILLER   PICTURE X(4).
+    24	           02  TRNNAMEI  PIC X(4).
+    25	           02  TITLE01L    COMP  PIC  S9(4).
+    26	           02  TITLE01F    PICTURE X.
+    27	           02  FILLER REDEFINES TITLE01F.
+    28	             03 TITLE01A    PICTURE X.
+    29	           02  FILLER   PICTURE X(4).
+    30	           02  TITLE01I  PIC X(40).
+    31	           02  CURDATEL    COMP  PIC  S9(4).
+    32	           02  CURDATEF    PICTURE X.
+    33	           02  FILLER REDEFINES CURDATEF.
+    34	             03 CURDATEA    PICTURE X.
+    35	           02  FILLER   PICTURE X(4).
+    36	           02  CURDATEI  PIC X(8).
+    37	           02  PGMNAMEL    COMP  PIC  S9(4).
+    38	           02  PGMNAMEF    PICTURE X.
+    39	           02  FILLER REDEFINES PGMNAMEF.
+    40	             03 PGMNAMEA    PICTURE X.
+    41	           02  FILLER   PICTURE X(4).
+    42	           02  PGMNAMEI  PIC X(8).
+    43	           02  TITLE02L    COMP  PIC  S9(4).
+    44	           02  TITLE02F    PICTURE X.
+    45	           02  FILLER REDEFINES TITLE02F.
+    46	             03 TITLE02A    PICTURE X.
+    47	           02  FILLER   PICTURE X(4).
+    48	           02  TITLE02I  PIC X(40).
+    49	           02  CURTIMEL    COMP  PIC  S9(4).
+    50	           02  CURTIMEF    PICTURE X.
+    51	           02  FILLER REDEFINES CURTIMEF.
+    52	             03 CURTIMEA    PICTURE X.
+    53	           02  FILLER   PICTURE X(4).
+    54	           02  CURTIMEI  PIC X(8).
+    55	           02  FNAMEL    COMP  PIC  S9(4).
+    56	           02  FNAMEF    PICTURE X.
+    57	           02  FILLER REDEFINES FNAMEF.
+    58	             03 FNAMEA    PICTURE X.
+    59	           02  FILLER   PICTURE X(4).
+    60	           02  FNAMEI  PIC X(20).
+    61	           02  LNAMEL    COMP  PIC  S9(4).
+    62	           02  LNAMEF    PICTURE X.
+    63	           02  FILLER REDEFINES LNAMEF.
+    64	             03 LNAMEA    PICTURE X.
+    65	           02  FILLER   PICTURE X(4).
+    66	           02  LNAMEI  PIC X(20).
+    67	           02  USERIDL    COMP  PIC  S9(4).
+    68	           02  USERIDF    PICTURE X.
+    69	           02  FILLER REDEFINES USERIDF.
+    70	             03 USERIDA    PICTURE X.
+    71	           02  FILLER   PICTURE X(4).
+    72	           02  USERIDI  PIC X(8).
+    73	           02  PASSWDL    COMP  PIC  S9(4).
+    74	           02  PASSWDF    PICTURE X.
+    75	           02  FILLER REDEFINES PASSWDF.
+    76	             03 PASSWDA    PICTURE X.
+    77	           02  FILLER   PICTURE X(4).
+    78	           02  PASSWDI  PIC X(8).
+    79	           02  USRTYPEL    COMP  PIC  S9(4).
+    80	           02  USRTYPEF    PICTURE X.
+    81	           02  FILLER REDEFINES USRTYPEF.
+    82	             03 USRTYPEA    PICTURE X.
+    83	           02  FILLER   PICTURE X(4).
+    84	           02  USRTYPEI  PIC X(1).
+    85	           02  ERRMSGL    COMP  PIC  S9(4).
+    86	           02  ERRMSGF    PICTURE X.
+    87	           02  FILLER REDEFINES ERRMSGF.
+    88	             03 ERRMSGA    PICTURE X.
+    89	           02  FILLER   PICTURE X(4).
+    90	           02  ERRMSGI  PIC X(78).
+    91	       01  COUSR1AO REDEFINES COUSR1AI.
+    92	           02  FILLER PIC X(12).
+    93	           02  FILLER PICTURE X(3).
+    94	           02  TRNNAMEC    PICTURE X.
+    95	           02  TRNNAMEP    PICTURE X.
+    96	           02  TRNNAMEH    PICTURE X.
+    97	           02  TRNNAMEV    PICTURE X.
+    98	           02  TRNNAMEO  PIC X(4).
+    99	           02  FILLER PICTURE X(3).
+   100	           02  TITLE01C    PICTURE X.
+   101	           02  TITLE01P    PICTURE X.
+   102	           02  TITLE01H    PICTURE X.
+   103	           02  TITLE01V    PICTURE X.
+   104	           02  TITLE01O  PIC X(40).
+   105	           02  FILLER PICTURE X(3).
+   106	           02  CURDATEC    PICTURE X.
+   107	           02  CURDATEP    PICTURE X.
+   108	           02  CURDATEH    PICTURE X.
+   109	           02  CURDATEV    PICTURE X.
+   110	           02  CURDATEO  PIC X(8).
+   111	           02  FILLER PICTURE X(3).
+   112	           02  PGMNAMEC    PICTURE X.
+   113	           02  PGMNAMEP    PICTURE X.
+   114	           02  PGMNAMEH    PICTURE X.
+   115	           02  PGMNAMEV    PICTURE X.
+   116	           02  PGMNAMEO  PIC X(8).
+   117	           02  FILLER PICTURE X(3).
+   118	           02  TITLE02C    PICTURE X.
+   119	           02  TITLE02P    PICTURE X.
+   120	           02  TITLE02H    PICTURE X.
+   121	           02  TITLE02V    PICTURE X.
+   122	           02  TITLE02O  PIC X(40).
+   123	           02  FILLER PICTURE X(3).
+   124	           02  CURTIMEC    PICTURE X.
+   125	           02  CURTIMEP    PICTURE X.
+   126	           02  CURTIMEH    PICTURE X.
+   127	           02  CURTIMEV    PICTURE X.
+   128	           02  CURTIMEO  PIC X(8).
+   129	           02  FILLER PICTURE X(3).
+   130	           02  FNAMEC    PICTURE X.
+   131	           02  FNAMEP    PICTURE X.
+   132	           02  FNAMEH    PICTURE X.
+   133	           02  FNAMEV    PICTURE X.
+   134	           02  FNAMEO  PIC X(20).
+   135	           02  FILLER PICTURE X(3).
+   136	           02  LNAMEC    PICTURE X.
+   137	           02  LNAMEP    PICTURE X.
+   138	           02  LNAMEH    PICTURE X.
+   139	           02  LNAMEV    PICTURE X.
+   140	           02  LNAMEO  PIC X(20).
+   141	           02  FILLER PICTURE X(3).
+   142	           02  USERIDC    PICTURE X.
+   143	           02  USERIDP    PICTURE X.
+   144	           02  USERIDH    PICTURE X.
+   145	           02  USERIDV    PICTURE X.
+   146	           02  USERIDO  PIC X(8).
+   147	           02  FILLER PICTURE X(3).
+   148	           02  PASSWDC    PICTURE X.
+   149	           02  PASSWDP    PICTURE X.
+   150	           02  PASSWDH    PICTURE X.
+   151	           02  PASSWDV    PICTURE X.
+   152	           02  PASSWDO  PIC X(8).
+   153	           02  FILLER PICTURE X(3).
+   154	           02  USRTYPEC    PICTURE X.
+   155	           02  USRTYPEP    PICTURE X.
+   156	           02  USRTYPEH    PICTURE X.
+   157	           02  USRTYPEV    PICTURE X.
+   158	           02  USRTYPEO  PIC X(1).
+   159	           02  FILLER PICTURE X(3).
+   160	           02  ERRMSGC    PICTURE X.
+   161	           02  ERRMSGP    PICTURE X.
+   162	           02  ERRMSGH    PICTURE X.
+   163	           02  ERRMSGV    PICTURE X.
+   164	           02  ERRMSGO  PIC X(78).
+
+exec
+/bin/zsh -lc "nl -ba legacy/app/bms/COUSR01.bms && sed -n '1128,1178p' data/stores.json && cat data/screens/COUSR1A.txt" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	******************************************************************
+     2	*    CardDemo - Add User 
+     3	***********************************************************************
+     4	* Copyright Amazon.com, Inc. or its affiliates.                   
+     5	* All Rights Reserved.                                            
+     6	*                                                                 
+     7	* Licensed under the Apache License, Version 2.0 (the "License"). 
+     8	* You may not use this file except in compliance with the License.
+     9	* You may obtain a copy of the License at                         
+    10	*                                                                 
+    11	*    http://www.apache.org/licenses/LICENSE-2.0                   
+    12	*                                                                 
+    13	* Unless required by applicable law or agreed to in writing,      
+    14	* software distributed under the License is distributed on an     
+    15	* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    16	* either express or implied. See the License for the specific     
+    17	* language governing permissions and limitations under the License
+    18	******************************************************************
+    19	COUSR01 DFHMSD CTRL=(ALARM,FREEKB),                                    -
+    20	               EXTATT=YES,                                             -
+    21	               LANG=COBOL,                                             -
+    22	               MODE=INOUT,                                             -
+    23	               STORAGE=AUTO,                                           -
+    24	               TIOAPFX=YES,                                            -
+    25	               TYPE=&&SYSPARM
+    26	COUSR1A DFHMDI COLUMN=1,                                               -
+    27	               LINE=1,                                                 -
+    28	               SIZE=(24,80)
+    29	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    30	               COLOR=BLUE,                                             -
+    31	               LENGTH=5,                                               -
+    32	               POS=(1,1),                                              -
+    33	               INITIAL='Tran:'
+    34	TRNNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    35	               COLOR=BLUE,                                             -
+    36	               LENGTH=4,                                               -
+    37	               POS=(1,7)
+    38	TITLE01 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    39	               COLOR=YELLOW,                                           -
+    40	               LENGTH=40,                                              -
+    41	               POS=(1,21)
+    42	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    43	               COLOR=BLUE,                                             -
+    44	               LENGTH=5,                                               -
+    45	               POS=(1,65),                                             -
+    46	               INITIAL='Date:'
+    47	CURDATE DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    48	               COLOR=BLUE,                                             -
+    49	               LENGTH=8,                                               -
+    50	               POS=(1,71),                                             -
+    51	               INITIAL='mm/dd/yy'
+    52	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    53	               COLOR=BLUE,                                             -
+    54	               LENGTH=5,                                               -
+    55	               POS=(2,1),                                              -
+    56	               INITIAL='Prog:'
+    57	PGMNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    58	               COLOR=BLUE,                                             -
+    59	               LENGTH=8,                                               -
+    60	               POS=(2,7)
+    61	TITLE02 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    62	               COLOR=YELLOW,                                           -
+    63	               LENGTH=40,                                              -
+    64	               POS=(2,21)
+    65	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    66	               COLOR=BLUE,                                             -
+    67	               LENGTH=5,                                               -
+    68	               POS=(2,65),                                             -
+    69	               INITIAL='Time:'
+    70	CURTIME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    71	               COLOR=BLUE,                                             -
+    72	               LENGTH=8,                                               -
+    73	               POS=(2,71),                                             -
+    74	               INITIAL='hh:mm:ss'
+    75	        DFHMDF ATTRB=(ASKIP,BRT),                                      -
+    76	               COLOR=NEUTRAL,                                          -
+    77	               LENGTH=9,                                               -
+    78	               POS=(4,35),                                             -
+    79	               INITIAL='Add User'
+    80	        DFHMDF COLOR=TURQUOISE,                                        -
+    81	               LENGTH=11,                                              -
+    82	               POS=(8,6),                                              -
+    83	               INITIAL='First Name:'
+    84	FNAME   DFHMDF ATTRB=(FSET,IC,NORM,UNPROT),                            -
+    85	               COLOR=GREEN,                                            -
+    86	               HILIGHT=UNDERLINE,                                      -
+    87	               LENGTH=20,                                              -
+    88	               POS=(8,18)
+    89	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    90	               LENGTH=0,                                               -
+    91	               POS=(8,39)
+    92	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    93	               COLOR=TURQUOISE,                                        -
+    94	               LENGTH=10,                                              -
+    95	               POS=(8,45),                                             -
+    96	               INITIAL='Last Name:'
+    97	LNAME   DFHMDF ATTRB=(FSET,NORM,UNPROT),                               -
+    98	               COLOR=GREEN,                                            -
+    99	               HILIGHT=UNDERLINE,                                      -
+   100	               LENGTH=20,                                              -
+   101	               POS=(8,56)
+   102	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   103	               COLOR=GREEN,                                            -
+   104	               LENGTH=0,                                               -
+   105	               POS=(8,77)
+   106	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   107	               COLOR=TURQUOISE,                                        -
+   108	               LENGTH=8,                                               -
+   109	               POS=(11,6),                                             -
+   110	               INITIAL='User ID:'
+   111	USERID  DFHMDF ATTRB=(FSET,NORM,UNPROT),                               -
+   112	               COLOR=GREEN,                                            -
+   113	               HILIGHT=UNDERLINE,                                      -
+   114	               LENGTH=8,                                               -
+   115	               POS=(11,15)
+   116	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   117	               COLOR=BLUE,                                             -
+   118	               LENGTH=8,                                               -
+   119	               POS=(11,24),                                            -
+   120	               INITIAL='(8 Char)'
+   121	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   122	               COLOR=TURQUOISE,                                        -
+   123	               LENGTH=9,                                               -
+   124	               POS=(11,45),                                            -
+   125	               INITIAL='Password:'
+   126	PASSWD  DFHMDF ATTRB=(DRK,FSET,UNPROT),                                -
+   127	               COLOR=GREEN,                                            -
+   128	               HILIGHT=UNDERLINE,                                      -
+   129	               LENGTH=8,                                               -
+   130	               POS=(11,55)
+   131	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   132	               COLOR=BLUE,                                             -
+   133	               LENGTH=8,                                               -
+   134	               POS=(11,64),                                            -
+   135	               INITIAL='(8 Char)'
+   136	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   137	               COLOR=TURQUOISE,                                        -
+   138	               LENGTH=11,                                              -
+   139	               POS=(14,6),                                             -
+   140	               INITIAL='User Type: '
+   141	USRTYPE DFHMDF ATTRB=(FSET,NORM,UNPROT),                               -
+   142	               COLOR=GREEN,                                            -
+   143	               HILIGHT=UNDERLINE,                                      -
+   144	               LENGTH=1,                                               -
+   145	               POS=(14,17)
+   146	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   147	               COLOR=BLUE,                                             -
+   148	               LENGTH=17,                                              -
+   149	               POS=(14,19),                                            -
+   150	               INITIAL='(A=Admin, U=User)'
+   151	ERRMSG  DFHMDF ATTRB=(ASKIP,BRT,FSET),                                 -
+   152	               COLOR=RED,                                              -
+   153	               LENGTH=78,                                              -
+   154	               POS=(23,1)
+   155	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   156	               COLOR=YELLOW,                                           -
+   157	               LENGTH=43,                                              -
+   158	               POS=(24,1),                                             -
+   159	               INITIAL='ENTER=Add User  F3=Back  F4=Clear  F12=Exit'
+   160	        DFHMSD TYPE=FINAL
+   161	        END
+   162	*
+   163	* Ver: CardDemo_v1.0-70-g193b394-123 Date: 2022-08-22 17:02:44 CDT
+   164	*
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS",
+   "layout": "CVTRA03Y:TRAN-TYPE-RECORD",
+   "layout_candidates": [
+    "CVTRA03Y:TRAN-TYPE-RECORD"
+   ],
+   "fd_records": [
+    "CBTRN03C:FD-TRANTYPE-REC"
+   ],
+   "open": []
+  },
+  {
+   "entity": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+   "context": "users",
+   "names": [
+    "USRSEC"
+   ],
+   "writers": [
+    "COUSR01C",
+    "COUSR02C",
+    "COUSR03C"
+   ],
+   "readers": [
+    "COSGN00C",
+    "COUSR00C"
+   ],
+   "kind": "file",
+   "organization": "INDEXED",
+   "record_length": 80,
+   "variable_length": false,
+   "key": {
+    "offset": 0,
+    "length": 8
+   },
+   "defined_at": "app/jcl/DUSRSECJ.jcl",
+   "alternate_keys": [],
+   "loaded_from": [
+    {
+     "from": "AWS.M2.CARDDEMO.USRSEC.PS",
+     "at": "app/jcl/DUSRSECJ.jcl:47"
+    }
+   ],
+   "sample": "app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS",
+   "layout": "CSUSR01Y:SEC-USER-DATA",
+   "layout_candidates": [
+    "CSUSR01Y:SEC-USER-DATA"
+   ],
+   "fd_records": [],
+   "open": []
+  }
+ ],
+ "decisions_applied": {
+COUSR1A (map set COUSR01, app/bms/COUSR01.bms:26), 24x80
++--------------------------------------------------------------------------------+
+| Tran: ....          ........................................    Date: mm/dd/yy |
+| Prog: ........      ........................................    Time: hh:mm:ss |
+|                                                                                |
+|                                   Add User                                     |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|      First Name: ____________________       Last Name: ____________________    |
+|                                                                                |
+|                                                                                |
+|      User ID: ________ (8 Char)             Password: ________ (8 Char)        |
+|                                                                                |
+|                                                                                |
+|      User Type: _ (A=Admin, U=User)                                            |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+| .............................................................................. |
+| ENTER=Add User  F3=Back  F4=Clear  F12=Exit                                    |
++--------------------------------------------------------------------------------+
+
+Named fields (12):
+TRNNAME    row  1 col  8 len   4  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:34)
+TITLE01    row  1 col 22 len  40  output  ASKIP,FSET,NORM  YELLOW  (app/bms/COUSR01.bms:38)
+CURDATE    row  1 col 72 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:47)
+PGMNAME    row  2 col  8 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:57)
+TITLE02    row  2 col 22 len  40  output  ASKIP,FSET,NORM  YELLOW  (app/bms/COUSR01.bms:61)
+CURTIME    row  2 col 72 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COUSR01.bms:70)
+FNAME      row  8 col 19 len  20  input   FSET,IC,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:84)
+LNAME      row  8 col 57 len  20  input   FSET,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:97)
+USERID     row 11 col 16 len   8  input   FSET,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:111)
+PASSWD     row 11 col 56 len   8  input   DRK,FSET,UNPROT  GREEN  (app/bms/COUSR01.bms:126)
+USRTYPE    row 14 col 18 len   1  input   FSET,NORM,UNPROT  GREEN  (app/bms/COUSR01.bms:141)
+ERRMSG     row 23 col  2 len  78  output  ASKIP,BRT,FSET  RED  (app/bms/COUSR01.bms:151)
+
+codex
+The source checks only whether the five input fields are empty, in a fixed order. It writes directly to USRSEC without a lookup, accepts any nonempty user type, and treats PF12 as invalid despite the screen’s “F12=Exit” label. I’m checking the exact message padding and the fields retained or cleared on each path.
+exec
+/bin/zsh -lc "python3 -c 'import json
+from pathlib import Path
+j=json.loads(Path(\"data/layouts.json\").read_text())
+print(type(j).__name__,list(j)[:12])
+for s in [\"First Name can NOT be empty...\",\"Last Name can NOT be empty...\",\"User ID can NOT be empty...\",\"Password can NOT be empty...\",\"User Type can NOT be empty...\",\"Invalid key pressed. Please see below...\",\"User ID already exist...\",\"Unable to Add User...\",\"User NEWU0001 has been added ...\",\"User ab has been added ...\",\"User  has been added ...\"]:
+ print(len(s),78-len(s),json.dumps(s.ljust(78)))
+'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+dict ['records', 'problems']
+30 48 "First Name can NOT be empty...                                                "
+29 49 "Last Name can NOT be empty...                                                 "
+27 51 "User ID can NOT be empty...                                                   "
+28 50 "Password can NOT be empty...                                                  "
+29 49 "User Type can NOT be empty...                                                 "
+40 38 "Invalid key pressed. Please see below...                                      "
+24 54 "User ID already exist...                                                      "
+21 57 "Unable to Add User...                                                         "
+32 46 "User NEWU0001 has been added ...                                              "
+26 52 "User ab has been added ...                                                    "
+24 54 "User  has been added ...                                                      "
+
+exec
+/bin/zsh -lc "python3 -c 'import json,re
+from pathlib import Path
+j=json.loads(Path(\"data/layouts.json\").read_text())[\"records\"]
+for key in [\"COCOM01Y:CARDDEMO-COMMAREA\",\"CSUSR01Y:SEC-USER-DATA\"]:
+ r=j[key]
+ print(key, {k:v for k,v in r.items() if k not in [\"fields\",\"flat_fields\",\"overlays\"]})
+for n in [\"COTTL01Y.cpy\",\"CSMSG01Y.cpy\"]:
+ for line in Path(\"legacy/app/cpy/\"+n).read_text().splitlines():
+  if line[6:7] "'!= "*":
+   for v in re.findall(chr(39)+"([''^"+chr(39)+"]*)"+chr(39),line):
+    print(n,len(v),json.dumps(v.ljust(40 if n=="COTTL01Y.cpy" else 50)))
+'"'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+COCOM01Y:CARDDEMO-COMMAREA {'record': 'CARDDEMO-COMMAREA', 'source': 'app/cpy/COCOM01Y.cpy:19', 'origin': 'copybook', 'section': None, 'fd': None, 'length': 160, 'elements': [{'name': 'CDEMO-FROM-TRANID', 'offset': 0, 'length': 4, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-FROM-PROGRAM', 'offset': 4, 'length': 8, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-TO-TRANID', 'offset': 12, 'length': 4, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-TO-PROGRAM', 'offset': 16, 'length': 8, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-USER-ID', 'offset': 24, 'length': 8, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-USER-TYPE', 'offset': 32, 'length': 1, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-PGM-CONTEXT', 'offset': 33, 'length': 1, 'kind': 'zoned', 'digits': 1, 'scale': 0, 'signed': False}, {'name': 'CDEMO-CUST-ID', 'offset': 34, 'length': 9, 'kind': 'zoned', 'digits': 9, 'scale': 0, 'signed': False}, {'name': 'CDEMO-CUST-FNAME', 'offset': 43, 'length': 25, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-CUST-MNAME', 'offset': 68, 'length': 25, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-CUST-LNAME', 'offset': 93, 'length': 25, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-ACCT-ID', 'offset': 118, 'length': 11, 'kind': 'zoned', 'digits': 11, 'scale': 0, 'signed': False}, {'name': 'CDEMO-ACCT-STATUS', 'offset': 129, 'length': 1, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-CARD-NUM', 'offset': 130, 'length': 16, 'kind': 'zoned', 'digits': 16, 'scale': 0, 'signed': False}, {'name': 'CDEMO-LAST-MAP', 'offset': 146, 'length': 7, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'CDEMO-LAST-MAPSET', 'offset': 153, 'length': 7, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}], 'raw': [], 'redefines': [], 'flags': []}
+CSUSR01Y:SEC-USER-DATA {'record': 'SEC-USER-DATA', 'source': 'app/cpy/CSUSR01Y.cpy:17', 'origin': 'copybook', 'section': None, 'fd': None, 'length': 80, 'elements': [{'name': 'SEC-USR-ID', 'offset': 0, 'length': 8, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'SEC-USR-FNAME', 'offset': 8, 'length': 20, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'SEC-USR-LNAME', 'offset': 28, 'length': 20, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'SEC-USR-PWD', 'offset': 48, 'length': 8, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'SEC-USR-TYPE', 'offset': 56, 'length': 1, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}, {'name': 'SEC-USR-FILLER', 'offset': 57, 'length': 23, 'kind': 'alnum', 'digits': 0, 'scale': 0, 'signed': False}], 'raw': [], 'redefines': [], 'flags': []}
+COTTL01Y.cpy 40 "      AWS Mainframe Modernization       "
+COTTL01Y.cpy 40 "              CardDemo                  "
+COTTL01Y.cpy 40 "Thank you for using CCDA application... "
+CSMSG01Y.cpy 49 "Thank you for using CardDemo application...       "
+CSMSG01Y.cpy 49 "Invalid key pressed. Please see below...          "
+
+codex
+The duplicate-error path sets cursor markers on both FNAME and USERID. I’ll record both markers and leave the final cursor position to BMS. The program also writes a 23-byte SEC-USR-FILLER without assigning it, so the scenarios will omit its value. All paragraphs are covered; the blank-destination fallback is unreachable from this program’s entry path.
+codex
+All scenarios are derived from source. `DFHAID` and `DFHBMSCA` are absent from `legacy/`; their symbolic meanings are used.
+
+Non-null COMMAREAs are 160 bytes: omitted alphanumeric fields are spaces and omitted numeric fields are zero-filled. In `then.commarea`, omitted incoming fields remain unchanged. CICS commands succeed unless a response is specified.
+
+`screen.fields` contains map data; PASSWD remains non-display (`DRK`). Initial LOW-VALUES appear blank. Every screen uses mapset COUSR01 with ERASE and CURSOR. ERRMSG literals are exactly 78 characters, including padding. `cursor_requests` records fields whose signed length is −1; unspecified platform attribute bytes are omitted.
+
+USRSEC denotes AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS. There is no READ: existing and absent keys are exercised through WRITE. The destination fallback at lines 167–169 is unreachable because both callers assign a destination.
+
+```json
+{
+  "program": "COUSR01C",
+  "scenarios": [
+    {
+      "id": "entry-without-commarea",
+      "purpose": "Without a COMMAREA, transfer to sign-on; omit other passed bytes because their initial values are platform-dependent.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null
+      },
+      "when": {
+        "link": {
+          "commarea": null
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COSGN00C"
+        },
+        "commarea": {
+          "CDEMO-TO-PROGRAM": "COSGN00C",
+          "CDEMO-FROM-TRANID": "CU01",
+          "CDEMO-FROM-PROGRAM": "COUSR01C",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:36-37",
+        "app/cbl/COUSR01C.cbl:78-82",
+        "app/cbl/COUSR01C.cbl:165-178",
+        "app/cpy/COCOM01Y.cpy:19-44"
+      ]
+    },
+    {
+      "id": "initial-entry-from-admin",
+      "purpose": "Initial entry displays an empty form, populates the header, and sets reentry context.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "CDEMO-FROM-TRANID": "CA00",
+            "CDEMO-FROM-PROGRAM": "COADM01C",
+            "CDEMO-USER-ID": "ADMIN001",
+            "CDEMO-USER-TYPE": "A",
+            "CDEMO-PGM-CONTEXT": "0"
+          }
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "                                                                              "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:73-110",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:19-41",
+        "app/cpy-bms/COUSR01.CPY:55-90"
+      ]
+    },
+    {
+      "id": "enter-all-fields-empty",
+      "purpose": "With all five fields empty, only the first-name validation message is sent, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "                    ",
+          "LNAME": "                    ",
+          "USERID": "        ",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "First Name can NOT be empty...                                                "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:89-110",
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233"
+      ]
+    },
+    {
+      "id": "enter-last-name-low-values",
+      "purpose": "A received last-name field containing twenty LOW-VALUES is empty; its error precedes the later empty-field checks.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "USERID": "        ",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "Last Name can NOT be empty...                                                 "
+          },
+          "cursor": "LNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-209",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy-bms/COUSR01.CPY:61-66"
+      ]
+    },
+    {
+      "id": "enter-user-id-empty",
+      "purpose": "An empty user ID is rejected before the empty password and user type.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "        ",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User ID can NOT be empty...                                                   "
+          },
+          "cursor": "USERID"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:107-110"
+      ]
+    },
+    {
+      "id": "enter-password-empty",
+      "purpose": "An empty password is rejected before the empty user type.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "Password can NOT be empty...                                                  "
+          },
+          "cursor": "PASSWD"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/bms/COUSR01.bms:126-130"
+      ]
+    },
+    {
+      "id": "enter-user-type-empty",
+      "purpose": "An empty user type is rejected after all four earlier fields pass.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": " ",
+            "ERRMSG": "User Type can NOT be empty...                                                 "
+          },
+          "cursor": "USRTYPE"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:107-110"
+      ]
+    },
+    {
+      "id": "pf3-back-despite-receive-mapfail",
+      "purpose": "PF3 transfers to the admin program even when RECEIVE returns MAPFAIL, because its response is ignored, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "SOMEPGM1",
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-LAST-MAP": "COUSR1A",
+          "CDEMO-LAST-MAPSET": "COUSR01"
+        },
+        "cics_responses": [
+          {
+            "command": "RECEIVE",
+            "response": "MAPFAIL"
+          }
+        ]
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COUSR1A",
+        "fields": {}
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COADM01C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CU01",
+          "CDEMO-FROM-PROGRAM": "COUSR01C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "0",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-LAST-MAP": "COUSR1A",
+          "CDEMO-LAST-MAPSET": "COUSR01"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:89-95",
+        "app/cbl/COUSR01C.cbl:165-178",
+        "app/cbl/COUSR01C.cbl:201-209",
+        "app/cpy/COCOM01Y.cpy:19-44"
+      ]
+    },
+    {
+      "id": "pf4-clears-form-and-message",
+      "purpose": "PF4 clears all five fields and the prior message without writing a record.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "ERRMSG": "User ID already exist...                                                      "
+          }
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "PF4",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "A"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "                                                                              "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:73-76",
+        "app/cbl/COUSR01C.cbl:96-110",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:279-295"
+      ]
+    },
+    {
+      "id": "pf12-is-invalid-despite-exit-label",
+      "purpose": "PF12 redisplays the form with an invalid-key message instead of exiting, as the source does despite the footer.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "PF12",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "Invalid key pressed. Please see below...                                      "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:89-110",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSMSG01Y.cpy:20-21",
+        "app/bms/COUSR01.bms:155-159"
+      ]
+    },
+    {
+      "id": "write-new-regular-user",
+      "purpose": "An absent key is written with full-width input, then the form clears and success appears; omit SEC-USR-FILLER because it is never assigned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "absent": true
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "ABCDEFGHIJKLMNOPQRST",
+          "LNAME": "abcdefghijklmnopqrst",
+          "USERID": "NEWU0001",
+          "PASSWD": "pAssw0rd",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User NEWU0001 has been added ...                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": [
+          {
+            "store": "USRSEC",
+            "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+            "operation": "WRITE",
+            "key": "NEWU0001",
+            "length": 80,
+            "key_length": 8,
+            "fields": {
+              "SEC-USR-ID": "NEWU0001",
+              "SEC-USR-FNAME": "ABCDEFGHIJKLMNOPQRST",
+              "SEC-USR-LNAME": "abcdefghijklmnopqrst",
+              "SEC-USR-PWD": "pAssw0rd",
+              "SEC-USR-TYPE": "U"
+            }
+          }
+        ]
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:238-259",
+        "app/cbl/COUSR01C.cbl:287-295",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSUSR01Y.cpy:17-23"
+      ]
+    },
+    {
+      "id": "write-admin-with-short-credentials",
+      "purpose": "Short lowercase credentials and an admin type are accepted even for a regular caller, as the source does; unassigned SEC-USR-FILLER is omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "ab      ",
+            "absent": true
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "a                   ",
+          "LNAME": "b                   ",
+          "USERID": "ab      ",
+          "PASSWD": "x       ",
+          "USRTYPE": "A"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User ab has been added ...                                                    "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": [
+          {
+            "store": "USRSEC",
+            "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+            "operation": "WRITE",
+            "key": "ab      ",
+            "length": 80,
+            "key_length": 8,
+            "fields": {
+              "SEC-USR-ID": "ab      ",
+              "SEC-USR-FNAME": "a                   ",
+              "SEC-USR-LNAME": "b                   ",
+              "SEC-USR-PWD": "x       ",
+              "SEC-USR-TYPE": "A"
+            }
+          }
+        ]
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:78-92",
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:238-259",
+        "app/cbl/COUSR01C.cbl:287-295",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSUSR01Y.cpy:17-23"
+      ]
+    },
+    {
+      "id": "write-unrecognized-type-and-space-prefixed-id",
+      "purpose": "Type x and embedded spaces are accepted; a leading-space ID vanishes from success text, as the source does; unassigned SEC-USR-FILLER is omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": " A B    ",
+            "absent": true
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "  Ada               ",
+          "LNAME": "Love lace           ",
+          "USERID": " A B    ",
+          "PASSWD": "pa ss   ",
+          "USRTYPE": "x"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User  has been added ...                                                      "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": [
+          {
+            "store": "USRSEC",
+            "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+            "operation": "WRITE",
+            "key": " A B    ",
+            "length": 80,
+            "key_length": 8,
+            "fields": {
+              "SEC-USR-ID": " A B    ",
+              "SEC-USR-FNAME": "  Ada               ",
+              "SEC-USR-LNAME": "Love lace           ",
+              "SEC-USR-PWD": "pa ss   ",
+              "SEC-USR-TYPE": "x"
+            }
+          }
+        ]
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:238-259",
+        "app/cbl/COUSR01C.cbl:287-295",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSUSR01Y.cpy:17-23"
+      ]
+    },
+    {
+      "id": "write-duplicate-key",
+      "purpose": "DUPKEY retains input and the existing record; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "fields": {
+              "SEC-USR-ID": "NEWU0001",
+              "SEC-USR-FNAME": "Old                 ",
+              "SEC-USR-LNAME": "User                ",
+              "SEC-USR-PWD": "OLDPASS1",
+              "SEC-USR-TYPE": "A",
+              "SEC-USR-FILLER": "12345678901234567890123"
+            },
+            "absent": false
+          }
+        ],
+        "cics_responses": [
+          {
+            "command": "WRITE",
+            "store": "USRSEC",
+            "response": "DUPKEY"
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "User ID already exist...                                                      "
+          },
+          "cursor_requests": {
+            "FNAME": -1,
+            "USERID": -1
+          }
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:148-159",
+        "app/cbl/COUSR01C.cbl:238-248",
+        "app/cbl/COUSR01C.cbl:260-266",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy-bms/COUSR01.CPY:55-72"
+      ]
+    },
+    {
+      "id": "write-duplicate-record",
+      "purpose": "DUPREC uses the same duplicate message and retains input; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "fields": {
+              "SEC-USR-ID": "NEWU0001",
+              "SEC-USR-FNAME": "Old                 ",
+              "SEC-USR-LNAME": "User                ",
+              "SEC-USR-PWD": "OLDPASS1",
+              "SEC-USR-TYPE": "A",
+              "SEC-USR-FILLER": "12345678901234567890123"
+            },
+            "absent": false
+          }
+        ],
+        "cics_responses": [
+          {
+            "command": "WRITE",
+            "store": "USRSEC",
+            "response": "DUPREC"
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "User ID already exist...                                                      "
+          },
+          "cursor_requests": {
+            "FNAME": -1,
+            "USERID": -1
+          }
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:148-159",
+        "app/cbl/COUSR01C.cbl:238-248",
+        "app/cbl/COUSR01C.cbl:260-266",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy-bms/COUSR01.CPY:55-72"
+      ]
+    },
+    {
+      "id": "write-other-error",
+      "purpose": "A WRITE response other than NORMAL, DUPKEY, or DUPREC produces the generic failure message and retains input.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "absent": true
+          }
+        ],
+        "cics_responses": [
+          {
+            "command": "WRITE",
+            "store": "USRSEC",
+            "response": "NOTOPEN"
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "Unable to Add User...                                                         "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:148-159",
+        "app/cbl/COUSR01C.cbl:238-248",
+        "app/cbl/COUSR01C.cbl:250-274",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:107-110"
+      ]
+    }
+  ]
+}
+```
+
+Uncovered paragraphs: none.
+tokens used
+49.440
+All scenarios are derived from source. `DFHAID` and `DFHBMSCA` are absent from `legacy/`; their symbolic meanings are used.
+
+Non-null COMMAREAs are 160 bytes: omitted alphanumeric fields are spaces and omitted numeric fields are zero-filled. In `then.commarea`, omitted incoming fields remain unchanged. CICS commands succeed unless a response is specified.
+
+`screen.fields` contains map data; PASSWD remains non-display (`DRK`). Initial LOW-VALUES appear blank. Every screen uses mapset COUSR01 with ERASE and CURSOR. ERRMSG literals are exactly 78 characters, including padding. `cursor_requests` records fields whose signed length is −1; unspecified platform attribute bytes are omitted.
+
+USRSEC denotes AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS. There is no READ: existing and absent keys are exercised through WRITE. The destination fallback at lines 167–169 is unreachable because both callers assign a destination.
+
+```json
+{
+  "program": "COUSR01C",
+  "scenarios": [
+    {
+      "id": "entry-without-commarea",
+      "purpose": "Without a COMMAREA, transfer to sign-on; omit other passed bytes because their initial values are platform-dependent.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null
+      },
+      "when": {
+        "link": {
+          "commarea": null
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COSGN00C"
+        },
+        "commarea": {
+          "CDEMO-TO-PROGRAM": "COSGN00C",
+          "CDEMO-FROM-TRANID": "CU01",
+          "CDEMO-FROM-PROGRAM": "COUSR01C",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:36-37",
+        "app/cbl/COUSR01C.cbl:78-82",
+        "app/cbl/COUSR01C.cbl:165-178",
+        "app/cpy/COCOM01Y.cpy:19-44"
+      ]
+    },
+    {
+      "id": "initial-entry-from-admin",
+      "purpose": "Initial entry displays an empty form, populates the header, and sets reentry context.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "CDEMO-FROM-TRANID": "CA00",
+            "CDEMO-FROM-PROGRAM": "COADM01C",
+            "CDEMO-USER-ID": "ADMIN001",
+            "CDEMO-USER-TYPE": "A",
+            "CDEMO-PGM-CONTEXT": "0"
+          }
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "                                                                              "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:73-110",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:19-41",
+        "app/cpy-bms/COUSR01.CPY:55-90"
+      ]
+    },
+    {
+      "id": "enter-all-fields-empty",
+      "purpose": "With all five fields empty, only the first-name validation message is sent, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "                    ",
+          "LNAME": "                    ",
+          "USERID": "        ",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "First Name can NOT be empty...                                                "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:89-110",
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233"
+      ]
+    },
+    {
+      "id": "enter-last-name-low-values",
+      "purpose": "A received last-name field containing twenty LOW-VALUES is empty; its error precedes the later empty-field checks.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+          "USERID": "        ",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "Last Name can NOT be empty...                                                 "
+          },
+          "cursor": "LNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-209",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy-bms/COUSR01.CPY:61-66"
+      ]
+    },
+    {
+      "id": "enter-user-id-empty",
+      "purpose": "An empty user ID is rejected before the empty password and user type.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "        ",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User ID can NOT be empty...                                                   "
+          },
+          "cursor": "USERID"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:107-110"
+      ]
+    },
+    {
+      "id": "enter-password-empty",
+      "purpose": "An empty password is rejected before the empty user type.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "        ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "Password can NOT be empty...                                                  "
+          },
+          "cursor": "PASSWD"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/bms/COUSR01.bms:126-130"
+      ]
+    },
+    {
+      "id": "enter-user-type-empty",
+      "purpose": "An empty user type is rejected after all four earlier fields pass.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": " "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": " ",
+            "ERRMSG": "User Type can NOT be empty...                                                 "
+          },
+          "cursor": "USRTYPE"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:107-110"
+      ]
+    },
+    {
+      "id": "pf3-back-despite-receive-mapfail",
+      "purpose": "PF3 transfers to the admin program even when RECEIVE returns MAPFAIL, because its response is ignored, as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "SOMEPGM1",
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-LAST-MAP": "COUSR1A",
+          "CDEMO-LAST-MAPSET": "COUSR01"
+        },
+        "cics_responses": [
+          {
+            "command": "RECEIVE",
+            "response": "MAPFAIL"
+          }
+        ]
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COUSR1A",
+        "fields": {}
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COADM01C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CU01",
+          "CDEMO-FROM-PROGRAM": "COUSR01C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "0",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-LAST-MAP": "COUSR1A",
+          "CDEMO-LAST-MAPSET": "COUSR01"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:89-95",
+        "app/cbl/COUSR01C.cbl:165-178",
+        "app/cbl/COUSR01C.cbl:201-209",
+        "app/cpy/COCOM01Y.cpy:19-44"
+      ]
+    },
+    {
+      "id": "pf4-clears-form-and-message",
+      "purpose": "PF4 clears all five fields and the prior message without writing a record.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "ERRMSG": "User ID already exist...                                                      "
+          }
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "PF4",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "A"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "                                                                              "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:73-76",
+        "app/cbl/COUSR01C.cbl:96-110",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:279-295"
+      ]
+    },
+    {
+      "id": "pf12-is-invalid-despite-exit-label",
+      "purpose": "PF12 redisplays the form with an invalid-key message instead of exiting, as the source does despite the footer.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "PF12",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "Invalid key pressed. Please see below...                                      "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:89-110",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSMSG01Y.cpy:20-21",
+        "app/bms/COUSR01.bms:155-159"
+      ]
+    },
+    {
+      "id": "write-new-regular-user",
+      "purpose": "An absent key is written with full-width input, then the form clears and success appears; omit SEC-USR-FILLER because it is never assigned.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "absent": true
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "ABCDEFGHIJKLMNOPQRST",
+          "LNAME": "abcdefghijklmnopqrst",
+          "USERID": "NEWU0001",
+          "PASSWD": "pAssw0rd",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User NEWU0001 has been added ...                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": [
+          {
+            "store": "USRSEC",
+            "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+            "operation": "WRITE",
+            "key": "NEWU0001",
+            "length": 80,
+            "key_length": 8,
+            "fields": {
+              "SEC-USR-ID": "NEWU0001",
+              "SEC-USR-FNAME": "ABCDEFGHIJKLMNOPQRST",
+              "SEC-USR-LNAME": "abcdefghijklmnopqrst",
+              "SEC-USR-PWD": "pAssw0rd",
+              "SEC-USR-TYPE": "U"
+            }
+          }
+        ]
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:238-259",
+        "app/cbl/COUSR01C.cbl:287-295",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSUSR01Y.cpy:17-23"
+      ]
+    },
+    {
+      "id": "write-admin-with-short-credentials",
+      "purpose": "Short lowercase credentials and an admin type are accepted even for a regular caller, as the source does; unassigned SEC-USR-FILLER is omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "ab      ",
+            "absent": true
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "a                   ",
+          "LNAME": "b                   ",
+          "USERID": "ab      ",
+          "PASSWD": "x       ",
+          "USRTYPE": "A"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User ab has been added ...                                                    "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-USER-ID": "REGUSER1",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": [
+          {
+            "store": "USRSEC",
+            "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+            "operation": "WRITE",
+            "key": "ab      ",
+            "length": 80,
+            "key_length": 8,
+            "fields": {
+              "SEC-USR-ID": "ab      ",
+              "SEC-USR-FNAME": "a                   ",
+              "SEC-USR-LNAME": "b                   ",
+              "SEC-USR-PWD": "x       ",
+              "SEC-USR-TYPE": "A"
+            }
+          }
+        ]
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:78-92",
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:238-259",
+        "app/cbl/COUSR01C.cbl:287-295",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSUSR01Y.cpy:17-23"
+      ]
+    },
+    {
+      "id": "write-unrecognized-type-and-space-prefixed-id",
+      "purpose": "Type x and embedded spaces are accepted; a leading-space ID vanishes from success text, as the source does; unassigned SEC-USR-FILLER is omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": " A B    ",
+            "absent": true
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "  Ada               ",
+          "LNAME": "Love lace           ",
+          "USERID": " A B    ",
+          "PASSWD": "pa ss   ",
+          "USRTYPE": "x"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "                    ",
+            "LNAME": "                    ",
+            "USERID": "        ",
+            "PASSWD": "        ",
+            "USRTYPE": " ",
+            "ERRMSG": "User  has been added ...                                                      "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": [
+          {
+            "store": "USRSEC",
+            "dataset": "AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+            "operation": "WRITE",
+            "key": " A B    ",
+            "length": 80,
+            "key_length": 8,
+            "fields": {
+              "SEC-USR-ID": " A B    ",
+              "SEC-USR-FNAME": "  Ada               ",
+              "SEC-USR-LNAME": "Love lace           ",
+              "SEC-USR-PWD": "pa ss   ",
+              "SEC-USR-TYPE": "x"
+            }
+          }
+        ]
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:117-160",
+        "app/cbl/COUSR01C.cbl:238-259",
+        "app/cbl/COUSR01C.cbl:287-295",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy/CSUSR01Y.cpy:17-23"
+      ]
+    },
+    {
+      "id": "write-duplicate-key",
+      "purpose": "DUPKEY retains input and the existing record; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "fields": {
+              "SEC-USR-ID": "NEWU0001",
+              "SEC-USR-FNAME": "Old                 ",
+              "SEC-USR-LNAME": "User                ",
+              "SEC-USR-PWD": "OLDPASS1",
+              "SEC-USR-TYPE": "A",
+              "SEC-USR-FILLER": "12345678901234567890123"
+            },
+            "absent": false
+          }
+        ],
+        "cics_responses": [
+          {
+            "command": "WRITE",
+            "store": "USRSEC",
+            "response": "DUPKEY"
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "User ID already exist...                                                      "
+          },
+          "cursor_requests": {
+            "FNAME": -1,
+            "USERID": -1
+          }
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:148-159",
+        "app/cbl/COUSR01C.cbl:238-248",
+        "app/cbl/COUSR01C.cbl:260-266",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy-bms/COUSR01.CPY:55-72"
+      ]
+    },
+    {
+      "id": "write-duplicate-record",
+      "purpose": "DUPREC uses the same duplicate message and retains input; both cursor markers are sent, as the source does, with actual BMS cursor placement omitted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "fields": {
+              "SEC-USR-ID": "NEWU0001",
+              "SEC-USR-FNAME": "Old                 ",
+              "SEC-USR-LNAME": "User                ",
+              "SEC-USR-PWD": "OLDPASS1",
+              "SEC-USR-TYPE": "A",
+              "SEC-USR-FILLER": "12345678901234567890123"
+            },
+            "absent": false
+          }
+        ],
+        "cics_responses": [
+          {
+            "command": "WRITE",
+            "store": "USRSEC",
+            "response": "DUPREC"
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "User ID already exist...                                                      "
+          },
+          "cursor_requests": {
+            "FNAME": -1,
+            "USERID": -1
+          }
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:148-159",
+        "app/cbl/COUSR01C.cbl:238-248",
+        "app/cbl/COUSR01C.cbl:260-266",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cpy-bms/COUSR01.CPY:55-72"
+      ]
+    },
+    {
+      "id": "write-other-error",
+      "purpose": "A WRITE response other than NORMAL, DUPKEY, or DUPREC produces the generic failure message and retains input.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data": [
+          {
+            "store": "USRSEC",
+            "key": "NEWU0001",
+            "absent": true
+          }
+        ],
+        "cics_responses": [
+          {
+            "command": "WRITE",
+            "store": "USRSEC",
+            "response": "NOTOPEN"
+          }
+        ],
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COUSR1A",
+        "fields": {
+          "FNAME": "Ada                 ",
+          "LNAME": "Lovelace            ",
+          "USERID": "NEWU0001",
+          "PASSWD": "Secr3t! ",
+          "USRTYPE": "U"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COUSR1A",
+          "fields": {
+            "TRNNAME": "CU01",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COUSR01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "FNAME": "Ada                 ",
+            "LNAME": "Lovelace            ",
+            "USERID": "NEWU0001",
+            "PASSWD": "Secr3t! ",
+            "USRTYPE": "U",
+            "ERRMSG": "Unable to Add User...                                                         "
+          },
+          "cursor": "FNAME"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CU01"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "data_changes": []
+      },
+      "evidence": [
+        "app/cbl/COUSR01C.cbl:148-159",
+        "app/cbl/COUSR01C.cbl:238-248",
+        "app/cbl/COUSR01C.cbl:250-274",
+        "app/cbl/COUSR01C.cbl:184-196",
+        "app/cbl/COUSR01C.cbl:214-233",
+        "app/cbl/COUSR01C.cbl:107-110"
+      ]
+    }
+  ]
+}
+```
+
+Uncovered paragraphs: none.

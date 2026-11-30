@@ -1,0 +1,56 @@
+{
+ "programs": 35,
+ "problems": 10,
+ "scenarios_with_a_platform_condition": 53,
+ "expected_output_in_an_undefined_shape": 109,
+ "by_program": {
+  "CBEXPORT": [],
+  "CBIMPORT": [],
+  "CBPAUP0C": [],
+  "CBSTM03A": [],
+  "CBSTM03B": [],
+  "COACCT01": [],
+  "COACTUPC": [],
+  "COACTVWC": [],
+  "COADM01C": [],
+  "COBIL00C": [],
+  "COBTUPDT": [],
+  "COCRDLIC": [],
+  "COCRDSLC": [],
+  "COCRDUPC": [],
+  "CODATE01": [],
+  "COMEN01C": [],
+  "COPAUA0C": [
+   "processing-limit-stops-after-request-501: given.data: store 'REQUEST.Q' is not a store or DD name of the legacy"
+  ],
+  "COPAUS0C": [],
+  "COPAUS1C": [],
+  "COPAUS2C": [],
+  "CORPT00C": [],
+  "COSGN00C": [],
+  "COTRN00C": [],
+  "COTRN01C": [],
+  "COTRN02C": [],
+  "COTRTLIC": [],
+  "COTRTUPC": [],
+  "COUSR00C": [],
+  "COUSR01C": [],
+  "COUSR02C": [],
+  "COUSR03C": [],
+  "CSUTLDTC": [],
+  "DBUNLDGS": [
+   "first-entry-empty-database: given.data: store 'SYSIN' is not a store or DD name of the legacy",
+   "copy-roots-and-children-verbatim: then.data_changes: store 'PASFILOP' is not a store or DD name of the legacy",
+   "copy-roots-and-children-verbatim: then.data_changes: store 'PADFILOP' is not a store or DD name of the legacy",
+   "copy-roots-and-children-verbatim: then.data_changes: store 'PADFILOP' is not a store or DD name of the legacy",
+   "copy-roots-and-children-verbatim: then.data_changes: store 'PASFILOP' is not a store or DD name of the legacy",
+   "child-gb-is-fatal: then.data_changes: store 'PASFILOP' is not a store or DD name of the legacy",
+   "child-gsam-insert-fails: then.data_changes: store 'PASFILOP' is not a store or DD name of the legacy"
+  ],
+  "PAUDBLOD": [
+   "load-root-then-child-verbatim: then.data_changes: store 'DDPAUTP0' is not a store or DD name of the legacy",
+   "load-root-then-child-verbatim: then.data_changes: store 'DDPAUTP0' is not a store or DD name of the legacy"
+  ],
+  "PAUDBUNL": []
+ }
+}

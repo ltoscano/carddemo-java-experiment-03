@@ -1,0 +1,4053 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a22834-051e-77a0-85b9-0829044c7824
+--------
+user
+You are writing test scenarios for one program of a legacy application that is being migrated. The program
+cannot be executed here, so the scenarios are derived from its source. Another model will later translate
+the program; it will not see how you reasoned, only your scenarios, and its translation must satisfy them.
+You are read-only: do not modify any file. Work only from the files under `legacy/` and the files named below.
+
+Program: **COADM01C**
+
+- Source: `legacy/app/cbl/COADM01C.cbl` (288 lines), family: online
+- Copybooks: `legacy/app/cpy-bms/COADM01.CPY`, `legacy/app/cpy/COADM02Y.cpy`, `legacy/app/cpy/COCOM01Y.cpy`, `legacy/app/cpy/COTTL01Y.cpy`, `legacy/app/cpy/CSDAT01Y.cpy`, `legacy/app/cpy/CSMSG01Y.cpy`, `legacy/app/cpy/CSUSR01Y.cpy`
+- Maps: COADM1A (drawn in `data/screens/COADM1A.txt`)
+- Data: none
+- Started by: transactions CA00; control from COSGN00C, COTRTLIC, COTRTUPC, COUSR00C, COUSR01C, COUSR02C, COUSR03C
+- Transfers to: COSGN00C, COTRTLIC, COTRTUPC, COUSR00C, COUSR01C, COUSR02C, COUSR03C; returns with transaction CA00
+
+Other files you may read: `data/layouts.json` (offset, length and storage of every field of every record),
+`data/stores.json` (the data files, their keys and layouts), `program-cards/cards/COADM01C.json` (what an
+analysis found about the program), the sample data under `legacy/app/data/EBCDIC/` (EBCDIC, code page 037).
+
+## What to produce
+
+A set of scenarios that, together, pin down what the program does as seen from outside: for each one, the
+state before (`given`), one stimulus (`when`), and everything observable after (`then`). Be exact:
+
+- **Read the source, including every copybook it copies, before writing anything.** Follow the control flow
+  from the entry point: what happens on first entry, for each key the program tests, for each validation,
+  for each response of each file or database command, for each branch that sends a message.
+- **One scenario per distinct outcome**, not per line. Cover at least: first entry; every key the program
+  handles and one it does not; every validation message; record found and not found; each update, with the
+  values written; every transfer to another program, with what it passes; the error paths a user or the
+  data can cause.
+- **Expected values are literal.** A message is the exact text of the source, with its length and padding
+  as the field receives it. A value written to a file is the value the statements compute, with the
+  picture's digits and scale. If the result depends on the clock, fix the clock in `given`. Where the
+  source does not let you determine a value (it comes from the platform), leave the field out and say so
+  in the purpose.
+- **Use the names of the legacy**: map and field names as in the map (without the I/O/L/F/A suffix), DD or
+  file names and dataset names as in the program, field names of the copybooks.
+- **Cite the source for every scenario**: `evidence` lists the lines that decide the outcome, as
+  `app/...:line` or `app/...:first-last` relative to `legacy/`. At least one in the program itself.
+- **Do not improve the program.** If it does something odd (a message never shown, a field not cleared, a
+  check in the wrong order), the scenario describes what it does, and the purpose says "as the source does".
+- Paragraphs you could not cover with any scenario: list them after the JSON, one line each, with why.
+
+## Format of the answer
+
+First, in a few lines, anything a reader must know (ambiguities, behaviour that depends on the platform).
+Then **one** fenced `json` block, and nothing but the list of uncovered paragraphs after it:
+
+```json
+{"program": "COADM01C", "scenarios": [
+ {"id": "lower-case-with-hyphens", "purpose": "one line",
+  "label": "not verified by execution",
+  "given": {"commarea": {"FIELD": "value"}, "data": [{"store": "DDNAME", "key": "value", "fields": {"FIELD": "value"}, "absent": false}], "clock": "2022-06-10 10:00:00"},
+  "when": {"aid": "ENTER", "map": "MAPNAME", "fields": {"FIELD": "typed value"}},
+  "then": {"screen": {"map": "MAPNAME", "fields": {"FIELD": "value shown"}, "cursor": "FIELD"},
+           "transfer": {"kind": "XCTL", "program": "NAME"},
+           "commarea": {"FIELD": "value"},
+           "data_changes": [{"store": "DDNAME", "operation": "REWRITE", "key": "value", "fields": {"FIELD": "value"}}]},
+  "evidence": ["app/cbl/NAME.cbl:120-134"]}
+]}
+```
+
+`given.commarea` is `null` on first entry. `when` is one of: `{"aid", "map", "fields"}` (a key pressed on a
+screen; keys are ENTER, CLEAR, PA1, PA2, PF1 to PF24), `{"run": true, "parm": "..."}` (a batch program),
+`{"message": {"queue", "body"}}` (a program started by a message), `{"link": {"commarea": {...}}}` (a
+program called by another). In `then`, give only what applies: `screen`, `transfer` (kind XCTL, LINK, RETURN
+with `transid`, or START), `commarea`, `data_changes` (operation WRITE, REWRITE, DELETE, INSERT, UPDATE),
+`messages`, `exit`, `output_contains`. The label is always exactly `not verified by execution`.
+
+codex
+I’ll read COADM01C and all its copybooks, then trace each entry path, key, validation, and transfer into source-cited scenarios. I won’t modify any files.
+exec
+/bin/zsh -lc pwd in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+/Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cbl/COADM01C.cbl' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************        
+     2	      * Program     : COADM01C.CBL                                              
+     3	      * Application : CardDemo                                                  
+     4	      * Type        : CICS COBOL Program                                        
+     5	      * Function    : Admin Menu for Admin users                                
+     6	      ******************************************************************        
+     7	      * Copyright Amazon.com, Inc. or its affiliates.                           
+     8	      * All Rights Reserved.                                                    
+     9	      *                                                                         
+    10	      * Licensed under the Apache License, Version 2.0 (the "License").         
+    11	      * You may not use this file except in compliance with the License.        
+    12	      * You may obtain a copy of the License at                                 
+    13	      *                                                                         
+    14	      *    http://www.apache.org/licenses/LICENSE-2.0                           
+    15	      *                                                                         
+    16	      * Unless required by applicable law or agreed to in writing,              
+    17	      * software distributed under the License is distributed on an             
+    18	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,            
+    19	      * either express or implied. See the License for the specific             
+    20	      * language governing permissions and limitations under the License        
+    21	      ******************************************************************        
+    22	       IDENTIFICATION DIVISION.                                                 
+    23	       PROGRAM-ID. COADM01C.                                                    
+    24	       AUTHOR.     AWS.                                                         
+    25	                                                                                
+    26	       ENVIRONMENT DIVISION.                                                    
+    27	       CONFIGURATION SECTION.                                                   
+    28	                                                                                
+    29	       DATA DIVISION.                                                           
+    30	      *----------------------------------------------------------------*        
+    31	      *                     WORKING STORAGE SECTION                             
+    32	      *----------------------------------------------------------------*        
+    33	       WORKING-STORAGE SECTION.                                                 
+    34	                                                                                
+    35	       01 WS-VARIABLES.                                                         
+    36	         05 WS-PGMNAME                 PIC X(08) VALUE 'COADM01C'.              
+    37	         05 WS-TRANID                  PIC X(04) VALUE 'CA00'.                  
+    38	         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.                  
+    39	         05 WS-USRSEC-FILE             PIC X(08) VALUE 'USRSEC  '.              
+    40	         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.                     
+    41	           88 ERR-FLG-ON                         VALUE 'Y'.                     
+    42	           88 ERR-FLG-OFF                        VALUE 'N'.                     
+    43	         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.             
+    44	         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.             
+    45	         05 WS-OPTION-X                PIC X(02) JUST RIGHT.                    
+    46	         05 WS-OPTION                  PIC 9(02) VALUE 0.                       
+    47	         05 WS-IDX                     PIC S9(04) COMP VALUE ZEROS.             
+    48	         05 WS-ADMIN-OPT-TXT           PIC X(40) VALUE SPACES.                  
+    49	                                                                                
+    50	       COPY COCOM01Y.                                                           
+    51	       COPY COADM02Y.                                                           
+    52	                                                                                
+    53	       COPY COADM01.                                                            
+    54	                                                                                
+    55	       COPY COTTL01Y.                                                           
+    56	       COPY CSDAT01Y.                                                           
+    57	       COPY CSMSG01Y.                                                           
+    58	       COPY CSUSR01Y.                                                           
+    59	                                                                                
+    60	       COPY DFHAID.                                                             
+    61	       COPY DFHBMSCA.                                                           
+    62	                                                                                
+    63	      *----------------------------------------------------------------*        
+    64	      *                        LINKAGE SECTION                                  
+    65	      *----------------------------------------------------------------*        
+    66	       LINKAGE SECTION.                                                         
+    67	       01  DFHCOMMAREA.                                                         
+    68	         05  LK-COMMAREA                           PIC X(01)                    
+    69	             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.                     
+    70	                                                                                
+    71	      *----------------------------------------------------------------*        
+    72	      *                       PROCEDURE DIVISION                                
+    73	      *----------------------------------------------------------------*        
+    74	       PROCEDURE DIVISION.                                                      
+    75	       MAIN-PARA.                                                               
+    76	                                                                                
+    77	           EXEC CICS
+    78	                HANDLE CONDITION PGMIDERR(PGMIDERR-ERR-PARA)
+    79	           END-EXEC
+    80	
+    81	           SET ERR-FLG-OFF TO TRUE                                              
+    82	                                                                                
+    83	           MOVE SPACES TO WS-MESSAGE                                            
+    84	                          ERRMSGO OF COADM1AO                                   
+    85	                                                                                
+    86	           IF EIBCALEN = 0                                                      
+    87	               MOVE 'COSGN00C' TO CDEMO-FROM-PROGRAM                            
+    88	               PERFORM RETURN-TO-SIGNON-SCREEN                                  
+    89	           ELSE                                                                 
+    90	               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA                
+    91	               IF NOT CDEMO-PGM-REENTER                                         
+    92	                   SET CDEMO-PGM-REENTER    TO TRUE                             
+    93	                   MOVE LOW-VALUES          TO COADM1AO                         
+    94	                   PERFORM SEND-MENU-SCREEN                                     
+    95	               ELSE                                                             
+    96	                   PERFORM RECEIVE-MENU-SCREEN                                  
+    97	                   EVALUATE EIBAID                                              
+    98	                       WHEN DFHENTER                                            
+    99	                           PERFORM PROCESS-ENTER-KEY                            
+   100	                       WHEN DFHPF3                                              
+   101	                           MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                  
+   102	                           PERFORM RETURN-TO-SIGNON-SCREEN                      
+   103	                       WHEN OTHER                                               
+   104	                           MOVE 'Y'                       TO WS-ERR-FLG         
+   105	                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE         
+   106	                           PERFORM SEND-MENU-SCREEN                             
+   107	                   END-EVALUATE                                                 
+   108	               END-IF                                                           
+   109	           END-IF                                                               
+   110	                                                                                
+   111	           EXEC CICS RETURN                                                     
+   112	                     TRANSID (WS-TRANID)                                        
+   113	                     COMMAREA (CARDDEMO-COMMAREA)                               
+   114	           END-EXEC.                                                            
+   115	                                                                                
+   116	      *----------------------------------------------------------------*        
+   117	      *                      PROCESS-ENTER-KEY                                  
+   118	      *----------------------------------------------------------------*        
+   119	       PROCESS-ENTER-KEY.                                                       
+   120	                                                                                
+   121	           PERFORM VARYING WS-IDX                                               
+   122	                   FROM LENGTH OF OPTIONI OF COADM1AI BY -1 UNTIL               
+   123	                   OPTIONI OF COADM1AI(WS-IDX:1) NOT = SPACES OR                
+   124	                   WS-IDX = 1                                                   
+   125	           END-PERFORM                                                          
+   126	           MOVE OPTIONI OF COADM1AI(1:WS-IDX) TO WS-OPTION-X                    
+   127	           INSPECT WS-OPTION-X REPLACING ALL ' ' BY '0'                         
+   128	           MOVE WS-OPTION-X              TO WS-OPTION                           
+   129	           MOVE WS-OPTION                TO OPTIONO OF COADM1AO                 
+   130	                                                                                
+   131	           IF WS-OPTION IS NOT NUMERIC OR                                       
+   132	              WS-OPTION > CDEMO-ADMIN-OPT-COUNT OR                              
+   133	              WS-OPTION = ZEROS                                                 
+   134	               MOVE 'Y'     TO WS-ERR-FLG                                       
+   135	               MOVE 'Please enter a valid option number...' TO                  
+   136	                                       WS-MESSAGE                               
+   137	               PERFORM SEND-MENU-SCREEN                                         
+   138	           END-IF                                                               
+   139	
+   140	           IF NOT ERR-FLG-ON                                                    
+   141	               IF CDEMO-ADMIN-OPT-PGMNAME(WS-OPTION)(1:5) NOT = 'DUMMY'
+   142	                   MOVE WS-TRANID    TO CDEMO-FROM-TRANID                       
+   143	                   MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM                      
+   144	                   MOVE ZEROS        TO CDEMO-PGM-CONTEXT                       
+   145	                   EXEC CICS                                                    
+   146	                       XCTL PROGRAM(CDEMO-ADMIN-OPT-PGMNAME(WS-OPTION))         
+   147	                       COMMAREA(CARDDEMO-COMMAREA)                              
+   148	                   END-EXEC                                                     
+   149	               END-IF                                                           
+   150	               MOVE SPACES             TO WS-MESSAGE                            
+   151	               MOVE DFHGREEN           TO ERRMSGC  OF COADM1AO                  
+   152	               STRING 'This option '       DELIMITED BY SIZE                    
+   153	      *                CDEMO-ADMIN-OPT-NAME(WS-OPTION)                          
+   154	      *                                DELIMITED BY SIZE                        
+   155	                       'is not installed ...'   DELIMITED BY SIZE               
+   156	                  INTO WS-MESSAGE                                               
+   157	               PERFORM SEND-MENU-SCREEN                                         
+   158	           END-IF.                                                              
+   159	                                                                                
+   160	      *----------------------------------------------------------------*        
+   161	      *                      RETURN-TO-SIGNON-SCREEN                            
+   162	      *----------------------------------------------------------------*        
+   163	       RETURN-TO-SIGNON-SCREEN.                                                 
+   164	                                                                                
+   165	           IF CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES                           
+   166	               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                              
+   167	           END-IF                                                               
+   168	           EXEC CICS                                                            
+   169	               XCTL PROGRAM(CDEMO-TO-PROGRAM)                                   
+   170	           END-EXEC.                                                            
+   171	                                                                                
+   172	      *----------------------------------------------------------------*        
+   173	      *                      SEND-MENU-SCREEN                                   
+   174	      *----------------------------------------------------------------*        
+   175	       SEND-MENU-SCREEN.                                                        
+   176	                                                                                
+   177	           PERFORM POPULATE-HEADER-INFO                                         
+   178	           PERFORM BUILD-MENU-OPTIONS                                           
+   179	                                                                                
+   180	           MOVE WS-MESSAGE TO ERRMSGO OF COADM1AO                               
+   181	                                                                                
+   182	           EXEC CICS SEND                                                       
+   183	                     MAP('COADM1A')                                             
+   184	                     MAPSET('COADM01')                                          
+   185	                     FROM(COADM1AO)                                             
+   186	                     ERASE                                                      
+   187	           END-EXEC.                                                            
+   188	                                                                                
+   189	      *----------------------------------------------------------------*        
+   190	      *                      RECEIVE-MENU-SCREEN                                
+   191	      *----------------------------------------------------------------*        
+   192	       RECEIVE-MENU-SCREEN.                                                     
+   193	                                                                                
+   194	           EXEC CICS RECEIVE                                                    
+   195	                     MAP('COADM1A')                                             
+   196	                     MAPSET('COADM01')                                          
+   197	                     INTO(COADM1AI)                                             
+   198	                     RESP(WS-RESP-CD)                                           
+   199	                     RESP2(WS-REAS-CD)                                          
+   200	           END-EXEC.                                                            
+   201	                                                                                
+   202	      *----------------------------------------------------------------*        
+   203	      *                      POPULATE-HEADER-INFO                               
+   204	      *----------------------------------------------------------------*        
+   205	       POPULATE-HEADER-INFO.                                                    
+   206	                                                                                
+   207	           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA                       
+   208	                                                                                
+   209	           MOVE CCDA-TITLE01           TO TITLE01O OF COADM1AO                  
+   210	           MOVE CCDA-TITLE02           TO TITLE02O OF COADM1AO                  
+   211	           MOVE WS-TRANID              TO TRNNAMEO OF COADM1AO                  
+   212	           MOVE WS-PGMNAME             TO PGMNAMEO OF COADM1AO                  
+   213	                                                                                
+   214	           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM                         
+   215	           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD                         
+   216	           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY                         
+   217	                                                                                
+   218	           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COADM1AO                  
+   219	                                                                                
+   220	           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH                         
+   221	           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM                         
+   222	           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS                         
+   223	                                                                                
+   224	           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COADM1AO.                 
+   225	                                                                                
+   226	      *----------------------------------------------------------------*        
+   227	      *                      BUILD-MENU-OPTIONS                                 
+   228	      *----------------------------------------------------------------*        
+   229	       BUILD-MENU-OPTIONS.                                                      
+   230	                                                                                
+   231	           PERFORM VARYING WS-IDX FROM 1 BY 1 UNTIL                             
+   232	                           WS-IDX > CDEMO-ADMIN-OPT-COUNT                       
+   233	                                                                                
+   234	               MOVE SPACES             TO WS-ADMIN-OPT-TXT                      
+   235	                                                                                
+   236	               STRING CDEMO-ADMIN-OPT-NUM(WS-IDX)  DELIMITED BY SIZE            
+   237	                      '. '                         DELIMITED BY SIZE            
+   238	                      CDEMO-ADMIN-OPT-NAME(WS-IDX) DELIMITED BY SIZE            
+   239	                 INTO WS-ADMIN-OPT-TXT                                          
+   240	                                                                                
+   241	               EVALUATE WS-IDX                                                  
+   242	                   WHEN 1                                                       
+   243	                       MOVE WS-ADMIN-OPT-TXT TO OPTN001O                        
+   244	                   WHEN 2                                                       
+   245	                       MOVE WS-ADMIN-OPT-TXT TO OPTN002O                        
+   246	                   WHEN 3                                                       
+   247	                       MOVE WS-ADMIN-OPT-TXT TO OPTN003O                        
+   248	                   WHEN 4                                                       
+   249	                       MOVE WS-ADMIN-OPT-TXT TO OPTN004O                        
+   250	                   WHEN 5                                                       
+   251	                       MOVE WS-ADMIN-OPT-TXT TO OPTN005O                        
+   252	                   WHEN 6                                                       
+   253	                       MOVE WS-ADMIN-OPT-TXT TO OPTN006O                        
+   254	                   WHEN 7                                                       
+   255	                       MOVE WS-ADMIN-OPT-TXT TO OPTN007O                        
+   256	                   WHEN 8                                                       
+   257	                       MOVE WS-ADMIN-OPT-TXT TO OPTN008O                        
+   258	                   WHEN 9                                                       
+   259	                       MOVE WS-ADMIN-OPT-TXT TO OPTN009O                        
+   260	                   WHEN 10                                                      
+   261	                       MOVE WS-ADMIN-OPT-TXT TO OPTN010O                        
+   262	                   WHEN OTHER                                                   
+   263	                       CONTINUE                                                 
+   264	               END-EVALUATE                                                     
+   265	                                                                                
+   266	           END-PERFORM.                                                         
+   267	      *----------------------------------------------------------------*        
+   268	      *      PGMIDERROR     HANDLE-MISSING MENU OPTIONS                         
+   269	      *----------------------------------------------------------------*        
+   270	       PGMIDERR-ERR-PARA.
+   271	           MOVE SPACES             TO WS-MESSAGE                                
+   272	           MOVE DFHGREEN           TO ERRMSGC  OF COADM1AO                      
+   273	           STRING 'This option '       DELIMITED BY SIZE                        
+   274	      *                CDEMO-ADMIN-OPT-NAME(WS-OPTION)                          
+   275	      *                                DELIMITED BY SIZE                        
+   276	                       'is not installed ...'   DELIMITED BY SIZE               
+   277	           INTO WS-MESSAGE
+   278	                                                                                
+   279	           PERFORM SEND-MENU-SCREEN
+   280	           EXEC CICS RETURN                                                     
+   281	                     TRANSID (WS-TRANID)                                        
+   282	                     COMMAREA (CARDDEMO-COMMAREA)                               
+   283	           END-EXEC.
+   284	           .
+   285	                                                                                
+   286	      *                                                                         
+   287	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:32 CDT         
+   288	      *                                                                         
+
+exec
+/bin/zsh -lc 'for f in legacy/app/cpy-bms/COADM01.CPY legacy/app/cpy/COADM02Y.cpy legacy/app/cpy/COCOM01Y.cpy legacy/app/cpy/COTTL01Y.cpy legacy/app/cpy/CSDAT01Y.cpy legacy/app/cpy/CSMSG01Y.cpy legacy/app/cpy/CSUSR01Y.cpy; do nl -ba "$f"; done' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01  COADM1AI.
+    18	           02  FILLER PIC X(12).
+    19	           02  TRNNAMEL    COMP  PIC  S9(4).
+    20	           02  TRNNAMEF    PICTURE X.
+    21	           02  FILLER REDEFINES TRNNAMEF.
+    22	             03 TRNNAMEA    PICTURE X.
+    23	           02  FILLER   PICTURE X(4).
+    24	           02  TRNNAMEI  PIC X(4).
+    25	           02  TITLE01L    COMP  PIC  S9(4).
+    26	           02  TITLE01F    PICTURE X.
+    27	           02  FILLER REDEFINES TITLE01F.
+    28	             03 TITLE01A    PICTURE X.
+    29	           02  FILLER   PICTURE X(4).
+    30	           02  TITLE01I  PIC X(40).
+    31	           02  CURDATEL    COMP  PIC  S9(4).
+    32	           02  CURDATEF    PICTURE X.
+    33	           02  FILLER REDEFINES CURDATEF.
+    34	             03 CURDATEA    PICTURE X.
+    35	           02  FILLER   PICTURE X(4).
+    36	           02  CURDATEI  PIC X(8).
+    37	           02  PGMNAMEL    COMP  PIC  S9(4).
+    38	           02  PGMNAMEF    PICTURE X.
+    39	           02  FILLER REDEFINES PGMNAMEF.
+    40	             03 PGMNAMEA    PICTURE X.
+    41	           02  FILLER   PICTURE X(4).
+    42	           02  PGMNAMEI  PIC X(8).
+    43	           02  TITLE02L    COMP  PIC  S9(4).
+    44	           02  TITLE02F    PICTURE X.
+    45	           02  FILLER REDEFINES TITLE02F.
+    46	             03 TITLE02A    PICTURE X.
+    47	           02  FILLER   PICTURE X(4).
+    48	           02  TITLE02I  PIC X(40).
+    49	           02  CURTIMEL    COMP  PIC  S9(4).
+    50	           02  CURTIMEF    PICTURE X.
+    51	           02  FILLER REDEFINES CURTIMEF.
+    52	             03 CURTIMEA    PICTURE X.
+    53	           02  FILLER   PICTURE X(4).
+    54	           02  CURTIMEI  PIC X(8).
+    55	           02  OPTN001L    COMP  PIC  S9(4).
+    56	           02  OPTN001F    PICTURE X.
+    57	           02  FILLER REDEFINES OPTN001F.
+    58	             03 OPTN001A    PICTURE X.
+    59	           02  FILLER   PICTURE X(4).
+    60	           02  OPTN001I  PIC X(40).
+    61	           02  OPTN002L    COMP  PIC  S9(4).
+    62	           02  OPTN002F    PICTURE X.
+    63	           02  FILLER REDEFINES OPTN002F.
+    64	             03 OPTN002A    PICTURE X.
+    65	           02  FILLER   PICTURE X(4).
+    66	           02  OPTN002I  PIC X(40).
+    67	           02  OPTN003L    COMP  PIC  S9(4).
+    68	           02  OPTN003F    PICTURE X.
+    69	           02  FILLER REDEFINES OPTN003F.
+    70	             03 OPTN003A    PICTURE X.
+    71	           02  FILLER   PICTURE X(4).
+    72	           02  OPTN003I  PIC X(40).
+    73	           02  OPTN004L    COMP  PIC  S9(4).
+    74	           02  OPTN004F    PICTURE X.
+    75	           02  FILLER REDEFINES OPTN004F.
+    76	             03 OPTN004A    PICTURE X.
+    77	           02  FILLER   PICTURE X(4).
+    78	           02  OPTN004I  PIC X(40).
+    79	           02  OPTN005L    COMP  PIC  S9(4).
+    80	           02  OPTN005F    PICTURE X.
+    81	           02  FILLER REDEFINES OPTN005F.
+    82	             03 OPTN005A    PICTURE X.
+    83	           02  FILLER   PICTURE X(4).
+    84	           02  OPTN005I  PIC X(40).
+    85	           02  OPTN006L    COMP  PIC  S9(4).
+    86	           02  OPTN006F    PICTURE X.
+    87	           02  FILLER REDEFINES OPTN006F.
+    88	             03 OPTN006A    PICTURE X.
+    89	           02  FILLER   PICTURE X(4).
+    90	           02  OPTN006I  PIC X(40).
+    91	           02  OPTN007L    COMP  PIC  S9(4).
+    92	           02  OPTN007F    PICTURE X.
+    93	           02  FILLER REDEFINES OPTN007F.
+    94	             03 OPTN007A    PICTURE X.
+    95	           02  FILLER   PICTURE X(4).
+    96	           02  OPTN007I  PIC X(40).
+    97	           02  OPTN008L    COMP  PIC  S9(4).
+    98	           02  OPTN008F    PICTURE X.
+    99	           02  FILLER REDEFINES OPTN008F.
+   100	             03 OPTN008A    PICTURE X.
+   101	           02  FILLER   PICTURE X(4).
+   102	           02  OPTN008I  PIC X(40).
+   103	           02  OPTN009L    COMP  PIC  S9(4).
+   104	           02  OPTN009F    PICTURE X.
+   105	           02  FILLER REDEFINES OPTN009F.
+   106	             03 OPTN009A    PICTURE X.
+   107	           02  FILLER   PICTURE X(4).
+   108	           02  OPTN009I  PIC X(40).
+   109	           02  OPTN010L    COMP  PIC  S9(4).
+   110	           02  OPTN010F    PICTURE X.
+   111	           02  FILLER REDEFINES OPTN010F.
+   112	             03 OPTN010A    PICTURE X.
+   113	           02  FILLER   PICTURE X(4).
+   114	           02  OPTN010I  PIC X(40).
+   115	           02  OPTN011L    COMP  PIC  S9(4).
+   116	           02  OPTN011F    PICTURE X.
+   117	           02  FILLER REDEFINES OPTN011F.
+   118	             03 OPTN011A    PICTURE X.
+   119	           02  FILLER   PICTURE X(4).
+   120	           02  OPTN011I  PIC X(40).
+   121	           02  OPTN012L    COMP  PIC  S9(4).
+   122	           02  OPTN012F    PICTURE X.
+   123	           02  FILLER REDEFINES OPTN012F.
+   124	             03 OPTN012A    PICTURE X.
+   125	           02  FILLER   PICTURE X(4).
+   126	           02  OPTN012I  PIC X(40).
+   127	           02  OPTIONL    COMP  PIC  S9(4).
+   128	           02  OPTIONF    PICTURE X.
+   129	           02  FILLER REDEFINES OPTIONF.
+   130	             03 OPTIONA    PICTURE X.
+   131	           02  FILLER   PICTURE X(4).
+   132	           02  OPTIONI  PIC X(2).
+   133	           02  ERRMSGL    COMP  PIC  S9(4).
+   134	           02  ERRMSGF    PICTURE X.
+   135	           02  FILLER REDEFINES ERRMSGF.
+   136	             03 ERRMSGA    PICTURE X.
+   137	           02  FILLER   PICTURE X(4).
+   138	           02  ERRMSGI  PIC X(78).
+   139	       01  COADM1AO REDEFINES COADM1AI.
+   140	           02  FILLER PIC X(12).
+   141	           02  FILLER PICTURE X(3).
+   142	           02  TRNNAMEC    PICTURE X.
+   143	           02  TRNNAMEP    PICTURE X.
+   144	           02  TRNNAMEH    PICTURE X.
+   145	           02  TRNNAMEV    PICTURE X.
+   146	           02  TRNNAMEO  PIC X(4).
+   147	           02  FILLER PICTURE X(3).
+   148	           02  TITLE01C    PICTURE X.
+   149	           02  TITLE01P    PICTURE X.
+   150	           02  TITLE01H    PICTURE X.
+   151	           02  TITLE01V    PICTURE X.
+   152	           02  TITLE01O  PIC X(40).
+   153	           02  FILLER PICTURE X(3).
+   154	           02  CURDATEC    PICTURE X.
+   155	           02  CURDATEP    PICTURE X.
+   156	           02  CURDATEH    PICTURE X.
+   157	           02  CURDATEV    PICTURE X.
+   158	           02  CURDATEO  PIC X(8).
+   159	           02  FILLER PICTURE X(3).
+   160	           02  PGMNAMEC    PICTURE X.
+   161	           02  PGMNAMEP    PICTURE X.
+   162	           02  PGMNAMEH    PICTURE X.
+   163	           02  PGMNAMEV    PICTURE X.
+   164	           02  PGMNAMEO  PIC X(8).
+   165	           02  FILLER PICTURE X(3).
+   166	           02  TITLE02C    PICTURE X.
+   167	           02  TITLE02P    PICTURE X.
+   168	           02  TITLE02H    PICTURE X.
+   169	           02  TITLE02V    PICTURE X.
+   170	           02  TITLE02O  PIC X(40).
+   171	           02  FILLER PICTURE X(3).
+   172	           02  CURTIMEC    PICTURE X.
+   173	           02  CURTIMEP    PICTURE X.
+   174	           02  CURTIMEH    PICTURE X.
+   175	           02  CURTIMEV    PICTURE X.
+   176	           02  CURTIMEO  PIC X(8).
+   177	           02  FILLER PICTURE X(3).
+   178	           02  OPTN001C    PICTURE X.
+   179	           02  OPTN001P    PICTURE X.
+   180	           02  OPTN001H    PICTURE X.
+   181	           02  OPTN001V    PICTURE X.
+   182	           02  OPTN001O  PIC X(40).
+   183	           02  FILLER PICTURE X(3).
+   184	           02  OPTN002C    PICTURE X.
+   185	           02  OPTN002P    PICTURE X.
+   186	           02  OPTN002H    PICTURE X.
+   187	           02  OPTN002V    PICTURE X.
+   188	           02  OPTN002O  PIC X(40).
+   189	           02  FILLER PICTURE X(3).
+   190	           02  OPTN003C    PICTURE X.
+   191	           02  OPTN003P    PICTURE X.
+   192	           02  OPTN003H    PICTURE X.
+   193	           02  OPTN003V    PICTURE X.
+   194	           02  OPTN003O  PIC X(40).
+   195	           02  FILLER PICTURE X(3).
+   196	           02  OPTN004C    PICTURE X.
+   197	           02  OPTN004P    PICTURE X.
+   198	           02  OPTN004H    PICTURE X.
+   199	           02  OPTN004V    PICTURE X.
+   200	           02  OPTN004O  PIC X(40).
+   201	           02  FILLER PICTURE X(3).
+   202	           02  OPTN005C    PICTURE X.
+   203	           02  OPTN005P    PICTURE X.
+   204	           02  OPTN005H    PICTURE X.
+   205	           02  OPTN005V    PICTURE X.
+   206	           02  OPTN005O  PIC X(40).
+   207	           02  FILLER PICTURE X(3).
+   208	           02  OPTN006C    PICTURE X.
+   209	           02  OPTN006P    PICTURE X.
+   210	           02  OPTN006H    PICTURE X.
+   211	           02  OPTN006V    PICTURE X.
+   212	           02  OPTN006O  PIC X(40).
+   213	           02  FILLER PICTURE X(3).
+   214	           02  OPTN007C    PICTURE X.
+   215	           02  OPTN007P    PICTURE X.
+   216	           02  OPTN007H    PICTURE X.
+   217	           02  OPTN007V    PICTURE X.
+   218	           02  OPTN007O  PIC X(40).
+   219	           02  FILLER PICTURE X(3).
+   220	           02  OPTN008C    PICTURE X.
+   221	           02  OPTN008P    PICTURE X.
+   222	           02  OPTN008H    PICTURE X.
+   223	           02  OPTN008V    PICTURE X.
+   224	           02  OPTN008O  PIC X(40).
+   225	           02  FILLER PICTURE X(3).
+   226	           02  OPTN009C    PICTURE X.
+   227	           02  OPTN009P    PICTURE X.
+   228	           02  OPTN009H    PICTURE X.
+   229	           02  OPTN009V    PICTURE X.
+   230	           02  OPTN009O  PIC X(40).
+   231	           02  FILLER PICTURE X(3).
+   232	           02  OPTN010C    PICTURE X.
+   233	           02  OPTN010P    PICTURE X.
+   234	           02  OPTN010H    PICTURE X.
+   235	           02  OPTN010V    PICTURE X.
+   236	           02  OPTN010O  PIC X(40).
+   237	           02  FILLER PICTURE X(3).
+   238	           02  OPTN011C    PICTURE X.
+   239	           02  OPTN011P    PICTURE X.
+   240	           02  OPTN011H    PICTURE X.
+   241	           02  OPTN011V    PICTURE X.
+   242	           02  OPTN011O  PIC X(40).
+   243	           02  FILLER PICTURE X(3).
+   244	           02  OPTN012C    PICTURE X.
+   245	           02  OPTN012P    PICTURE X.
+   246	           02  OPTN012H    PICTURE X.
+   247	           02  OPTN012V    PICTURE X.
+   248	           02  OPTN012O  PIC X(40).
+   249	           02  FILLER PICTURE X(3).
+   250	           02  OPTIONC    PICTURE X.
+   251	           02  OPTIONP    PICTURE X.
+   252	           02  OPTIONH    PICTURE X.
+   253	           02  OPTIONV    PICTURE X.
+   254	           02  OPTIONO  PIC X(2).
+   255	           02  FILLER PICTURE X(3).
+   256	           02  ERRMSGC    PICTURE X.
+   257	           02  ERRMSGP    PICTURE X.
+   258	           02  ERRMSGH    PICTURE X.
+   259	           02  ERRMSGV    PICTURE X.
+   260	           02  ERRMSGO  PIC X(78).
+     1	000100******************************************************************00010000
+     2	000200* CardDemo - Admin Menu Options                                   00020000
+     3	000300******************************************************************00030000
+     4	000400* Copyright Amazon.com, Inc. or its affiliates.                   00040000
+     5	000500* All Rights Reserved.                                            00050000
+     6	000600*                                                                 00060000
+     7	000700* Licensed under the Apache License, Version 2.0 (the "License"). 00070000
+     8	000800* You may not use this file except in compliance with the License.00080000
+     9	000900* You may obtain a copy of the License at                         00090000
+    10	001000*                                                                 00100000
+    11	001100*    http://www.apache.org/licenses/LICENSE-2.0                   00110000
+    12	001200*                                                                 00120000
+    13	001300* Unless required by applicable law or agreed to in writing,      00130000
+    14	001400* software distributed under the License is distributed on an     00140000
+    15	001500* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    00150000
+    16	001600* either express or implied. See the License for the specific     00160000
+    17	001700* language governing permissions and limitations under the License00170000
+    18	001800******************************************************************00180000
+    19	001900 01 CARDDEMO-ADMIN-MENU-OPTIONS.                                  00190000
+    20	002000*    Option added for Db2 release                                 00200000
+    21	002100*  05 CDEMO-ADMIN-OPT-COUNT           PIC 9(02) VALUE 4.          00210000
+    22	002200   05 CDEMO-ADMIN-OPT-COUNT           PIC 9(02) VALUE 6.          00220000
+    23	002300*Option added for Db2 release                                     00230000
+    24	002400   05 CDEMO-ADMIN-OPTIONS-DATA.                                   00240000
+    25	002500                                                                  00250000
+    26	002600     10 FILLER                        PIC 9(02) VALUE 1.          00260000
+    27	002700     10 FILLER                        PIC X(35) VALUE             00270000
+    28	002800         'User List (Security)               '.                   00280000
+    29	002900     10 FILLER                        PIC X(08) VALUE 'COUSR00C'. 00290000
+    30	003000                                                                  00300000
+    31	003100     10 FILLER                        PIC 9(02) VALUE 2.          00310000
+    32	003200     10 FILLER                        PIC X(35) VALUE             00320000
+    33	003300         'User Add (Security)                '.                   00330000
+    34	003400     10 FILLER                        PIC X(08) VALUE 'COUSR01C'. 00340000
+    35	003500                                                                  00350000
+    36	003600     10 FILLER                        PIC 9(02) VALUE 3.          00360000
+    37	003700     10 FILLER                        PIC X(35) VALUE             00370000
+    38	003800         'User Update (Security)             '.                   00380000
+    39	003900     10 FILLER                        PIC X(08) VALUE 'COUSR02C'. 00390000
+    40	004000                                                                  00400000
+    41	004100     10 FILLER                        PIC 9(02) VALUE 4.          00410000
+    42	004200     10 FILLER                        PIC X(35) VALUE             00420000
+    43	004300         'User Delete (Security)             '.                   00430000
+    44	004400     10 FILLER                        PIC X(08) VALUE 'COUSR03C'. 00440000
+    45	004500*    Option added for Db2 V1 release start                        00450002
+    46	004600     10 FILLER                        PIC 9(02) VALUE 5.          00460000
+    47	004700     10 FILLER                        PIC X(35) VALUE             00470000
+    48	004701         'Transaction Type List/Update (Db2) '.                   00470102
+    49	004900     10 FILLER                        PIC X(08) VALUE 'COTRTLIC'. 00490002
+    50	004910     10 FILLER                        PIC 9(02) VALUE 6.          00491000
+    51	004920     10 FILLER                        PIC X(35) VALUE             00492000
+    52	004930         'Transaction Type Maintenance (Db2) '.                   00493003
+    53	004940     10 FILLER                        PIC X(08) VALUE 'COTRTUPC'. 00494002
+    54	005000*    Option added for Db2 v1 release end                          00500002
+    55	005100   05 CDEMO-ADMIN-OPTIONS REDEFINES CDEMO-ADMIN-OPTIONS-DATA.     00510000
+    56	005200     10 CDEMO-ADMIN-OPT OCCURS 9 TIMES.                           00520000
+    57	005300       15 CDEMO-ADMIN-OPT-NUM           PIC 9(02).                00530000
+    58	005400       15 CDEMO-ADMIN-OPT-NAME          PIC X(35).                00540000
+    59	005500       15 CDEMO-ADMIN-OPT-PGMNAME       PIC X(08).                00550000
+    60	005600*                                                                 00560000
+    61	005700* Ver: CardDemo_v2.0-16-gbdcb6ea-226 Date: 2024-01-21 17:49:00 CST
+    62	005800*                                                                 00580000
+     1	      ******************************************************************
+     2	      * Communication area for CardDemo application programs
+     3	      ******************************************************************
+     4	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     5	      * All Rights Reserved.                                            
+     6	      *                                                                 
+     7	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     8	      * You may not use this file except in compliance with the License.
+     9	      * You may obtain a copy of the License at                         
+    10	      *                                                                 
+    11	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    12	      *                                                                 
+    13	      * Unless required by applicable law or agreed to in writing,      
+    14	      * software distributed under the License is distributed on an     
+    15	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    16	      * either express or implied. See the License for the specific     
+    17	      * language governing permissions and limitations under the License
+    18	      ****************************************************************** 
+    19	       01 CARDDEMO-COMMAREA.
+    20	          05 CDEMO-GENERAL-INFO.
+    21	             10 CDEMO-FROM-TRANID             PIC X(04).
+    22	             10 CDEMO-FROM-PROGRAM            PIC X(08).
+    23	             10 CDEMO-TO-TRANID               PIC X(04).
+    24	             10 CDEMO-TO-PROGRAM              PIC X(08).
+    25	             10 CDEMO-USER-ID                 PIC X(08).
+    26	             10 CDEMO-USER-TYPE               PIC X(01).
+    27	                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.
+    28	                88 CDEMO-USRTYP-USER          VALUE 'U'.
+    29	             10 CDEMO-PGM-CONTEXT             PIC 9(01).
+    30	                88 CDEMO-PGM-ENTER            VALUE 0.
+    31	                88 CDEMO-PGM-REENTER          VALUE 1.
+    32	          05 CDEMO-CUSTOMER-INFO.
+    33	             10 CDEMO-CUST-ID                 PIC 9(09).
+    34	             10 CDEMO-CUST-FNAME              PIC X(25).
+    35	             10 CDEMO-CUST-MNAME              PIC X(25).
+    36	             10 CDEMO-CUST-LNAME              PIC X(25).
+    37	          05 CDEMO-ACCOUNT-INFO.
+    38	             10 CDEMO-ACCT-ID                 PIC 9(11).
+    39	             10 CDEMO-ACCT-STATUS             PIC X(01).
+    40	          05 CDEMO-CARD-INFO.
+    41	             10 CDEMO-CARD-NUM                PIC 9(16).
+    42	          05 CDEMO-MORE-INFO.
+    43	             10  CDEMO-LAST-MAP               PIC X(7).
+    44	             10  CDEMO-LAST-MAPSET            PIC X(7).
+    45	      *
+    46	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT
+    47	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 CCDA-SCREEN-TITLE.
+    18	         05 CCDA-TITLE01    PIC X(40) VALUE
+    19	            '      AWS Mainframe Modernization       '.
+    20	         05 CCDA-TITLE02    PIC X(40) VALUE
+    21	      *     '  Credit Card Demo Application (CCDA)   '.
+    22	            '              CardDemo                  '.
+    23	         05 CCDA-THANK-YOU  PIC X(40) VALUE
+    24	            'Thank you for using CCDA application... '.
+    25	      *
+    26	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    27	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 WS-DATE-TIME.
+    18	         05 WS-CURDATE-DATA.
+    19	           10  WS-CURDATE.
+    20	             15  WS-CURDATE-YEAR         PIC 9(04).
+    21	             15  WS-CURDATE-MONTH        PIC 9(02).
+    22	             15  WS-CURDATE-DAY          PIC 9(02).
+    23	           10 WS-CURDATE-N REDEFINES WS-CURDATE PIC 9(08).
+    24	           10  WS-CURTIME.
+    25	             15  WS-CURTIME-HOURS        PIC 9(02).
+    26	             15  WS-CURTIME-MINUTE       PIC 9(02).
+    27	             15  WS-CURTIME-SECOND       PIC 9(02).
+    28	             15  WS-CURTIME-MILSEC       PIC 9(02).
+    29	           10 WS-CURTIME-N REDEFINES WS-CURTIME PIC 9(08).
+    30	         05 WS-CURDATE-MM-DD-YY.
+    31	           10  WS-CURDATE-MM             PIC 9(02).
+    32	           10  FILLER                    PIC X(01) VALUE '/'.
+    33	           10  WS-CURDATE-DD             PIC 9(02).
+    34	           10  FILLER                    PIC X(01) VALUE '/'.
+    35	           10  WS-CURDATE-YY             PIC 9(02).
+    36	         05 WS-CURTIME-HH-MM-SS.
+    37	           10  WS-CURTIME-HH             PIC 9(02).
+    38	           10  FILLER                    PIC X(01) VALUE ':'.
+    39	           10  WS-CURTIME-MM             PIC 9(02).
+    40	           10  FILLER                    PIC X(01) VALUE ':'.
+    41	           10  WS-CURTIME-SS             PIC 9(02).
+    42	         05 WS-TIMESTAMP.
+    43	           10  WS-TIMESTAMP-DT-YYYY      PIC 9(04).
+    44	           10  FILLER                    PIC X(01) VALUE '-'.
+    45	           10  WS-TIMESTAMP-DT-MM        PIC 9(02).
+    46	           10  FILLER                    PIC X(01) VALUE '-'.
+    47	           10  WS-TIMESTAMP-DT-DD        PIC 9(02).
+    48	           10  FILLER                    PIC X(01) VALUE ' '.
+    49	           10  WS-TIMESTAMP-TM-HH        PIC 9(02).
+    50	           10  FILLER                    PIC X(01) VALUE ':'.
+    51	           10  WS-TIMESTAMP-TM-MM        PIC 9(02).
+    52	           10  FILLER                    PIC X(01) VALUE ':'.
+    53	           10  WS-TIMESTAMP-TM-SS        PIC 9(02).
+    54	           10  FILLER                    PIC X(01) VALUE '.'.
+    55	           10  WS-TIMESTAMP-TM-MS6       PIC 9(06).
+    56	      *
+    57	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    58	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 CCDA-COMMON-MESSAGES.
+    18	         05 CCDA-MSG-THANK-YOU         PIC X(50) VALUE
+    19	              'Thank you for using CardDemo application...      '.
+    20	         05 CCDA-MSG-INVALID-KEY       PIC X(50) VALUE
+    21	              'Invalid key pressed. Please see below...         '.
+    22	      *
+    23	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    24	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 SEC-USER-DATA.
+    18	         05 SEC-USR-ID                 PIC X(08).
+    19	         05 SEC-USR-FNAME              PIC X(20).
+    20	         05 SEC-USR-LNAME              PIC X(20).
+    21	         05 SEC-USR-PWD                PIC X(08).
+    22	         05 SEC-USR-TYPE               PIC X(01).
+    23	         05 SEC-USR-FILLER             PIC X(23).
+    24	      *
+    25	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+    26	      *
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy-bms/COADM01.CPY' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01  COADM1AI.
+    18	           02  FILLER PIC X(12).
+    19	           02  TRNNAMEL    COMP  PIC  S9(4).
+    20	           02  TRNNAMEF    PICTURE X.
+    21	           02  FILLER REDEFINES TRNNAMEF.
+    22	             03 TRNNAMEA    PICTURE X.
+    23	           02  FILLER   PICTURE X(4).
+    24	           02  TRNNAMEI  PIC X(4).
+    25	           02  TITLE01L    COMP  PIC  S9(4).
+    26	           02  TITLE01F    PICTURE X.
+    27	           02  FILLER REDEFINES TITLE01F.
+    28	             03 TITLE01A    PICTURE X.
+    29	           02  FILLER   PICTURE X(4).
+    30	           02  TITLE01I  PIC X(40).
+    31	           02  CURDATEL    COMP  PIC  S9(4).
+    32	           02  CURDATEF    PICTURE X.
+    33	           02  FILLER REDEFINES CURDATEF.
+    34	             03 CURDATEA    PICTURE X.
+    35	           02  FILLER   PICTURE X(4).
+    36	           02  CURDATEI  PIC X(8).
+    37	           02  PGMNAMEL    COMP  PIC  S9(4).
+    38	           02  PGMNAMEF    PICTURE X.
+    39	           02  FILLER REDEFINES PGMNAMEF.
+    40	             03 PGMNAMEA    PICTURE X.
+    41	           02  FILLER   PICTURE X(4).
+    42	           02  PGMNAMEI  PIC X(8).
+    43	           02  TITLE02L    COMP  PIC  S9(4).
+    44	           02  TITLE02F    PICTURE X.
+    45	           02  FILLER REDEFINES TITLE02F.
+    46	             03 TITLE02A    PICTURE X.
+    47	           02  FILLER   PICTURE X(4).
+    48	           02  TITLE02I  PIC X(40).
+    49	           02  CURTIMEL    COMP  PIC  S9(4).
+    50	           02  CURTIMEF    PICTURE X.
+    51	           02  FILLER REDEFINES CURTIMEF.
+    52	             03 CURTIMEA    PICTURE X.
+    53	           02  FILLER   PICTURE X(4).
+    54	           02  CURTIMEI  PIC X(8).
+    55	           02  OPTN001L    COMP  PIC  S9(4).
+    56	           02  OPTN001F    PICTURE X.
+    57	           02  FILLER REDEFINES OPTN001F.
+    58	             03 OPTN001A    PICTURE X.
+    59	           02  FILLER   PICTURE X(4).
+    60	           02  OPTN001I  PIC X(40).
+    61	           02  OPTN002L    COMP  PIC  S9(4).
+    62	           02  OPTN002F    PICTURE X.
+    63	           02  FILLER REDEFINES OPTN002F.
+    64	             03 OPTN002A    PICTURE X.
+    65	           02  FILLER   PICTURE X(4).
+    66	           02  OPTN002I  PIC X(40).
+    67	           02  OPTN003L    COMP  PIC  S9(4).
+    68	           02  OPTN003F    PICTURE X.
+    69	           02  FILLER REDEFINES OPTN003F.
+    70	             03 OPTN003A    PICTURE X.
+    71	           02  FILLER   PICTURE X(4).
+    72	           02  OPTN003I  PIC X(40).
+    73	           02  OPTN004L    COMP  PIC  S9(4).
+    74	           02  OPTN004F    PICTURE X.
+    75	           02  FILLER REDEFINES OPTN004F.
+    76	             03 OPTN004A    PICTURE X.
+    77	           02  FILLER   PICTURE X(4).
+    78	           02  OPTN004I  PIC X(40).
+    79	           02  OPTN005L    COMP  PIC  S9(4).
+    80	           02  OPTN005F    PICTURE X.
+    81	           02  FILLER REDEFINES OPTN005F.
+    82	             03 OPTN005A    PICTURE X.
+    83	           02  FILLER   PICTURE X(4).
+    84	           02  OPTN005I  PIC X(40).
+    85	           02  OPTN006L    COMP  PIC  S9(4).
+    86	           02  OPTN006F    PICTURE X.
+    87	           02  FILLER REDEFINES OPTN006F.
+    88	             03 OPTN006A    PICTURE X.
+    89	           02  FILLER   PICTURE X(4).
+    90	           02  OPTN006I  PIC X(40).
+    91	           02  OPTN007L    COMP  PIC  S9(4).
+    92	           02  OPTN007F    PICTURE X.
+    93	           02  FILLER REDEFINES OPTN007F.
+    94	             03 OPTN007A    PICTURE X.
+    95	           02  FILLER   PICTURE X(4).
+    96	           02  OPTN007I  PIC X(40).
+    97	           02  OPTN008L    COMP  PIC  S9(4).
+    98	           02  OPTN008F    PICTURE X.
+    99	           02  FILLER REDEFINES OPTN008F.
+   100	             03 OPTN008A    PICTURE X.
+   101	           02  FILLER   PICTURE X(4).
+   102	           02  OPTN008I  PIC X(40).
+   103	           02  OPTN009L    COMP  PIC  S9(4).
+   104	           02  OPTN009F    PICTURE X.
+   105	           02  FILLER REDEFINES OPTN009F.
+   106	             03 OPTN009A    PICTURE X.
+   107	           02  FILLER   PICTURE X(4).
+   108	           02  OPTN009I  PIC X(40).
+   109	           02  OPTN010L    COMP  PIC  S9(4).
+   110	           02  OPTN010F    PICTURE X.
+   111	           02  FILLER REDEFINES OPTN010F.
+   112	             03 OPTN010A    PICTURE X.
+   113	           02  FILLER   PICTURE X(4).
+   114	           02  OPTN010I  PIC X(40).
+   115	           02  OPTN011L    COMP  PIC  S9(4).
+   116	           02  OPTN011F    PICTURE X.
+   117	           02  FILLER REDEFINES OPTN011F.
+   118	             03 OPTN011A    PICTURE X.
+   119	           02  FILLER   PICTURE X(4).
+   120	           02  OPTN011I  PIC X(40).
+   121	           02  OPTN012L    COMP  PIC  S9(4).
+   122	           02  OPTN012F    PICTURE X.
+   123	           02  FILLER REDEFINES OPTN012F.
+   124	             03 OPTN012A    PICTURE X.
+   125	           02  FILLER   PICTURE X(4).
+   126	           02  OPTN012I  PIC X(40).
+   127	           02  OPTIONL    COMP  PIC  S9(4).
+   128	           02  OPTIONF    PICTURE X.
+   129	           02  FILLER REDEFINES OPTIONF.
+   130	             03 OPTIONA    PICTURE X.
+   131	           02  FILLER   PICTURE X(4).
+   132	           02  OPTIONI  PIC X(2).
+   133	           02  ERRMSGL    COMP  PIC  S9(4).
+   134	           02  ERRMSGF    PICTURE X.
+   135	           02  FILLER REDEFINES ERRMSGF.
+   136	             03 ERRMSGA    PICTURE X.
+   137	           02  FILLER   PICTURE X(4).
+   138	           02  ERRMSGI  PIC X(78).
+   139	       01  COADM1AO REDEFINES COADM1AI.
+   140	           02  FILLER PIC X(12).
+   141	           02  FILLER PICTURE X(3).
+   142	           02  TRNNAMEC    PICTURE X.
+   143	           02  TRNNAMEP    PICTURE X.
+   144	           02  TRNNAMEH    PICTURE X.
+   145	           02  TRNNAMEV    PICTURE X.
+   146	           02  TRNNAMEO  PIC X(4).
+   147	           02  FILLER PICTURE X(3).
+   148	           02  TITLE01C    PICTURE X.
+   149	           02  TITLE01P    PICTURE X.
+   150	           02  TITLE01H    PICTURE X.
+   151	           02  TITLE01V    PICTURE X.
+   152	           02  TITLE01O  PIC X(40).
+   153	           02  FILLER PICTURE X(3).
+   154	           02  CURDATEC    PICTURE X.
+   155	           02  CURDATEP    PICTURE X.
+   156	           02  CURDATEH    PICTURE X.
+   157	           02  CURDATEV    PICTURE X.
+   158	           02  CURDATEO  PIC X(8).
+   159	           02  FILLER PICTURE X(3).
+   160	           02  PGMNAMEC    PICTURE X.
+   161	           02  PGMNAMEP    PICTURE X.
+   162	           02  PGMNAMEH    PICTURE X.
+   163	           02  PGMNAMEV    PICTURE X.
+   164	           02  PGMNAMEO  PIC X(8).
+   165	           02  FILLER PICTURE X(3).
+   166	           02  TITLE02C    PICTURE X.
+   167	           02  TITLE02P    PICTURE X.
+   168	           02  TITLE02H    PICTURE X.
+   169	           02  TITLE02V    PICTURE X.
+   170	           02  TITLE02O  PIC X(40).
+   171	           02  FILLER PICTURE X(3).
+   172	           02  CURTIMEC    PICTURE X.
+   173	           02  CURTIMEP    PICTURE X.
+   174	           02  CURTIMEH    PICTURE X.
+   175	           02  CURTIMEV    PICTURE X.
+   176	           02  CURTIMEO  PIC X(8).
+   177	           02  FILLER PICTURE X(3).
+   178	           02  OPTN001C    PICTURE X.
+   179	           02  OPTN001P    PICTURE X.
+   180	           02  OPTN001H    PICTURE X.
+   181	           02  OPTN001V    PICTURE X.
+   182	           02  OPTN001O  PIC X(40).
+   183	           02  FILLER PICTURE X(3).
+   184	           02  OPTN002C    PICTURE X.
+   185	           02  OPTN002P    PICTURE X.
+   186	           02  OPTN002H    PICTURE X.
+   187	           02  OPTN002V    PICTURE X.
+   188	           02  OPTN002O  PIC X(40).
+   189	           02  FILLER PICTURE X(3).
+   190	           02  OPTN003C    PICTURE X.
+   191	           02  OPTN003P    PICTURE X.
+   192	           02  OPTN003H    PICTURE X.
+   193	           02  OPTN003V    PICTURE X.
+   194	           02  OPTN003O  PIC X(40).
+   195	           02  FILLER PICTURE X(3).
+   196	           02  OPTN004C    PICTURE X.
+   197	           02  OPTN004P    PICTURE X.
+   198	           02  OPTN004H    PICTURE X.
+   199	           02  OPTN004V    PICTURE X.
+   200	           02  OPTN004O  PIC X(40).
+   201	           02  FILLER PICTURE X(3).
+   202	           02  OPTN005C    PICTURE X.
+   203	           02  OPTN005P    PICTURE X.
+   204	           02  OPTN005H    PICTURE X.
+   205	           02  OPTN005V    PICTURE X.
+   206	           02  OPTN005O  PIC X(40).
+   207	           02  FILLER PICTURE X(3).
+   208	           02  OPTN006C    PICTURE X.
+   209	           02  OPTN006P    PICTURE X.
+   210	           02  OPTN006H    PICTURE X.
+   211	           02  OPTN006V    PICTURE X.
+   212	           02  OPTN006O  PIC X(40).
+   213	           02  FILLER PICTURE X(3).
+   214	           02  OPTN007C    PICTURE X.
+   215	           02  OPTN007P    PICTURE X.
+   216	           02  OPTN007H    PICTURE X.
+   217	           02  OPTN007V    PICTURE X.
+   218	           02  OPTN007O  PIC X(40).
+   219	           02  FILLER PICTURE X(3).
+   220	           02  OPTN008C    PICTURE X.
+   221	           02  OPTN008P    PICTURE X.
+   222	           02  OPTN008H    PICTURE X.
+   223	           02  OPTN008V    PICTURE X.
+   224	           02  OPTN008O  PIC X(40).
+   225	           02  FILLER PICTURE X(3).
+   226	           02  OPTN009C    PICTURE X.
+   227	           02  OPTN009P    PICTURE X.
+   228	           02  OPTN009H    PICTURE X.
+   229	           02  OPTN009V    PICTURE X.
+   230	           02  OPTN009O  PIC X(40).
+   231	           02  FILLER PICTURE X(3).
+   232	           02  OPTN010C    PICTURE X.
+   233	           02  OPTN010P    PICTURE X.
+   234	           02  OPTN010H    PICTURE X.
+   235	           02  OPTN010V    PICTURE X.
+   236	           02  OPTN010O  PIC X(40).
+   237	           02  FILLER PICTURE X(3).
+   238	           02  OPTN011C    PICTURE X.
+   239	           02  OPTN011P    PICTURE X.
+   240	           02  OPTN011H    PICTURE X.
+   241	           02  OPTN011V    PICTURE X.
+   242	           02  OPTN011O  PIC X(40).
+   243	           02  FILLER PICTURE X(3).
+   244	           02  OPTN012C    PICTURE X.
+   245	           02  OPTN012P    PICTURE X.
+   246	           02  OPTN012H    PICTURE X.
+   247	           02  OPTN012V    PICTURE X.
+   248	           02  OPTN012O  PIC X(40).
+   249	           02  FILLER PICTURE X(3).
+   250	           02  OPTIONC    PICTURE X.
+   251	           02  OPTIONP    PICTURE X.
+   252	           02  OPTIONH    PICTURE X.
+   253	           02  OPTIONV    PICTURE X.
+   254	           02  OPTIONO  PIC X(2).
+   255	           02  FILLER PICTURE X(3).
+   256	           02  ERRMSGC    PICTURE X.
+   257	           02  ERRMSGP    PICTURE X.
+   258	           02  ERRMSGH    PICTURE X.
+   259	           02  ERRMSGV    PICTURE X.
+   260	           02  ERRMSGO  PIC X(78).
+
+exec
+/bin/zsh -lc 'cat program-cards/cards/COADM01C.json' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{
+ "program": "COADM01C",
+ "path": "app/cbl/COADM01C.cbl",
+ "module": "base",
+ "lines": 288,
+ "code_lines": 228,
+ "family": "online",
+ "starts": {
+  "transactions": [
+   "CA00"
+  ],
+  "jobs": [],
+  "called_by": [],
+  "control_from": [
+   {
+    "program": "COSGN00C",
+    "kind": "XCTL"
+   },
+   {
+    "program": "COTRTLIC",
+    "kind": "XCTL"
+   },
+   {
+    "program": "COTRTUPC",
+    "kind": "XCTL"
+   },
+   {
+    "program": "COUSR00C",
+    "kind": "XCTL"
+   },
+   {
+    "program": "COUSR01C",
+    "kind": "XCTL"
+   },
+   {
+    "program": "COUSR02C",
+    "kind": "XCTL"
+   },
+   {
+    "program": "COUSR03C",
+    "kind": "XCTL"
+   }
+  ]
+ },
+ "inputs": {
+  "linkage_parameters": false,
+  "screens": [
+   {
+    "map": "COADM1A",
+    "mapset": "COADM01",
+    "evidence": {
+     "at": "app/cbl/COADM01C.cbl:194",
+     "expect": "RECEIVE"
+    }
+   }
+  ],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "ims": false
+ },
+ "outputs": {
+  "screens": [
+   {
+    "map": "COADM1A",
+    "mapset": "COADM01",
+    "evidence": {
+     "at": "app/cbl/COADM01C.cbl:182",
+     "expect": "SEND"
+    }
+   }
+  ],
+  "data": [],
+  "sql": [],
+  "messages": [],
+  "jobs_submitted": []
+ },
+ "control": {
+  "calls": [],
+  "calls_dynamic": [],
+  "xctl": [
+   "COSGN00C",
+   "COTRTLIC",
+   "COTRTUPC",
+   "COUSR00C",
+   "COUSR01C",
+   "COUSR02C",
+   "COUSR03C"
+  ],
+  "link": [],
+  "start": [],
+  "return_transid": [
+   "CA00"
+  ],
+  "other_cics_commands": {
+   "HANDLE": 1,
+   "RETURN": 2,
+   "XCTL": 2
+  }
+ },
+ "copybooks": [
+  {
+   "name": "COADM01",
+   "path": "app/cpy-bms/COADM01.CPY",
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:53",
+    "expect": "COADM01"
+   }
+  },
+  {
+   "name": "COADM02Y",
+   "path": "app/cpy/COADM02Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:51",
+    "expect": "COADM02Y"
+   }
+  },
+  {
+   "name": "COCOM01Y",
+   "path": "app/cpy/COCOM01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:50",
+    "expect": "COCOM01Y"
+   }
+  },
+  {
+   "name": "COTTL01Y",
+   "path": "app/cpy/COTTL01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:55",
+    "expect": "COTTL01Y"
+   }
+  },
+  {
+   "name": "CSDAT01Y",
+   "path": "app/cpy/CSDAT01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:56",
+    "expect": "CSDAT01Y"
+   }
+  },
+  {
+   "name": "CSMSG01Y",
+   "path": "app/cpy/CSMSG01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:57",
+    "expect": "CSMSG01Y"
+   }
+  },
+  {
+   "name": "CSUSR01Y",
+   "path": "app/cpy/CSUSR01Y.cpy",
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:58",
+    "expect": "CSUSR01Y"
+   }
+  },
+  {
+   "name": "DFHAID",
+   "path": null,
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:60",
+    "expect": "DFHAID"
+   },
+   "in_tree": false
+  },
+  {
+   "name": "DFHBMSCA",
+   "path": null,
+   "evidence": {
+    "at": "app/cbl/COADM01C.cbl:61",
+    "expect": "DFHBMSCA"
+   },
+   "in_tree": false
+  }
+ ],
+ "unresolved": [],
+ "notes": null
+}
+
+exec
+/bin/zsh -lc "nl -ba legacy/app/cbl/COADM01C.cbl | sed -n '203,288p'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'cat data/screens/COADM1A.txt' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+   203	      *                      POPULATE-HEADER-INFO                               
+   204	      *----------------------------------------------------------------*        
+   205	       POPULATE-HEADER-INFO.                                                    
+   206	                                                                                
+   207	           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA                       
+   208	                                                                                
+   209	           MOVE CCDA-TITLE01           TO TITLE01O OF COADM1AO                  
+   210	           MOVE CCDA-TITLE02           TO TITLE02O OF COADM1AO                  
+   211	           MOVE WS-TRANID              TO TRNNAMEO OF COADM1AO                  
+   212	           MOVE WS-PGMNAME             TO PGMNAMEO OF COADM1AO                  
+   213	                                                                                
+   214	           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM                         
+   215	           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD                         
+   216	           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY                         
+   217	                                                                                
+   218	           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COADM1AO                  
+   219	                                                                                
+   220	           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH                         
+   221	           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM                         
+   222	           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS                         
+   223	                                                                                
+   224	           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COADM1AO.                 
+   225	                                                                                
+   226	      *----------------------------------------------------------------*        
+   227	      *                      BUILD-MENU-OPTIONS                                 
+   228	      *----------------------------------------------------------------*        
+   229	       BUILD-MENU-OPTIONS.                                                      
+   230	                                                                                
+   231	           PERFORM VARYING WS-IDX FROM 1 BY 1 UNTIL                             
+   232	                           WS-IDX > CDEMO-ADMIN-OPT-COUNT                       
+   233	                                                                                
+   234	               MOVE SPACES             TO WS-ADMIN-OPT-TXT                      
+   235	                                                                                
+   236	               STRING CDEMO-ADMIN-OPT-NUM(WS-IDX)  DELIMITED BY SIZE            
+   237	                      '. '                         DELIMITED BY SIZE            
+   238	                      CDEMO-ADMIN-OPT-NAME(WS-IDX) DELIMITED BY SIZE            
+   239	                 INTO WS-ADMIN-OPT-TXT                                          
+   240	                                                                                
+   241	               EVALUATE WS-IDX                                                  
+   242	                   WHEN 1                                                       
+   243	                       MOVE WS-ADMIN-OPT-TXT TO OPTN001O                        
+   244	                   WHEN 2                                                       
+   245	                       MOVE WS-ADMIN-OPT-TXT TO OPTN002O                        
+   246	                   WHEN 3                                                       
+   247	                       MOVE WS-ADMIN-OPT-TXT TO OPTN003O                        
+   248	                   WHEN 4                                                       
+   249	                       MOVE WS-ADMIN-OPT-TXT TO OPTN004O                        
+   250	                   WHEN 5                                                       
+   251	                       MOVE WS-ADMIN-OPT-TXT TO OPTN005O                        
+   252	                   WHEN 6                                                       
+   253	                       MOVE WS-ADMIN-OPT-TXT TO OPTN006O                        
+   254	                   WHEN 7                                                       
+   255	                       MOVE WS-ADMIN-OPT-TXT TO OPTN007O                        
+   256	                   WHEN 8                                                       
+   257	                       MOVE WS-ADMIN-OPT-TXT TO OPTN008O                        
+   258	                   WHEN 9                                                       
+   259	                       MOVE WS-ADMIN-OPT-TXT TO OPTN009O                        
+   260	                   WHEN 10                                                      
+   261	                       MOVE WS-ADMIN-OPT-TXT TO OPTN010O                        
+   262	                   WHEN OTHER                                                   
+   263	                       CONTINUE                                                 
+   264	               END-EVALUATE                                                     
+   265	                                                                                
+   266	           END-PERFORM.                                                         
+   267	      *----------------------------------------------------------------*        
+   268	      *      PGMIDERROR     HANDLE-MISSING MENU OPTIONS                         
+   269	      *----------------------------------------------------------------*        
+   270	       PGMIDERR-ERR-PARA.
+   271	           MOVE SPACES             TO WS-MESSAGE                                
+   272	           MOVE DFHGREEN           TO ERRMSGC  OF COADM1AO                      
+   273	           STRING 'This option '       DELIMITED BY SIZE                        
+   274	      *                CDEMO-ADMIN-OPT-NAME(WS-OPTION)                          
+   275	      *                                DELIMITED BY SIZE                        
+   276	                       'is not installed ...'   DELIMITED BY SIZE               
+   277	           INTO WS-MESSAGE
+   278	                                                                                
+   279	           PERFORM SEND-MENU-SCREEN
+   280	           EXEC CICS RETURN                                                     
+   281	                     TRANSID (WS-TRANID)                                        
+   282	                     COMMAREA (CARDDEMO-COMMAREA)                               
+   283	           END-EXEC.
+   284	           .
+   285	                                                                                
+   286	      *                                                                         
+   287	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:32 CDT         
+   288	      *                                                                         
+
+ succeeded in 0ms:
+COADM1A (map set COADM01, app/bms/COADM01.bms:26), 24x80
++--------------------------------------------------------------------------------+
+| Tran: ....          ........................................    Date: mm/dd/yy |
+| Prog: ........      ........................................    Time: hh:mm:ss |
+|                                                                                |
+|                                   Admin Menu                                   |
+|                                                                                |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                     .......................................                    |
+|                                                                                |
+|                                                                                |
+|               Please select an option : __                                     |
+|                                                                                |
+|                                                                                |
+| .............................................................................. |
+| ENTER=Continue  F3=Exit                                                        |
++--------------------------------------------------------------------------------+
+
+Named fields (20):
+TRNNAME    row  1 col  8 len   4  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:34)
+TITLE01    row  1 col 22 len  40  output  ASKIP,FSET,NORM  YELLOW  (app/bms/COADM01.bms:38)
+CURDATE    row  1 col 72 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:47)
+PGMNAME    row  2 col  8 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:57)
+TITLE02    row  2 col 22 len  40  output  ASKIP,FSET,NORM  YELLOW  (app/bms/COADM01.bms:61)
+CURTIME    row  2 col 72 len   8  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:70)
+OPTN001    row  6 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:80)
+OPTN002    row  7 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:85)
+OPTN003    row  8 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:90)
+OPTN004    row  9 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:95)
+OPTN005    row 10 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:100)
+OPTN006    row 11 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:105)
+OPTN007    row 12 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:110)
+OPTN008    row 13 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:115)
+OPTN009    row 14 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:120)
+OPTN010    row 15 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:125)
+OPTN011    row 16 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:130)
+OPTN012    row 17 col 21 len  40  output  ASKIP,FSET,NORM  BLUE  (app/bms/COADM01.bms:135)
+OPTION     row 20 col 42 len   2  input   FSET,IC,NORM,NUM,UNPROT  (app/bms/COADM01.bms:145)
+ERRMSG     row 23 col  2 len  78  output  ASKIP,BRT,FSET  RED  (app/bms/COADM01.bms:154)
+
+exec
+/bin/zsh -lc "rg --files legacy | rg '/(DFHAID|DFHBMSCA)(\\.|"'$)'"'" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ exited 1 in 0ms:
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy/COADM02Y.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	000100******************************************************************00010000
+     2	000200* CardDemo - Admin Menu Options                                   00020000
+     3	000300******************************************************************00030000
+     4	000400* Copyright Amazon.com, Inc. or its affiliates.                   00040000
+     5	000500* All Rights Reserved.                                            00050000
+     6	000600*                                                                 00060000
+     7	000700* Licensed under the Apache License, Version 2.0 (the "License"). 00070000
+     8	000800* You may not use this file except in compliance with the License.00080000
+     9	000900* You may obtain a copy of the License at                         00090000
+    10	001000*                                                                 00100000
+    11	001100*    http://www.apache.org/licenses/LICENSE-2.0                   00110000
+    12	001200*                                                                 00120000
+    13	001300* Unless required by applicable law or agreed to in writing,      00130000
+    14	001400* software distributed under the License is distributed on an     00140000
+    15	001500* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    00150000
+    16	001600* either express or implied. See the License for the specific     00160000
+    17	001700* language governing permissions and limitations under the License00170000
+    18	001800******************************************************************00180000
+    19	001900 01 CARDDEMO-ADMIN-MENU-OPTIONS.                                  00190000
+    20	002000*    Option added for Db2 release                                 00200000
+    21	002100*  05 CDEMO-ADMIN-OPT-COUNT           PIC 9(02) VALUE 4.          00210000
+    22	002200   05 CDEMO-ADMIN-OPT-COUNT           PIC 9(02) VALUE 6.          00220000
+    23	002300*Option added for Db2 release                                     00230000
+    24	002400   05 CDEMO-ADMIN-OPTIONS-DATA.                                   00240000
+    25	002500                                                                  00250000
+    26	002600     10 FILLER                        PIC 9(02) VALUE 1.          00260000
+    27	002700     10 FILLER                        PIC X(35) VALUE             00270000
+    28	002800         'User List (Security)               '.                   00280000
+    29	002900     10 FILLER                        PIC X(08) VALUE 'COUSR00C'. 00290000
+    30	003000                                                                  00300000
+    31	003100     10 FILLER                        PIC 9(02) VALUE 2.          00310000
+    32	003200     10 FILLER                        PIC X(35) VALUE             00320000
+    33	003300         'User Add (Security)                '.                   00330000
+    34	003400     10 FILLER                        PIC X(08) VALUE 'COUSR01C'. 00340000
+    35	003500                                                                  00350000
+    36	003600     10 FILLER                        PIC 9(02) VALUE 3.          00360000
+    37	003700     10 FILLER                        PIC X(35) VALUE             00370000
+    38	003800         'User Update (Security)             '.                   00380000
+    39	003900     10 FILLER                        PIC X(08) VALUE 'COUSR02C'. 00390000
+    40	004000                                                                  00400000
+    41	004100     10 FILLER                        PIC 9(02) VALUE 4.          00410000
+    42	004200     10 FILLER                        PIC X(35) VALUE             00420000
+    43	004300         'User Delete (Security)             '.                   00430000
+    44	004400     10 FILLER                        PIC X(08) VALUE 'COUSR03C'. 00440000
+    45	004500*    Option added for Db2 V1 release start                        00450002
+    46	004600     10 FILLER                        PIC 9(02) VALUE 5.          00460000
+    47	004700     10 FILLER                        PIC X(35) VALUE             00470000
+    48	004701         'Transaction Type List/Update (Db2) '.                   00470102
+    49	004900     10 FILLER                        PIC X(08) VALUE 'COTRTLIC'. 00490002
+    50	004910     10 FILLER                        PIC 9(02) VALUE 6.          00491000
+    51	004920     10 FILLER                        PIC X(35) VALUE             00492000
+    52	004930         'Transaction Type Maintenance (Db2) '.                   00493003
+    53	004940     10 FILLER                        PIC X(08) VALUE 'COTRTUPC'. 00494002
+    54	005000*    Option added for Db2 v1 release end                          00500002
+    55	005100   05 CDEMO-ADMIN-OPTIONS REDEFINES CDEMO-ADMIN-OPTIONS-DATA.     00510000
+    56	005200     10 CDEMO-ADMIN-OPT OCCURS 9 TIMES.                           00520000
+    57	005300       15 CDEMO-ADMIN-OPT-NUM           PIC 9(02).                00530000
+    58	005400       15 CDEMO-ADMIN-OPT-NAME          PIC X(35).                00540000
+    59	005500       15 CDEMO-ADMIN-OPT-PGMNAME       PIC X(08).                00550000
+    60	005600*                                                                 00560000
+    61	005700* Ver: CardDemo_v2.0-16-gbdcb6ea-226 Date: 2024-01-21 17:49:00 CST
+    62	005800*                                                                 00580000
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy/COTTL01Y.cpy; nl -ba legacy/app/cpy/CSDAT01Y.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+exec
+/bin/zsh -lc 'nl -ba legacy/app/bms/COADM01.bms' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 CCDA-SCREEN-TITLE.
+    18	         05 CCDA-TITLE01    PIC X(40) VALUE
+    19	            '      AWS Mainframe Modernization       '.
+    20	         05 CCDA-TITLE02    PIC X(40) VALUE
+    21	      *     '  Credit Card Demo Application (CCDA)   '.
+    22	            '              CardDemo                  '.
+    23	         05 CCDA-THANK-YOU  PIC X(40) VALUE
+    24	            'Thank you for using CCDA application... '.
+    25	      *
+    26	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    27	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 WS-DATE-TIME.
+    18	         05 WS-CURDATE-DATA.
+    19	           10  WS-CURDATE.
+    20	             15  WS-CURDATE-YEAR         PIC 9(04).
+    21	             15  WS-CURDATE-MONTH        PIC 9(02).
+    22	             15  WS-CURDATE-DAY          PIC 9(02).
+    23	           10 WS-CURDATE-N REDEFINES WS-CURDATE PIC 9(08).
+    24	           10  WS-CURTIME.
+    25	             15  WS-CURTIME-HOURS        PIC 9(02).
+    26	             15  WS-CURTIME-MINUTE       PIC 9(02).
+    27	             15  WS-CURTIME-SECOND       PIC 9(02).
+    28	             15  WS-CURTIME-MILSEC       PIC 9(02).
+    29	           10 WS-CURTIME-N REDEFINES WS-CURTIME PIC 9(08).
+    30	         05 WS-CURDATE-MM-DD-YY.
+    31	           10  WS-CURDATE-MM             PIC 9(02).
+    32	           10  FILLER                    PIC X(01) VALUE '/'.
+    33	           10  WS-CURDATE-DD             PIC 9(02).
+    34	           10  FILLER                    PIC X(01) VALUE '/'.
+    35	           10  WS-CURDATE-YY             PIC 9(02).
+    36	         05 WS-CURTIME-HH-MM-SS.
+    37	           10  WS-CURTIME-HH             PIC 9(02).
+    38	           10  FILLER                    PIC X(01) VALUE ':'.
+    39	           10  WS-CURTIME-MM             PIC 9(02).
+    40	           10  FILLER                    PIC X(01) VALUE ':'.
+    41	           10  WS-CURTIME-SS             PIC 9(02).
+    42	         05 WS-TIMESTAMP.
+    43	           10  WS-TIMESTAMP-DT-YYYY      PIC 9(04).
+    44	           10  FILLER                    PIC X(01) VALUE '-'.
+    45	           10  WS-TIMESTAMP-DT-MM        PIC 9(02).
+    46	           10  FILLER                    PIC X(01) VALUE '-'.
+    47	           10  WS-TIMESTAMP-DT-DD        PIC 9(02).
+    48	           10  FILLER                    PIC X(01) VALUE ' '.
+    49	           10  WS-TIMESTAMP-TM-HH        PIC 9(02).
+    50	           10  FILLER                    PIC X(01) VALUE ':'.
+    51	           10  WS-TIMESTAMP-TM-MM        PIC 9(02).
+    52	           10  FILLER                    PIC X(01) VALUE ':'.
+    53	           10  WS-TIMESTAMP-TM-SS        PIC 9(02).
+    54	           10  FILLER                    PIC X(01) VALUE '.'.
+    55	           10  WS-TIMESTAMP-TM-MS6       PIC 9(06).
+    56	      *
+    57	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    58	      *
+
+ succeeded in 0ms:
+     1	******************************************************************
+     2	*    CardDemo - Admin Menu Screen
+     3	***********************************************************************
+     4	* Copyright Amazon.com, Inc. or its affiliates.                   
+     5	* All Rights Reserved.                                            
+     6	*                                                                 
+     7	* Licensed under the Apache License, Version 2.0 (the "License"). 
+     8	* You may not use this file except in compliance with the License.
+     9	* You may obtain a copy of the License at                         
+    10	*                                                                 
+    11	*    http://www.apache.org/licenses/LICENSE-2.0                   
+    12	*                                                                 
+    13	* Unless required by applicable law or agreed to in writing,      
+    14	* software distributed under the License is distributed on an     
+    15	* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    16	* either express or implied. See the License for the specific     
+    17	* language governing permissions and limitations under the License
+    18	******************************************************************
+    19	COADM01 DFHMSD CTRL=(ALARM,FREEKB),                                    -
+    20	               EXTATT=YES,                                             -
+    21	               LANG=COBOL,                                             -
+    22	               MODE=INOUT,                                             -
+    23	               STORAGE=AUTO,                                           -
+    24	               TIOAPFX=YES,                                            -
+    25	               TYPE=&&SYSPARM
+    26	COADM1A DFHMDI COLUMN=1,                                               -
+    27	               LINE=1,                                                 -
+    28	               SIZE=(24,80)
+    29	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    30	               COLOR=BLUE,                                             -
+    31	               LENGTH=5,                                               -
+    32	               POS=(1,1),                                              -
+    33	               INITIAL='Tran:'
+    34	TRNNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    35	               COLOR=BLUE,                                             -
+    36	               LENGTH=4,                                               -
+    37	               POS=(1,7)
+    38	TITLE01 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    39	               COLOR=YELLOW,                                           -
+    40	               LENGTH=40,                                              -
+    41	               POS=(1,21)
+    42	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    43	               COLOR=BLUE,                                             -
+    44	               LENGTH=5,                                               -
+    45	               POS=(1,65),                                             -
+    46	               INITIAL='Date:'
+    47	CURDATE DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    48	               COLOR=BLUE,                                             -
+    49	               LENGTH=8,                                               -
+    50	               POS=(1,71),                                             -
+    51	               INITIAL='mm/dd/yy'
+    52	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    53	               COLOR=BLUE,                                             -
+    54	               LENGTH=5,                                               -
+    55	               POS=(2,1),                                              -
+    56	               INITIAL='Prog:'
+    57	PGMNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    58	               COLOR=BLUE,                                             -
+    59	               LENGTH=8,                                               -
+    60	               POS=(2,7)
+    61	TITLE02 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    62	               COLOR=YELLOW,                                           -
+    63	               LENGTH=40,                                              -
+    64	               POS=(2,21)
+    65	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    66	               COLOR=BLUE,                                             -
+    67	               LENGTH=5,                                               -
+    68	               POS=(2,65),                                             -
+    69	               INITIAL='Time:'
+    70	CURTIME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    71	               COLOR=BLUE,                                             -
+    72	               LENGTH=8,                                               -
+    73	               POS=(2,71),                                             -
+    74	               INITIAL='hh:mm:ss'
+    75	        DFHMDF ATTRB=(ASKIP,BRT),                                      -
+    76	               COLOR=NEUTRAL,                                          -
+    77	               LENGTH=10,                                              -
+    78	               POS=(4,35),                                             -
+    79	               INITIAL='Admin Menu'
+    80	OPTN001 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    81	               COLOR=BLUE,                                             -
+    82	               LENGTH=40,                                              -
+    83	               POS=(6,20),                                             -
+    84	               INITIAL=' '
+    85	OPTN002 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    86	               COLOR=BLUE,                                             -
+    87	               LENGTH=40,                                              -
+    88	               POS=(7,20),                                             -
+    89	               INITIAL=' '
+    90	OPTN003 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    91	               COLOR=BLUE,                                             -
+    92	               LENGTH=40,                                              -
+    93	               POS=(8,20),                                             -
+    94	               INITIAL=' '
+    95	OPTN004 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    96	               COLOR=BLUE,                                             -
+    97	               LENGTH=40,                                              -
+    98	               POS=(9,20),                                             -
+    99	               INITIAL=' '
+   100	OPTN005 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   101	               COLOR=BLUE,                                             -
+   102	               LENGTH=40,                                              -
+   103	               POS=(10,20),                                            -
+   104	               INITIAL=' '
+   105	OPTN006 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   106	               COLOR=BLUE,                                             -
+   107	               LENGTH=40,                                              -
+   108	               POS=(11,20),                                            -
+   109	               INITIAL=' '
+   110	OPTN007 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   111	               COLOR=BLUE,                                             -
+   112	               LENGTH=40,                                              -
+   113	               POS=(12,20),                                            -
+   114	               INITIAL=' '
+   115	OPTN008 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   116	               COLOR=BLUE,                                             -
+   117	               LENGTH=40,                                              -
+   118	               POS=(13,20),                                            -
+   119	               INITIAL=' '
+   120	OPTN009 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   121	               COLOR=BLUE,                                             -
+   122	               LENGTH=40,                                              -
+   123	               POS=(14,20),                                            -
+   124	               INITIAL=' '
+   125	OPTN010 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   126	               COLOR=BLUE,                                             -
+   127	               LENGTH=40,                                              -
+   128	               POS=(15,20),                                            -
+   129	               INITIAL=' '
+   130	OPTN011 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   131	               COLOR=BLUE,                                             -
+   132	               LENGTH=40,                                              -
+   133	               POS=(16,20),                                            -
+   134	               INITIAL=' '
+   135	OPTN012 DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+   136	               COLOR=BLUE,                                             -
+   137	               LENGTH=40,                                              -
+   138	               POS=(17,20),                                            -
+   139	               INITIAL=' '
+   140	        DFHMDF ATTRB=(ASKIP,BRT),                                      -
+   141	               COLOR=TURQUOISE,                                        -
+   142	               LENGTH=25,                                              -
+   143	               POS=(20,15),                                            -
+   144	               INITIAL='Please select an option :'
+   145	OPTION  DFHMDF ATTRB=(FSET,IC,NORM,NUM,UNPROT),                        -
+   146	               HILIGHT=UNDERLINE,                                      -
+   147	               JUSTIFY=(RIGHT,ZERO),                                   -
+   148	               LENGTH=2,                                               -
+   149	               POS=(20,41)
+   150	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   151	               COLOR=GREEN,                                            -
+   152	               LENGTH=0,                                               -
+   153	               POS=(20,44)
+   154	ERRMSG  DFHMDF ATTRB=(ASKIP,BRT,FSET),                                 -
+   155	               COLOR=RED,                                              -
+   156	               LENGTH=78,                                              -
+   157	               POS=(23,1)
+   158	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   159	               COLOR=YELLOW,                                           -
+   160	               LENGTH=23,                                              -
+   161	               POS=(24,1),                                             -
+   162	               INITIAL='ENTER=Continue  F3=Exit'
+   163	        DFHMSD TYPE=FINAL
+   164	        END
+   165	*
+   166	* Ver: CardDemo_v1.0-70-g193b394-123 Date: 2022-08-22 17:02:42 CDT
+   167	*
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy/COCOM01Y.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Communication area for CardDemo application programs
+     3	      ******************************************************************
+     4	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     5	      * All Rights Reserved.                                            
+     6	      *                                                                 
+     7	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     8	      * You may not use this file except in compliance with the License.
+     9	      * You may obtain a copy of the License at                         
+    10	      *                                                                 
+    11	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    12	      *                                                                 
+    13	      * Unless required by applicable law or agreed to in writing,      
+    14	      * software distributed under the License is distributed on an     
+    15	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    16	      * either express or implied. See the License for the specific     
+    17	      * language governing permissions and limitations under the License
+    18	      ****************************************************************** 
+    19	       01 CARDDEMO-COMMAREA.
+    20	          05 CDEMO-GENERAL-INFO.
+    21	             10 CDEMO-FROM-TRANID             PIC X(04).
+    22	             10 CDEMO-FROM-PROGRAM            PIC X(08).
+    23	             10 CDEMO-TO-TRANID               PIC X(04).
+    24	             10 CDEMO-TO-PROGRAM              PIC X(08).
+    25	             10 CDEMO-USER-ID                 PIC X(08).
+    26	             10 CDEMO-USER-TYPE               PIC X(01).
+    27	                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.
+    28	                88 CDEMO-USRTYP-USER          VALUE 'U'.
+    29	             10 CDEMO-PGM-CONTEXT             PIC 9(01).
+    30	                88 CDEMO-PGM-ENTER            VALUE 0.
+    31	                88 CDEMO-PGM-REENTER          VALUE 1.
+    32	          05 CDEMO-CUSTOMER-INFO.
+    33	             10 CDEMO-CUST-ID                 PIC 9(09).
+    34	             10 CDEMO-CUST-FNAME              PIC X(25).
+    35	             10 CDEMO-CUST-MNAME              PIC X(25).
+    36	             10 CDEMO-CUST-LNAME              PIC X(25).
+    37	          05 CDEMO-ACCOUNT-INFO.
+    38	             10 CDEMO-ACCT-ID                 PIC 9(11).
+    39	             10 CDEMO-ACCT-STATUS             PIC X(01).
+    40	          05 CDEMO-CARD-INFO.
+    41	             10 CDEMO-CARD-NUM                PIC 9(16).
+    42	          05 CDEMO-MORE-INFO.
+    43	             10  CDEMO-LAST-MAP               PIC X(7).
+    44	             10  CDEMO-LAST-MAPSET            PIC X(7).
+    45	      *
+    46	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT
+    47	      *
+
+exec
+/bin/zsh -lc 'nl -ba legacy/app/cpy/CSMSG01Y.cpy; nl -ba legacy/app/cpy/CSUSR01Y.cpy' in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 CCDA-COMMON-MESSAGES.
+    18	         05 CCDA-MSG-THANK-YOU         PIC X(50) VALUE
+    19	              'Thank you for using CardDemo application...      '.
+    20	         05 CCDA-MSG-INVALID-KEY       PIC X(50) VALUE
+    21	              'Invalid key pressed. Please see below...         '.
+    22	      *
+    23	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    24	      *
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	       01 SEC-USER-DATA.
+    18	         05 SEC-USR-ID                 PIC X(08).
+    19	         05 SEC-USR-FNAME              PIC X(20).
+    20	         05 SEC-USR-LNAME              PIC X(20).
+    21	         05 SEC-USR-PWD                PIC X(08).
+    22	         05 SEC-USR-TYPE               PIC X(01).
+    23	         05 SEC-USR-FILLER             PIC X(23).
+    24	      *
+    25	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+    26	      *
+
+codex
+COADM01C has six menu options and no file or database operations. ENTER validates the option, PF3 transfers without passing a commarea, and a missing target triggers a green “not installed” message. I’m checking the padding and BMS behavior, including the fact that the source never tests RECEIVE response codes.
+exec
+/bin/zsh -lc "python3 -c 'import json; messages=[\"Please enter a valid option number...\",\"Invalid key pressed. Please see below...\",\"This option is not installed ...\"]; [print(json.dumps({\"length_unpadded\":len(v),\"WS-MESSAGE\":v.ljust(80),\"ERRMSG\":v.ljust(78),\"ERRMSG_length\":78})) for v in messages]; names=[\"User List (Security)\",\"User Add (Security)\",\"User Update (Security)\",\"User Delete (Security)\",\"Transaction Type List/Update (Db2)\",\"Transaction Type Maintenance (Db2)\"]; [print(json.dumps({\"field\":f\"OPTN{i:03}\",\"length\":len(v),\"value\":v})) for i,n in enumerate(names,1) for v in [f\"{i:02}. \"+n.ljust(35)+\" \"]] '" in /Volumes/Commodore/LAB/make-everything-now-b/experiment-03
+ succeeded in 0ms:
+{"length_unpadded": 37, "WS-MESSAGE": "Please enter a valid option number...                                           ", "ERRMSG": "Please enter a valid option number...                                         ", "ERRMSG_length": 78}
+{"length_unpadded": 40, "WS-MESSAGE": "Invalid key pressed. Please see below...                                        ", "ERRMSG": "Invalid key pressed. Please see below...                                      ", "ERRMSG_length": 78}
+{"length_unpadded": 32, "WS-MESSAGE": "This option is not installed ...                                                ", "ERRMSG": "This option is not installed ...                                              ", "ERRMSG_length": 78}
+{"field": "OPTN001", "length": 40, "value": "01. User List (Security)                "}
+{"field": "OPTN002", "length": 40, "value": "02. User Add (Security)                 "}
+{"field": "OPTN003", "length": 40, "value": "03. User Update (Security)              "}
+{"field": "OPTN004", "length": 40, "value": "04. User Delete (Security)              "}
+{"field": "OPTN005", "length": 40, "value": "05. Transaction Type List/Update (Db2)  "}
+{"field": "OPTN006", "length": 40, "value": "06. Transaction Type Maintenance (Db2)  "}
+
+codex
+The branch trace is complete. One oddity matters for migration: a failed menu transfer returns with CDEMO-PGM-CONTEXT set to 0, so the next invocation displays a fresh menu and ignores that invocation’s key. I’ll capture that, the exact message padding, and the fields a failed RECEIVE leaves undefined.
+codex
+Derived from source, without execution. No files, databases, or queues are accessed. The platform copybooks DFHAID and DFHBMSCA are absent; keys and colors below use their symbolic meanings.
+
+Non-null commareas are full-length; unspecified fields initially contain spaces for PIC X and zeroes for PIC 9. Unlisted fields in an expected commarea retain their input bytes. `transfer.commarea: null` means the XCTL has no COMMAREA operand. Target programs’ subsequent behavior is outside these scenarios.
+
+Unless overridden, RECEIVE succeeds, returns the literal OPTION bytes supplied, leaves unused menu rows blank, and uses the map’s default attributes. Screen strings show rendered values: initial LOW-VALUES in OPTION and OPTN007–OPTN012 render blank. ERRMSG is 78 characters, receiving the truncated, space-padded 80-character WS-MESSAGE.
+
+```json
+{
+  "program": "COADM01C",
+  "scenarios": [
+    {
+      "id": "no-commarea-default-signon",
+      "purpose": "With no incoming commarea and a space-filled working-storage target, transfer to signon without passing a commarea; other uninitialized working-storage fields are not asserted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "working_storage": {
+          "CDEMO-TO-PROGRAM": "        "
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": null
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COSGN00C",
+          "commarea": null
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:86-90",
+        "app/cbl/COADM01C.cbl:163-170",
+        "app/cpy/COCOM01Y.cpy:19-24"
+      ]
+    },
+    {
+      "id": "no-commarea-retains-nonblank-target",
+      "purpose": "As the source does, retain a nonblank working-storage target on entry without a commarea, even though CDEMO-FROM-PROGRAM is set to COSGN00C.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "working_storage": {
+          "CDEMO-TO-PROGRAM": "COUSR03C"
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": null
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR03C",
+          "commarea": null
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:86-88",
+        "app/cbl/COADM01C.cbl:163-170",
+        "app/cpy/COCOM01Y.cpy:21-24"
+      ]
+    },
+    {
+      "id": "initial-menu-with-commarea",
+      "purpose": "Display all six options on first menu entry and set reentry context; as the source does, do not reject a non-admin user type.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "CDEMO-FROM-TRANID": "CC00",
+            "CDEMO-FROM-PROGRAM": "COSGN00C",
+            "CDEMO-USER-ID": "USER0001",
+            "CDEMO-USER-TYPE": "U",
+            "CDEMO-PGM-CONTEXT": "0"
+          }
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "  ",
+            "ERRMSG": "                                                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:81-114",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COCOM01Y.cpy:25-31",
+        "app/cpy/COADM02Y.cpy:22-59",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:17-41",
+        "app/cpy-bms/COADM01.CPY:139-260",
+        "app/bms/COADM01.bms:110-157"
+      ]
+    },
+    {
+      "id": "retry-context-zero-ignores-pf3",
+      "purpose": "As the source does, context 0 returned after a missing menu program causes a fresh display that ignores PF3 and clears OPTION.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "clock": "2031-12-31 23:59:58"
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "07"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "12/31/31",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "23:59:58",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "  ",
+            "ERRMSG": "                                                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-114",
+        "app/cbl/COADM01C.cbl:144-148",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cbl/COADM01C.cbl:270-283",
+        "app/cpy/COCOM01Y.cpy:29-31",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "pf3-transfers-to-signon",
+      "purpose": "PF3 overrides the incoming target and transfers to signon without a COMMAREA operand, irrespective of the entered option.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COUSR02C",
+          "CDEMO-TO-PROGRAM": "COUSR01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "99"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COSGN00C",
+          "commarea": null
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-107",
+        "app/cbl/COADM01C.cbl:163-170",
+        "app/cbl/COADM01C.cbl:192-200"
+      ]
+    },
+    {
+      "id": "option-one-user-list",
+      "purpose": "Normalize a trailing-space option and transfer the complete commarea to User List, changing only the source transaction, source program, and context.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-ACCT-ID": "12345678901",
+          "CDEMO-ACCT-STATUS": "A",
+          "CDEMO-CARD-NUM": "1234567890123456",
+          "CDEMO-LAST-MAP": "COADM1A",
+          "CDEMO-LAST-MAPSET": "COADM01"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "1 "
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR00C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-ACCT-ID": "12345678901",
+          "CDEMO-ACCT-STATUS": "A",
+          "CDEMO-CARD-NUM": "1234567890123456",
+          "CDEMO-LAST-MAP": "COADM1A",
+          "CDEMO-LAST-MAPSET": "COADM01"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:35-46",
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:26-29",
+        "app/cpy/COCOM01Y.cpy:19-44",
+        "app/cpy-bms/COADM01.CPY:127-132"
+      ]
+    },
+    {
+      "id": "option-two-user-add",
+      "purpose": "As the source does, allow a non-admin commarea to select User Add; a leading blank becomes zero.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": " 2"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR01C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:31-34",
+        "app/cpy/COCOM01Y.cpy:21-31"
+      ]
+    },
+    {
+      "id": "option-three-user-update",
+      "purpose": "Select User Update and pass the commarea with context reset to zero.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "03"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR02C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:36-39"
+      ]
+    },
+    {
+      "id": "option-four-user-delete",
+      "purpose": "Select User Delete and pass the commarea with context reset to zero.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "04"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR03C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:41-44"
+      ]
+    },
+    {
+      "id": "option-five-transaction-type-list",
+      "purpose": "Select Transaction Type List/Update and pass the commarea to COTRTLIC.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "05"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COTRTLIC"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:46-49"
+      ]
+    },
+    {
+      "id": "option-six-transaction-type-maintenance",
+      "purpose": "Accept the upper valid option boundary and pass the commarea to COTRTUPC.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "06"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COTRTUPC"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:22",
+        "app/cpy/COADM02Y.cpy:50-53"
+      ]
+    },
+    {
+      "id": "blank-option-becomes-zero-and-is-rejected",
+      "purpose": "Normalize two spaces to 00, reject zero, and redisplay the padded validation message.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "  "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "00",
+            "ERRMSG": "Please enter a valid option number...                                         "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:38-46",
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:121-140",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "option-above-menu-count",
+      "purpose": "Reject 07, immediately above the six-option menu count, without changing the commarea routing fields.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "07"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "07",
+            "ERRMSG": "Please enter a valid option number...                                         "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:121-140",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "nonnumeric-option",
+      "purpose": "With raw nonnumeric map input, normalize A followed by a space to 0A, echo it before validation, and reject it as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "A "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "0A",
+            "ERRMSG": "Please enter a valid option number...                                         "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:45-46",
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:121-140",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:127-132",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "unsupported-pf1-preserves-received-fields",
+      "purpose": "As the source does, reject PF1 without option validation or clearing an unused menu row returned by RECEIVE.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COUSR00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "RECEIVE": {
+            "RESP": "NORMAL",
+            "fields": {
+              "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+            }
+          }
+        }
+      },
+      "when": {
+        "aid": "PF1",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "99"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "99",
+            "ERRMSG": "Invalid key pressed. Please see below...                                      "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COUSR00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-114",
+        "app/cbl/COADM01C.cbl:175-200",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/CSMSG01Y.cpy:20-21",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:139-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "clear-with-mapfail",
+      "purpose": "As the source does, ignore RECEIVE MAPFAIL and treat CLEAR as an invalid key; omit OPTION, unused rows, attributes, and cursor because their failed-RECEIVE buffer values are platform-dependent.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "RECEIVE": {
+            "RESP": "MAPFAIL"
+          }
+        }
+      },
+      "when": {
+        "aid": "CLEAR",
+        "map": "COADM1A",
+        "fields": {}
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "ERRMSG": "Invalid key pressed. Please see below...                                      "
+          }
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:175-200",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/CSMSG01Y.cpy:20-21",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:260"
+      ]
+    },
+    {
+      "id": "selected-program-not-installed",
+      "purpose": "On menu XCTL PGMIDERR, show the generic green message and return context 0 as the source does; the option name is not included.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "XCTL": {
+            "program": "COUSR00C",
+            "condition": "PGMIDERR"
+          }
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "1 "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "01",
+            "ERRMSG": "This option is not installed ...                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:77-79",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cbl/COADM01C.cbl:270-283",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "signon-program-not-installed",
+      "purpose": "As the source does, route signon XCTL PGMIDERR through the same green menu message, retaining context 1 and the original source-program fields.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CU03",
+          "CDEMO-FROM-PROGRAM": "COUSR03C",
+          "CDEMO-TO-PROGRAM": "COUSR01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "XCTL": {
+            "program": "COSGN00C",
+            "condition": "PGMIDERR"
+          }
+        }
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "04"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "04",
+            "ERRMSG": "This option is not installed ...                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CU03",
+          "CDEMO-FROM-PROGRAM": "COUSR03C",
+          "CDEMO-TO-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:77-79",
+        "app/cbl/COADM01C.cbl:90-107",
+        "app/cbl/COADM01C.cbl:163-200",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cbl/COADM01C.cbl:270-283",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    }
+  ]
+}
+```
+
+- PROCESS-ENTER-KEY, partially uncovered (`app/cbl/COADM01C.cbl:150-157`): no configured valid option begins with `DUMMY`; successful XCTL does not return, and PGMIDERR transfers control to its handler.
+- BUILD-MENU-OPTIONS, partially uncovered (`app/cbl/COADM01C.cbl:254-263`): branches for indices 7–10 and OTHER cannot execute with the fixed option count of 6.
+tokens used
+47.870
+Derived from source, without execution. No files, databases, or queues are accessed. The platform copybooks DFHAID and DFHBMSCA are absent; keys and colors below use their symbolic meanings.
+
+Non-null commareas are full-length; unspecified fields initially contain spaces for PIC X and zeroes for PIC 9. Unlisted fields in an expected commarea retain their input bytes. `transfer.commarea: null` means the XCTL has no COMMAREA operand. Target programs’ subsequent behavior is outside these scenarios.
+
+Unless overridden, RECEIVE succeeds, returns the literal OPTION bytes supplied, leaves unused menu rows blank, and uses the map’s default attributes. Screen strings show rendered values: initial LOW-VALUES in OPTION and OPTN007–OPTN012 render blank. ERRMSG is 78 characters, receiving the truncated, space-padded 80-character WS-MESSAGE.
+
+```json
+{
+  "program": "COADM01C",
+  "scenarios": [
+    {
+      "id": "no-commarea-default-signon",
+      "purpose": "With no incoming commarea and a space-filled working-storage target, transfer to signon without passing a commarea; other uninitialized working-storage fields are not asserted.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "working_storage": {
+          "CDEMO-TO-PROGRAM": "        "
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": null
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COSGN00C",
+          "commarea": null
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:86-90",
+        "app/cbl/COADM01C.cbl:163-170",
+        "app/cpy/COCOM01Y.cpy:19-24"
+      ]
+    },
+    {
+      "id": "no-commarea-retains-nonblank-target",
+      "purpose": "As the source does, retain a nonblank working-storage target on entry without a commarea, even though CDEMO-FROM-PROGRAM is set to COSGN00C.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": null,
+        "working_storage": {
+          "CDEMO-TO-PROGRAM": "COUSR03C"
+        }
+      },
+      "when": {
+        "link": {
+          "commarea": null
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR03C",
+          "commarea": null
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:86-88",
+        "app/cbl/COADM01C.cbl:163-170",
+        "app/cpy/COCOM01Y.cpy:21-24"
+      ]
+    },
+    {
+      "id": "initial-menu-with-commarea",
+      "purpose": "Display all six options on first menu entry and set reentry context; as the source does, do not reject a non-admin user type.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "link": {
+          "commarea": {
+            "CDEMO-FROM-TRANID": "CC00",
+            "CDEMO-FROM-PROGRAM": "COSGN00C",
+            "CDEMO-USER-ID": "USER0001",
+            "CDEMO-USER-TYPE": "U",
+            "CDEMO-PGM-CONTEXT": "0"
+          }
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "  ",
+            "ERRMSG": "                                                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:81-114",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COCOM01Y.cpy:25-31",
+        "app/cpy/COADM02Y.cpy:22-59",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:17-41",
+        "app/cpy-bms/COADM01.CPY:139-260",
+        "app/bms/COADM01.bms:110-157"
+      ]
+    },
+    {
+      "id": "retry-context-zero-ignores-pf3",
+      "purpose": "As the source does, context 0 returned after a missing menu program causes a fresh display that ignores PF3 and clears OPTION.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-PGM-CONTEXT": "0"
+        },
+        "clock": "2031-12-31 23:59:58"
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "07"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "12/31/31",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "23:59:58",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "  ",
+            "ERRMSG": "                                                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-114",
+        "app/cbl/COADM01C.cbl:144-148",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cbl/COADM01C.cbl:270-283",
+        "app/cpy/COCOM01Y.cpy:29-31",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "pf3-transfers-to-signon",
+      "purpose": "PF3 overrides the incoming target and transfers to signon without a COMMAREA operand, irrespective of the entered option.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COUSR02C",
+          "CDEMO-TO-PROGRAM": "COUSR01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "99"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COSGN00C",
+          "commarea": null
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-107",
+        "app/cbl/COADM01C.cbl:163-170",
+        "app/cbl/COADM01C.cbl:192-200"
+      ]
+    },
+    {
+      "id": "option-one-user-list",
+      "purpose": "Normalize a trailing-space option and transfer the complete commarea to User List, changing only the source transaction, source program, and context.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-ACCT-ID": "12345678901",
+          "CDEMO-ACCT-STATUS": "A",
+          "CDEMO-CARD-NUM": "1234567890123456",
+          "CDEMO-LAST-MAP": "COADM1A",
+          "CDEMO-LAST-MAPSET": "COADM01"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "1 "
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR00C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-TRANID": "ZZ99",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0",
+          "CDEMO-CUST-ID": "123456789",
+          "CDEMO-CUST-FNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-MNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-CUST-LNAME": "ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "CDEMO-ACCT-ID": "12345678901",
+          "CDEMO-ACCT-STATUS": "A",
+          "CDEMO-CARD-NUM": "1234567890123456",
+          "CDEMO-LAST-MAP": "COADM1A",
+          "CDEMO-LAST-MAPSET": "COADM01"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:35-46",
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:26-29",
+        "app/cpy/COCOM01Y.cpy:19-44",
+        "app/cpy-bms/COADM01.CPY:127-132"
+      ]
+    },
+    {
+      "id": "option-two-user-add",
+      "purpose": "As the source does, allow a non-admin commarea to select User Add; a leading blank becomes zero.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": " 2"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR01C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "USER0001",
+          "CDEMO-USER-TYPE": "U",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:31-34",
+        "app/cpy/COCOM01Y.cpy:21-31"
+      ]
+    },
+    {
+      "id": "option-three-user-update",
+      "purpose": "Select User Update and pass the commarea with context reset to zero.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "03"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR02C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:36-39"
+      ]
+    },
+    {
+      "id": "option-four-user-delete",
+      "purpose": "Select User Delete and pass the commarea with context reset to zero.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "04"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COUSR03C"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:41-44"
+      ]
+    },
+    {
+      "id": "option-five-transaction-type-list",
+      "purpose": "Select Transaction Type List/Update and pass the commarea to COTRTLIC.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "05"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COTRTLIC"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:46-49"
+      ]
+    },
+    {
+      "id": "option-six-transaction-type-maintenance",
+      "purpose": "Accept the upper valid option boundary and pass the commarea to COTRTUPC.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "06"
+        }
+      },
+      "then": {
+        "transfer": {
+          "kind": "XCTL",
+          "program": "COTRTUPC"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "        ",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-99",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cpy/COADM02Y.cpy:22",
+        "app/cpy/COADM02Y.cpy:50-53"
+      ]
+    },
+    {
+      "id": "blank-option-becomes-zero-and-is-rejected",
+      "purpose": "Normalize two spaces to 00, reject zero, and redisplay the padded validation message.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "  "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "00",
+            "ERRMSG": "Please enter a valid option number...                                         "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:38-46",
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:121-140",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "option-above-menu-count",
+      "purpose": "Reject 07, immediately above the six-option menu count, without changing the commarea routing fields.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "07"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "07",
+            "ERRMSG": "Please enter a valid option number...                                         "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:121-140",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "nonnumeric-option",
+      "purpose": "With raw nonnumeric map input, normalize A followed by a space to 0A, echo it before validation, and reject it as the source does.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00"
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "A "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "0A",
+            "ERRMSG": "Please enter a valid option number...                                         "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:45-46",
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:121-140",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:127-132",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "unsupported-pf1-preserves-received-fields",
+      "purpose": "As the source does, reject PF1 without option validation or clearing an unused menu row returned by RECEIVE.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COUSR00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "RECEIVE": {
+            "RESP": "NORMAL",
+            "fields": {
+              "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+            }
+          }
+        }
+      },
+      "when": {
+        "aid": "PF1",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "99"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "99",
+            "ERRMSG": "Invalid key pressed. Please see below...                                      "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "RED"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-PROGRAM": "COUSR00C",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:90-114",
+        "app/cbl/COADM01C.cbl:175-200",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/CSMSG01Y.cpy:20-21",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:139-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "clear-with-mapfail",
+      "purpose": "As the source does, ignore RECEIVE MAPFAIL and treat CLEAR as an invalid key; omit OPTION, unused rows, attributes, and cursor because their failed-RECEIVE buffer values are platform-dependent.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "RECEIVE": {
+            "RESP": "MAPFAIL"
+          }
+        }
+      },
+      "when": {
+        "aid": "CLEAR",
+        "map": "COADM1A",
+        "fields": {}
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "ERRMSG": "Invalid key pressed. Please see below...                                      "
+          }
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:96-114",
+        "app/cbl/COADM01C.cbl:175-200",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cpy/CSMSG01Y.cpy:20-21",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:260"
+      ]
+    },
+    {
+      "id": "selected-program-not-installed",
+      "purpose": "On menu XCTL PGMIDERR, show the generic green message and return context 0 as the source does; the option name is not included.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CC00",
+          "CDEMO-FROM-PROGRAM": "COSGN00C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "XCTL": {
+            "program": "COUSR00C",
+            "condition": "PGMIDERR"
+          }
+        }
+      },
+      "when": {
+        "aid": "ENTER",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "1 "
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "01",
+            "ERRMSG": "This option is not installed ...                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CA00",
+          "CDEMO-FROM-PROGRAM": "COADM01C",
+          "CDEMO-TO-PROGRAM": "COADM01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "0"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:77-79",
+        "app/cbl/COADM01C.cbl:121-148",
+        "app/cbl/COADM01C.cbl:175-187",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cbl/COADM01C.cbl:270-283",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    },
+    {
+      "id": "signon-program-not-installed",
+      "purpose": "As the source does, route signon XCTL PGMIDERR through the same green menu message, retaining context 1 and the original source-program fields.",
+      "label": "not verified by execution",
+      "given": {
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CU03",
+          "CDEMO-FROM-PROGRAM": "COUSR03C",
+          "CDEMO-TO-PROGRAM": "COUSR01C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        },
+        "clock": "2022-06-10 10:00:00",
+        "cics": {
+          "XCTL": {
+            "program": "COSGN00C",
+            "condition": "PGMIDERR"
+          }
+        }
+      },
+      "when": {
+        "aid": "PF3",
+        "map": "COADM1A",
+        "fields": {
+          "OPTION": "04"
+        }
+      },
+      "then": {
+        "screen": {
+          "map": "COADM1A",
+          "mapset": "COADM01",
+          "erase": true,
+          "fields": {
+            "TRNNAME": "CA00",
+            "TITLE01": "      AWS Mainframe Modernization       ",
+            "CURDATE": "06/10/22",
+            "PGMNAME": "COADM01C",
+            "TITLE02": "              CardDemo                  ",
+            "CURTIME": "10:00:00",
+            "OPTN001": "01. User List (Security)                ",
+            "OPTN002": "02. User Add (Security)                 ",
+            "OPTN003": "03. User Update (Security)              ",
+            "OPTN004": "04. User Delete (Security)              ",
+            "OPTN005": "05. Transaction Type List/Update (Db2)  ",
+            "OPTN006": "06. Transaction Type Maintenance (Db2)  ",
+            "OPTN007": "                                        ",
+            "OPTN008": "                                        ",
+            "OPTN009": "                                        ",
+            "OPTN010": "                                        ",
+            "OPTN011": "                                        ",
+            "OPTN012": "                                        ",
+            "OPTION": "04",
+            "ERRMSG": "This option is not installed ...                                              "
+          },
+          "attributes": {
+            "ERRMSG": {
+              "color": "GREEN"
+            }
+          },
+          "cursor": "OPTION"
+        },
+        "transfer": {
+          "kind": "RETURN",
+          "transid": "CA00"
+        },
+        "commarea": {
+          "CDEMO-FROM-TRANID": "CU03",
+          "CDEMO-FROM-PROGRAM": "COUSR03C",
+          "CDEMO-TO-PROGRAM": "COSGN00C",
+          "CDEMO-USER-ID": "ADMIN001",
+          "CDEMO-USER-TYPE": "A",
+          "CDEMO-PGM-CONTEXT": "1"
+        }
+      },
+      "evidence": [
+        "app/cbl/COADM01C.cbl:77-79",
+        "app/cbl/COADM01C.cbl:90-107",
+        "app/cbl/COADM01C.cbl:163-200",
+        "app/cbl/COADM01C.cbl:205-266",
+        "app/cbl/COADM01C.cbl:270-283",
+        "app/cpy/COADM02Y.cpy:22-53",
+        "app/cpy/COTTL01Y.cpy:17-22",
+        "app/cpy/CSDAT01Y.cpy:30-41",
+        "app/cpy-bms/COADM01.CPY:254-260",
+        "app/bms/COADM01.bms:145-157"
+      ]
+    }
+  ]
+}
+```
+
+- PROCESS-ENTER-KEY, partially uncovered (`app/cbl/COADM01C.cbl:150-157`): no configured valid option begins with `DUMMY`; successful XCTL does not return, and PGMIDERR transfers control to its handler.
+- BUILD-MENU-OPTIONS, partially uncovered (`app/cbl/COADM01C.cbl:254-263`): branches for indices 7–10 and OTHER cannot execute with the fixed option count of 6.

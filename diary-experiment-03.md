@@ -1,0 +1,970 @@
+# Diary of experiment-03
+
+What was done, in the order it happened, with what was observed. Times are UTC, taken from files and logs of
+the runs; where a fact was not measured it says so. This file is updated by hand at the end of each piece of
+work.
+
+## Purpose of the experiment
+
+Third attempt at a method to migrate a legacy application that is **replicable** (same artifacts and same
+behaviour when someone else, or another model, runs it again) and **scalable** (to systems far larger than
+the one used here). The method is run one step at a time; each step is a skill, started by the user in a
+separate session, which stops when its output is ready for review.
+
+Case used: AWS CardDemo (`aws-samples/aws-mainframe-modernization-carddemo`, commit `59cc6c2`), to be migrated
+to a modern Java stack in containers.
+
+Rules that hold for every step (written in `CLAUDE.md`):
+
+- everything written to disk is in English;
+- every skill reports its progress as it goes, and says so before installing or downloading anything;
+  installations are never system-wide (Python packages in `.venv/`, the rest in containers);
+- every output is accompanied by `<output>.metrics.json` with duration and cost, written by
+  `tools/run_metrics.py`;
+- `legacy/` is read-only.
+
+## How the work is organised: two sessions, two roles (read this first to replicate)
+
+Everything in this diary was done with **two Claude Code sessions in the same folder, never one**. A third
+party who wants to repeat the process needs both roles.
+
+| | Orchestration session | Execution session |
+|---|---|---|
+| How many | one, kept open for the whole experiment | a new one for every run of a skill |
+| Started by | the user, who talks to it between runs | the user, who types the name of the skill (`/data-2-java`, ...) and nothing else |
+| What it does | writes each skill and its scripts and tries the scripts on the real legacy; after each run reads the report, the metrics and the decisions, reruns the verify commands, fixes the defects the run reported in the method's tools, takes the decisions that fall between steps; keeps this diary and `decision-log.md` | follows the skill from the first step to the last, takes and records the decisions of the step, writes the outputs, the report and the metrics file, and stops |
+| What it must not do | run a skill itself | change the method's tools (`tools/`, the scripts of the skills): it reports their defects |
+| Model used here | Claude Fable 5.2 | Claude Opus 5.5 (as recorded in every `*.metrics.json`) |
+| Measured | **no**: its time and cost are in no metrics file | yes: `<output>.metrics.json`, per phase |
+
+The cycle, repeated for every step: (1) orchestration writes or fixes the skill; (2) the user opens a new
+session and runs it; (3) the user tells the orchestration session that it has finished; (4) orchestration
+reviews, fixes, records, and says what to run next. The two sessions share nothing but the files of this
+folder: the execution session knows only `CLAUDE.md`, the skill and what the earlier steps left on disk.
+
+Why two and not one: a run starts from a clean context, so it shows whether the skill is enough on its own
+(which is what a third party will have); its duration and cost are those of the step and nothing else; the
+tools are never changed by the run that is being judged by them; and the review is made by a session that
+did not do the work. What it costs: the person carries the hand-over by hand ("it has finished, check"),
+and the orchestration work is not measured.
+
+**What a third party needs, in practice.** With the skills as they are now in `.claude/skills/`, the
+execution sessions alone reproduce the steps on this legacy: the fixes made between runs are already in the
+scripts. On another legacy the orchestration role is needed again: every run so far reported at least one
+defect of a tool or one case the scripts did not foresee (see the entries of each review below), and
+somebody has to fix it between runs and record the decision. That somebody can be a second session, as
+here, or a person. The orchestration session is not a skill and cannot be replayed from a file: what it did
+is this diary, `decision-log.md` and the state of the skills.
+
+## Planned steps of the method
+
+| # | Step | Status |
+| --- | --- | --- |
+| 0 | Pre-analysis: destination stack and tools to build (`pre-analysis-2-java`) | run on 2026-11-28; document approved (log S0), open questions decided (S1 to S16) |
+| 1 | Analysis: one card per program and the dependency graph (`program-cards`) | run on 2026-11-28; cards rebuilt twice after fixes to the tools |
+| 2 | Bounded contexts by data ownership and interfaces between contexts (`bounded-contexts`) | run on 2026-11-28; decisions C1 to C10 applied; recomputed on 2026-11-29 (M15) |
+| 3 | Foundation: Java project with one module per context, containers, conformance checks, shared core, interfaces (`foundation-2-java`) | run on 2026-11-28 (decisions F1 to F18); reviewed on 2026-11-29 |
+| 4 | Data: record layouts, stores, screens, tables, loader with round trip (`data-2-java`) | run on 2026-11-29 (decisions D1 to D19); reviewed the same day |
+| 5 | References recorded by executing the legacy batch programs, with legacy and missing coverage (`legacy-references`) | run on 2026-11-29 (decisions R1 to R15); reviewed and completed the same day (M27, M28) |
+| 6 | Parity tests before the code: recordings replayed by a harness; scenarios from another model for what could not be run (`parity-tests-2-java`) | run on 2026-11-29 (decisions P1 to P14); reviewed; two completion runs the same day (PC1 to PC10): 977 of 1144 scenarios runnable; reviewed |
+| 7 | Issues per context (the gate on the migration manifest becomes applicable here, M23) | not started |
+| 8 | Implementation, in parallel per context | not started |
+| 9 | Sampled adversarial review and totals of time and cost | not started |
+
+Steps 0 to 5 are done once; steps 6 to 9 repeat per context. Steps 2 and 3 were swapped on 2026-11-28: the
+Java skeleton has one module per context, so the contexts have to be known first. On 2026-11-29 the step of
+the references was split in two (data first, then references: M18), so the later steps moved by one. This
+table is the current plan; the entries below are in the order things happened, with the numbering of their day.
+
+## 2026-11-28: setting up the folder
+
+- `legacy/`: CardDemo exported with `git archive` from commit `59cc6c2` (329 files), permissions set to
+  non-writable.
+- `collaterals/`: first filled with five tool sets copied from two earlier attempts. That was too much: two
+  of them were in Italian and most of the material was expected output and fixtures of CardDemo, not
+  reusable tools. An attempt to rewrite the two Italian sets in English with two background agents was
+  stopped before completion. **Decision of the user: keep only `legacyscan`**, the one tool that holds no
+  application names in its code (conventions live in a configuration file).
+- `tools/run_metrics.py` and `tools/pricing.json`: duration, tokens per model and cost at API list prices,
+  read from the Claude Code session transcript between `start` and `finish`. Cache-write prices in
+  `pricing.json` are assumed multipliers of the input price and still have to be checked on the pricing page.
+
+## 2026-11-28: the skill `pre-analysis-2-java`
+
+What it does: surveys `legacy/`, tries the tools in `collaterals/`, preselects a Java stack in containers,
+maps every legacy technology to a counterpart, lists the analysis tools to build, prepares conformance rules,
+writes `suggested-destination-stack.md`, optionally has it reviewed adversarially.
+
+Files: `SKILL.md` (11 steps), `scripts/inventory.py` (deterministic census), `references/` (mapping guide,
+Java stack baseline with the traps already met, document template, adversarial review instructions).
+
+How it changed during the day, and why:
+
+| Change | Reason |
+| --- | --- |
+| Renamed from `pre-analysis` and fixed on a Java destination in containers | request of the user |
+| Optional adversarial review, by a Claude model or an external agent | request of the user |
+| Metrics file with duration and cost | request of the user, made a rule for all skills |
+| The skill preselects every choice as an expert and asks one confirmation | in the first run, four multiple-choice questions produced two missing answers and one ambiguous one |
+| Progress line at each step, with step durations in the metrics | request of the user, made a rule for all skills |
+| English for everything written | request of the user, made a rule for the folder |
+| Missing dependencies are installed in an isolated environment, announced first | `legacyscan` needs PyYAML, absent on the machine |
+
+Checks made on the parts, outside a full run: `inventory.py` gives byte-identical output on two runs
+(329 files, 44 COBOL programs, 61 JCL); `run_metrics.py` was tried on a real session window and refuses to
+write when there is no `start` or no output file.
+
+## Run 1 of the skill (interrupted)
+
+- Started 16:34:34, with the first version of the questions (four multiple-choice questions).
+- Only two of the four answers reached the session; the scope answer selected "base application only"
+  together with the three optional modules.
+- Reached the trial of the collaterals, then was stopped by the user. Its outputs were deleted. No document,
+  no metrics.
+- What it taught: do not ask the user to design the stack through a questionnaire. Led to the preselection
+  with a single confirmation.
+
+## Run 2 of the skill (first part; its conclusion is further down)
+
+Started 17:02:35 in a new session, with the updated skill and `collaterals/` reduced to `legacyscan`.
+
+Progress marks recorded by the skill (`.metrics/pre-analysis-2-java.progress.log`):
+
+| Mark | Time | Note |
+| --- | --- | --- |
+| 1/11 Take the census | 17:02:38 | |
+| 2/11 Preselect the choices, user confirms once | 17:04:27 | the user answered "Proceed" |
+| 3/11 Try the collaterals | 17:04:47 | PyYAML 6.0.4 installed in `.venv/`, announced first |
+| 4/11 Map every legacy component | 17:06:02 | |
+| 5/11 Put the Java stack in containers | 17:07:03 | |
+| 6/11 Check versions | 17:12:36 | versions looked up by a subagent with web search |
+| 7/11, 8/11, 9/11 | 17:13:17 | **all three marked in the same second**: the document was written in one go and the marks were added afterwards |
+| 10/11 Adversarial review | 17:13:27 | Codex CLI, read-only; still running at 17:21 |
+
+What the run produced so far:
+
+- `suggested-destination-stack.md`, 491 lines, all eleven sections of the template.
+- `pre-analysis/`: `inventory.json`, `commands.md`, `versions.md`, `collaterals/legacyscan/` (outputs of the
+  tool and `RESULT.md`), `review/` (prompt and log of the review in progress).
+
+Main content of the document:
+
+- **Legacy**: 44 COBOL programs (25 online, 17 batch of which one is run by no job, 2 subprograms), 61 JCL
+  members, 21 BMS maps, VSAM files with three alternate indexes; three optional modules adding DB2
+  (32 `EXEC SQL`), IMS (35 DL/I calls) and MQ (22 calls).
+- **Proposed stack**: Java 25 LTS, Spring Boot with Spring Batch, Maven; PostgreSQL for every data store
+  (VSAM, DB2, IMS); Apache Artemis for the MQ programs; an Angular front end faithful to the 21 maps; Docker
+  Compose. Versions and image tags were looked up on official sources and are listed in
+  `pre-analysis/versions.md`.
+- **Choices**: all eight preselected points are recorded as "preselected, confirmed by the user". Counterparts
+  that were not part of the question (what replaces SORT, FTP, the scheduler, operator commands, assembler
+  routines) are recorded as "preselected, not confirmed".
+- **Main gap**: there is no way today to execute the online (CICS), IMS and MQ programs to record a
+  reference; only batch programs that use files can be run.
+
+Findings on `legacyscan` (in `pre-analysis/collaterals/legacyscan/RESULT.md`): it runs and its tests pass, but
+a check by hand against the sources found limits:
+
+1. finds 22 CICS transactions out of 25 (definitions that start in column 1 are missed);
+2. cuts JCL `PARM` values at the first comma, so programs started through IMS or DB2 launchers are not linked
+   to their jobs;
+3. does not extract IMS calls into the read/write matrix;
+4. reads 48 JCL members out of 61 (the others are outside the configured directories);
+5. labels its reports with the commit of the enclosing repository instead of the legacy's;
+6. its configuration limits the partition to the base application;
+7. records references with the GnuCOBOL installed on the host, not in a container, for one program only.
+
+Also found, a fact of the legacy and not of the tool: transaction `CDV1` points to program `COCRDSEC`, which
+is not in the sources.
+
+## Observations for the method
+
+- **Cross-checking a tool against an independent count works.** The transaction gap was found by comparing
+  the tool's 22 with a plain count of 25 on the sources. Worth making systematic in step 1: an independent
+  count for everything a tool extracts.
+- **A tool born on one application stumbles on small format changes** (leading space in one file, not in
+  another). Reusability has to be tried on a second application, not assumed.
+- **Progress marks added after the fact give wrong step durations.** In run 2, steps 7 to 9 show zero
+  seconds. The skill has to mark a step when it starts it, not when it reports on it.
+- **"Everything in scope" has a visible cost.** IMS alone adds an extractor, a data model and an execution
+  stub. Suggested order, not yet decided: base application first, optional modules one at a time, IMS last.
+
+## 2026-11-28, 17:23: the skill marks each step when it starts
+
+Fix for the wrong step durations seen in run 2. It takes effect from the next run.
+
+- `SKILL.md`: the mark is the first action of each step, before its work; one mark per command; a skipped
+  step is marked with `--skipped "<reason>"`.
+- The document is now written as the run goes: created from the template at the start with every section
+  `*pending*`, and each step fills the sections it owns (a table in the skill says which). The file on disk
+  shows how far the run has got, and each step has real work between its mark and the next.
+- `tools/run_metrics.py`: `mark` warns when the previous phase lasted under 5 seconds and was not declared
+  skipped; `finish` flags such phases as `duration_unreliable` and adds a line to the limits. Tried on a
+  scratch copy: two marks in the same second give the warning and the flag, a skipped one does not.
+- Same rule written in `CLAUDE.md` for every skill.
+
+## Run 2 of the skill: conclusion
+
+Finished at 17:40:14. Measures from `suggested-destination-stack.md.metrics.json`:
+
+| Measure | Value |
+| --- | ---: |
+| Total duration | 2,260 s (37 min 40 s), including the wait for the user's confirmation |
+| Steps 1 to 9 (census to document) | 10 min 49 s |
+| Step 10, adversarial review and corrections | 26 min 47 s, of which Codex 11 min 36 s |
+| Model of the session | `claude-opus-5-5`, 106 requests (80 main, 26 in subagents) |
+| Tokens | 134,115 output; 16.3 million read from cache; 336,753 written to cache |
+| Cost at API list prices | 8.33 USD, incomplete: the external reviewer has no price |
+| External reviewer | Codex CLI 0.172, `gpt-6.1-sol`, 261,533 tokens |
+
+The file flags the durations of steps 7, 8 and 11 as unreliable (marked after the work); this is the defect
+fixed above for the next run.
+
+**Adversarial review: NOT SOUND** on the first version of the document. 28 findings: 6 blocking, 20 important,
+2 minor (counted on the table of dispositions). All 28 were accepted after being checked on the sources; none rejected. The document grew from 491
+to 661 lines. Full output: `pre-analysis/review/review-1.md`; dispositions: section 11 of the document.
+
+The blocking findings:
+
+1. CICS commands miscounted (207 instead of 240) because the census script read one line at a time and missed
+   commands continued on the next line. A defect of this method's own script, found by comparing it with
+   `legacyscan`.
+2. The CICS files are defined as non-recoverable: treating a PostgreSQL transaction as equivalent changes
+   rollback and visibility. Left to the user: accept atomicity as a deliberate change, or reproduce the
+   non-atomic behaviour.
+3. IMS checkpoints are used by a program and were described as hypothetical.
+4. Not every component had a pinned image. After the fix every image is pinned by tag and digest; some build
+   plugins and ripgrep remain unpinned and are marked so.
+5. More program families lack an executable reference than stated: programs calling assembler routines, one
+   reading z/OS control blocks, LE services, and programs mixing CICS and DB2.
+6. The comparator of `legacyscan` accepts corrupted output (appended text, a changed filler byte), and does
+   not compare the exit status. Reproduced by the session.
+
+Note: the document's own tally says "7 blocking, 19 important, 2 minor", but its table of dispositions marks
+6 findings as blocking (numbers 1, 8, 9, 17, 21, 22) and 20 as important. The tally in the document is wrong by
+one and should be corrected.
+
+Other findings worth remembering: a requirement on DB2 cursors had been invented from matches in comments;
+the scheduler extractor keeps 9 job instances out of 15; the conformance rules were descriptions rather than
+checks; the user's confirmation was not recorded in the folder (now copied to
+`pre-analysis/user-confirmation.md`).
+
+## 2026-11-28, 17:45: census script fixed
+
+`scripts/inventory.py` now joins an `EXEC` block up to `END-EXEC` before looking for the verb. On `legacy/` it
+counts 240 CICS commands, the same total as `legacyscan` (XCTL 32, SYNCPOINT 16, REWRITE 5); the other markers
+and the program families are unchanged; two runs still give identical output. The `inventory.json` of run 2
+keeps the old count: it is the evidence of that run and was not regenerated.
+
+## Observations after the first complete run
+
+- **The adversarial review paid for itself.** Twelve minutes of an external reviewer found a wrong count in
+  our own tool, an invented requirement and a comparator that approves corrupted output. None of the 28
+  findings was rejected.
+- **A reviewer from another provider checks differently.** It recounted from the sources instead of trusting
+  the evidence files, which is how the line-continuation defect came out.
+- **Two independent extractors expose each other.** The census script and `legacyscan` disagreed on CICS
+  commands (207 against 240) and on transactions (25 against 22): each was wrong once. The reconciliation
+  should be automatic in step 1.
+- **Most of the time went into the review and its corrections** (27 of 38 minutes). The first draft took
+  under 11 minutes.
+- **The skill did not modify itself.** It recorded the census defect instead of patching the script, as
+  intended; the fix was made afterwards, outside the run.
+
+## 2026-11-28, evening: the skill `program-cards` (step 1)
+
+Written after the first complete run of step 0. Name chosen with the user: it says what the skill produces
+and holds no reference to an application or to a destination (the cards describe the legacy as it is).
+
+What it does, in nine steps: reads `suggested-destination-stack.md` (scope, extractor, known defects); takes
+the independent census; runs the extractor of `collaterals/` over the whole scope; builds the cards; closes
+the differences between extractor and census one cause at a time (extractor fixed with a test on synthetic
+input, or difference accepted with a verifiable reason); proves that the check can fail; has a model explain
+what extraction could not resolve, in notes kept apart from the extracted facts; reports; metrics.
+
+Files: `SKILL.md`; `scripts/build_cards.py` (cards, graph, index and data-store table from the extracted
+facts, deterministic), `scripts/check_cards.py` (coverage, evidence, graph, reconciliation with the census,
+accepted differences), `scripts/mutation_test.py` (alters the cards and requires the check to fail);
+`references/` (card format, facts schema, report template).
+
+`tools/inventory.py`: the census script moved here from the pre-analysis skill, because both skills use it.
+
+Tried on the facts extracted during run 2 of step 0 (not a run of the skill):
+
+- 44 cards, graph of 206 nodes and 578 edges, 30 unresolved items; two builds give identical files.
+- The check verified 543 references to the sources and found 12 real differences between the extractor and
+  the census: quoted `COPY` members and SQL `INCLUDE` missed by the extractor in 9 programs (among them a
+  copybook that holds procedure code), a `CALL` with double quotes missed, 22 transactions against 25, 48
+  job members against 61.
+- The same comparison exposed two false positives of the census (a data name ending in `-COPY` read as a
+  `COPY` statement); fixed in `tools/inventory.py`.
+- `mutation_test.py`: 6 alterations out of 6 caught (card deleted, false card, evidence moved, evidence
+  beyond the end of the file, evidence in a missing file, graph edge to a missing node).
+
+Lightened the same evening, at the user's request to keep the method scalable and not over-engineered:
+
+- a model no longer writes a purpose for every program: notes only for programs with unresolved items, and a
+  recurring item becomes an extractor rule instead of many notes;
+- no adversarial review in this step (the cards are checked mechanically; later steps read them critically);
+- the report went from ten sections to four: what was done, differences and how closed, what remains, commands.
+
+The rule is now in `CLAUDE.md` ("Keep the method light"): scripts for what grows with the size of the legacy,
+a model only on the exceptions.
+
+Known limits of the skill as written: the builder reads the facts in the schema of `legacyscan` (another
+extractor needs an adapter); IMS segments are not extracted (the card says so); the evidence check accepts
+the expected text within 15 lines of the quoted one, which is loose.
+
+## Run 1 of `program-cards`
+
+Started 18:10:55, finished 18:20:17, in the same session that had run the pre-analysis (not a fresh one).
+
+| Measure | Value |
+| --- | ---: |
+| Duration | 562.7 s (9 min 23 s) |
+| Longest step | 5, closing the differences: 4 min 51 s |
+| Model | `claude-opus-5-5`, 54 requests |
+| Tokens | 57,442 output; 10.4 million read from cache |
+| Cost at API list prices | 4.34 USD (complete: no external agent) |
+
+All nine steps were marked when they started; no duration is flagged as unreliable.
+
+Result: 44 cards, graph of 221 nodes and 607 edges, 564 references to the sources verified, check passing
+with **no accepted difference**, mutation test 6 of 6.
+
+What the run fixed in `collaterals/legacyscan`, each with a test on synthetic input (9 new tests, all failing
+on the extractor as it was before): quoted `COPY` members and SQL `INCLUDE`; `CALL` with double quotes; CSD
+definitions starting in column 1 (25 transactions now, was 22); whole JCL `PARM`, `COND` and in-stream data,
+so that programs started by an IMS or DB2 launcher are linked to their jobs; a JCL comment after a
+continuation comma; `DSNAME=`; dynamic CALL matched inside literals; scheduler jobs keyed by folder and job
+(15 instances, was 9); provenance label. A new configuration covers the optional modules and `samples/`.
+
+Defects of the method's own tools that the run found and, as instructed, did not fix:
+
+1. `tools/inventory.py` counts a dynamic CALL inside `DISPLAY` literals (3 programs).
+2. `tools/inventory.py` classifies as "not run" or "not called" five programs that are started through a
+   launcher (IMS region controller, `DSN RUN`); the family on their cards is therefore wrong, while their
+   `starts.jobs` is right.
+3. `check_cards.py` does not compare a card's content with the facts it was built from: a card with its
+   writes removed and a false SQL statement passes; SQL evidence is never matched against the line. The
+   mutation test only tries structural alterations.
+4. `build_cards.py` does not resolve the DD names of a subprogram through the job step of its caller.
+
+Also noted as missing from the cards: IMS segments (7 programs), queue names (all MQ calls collapse into two
+nodes), input read with `ACCEPT ... FROM SYSIN`, data that moves through utility steps of a job (sort, copy),
+and which generation of a dataset group is the same data.
+
+Only 2 notes were written by a model (CBSTM03B, CBTRN01C); the recurring IMS item was left as an extractor
+rule to write, not as seven notes.
+
+Facts for the grouping, from the report: the account data and the transaction data are each written by both
+online and batch programs; one program (CBTRN01C) is started by nothing.
+
+## 2026-11-28, 18:35: the four defects of the method's tools fixed
+
+Found by run 1 of `program-cards`; fixed outside the run and tried on the facts of that run, in a scratch
+folder (the cards of the run were not regenerated).
+
+| Defect | Fix | Verified |
+| --- | --- | --- |
+| Census counted dynamic CALLs inside literals | literals are blanked before looking for a dynamic CALL | 0 programs with a dynamic CALL (was 3) |
+| Census gave the wrong family to programs started through a launcher | a program named in a JCL `PARM` value or in `RUN PROGRAM(...)` is `batch`, flagged `started_through_launcher` | 16 batch programs (was 11); the only unreferenced one left is CBTRN01C |
+| Check did not compare the content of a card with the facts | `check_cards.py` rebuilds every card from the facts and requires the card on disk to be identical; SQL evidence now expects the SQL verb on the line | new alteration in `mutation_test.py` (writes removed, false SQL added): caught; 7 of 7 |
+| Builder did not resolve the DD names of a subprogram | when a program has no job step, the job steps of its callers are used; the card records the caller | CBSTM03B: 4 datasets resolved, no unresolved item left |
+
+With the fixed tools the same facts give 44 cards, 220 graph nodes, 607 edges, 11 unresolved items (was 15),
+check passing with no accepted difference. Two census runs still give identical output.
+
+## 2026-11-28, 18:40: cards of run 1 rebuilt with the fixed tools
+
+Census retaken and cards, graph, index and data-store table rebuilt in place from the facts extracted by
+run 1 (unchanged). Check passing with no accepted difference; mutation test 7 of 7; 11 unresolved items
+(7 programs with IMS segments not extracted, and CBTRN01C, which nothing starts). An addendum at the end of
+`program-cards/REPORT.md` says what changed and gives the commands; the metrics file of the run is untouched.
+
+## 2026-11-28, late evening: the skill `bounded-contexts` (step 2)
+
+Written light on purpose: one script, one page of rules, five steps, a report of three sections, no
+adversarial review.
+
+- `scripts/partition.py` reads only the cards and applies fixed rules without parameters
+  (`references/rules.md`): an entity written by one program and read by nobody else is a private output; an
+  entity whose writers are a subset of another's joins it; the other written entities anchor a context;
+  programs go where they write most, then where they read most; programs without shared data follow their
+  callers or callees; the rest forms `no-shared-data`. Every placement records its rule. Interfaces are the
+  uses of another context's data; the order comes from the strongly connected components of those uses.
+- What a person decides (aliases, moves, names) goes in `decisions.json` with a reason; the skill may record
+  aliases proved by the legacy definitions, and only proposes moves and names.
+- `--verify` recomputes and requires the files on disk to be identical.
+
+Tried on the 44 cards of run 1 (not a run of the skill), with two aliases for the alternate-index paths:
+8 contexts, 12 interfaces of which 1 is a write (the transaction programs updating the account file), order
+in 2 stages; the accounts and transactions contexts use each other's data and form one unit; a hand edit of
+`contexts.json` is caught by `--verify`.
+
+## Open at the time of writing
+
+- The document `suggested-destination-stack.md` awaits the user's approval. Decisions it leaves to the user
+  include: transaction semantics for non-recoverable files, the IMS data model, collating order for parity,
+  how job chains and calendars are run, what replaces FTP, PDF generation and operator commands, and the
+  order of the optional modules.
+- A second, restricted review round is possible (a blocking finding was accepted) only if the user asks.
+- `tools/pricing.json`: cache-write prices to be verified; no price for the external reviewer.
+- The fixes to the skill made after run 2 (marks at the start of each step, document written as the run
+  goes, census of multi-line commands) have not been exercised by a full run.
+- The report `program-cards/REPORT.md` awaits the user's reading.
+- The skill `bounded-contexts` has never been run as a skill.
+
+## 2026-11-28, night: first run of `bounded-contexts`, and one fix to its script
+
+- **Run**: 3 min 4 s, $1.09 (one model, no subagents). 44 programs in 8 contexts, 33 entities, 12 interfaces
+  (1 write), 2 stages; 2 aliases recorded with evidence, no moves, no names. `--verify` passes on what is on
+  disk. Report: `bounded-contexts/REPORT.md`, seven decisions waiting for the user.
+- **Defect found by the run** (report, item 0): `partition.py` applied the moves after the owners of the data
+  had been fixed, so a moved program left its private outputs and its reference data behind, as false
+  interfaces. **Fixed after the run**: moves are now applied first. With no moves the output is unchanged
+  (`--verify` still passes on the run's files).
+- **What the fix showed**: the report's what-if for moving CBACT04C to the transactions context ("3 stages, no
+  cycle") was computed on the defective script and does not hold. With the fix the false interface on
+  `SYSTRAN(+1)` is gone, but the card cross-reference file, which no program writes and which goes to the
+  context with most readers (rule E4), changes owner with the move (12 readers, close vote) and keeps the two
+  contexts in one unit. Open point: whether a decision should be able to fix the owner of an entity that no
+  program writes.
+- **Defect passed back to the previous step**: the card of CBIMPORT misses five output files, and the card of
+  CBTRN01C three opened files (record defined by `COPY` inside the `FD`).
+- Two marks of the run are flagged as placed too close (3 s and 0.1 s phases); the total is reliable.
+
+## Decision log
+
+Moved on 2026-11-28 to its own file, `decision-log.md`, which every skill now writes to (decisions M4, M5).
+
+## 2026-11-28, night: decisions approved and applied; decisions are now always recorded
+
+- **The user approved all ten proposed decisions on the contexts** and asked that every decision that
+  emerges, in any skill, be recorded with its options and with the choice made, so that everything can be
+  rechecked. Result: `decision-log.md` (one log for the method), a section in `CLAUDE.md`, a ground rule and a
+  hand-over line in each of the three skills. `bounded-contexts` no longer stops at a list of proposals: it
+  chooses, applies, records, and the user reviews.
+- **Extractor and builder fixed** (decisions M6, M7, C10): a record defined by `COPY` inside an `FD` is now
+  linked to its file (legacyscan `cobol.py`, synthetic test added, 13 tests pass); a file that is only opened
+  appears on the card. Facts re-extracted, cards rebuilt: check passes (44 cards, 572 evidence references, 0
+  accepted differences), mutation test 7 of 7; only the cards of CBIMPORT and CBTRN01C changed. Graph 228
+  nodes, 615 edges; 15 unresolved items (11 before: plus the three opened files of CBTRN01C and the DD
+  `CARDOUT` of CBIMPORT, bound by no job).
+- **Contexts regenerated with the decisions** (1 owner, 3 moves, 7 names, 2 aliases): 44 programs in 8
+  contexts, 12 interfaces of which 1 write, **4 stages and no cycle**: `cards`, `transaction-types`, `users`,
+  `no-shared-data`; then `accounts`; then `transactions` and `authorizations`; then `export-import`. `--verify`
+  passes. `bounded-contexts/REPORT.md` rewritten to the state on disk; its metrics file still describes the
+  run (3 min 4 s, $1.09) and not the work done afterwards in the main session, which is not measured.
+- **Open**: C7 (CBTRN01C, waits for the scope question of the pre-analysis).
+
+## 2026-11-28, night: the stack is approved; open questions decided by delegation, with a council
+
+- **The user confirmed the approval of `suggested-destination-stack.md`** and delegated every other decision
+  to the assistant, "possibly in council with Codex", provided everything is traced. Written in `CLAUDE.md`
+  ("Who decides") and in the log (S0, M8).
+- **The 16 open questions of section 9 were decided** (log, S1 to S16). First choices written in
+  `pre-analysis/council/prompt.md`, then contested by Codex (read-only, 3 min 41 s, 117,703 tokens; answer in
+  `pre-analysis/council/codex-answer.md`): 4 agreed, 12 contested; 11 objections accepted, 1 in part. Claims
+  checked on the sources before accepting: the CEMT close job, the DD names POSTTRAN lacks, the reply message
+  id of CODATE01, and the ASCII and EBCDIC data copies that differ in content (`00000{` against `00150{`).
+- **Choices that changed after the council**: the CEMT close/open is kept as a barrier per file (was: drop);
+  FTP is performed against a configured endpoint (was: write to a volume); the IBM MQ image is allowed as a
+  probe (was: not used); collation is by field type (was: one EBCDIC comparator); source-derived test cases
+  are labelled `not verified by execution`.
+- **CBTRN01C** (C7, now S6) is migrated as a job without schedule in `transactions`. Contexts regenerated:
+  `transactions` 10 programs, `no-shared-data` 4 (menus, utilities, date service); order and interfaces
+  unchanged (4 stages, 12 interfaces, 1 write); `--verify` passes.
+- The council's cost is not in any metrics file (it ran between steps): the figures above are from Codex's
+  own log. Codex's tokens are not priced.
+- **Nothing is open.** Next: the skill of step 3 (Java skeleton with one module per context, shared core,
+  conformance checks), which starts from the approved stack and from rows S1 to S16.
+
+## 2026-11-28, night: the skill `foundation-2-java` (step 3)
+
+- Written after the user asked for the next step, with the decisions delegated (log, M9 to M14).
+- **What it does**: reads the approved stack, the log and the contexts; creates `destination/` with one
+  Maven module per context; writes Dockerfiles and Compose for the stack and proves that it builds, starts
+  and runs its tests in containers; implements the conformance rules of section 8 and proves each with a
+  planted violation; writes the shared core against reference vectors produced by running COBOL in a
+  container; writes the interfaces between contexts as Java types. No business logic.
+- **Scripts** (`.claude/skills/foundation-2-java/scripts/`): `modules.py` (scaffold and check) and
+  `prove_checks.py`. Both tried in a scratch folder: scaffold on the 8 contexts gives 13 modules and the
+  check passes; four planted violations (forbidden dependency between contexts, shared module depending on
+  an application, undeclared module, stale `CONTEXT.md`) are all reported; `prove_checks.py` on a toy
+  project catches a real violation, reports a check that passes on a violation, a check that fails for
+  another reason, and a rule without fixture.
+- **Not tried**: the skill as a whole. Nothing of the destination stack has ever been built here (the stack
+  document says so: no item has status "executed together"), so the first run is where pinned versions
+  that do not resolve will surface; the skill treats each as a decision to record.
+- **Deferred on purpose** (M10): record layouts, loaders, schema, per-program reference runner.
+
+## 2026-11-29: the foundation run reviewed, three fixes, two skills for step 4
+
+- **The run of `foundation-2-java`** ended on 11-28 at 23:39 UTC: 54 minutes, 13.91 USD at list prices
+  (`foundation/REPORT.md.metrics.json`). 13 modules, 21 rules enforced with 30 fixtures caught, a shared
+  core with 125 tests on 107 vectors and 256 comparisons produced by COBOL, 6 interface types, decisions
+  F1 to F18. Where the time went: shared core 14 min, containers 12.5, clean-state run 10.5, conformance
+  checks 8, interfaces 3.5, modules 3. Read from the report and the metrics; not rerun by the assistant.
+- **Three points it raised, fixed between runs** (log M15 to M17): the files of CBTRN01C bound by aliases
+  limited to that program (contexts recomputed: 14 interfaces, 1 write, 4 stages, verify passes; context
+  pages of `destination/` regenerated); `prove_checks.py` accepts a rule declared not applicable yet; the
+  default of STARTBR is GTEQ for a keyed file (IBM reference), and the stack document is corrected.
+- **Step 4 split in two skills**, as the user asked (M18).
+  - `data-2-java`: `layouts.py` (525 records, 10580 fields on CardDemo; 86 copybook records compared with
+    the compiler's `LENGTH OF`, 0 different), `stores.py` (32 files; 14 with a layout, 11 with sample data,
+    19 with something open for the skill to decide; the data check decodes the samples and was shown
+    failing on a corrupted amount, two swapped records and a truncated file), `screens.py` (21 maps, 1166
+    fields, 164 input), `schema.py` (10 tables, 71 columns). The skill then writes one loader and proves a
+    byte-identical round trip.
+  - `legacy-references`: `reference.py` plans, runs and measures. Tried on real programs in the reference
+    image: CBACT02C on the delivered card file; the same program with the file absent (ends through the
+    abend stub, status 16); CBTRN02C posting the 300 delivered transactions (262 posted, 38 rejected,
+    status 4). The delivered data runs 260 of the 402 statements of the two programs (65%).
+- **Coverage, as the user asked** (M22): `legacy-coverage.md` lists what the cases made only of legacy data
+  run; `missing-coverage.md` lists every other statement with the constructed case that runs it or the
+  reason, and the programs with no reference by execution. The command exits 1 while anything is neither
+  covered nor explained.
+- **Found while trying the scripts**, for the runs to decide: the sample bound to the transaction master
+  (`DALYTRAN.PS.INIT`, one record) holds bytes that are not numbers in three numeric fields; the delivered
+  transactions never trigger three of the rejection reasons of CBTRN02C; the runtime fixes the clock to the
+  second, not to the hundredths.
+- **Not tried**: either skill as a whole; the loader (it is written by the run); the case of a program with
+  redefinitions and a discriminator (the export file) through `reference.py`.
+- Not measured: the work of this session (it ran between steps).
+- **Decisions of this entry**, all in `decision-log.md`: M15 (files of CBTRN01C), M16 (rules not applicable
+  yet), M17 (STARTBR), M18 (two skills), M19 (layouts by a script, checked against the compiler), M20 (tables
+  generated by a fixed rule, one schema per context), M21 (how a batch program is run for a reference), M22
+  (coverage files), M23 (the manifest gate waits for the issues step), M24 (interface types still written by
+  the model). F1 to F18 are the foundation run's own.
+- **Audit asked by the user** (same day): every skill has the start, mark and finish commands of the metrics
+  and the rule that every decision goes to the log; the rule "do not change the method's own tools during a
+  run" was missing from `bounded-contexts` and is added. The log has 24 M rows, 10 C, 17 S, 18 F, none open.
+  Metrics files exist for the four steps that ran; the sessions between steps (this one included) are not
+  measured.
+
+## 2026-11-29, afternoon: run of `data-2-java` reviewed
+
+- **The run**: 17 minutes, 6.56 USD at list prices (`data/REPORT.md.metrics.json`). Longest phases: stores
+  and their decisions 6 min, loader 5.4 min, clean-state run 3.2 min. Decisions D1 to D19.
+- **What it produced**: 525 record layouts (86 agree with the compiler, 0 differ), 32 files of which 31 with
+  a layout and 1 left open (an IMS unload file, D5), 21 screens, 12 tables with 90 columns from the keyed
+  files, 3 tables copied from the DB2 definitions, one loader driven by `tables.json`. **11 of 11 sample
+  files round-trip byte for byte** against the real database; each of the three checks was shown failing on
+  a planted defect.
+- **Rechecked by the assistant**: the two verify commands (stores, tables) pass; the packaged `tables.json`
+  equals the generated one. The container tests were not rerun.
+- **Facts it found**: the export cluster is defined with its key one byte off the key the programs declare
+  (`CBEXPORT.jcl:32`, D7); the transaction master is loaded with one record of low values (D12, D15); the
+  FILLER of four files holds character zeros, not spaces (D16, kept as bytes); the SQL collation of the
+  tables is not EBCDIC order, so key order must come from the core's comparators (section 3 of the report).
+- **Two tool defects it reported, fixed** (M25): a tab-indented copybook is now flagged instead of being read
+  wrong in silence; the data check accepts the irregular record by an explicit decision and exits 0.
+- **Still to look at**: the proof of the conformance checks on a copy of `destination/` now needs the
+  legacy mounted (`LEGACY_HOST_DIR`), not rerun since; the IMS database and its two unload files wait (D13).
+- `reference.py plan` and `selftest` tried on the real `data/`: 12 samples translate and come back identical.
+- **One defect of `reference.py` fixed before its first run** (M26): a DD name read with the period that
+  ends its clause. Also seen in the plan: CBEXPORT and CBIMPORT declare a record key that is not in the record
+  of their file, and GnuCOBOL refuses them; the run of `legacy-references` has to decide what that means.
+- **Advice given to the user on what to run next**: go straight to `/legacy-references`, without rerunning
+  `data-2-java`: its outputs were regenerated after the fixes and verify. One thing is owed and not done
+  yet: rerun the proof of the conformance checks of step 3 with the legacy mounted, after the references
+  run so that the two do not compete for Docker.
+- **Instruction of the user (2026-11-29)**: the diary is always kept up to date. Written into `CLAUDE.md`:
+  every piece of work between runs, and every review of a run, gets its entry before the reply is given.
+
+## 2026-11-29, 15:55 UTC: `legacy-references` running (check asked by the user)
+
+- Started by the user at 15:44 UTC; at 15:55 it is at step 6 of 7 (proving that the recordings mean
+  something). Steps so far: plan 7 s, stubs and obstacles 3.4 min, legacy-data cases 1.4 min, coverage and
+  constructed cases 5.9 min.
+- On disk at that moment: cases for 8 programs (CBACT01C, CBACT02C, CBACT03C, CBCUS01C, CBTRN01C, CBTRN02C,
+  CBTRN03C, COBSWAIT), 35 case folders, both coverage files written. Not reviewed yet: the run is not over.
+
+
+## 2026-11-29, 15:59 UTC: `legacy-references` finished (not reviewed yet)
+
+- **The run**: 15.2 minutes, 5.60 USD at list prices (`references/REPORT.md.metrics.json`). Longest phases:
+  coverage and constructed cases 5.9 min, stubs and obstacles 3.4 min. Decisions R1 to R15.
+- **What it produced**: 35 cases for 8 of the 19 batch programs, 7 of legacy data and 28 constructed, all
+  passing twice identically (`run: 35 cases, 35 ok, 0 failed`). Of 1255 statements, 594 (47%) are run by
+  legacy data, 401 (32%) only by constructed cases, 260 (21%) explained; `coverage` exits 0. Three stubs
+  (CEE3ABD, and COBDATFT and MVSWAIT from their assembler). Nothing installed or pulled: the reference image of
+  the foundation was reused (R1).
+- **Without a reference by execution**: 11 programs: 5 IMS/DB2 (plan), CBEXPORT and CBIMPORT (do not compile:
+  record key outside the record), CBSTM03A/B (z/OS control blocks at address 0), CSUTLDTC (online callers
+  only), and **CBACT04C, the interest program**, because `reference.py` cannot pass a job PARM (R5).
+- **Owed, not done**: fix `reference.py` for programs that take a PARM (a generated main that CALLs the
+  program) and rerun the step for CBACT04C before the tests step; flag variable-length files in the plan and
+  leave the runtime's record prefixes out of the translation (R6). Both are tool changes the skill forbids
+  during a run. Still owed from before: the proof of the conformance checks of step 3 with the legacy mounted.
+- **Checked in the run**: one changed byte of the account master changes all four outputs of CBACT01C; the
+  posting of account 37 worked out by hand (7.00 - 132.88 = -125.88, cycle debit -132.88) equals the
+  recording; verbs STOP and NEXT are never named by the trace (R10). Not checked: anything on z/OS (R11 and
+  the differences listed in section 3 of the report are not verified by execution).
+
+## 2026-11-29, evening: run of `legacy-references` reviewed, tools fixed, interest program recorded
+
+- **The run**: 15 minutes, 5.60 USD at list prices (`references/REPORT.md.metrics.json`). Longest phases:
+  coverage and constructed cases 5.9 min, stubs and obstacles 3.4 min. Decisions R1 to R15, written at the
+  end of the run (at the interim check there were none yet).
+- **What it recorded**: 35 cases for 8 programs (7 of legacy data, 28 constructed), every case identical on
+  two runs. Of 1255 statements: 47% run by legacy data, 32% only by constructed cases, 21% explained. 11 of
+  the 19 batch programs had no reference, each with its reason; the 25 online programs are not run by this
+  step. It checked one posting by hand (account 00000000037) and showed a changed input byte changing the
+  outputs.
+- **What the runs showed about the legacy**: all 38 shipped rejections are of one kind (over limit), the
+  other three kinds needed constructed cases; CBACT03C and CBCUS01C print each record twice; CBTRN03C stops
+  reading at the first transaction outside the dates and then writes no totals; CBEXPORT and CBIMPORT do not
+  compile (record key outside the record).
+- **Four tool defects it reported, fixed** (M27): job PARM, variable-length files, reasons per statement,
+  inputs prepared from other cases. Plan regenerated; all cases rerun.
+- **CBACT04C recorded** (M28), by the assistant: 2 legacy-data cases and 6 constructed. The case on the
+  samples computes nothing because every category balance is zero; the case chained after the daily posting
+  computes 49 interests, one checked by hand (1164.87 at 15% gives 14.56; balance 1288.10 becomes 1302.66).
+  **Found by execution**: the last account of the file never receives its interest (line 220 cannot run).
+- **State now**: 43 cases for 9 programs, all ok; 1549 statements, 786 run by legacy data (51%), 442 only by
+  constructed cases (29%), 321 explained (21%); 10 batch programs without a reference by execution.
+- **Lesson for the method**: a legacy-data case that runs many statements can still compute nothing. The
+  coverage files count statements, not values. For a program that computes, the case must be fed as the job
+  chain feeds it; to add to the skill (not done yet).
+- **Owed and not done**: rerun the proof of the conformance checks of step 3 with the legacy mounted; add
+  the lesson above to `legacy-references/SKILL.md`; the interim constructed cases of CBACT04C were written
+  by the assistant between runs and are not in any metrics file.
+
+## 2026-11-29, evening: the two-session set-up written down (asked by the user)
+
+- The user observed that replicating the process always takes one Claude Code session that orchestrates and
+  one that executes. It is true of everything done so far, and it is now the first section of this diary
+  ("How the work is organised") and a section of `README.md`, with what each session does, which model each
+  used, what is measured and what a third party needs.
+- Measured so far, execution sessions only: pre-analysis, program cards, bounded contexts, foundation (54
+  min, 13.91 USD), data (17 min, 6.56 USD), references (15 min, 5.60 USD); figures in each
+  `*.metrics.json`. The orchestration session: not measured.
+- Still running at the time of writing: the proof of the conformance checks of step 3, relaunched by the
+  orchestration session with the legacy mounted.
+
+
+## 2026-11-29, evening: how to see the screens (question of the user)
+
+- The user agreed to have the tests of the online programs written by Codex, and asked whether a terminal
+  emulator could save time in viewing the maps.
+- Answer given: a 3270 emulator only displays what a running CICS sends, so alone it shows nothing; the
+  legacy has no runtime here (S9: no emulator). Two separate needs:
+  - **seeing the screens**: `data/screens.json` already holds row, column, length, attributes and initial
+    text of all 1166 fields, so a small script can draw each of the 21 maps as a 24x80 grid, with no
+    runtime. Proposed as the next small tool, before the skill of the tests.
+  - **seeing the behaviour** (what a program answers to a key): needs the COBOL to run under a CICS-like
+    runtime. No open-source one was found that runs these programs; the realistic routes are licensed
+    products or a cloud service, which cost money and leave this folder: a decision of the user. Not
+    verified today which of them are available to him.
+- Nothing built yet: waiting for the user's answer on the screen drawings.
+
+## 2026-11-29, evening: the proof of the conformance checks rerun (closes what was owed)
+
+- Rerun by the orchestration session on the project as it is after the data step (loader, migrations V2 to
+  V4, round-trip tests), with `LEGACY_HOST_DIR` set to the absolute path of `legacy/`, as the data report
+  said it would need: `prove: 22 rules (1 not enforced yet), 30 fixtures run, 30 caught, 0 missed, 0 other
+  problems`, exit 0 (`foundation/evidence/prove-checks.json`). The fix M16 is confirmed on the real project:
+  the gate `manifest-completeness` is listed as not enforced yet and no longer fails the command.
+- To remember when replicating: this command needs `LEGACY_HOST_DIR=$PWD/legacy` since the data step,
+  because it works on a copy of `destination/` where the relative path `../legacy` no longer leads anywhere.
+  Now written in step 5 of the foundation skill.
+- Nothing is owed now except the answer of the user on the screen drawings and on a licensed CICS runtime.
+
+## 2026-11-29, night: screens drawn; the skill `parity-tests-2-java` (step 6)
+
+- **The user's answers**: no access to a mainframe environment, so a runtime for the online programs is
+  excluded; proceed with the drawings and the skill (log M29, M30).
+- **Screens drawn**: `screens.py --draw` writes every map as a 24x80 grid with the list of its named fields
+  (`data/screens/<MAP>.txt`) and one page to leaf through them (`data/screens/index.html`). 21 maps drawn;
+  `screens.json` is unchanged by the new option (compared). The data skill now asks for the drawings.
+- **The skill** (M30 to M32). Two kinds of test, both written before any translation:
+  - programs that were run (9): one harness replays every reference case through a launch contract and
+    compares exit status, job log and output files byte for byte. No expected value comes from a model;
+  - programs that could not be run (35, of which 25 online): Codex, read-only, writes scenarios from the
+    source in a JSON format (given, when, then, evidence lines), labelled `not verified by execution`; a
+    script checks them against the legacy and measures which paragraphs they reach, with a file of what is
+    missing and why; the session reads a sample itself and reports how often it disagrees.
+  Every test ends red with `not translated yet`. The harnesses are proven with stand-ins, never with a
+  translated program.
+- **Script** `scenarios.py` (prompts, ask, check, coverage), tried for real on one program: 35 prompts
+  generated; Codex asked for COSGN00C (sign-on): 14 scenarios in 6.4 minutes, 56,261 tokens; the check found
+  0 problems; 6 of 6 paragraphs cited. Planted errors (a field not in the map, an evidence line that does
+  not exist, a wrong label, a transfer to a program without a card; evidence removed for two paragraphs)
+  were all reported. The trial is kept under the skill's `references/trial-COSGN00C/`.
+- **What the trial showed**: Codex read the copybooks and found behaviour a quick reading misses (the typed
+  password is upper-cased before the comparison, so a stored lower-case password can never match; the
+  commarea received is never copied). It also added keys the format does not name (send attributes, the
+  bytes behind the hidden field): the skill keeps them and makes their use a decision of the run.
+- **Estimate, not a measure**: at about 6 minutes per small program, three in parallel, the 35 programs
+  take in the order of 1.5 to 2 hours of Codex, on the user's Codex account; large programs (COACTUPC has
+  over 4000 lines) will take longer. The Codex tokens of the trial are not in any metrics file.
+- **Not tried**: the skill as a whole; the two harnesses and the contracts (written by the run); the second
+  round of questions to Codex; scenarios for batch, message-driven and called programs.
+- **Owed**: nothing. Next: the user runs `/parity-tests-2-java`.
+
+- **Question of the user: why three Codex calls at a time.** Answer given: it is a cautious default, not a
+  measured limit. It was never tried with more than one call at a time; the limits of the user's Codex
+  account are not known here. Nothing technical prevents more: `ask` has `--parallel`, a failed call is
+  reported and a rerun skips the programs already answered. Proposed: 6 to 8, falling back if calls fail.
+  Not changed yet: waiting for the user's choice.
+- **Proposal of the user: let Codex maximise the parallelism itself, delegating to several agents.** Looked
+  at the installed Codex (0.172.0, `codex features list`): `multi_agent` is on but marked deprecated,
+  `multi_agent_v2` is stable but off; it could be enabled with `--enable multi_agent_v2`. Not tried.
+  Answer given: possible, but not advised for this job. One Codex session that hands 35 programs to its own
+  agents gives one prompt, one answer and one log for everything, so the trace per program that the method
+  asks for (prompt, full answer, log, tokens, one `scenarios.json` each) is lost, and a failure cannot be
+  tied to a program or asked again alone. It also buys no speed: its agents draw on the same account limits
+  as 35 separate calls. The same parallelism is obtained by `ask --parallel`, with the trace kept. Proposed
+  instead: raise `--parallel` (8, or more if the account holds). Waiting for the user's choice.
+- **Decided with the user (M33)**: Codex is asked for 8 programs at a time, by separate calls from the
+  script; no fan-out inside Codex. Default of `scenarios.py ask` and the text of the skill changed. The
+  estimate for the 35 programs drops to roughly 40 to 50 minutes; still an estimate, from one small program.
+- **Question of the user: how are the tests written, are they on GitHub.** Answer given: no; everything is
+  files in this folder, which is not a git repository. Raised with the user, not decided: whether the folder
+  becomes a repository, and where the issues of step 7 will live (files here, or a hosted tracker, which
+  leaves the folder and is the user's decision).
+
+## 2026-11-29, night: `parity-tests-2-java` running (step 7), first half
+
+- Started by the user. Step 1: references coverage exit 0 (43 cases, 9 programs), stores verify passed.
+- **Codex asked early** (P7): 35 prompts generated and sent at the start of step 2, in the background, 8 at a
+  time (M33); seven prompts got the real map name added, because the cards name `LIT-THISMAP` as a map (P8).
+- **Contracts** written in the shared core (`org.carddemo.sharedcore.program`) and put to a council with Codex
+  (152 s): it agreed on the lookup (P3), contested the batch and online contracts; seven objections accepted
+  before any test ran (ordered sends, RETURN-CODE of called programs, unit of work per S13 and F9, variable-length
+  files, datasets only read compared too), the commarea length rejected, forced responses deferred (P1, P2).
+- **Module `parity-tests`** added through `stack.json` and scaffold (module check: 14 modules, 0 failures); lock
+  rewritten (82 lines, only this module). Parity tests are `*Parity` and run by their own command; the proofs are
+  `*ProofIT` and run in `mvn verify` (P4).
+- **Harness of the reference cases**: proven with a stand-in that replays each recording: 43 of 43 green; one
+  byte of a file, of a table, of the variable-length file, of a dataset only read, one log line, the exit status,
+  a return code of 99 without the abend: red each time for that reason (53 proofs). Real run: 43 red, all
+  `not translated yet`.
+- **Found while proving it** (P6): five cases of CBTRN03C were recorded on an earlier copy of their input file;
+  `reference.py run --all` rebuilds the file after running them. The difference is in volatile bytes the program
+  does not read; `references/` not touched, defect of the tool recorded.
+- **Harness of the scenarios** written and tried on the first ten programs: every scenario it can set up is green
+  with a stand-in that answers as stated; a field or a target program changed is red. The answers use many keys
+  outside the format (forced responses, IMS call traces, `exit` as an object, prose in `output_contains`): how
+  they are treated is decision P9, to be written when all answers are in.
+- Still running when written: Codex (14 of 35 programs answered).
+
+## 2026-11-29, 17:06 UTC: `parity-tests-2-java` running (check asked by the user)
+
+- Started by the user at 16:38 UTC. At 17:06 the marks say step 3 of 8 (harness of the reference cases);
+  contracts decided with a council (rows P1 to P8 already in the log).
+- The run asked Codex at the start of step 2, in the background (its decision P7), 8 programs at a time:
+  16 of 35 programs answered, 8 calls in progress, no failure. Per program so far 279 to 794 seconds and
+  31,000 to 112,000 tokens; the largest (COACTUPC) took 1244 s and 220,049 tokens for 165 scenarios. Eight
+  at a time held on the user's account so far.
+- Not reviewed: the run is not over.
+
+## 2026-11-29, night: `parity-tests-2-java` finished (step 7, not reviewed yet)
+
+- **What it produced**: a command for every program. 9 programs rest on recordings (43 cases), 35 on readings by
+  Codex (1144 scenarios, labelled `not verified by execution`). Real run: 1187 tests red, all `not translated yet`,
+  0 for any other reason. Contracts in the shared core (P1-P3, after a council with Codex); module `parity-tests`.
+- **Codex**: three rounds (35 programs; 10 asked again after the check; 8 asked for new scenarios on uncited
+  paragraphs) plus the council: 4.55 million tokens, no call failed at 8 in parallel. After the second answer 13
+  scenarios of two IMS programs still fail the check (IMS names that no store has, D13): unusable, listed.
+- **The sample**: 139 scenarios read blind by readers of this session (subagents that saw only `given` and `when`):
+  134 agree, 2 disagree and the source sides with Codex (a truncation to PIC X(25) the reader missed), 3 not decided,
+  0 disputed. Coverage: 517 of 534 paragraphs cited, 17 explained by name (dead code, EXIT plus COPY, a header
+  continuation); no reason for all programs.
+- **Largest finding**: 745 of 1144 scenarios cannot be set up by the harness as written, because Codex invents
+  `given` keys for forced responses, chained states and IMS segments (P9). They stay as tests that will fail with
+  that reason. To fix in the method: the scenario format and the template must name forced responses in one form.
+- **Defects of the method's tools recorded, not fixed**: `scenarios.py check` stops on a `transfer` that is a list
+  (P13) and its paragraph detector has three gaps; `reference.py run --all` rebuilds an input after the cases that
+  read it (P6); the cards name map variables as maps (P8).
+- **Found by the clean-state run and fixed in the step**: the module order broke the architecture tests; JDBC
+  connections without a pool failed now and then (P14). Final clean run: everything green that must be, 21
+  conformance rules pass.
+- **Not measured**: the time of the orchestration session; the Codex time is a sum over calls, not wall clock.
+- **Owed**: the user's review of P1-P14; a decision on extending the scenario format for forced responses (needed
+  before the issues of most online programs); the tool fixes listed above.
+
+## 2026-11-29, night: run of `parity-tests-2-java` reviewed; scenario format and tools fixed
+
+- **The run**: 102 minutes, 38.57 USD at list prices for the session, plus Codex: 4,549,254 tokens, not
+  priced (`tests/REPORT.md.metrics.json`). Eight Codex calls at a time held: no call failed. Longest phases:
+  harness of the reference cases 40 min, the sample read by the session 18 min. Decisions P1 to P14, the
+  contracts after a council with Codex.
+- **What it produced**: the two contracts (batch launch, online interaction) and the lookup by program name;
+  one harness for the 43 recorded cases and one for the scenarios; 1144 scenarios for 35 programs from Codex
+  (three rounds: first answers, 10 programs asked again, 8 asked for unreached paragraphs); 517 of 534
+  paragraphs cited, the other 17 explained. 1187 tests, all red with `not translated yet`, none red for
+  another reason; the earlier tests and the conformance checks stay green.
+- **How far the scenarios can be trusted**: the session had 139 scenarios read blind by its own subagents:
+  134 agree, 2 disagreed and the source settled both for the scenario, 3 not decided, none disputed.
+- **The main finding**: only 399 of 1144 scenarios can be run as written. In the other 745 Codex described
+  the starting state with keys the format did not name (a forced response of a command, a state reached by
+  another scenario), in 39 spellings; the harness rightly refuses to guess. The cause is the first prompt
+  template, written by the assistant: it named three keys and did not forbid others.
+- **Done by the assistant** (M34 to M36): the format names the keys once; `scenarios.py normalize` asks
+  Codex to rewrite only `given` and refuses an answer in which anything else changed (tried on COSGN00C: 2
+  scenarios, 172 s, 20,939 tokens); the first template corrected; the check made robust; the paragraph
+  detector fixed; the order of dependent reference cases fixed (43 cases rerun, 43 ok); a completion entry
+  added to the skill. On a copy of the scenarios the new check gives 535 problems to rewrite and 96 scenarios
+  that depend on a condition of the platform.
+- **Not done, on purpose**: the rewrite of the 34 other programs and the extension of the harness. They are
+  work of an execution session (the completion run), not of the orchestration session.
+- **Not measured**: the Codex tokens of the assistant's two trials today (56,261 and 20,939).
+- **Also received from the user during this work**: a request about the logo of the site synthetici.com
+  (gap of the circle to the left, the logo of the PDF instead of "s.", exports in SVG, PNG, JPG). It is
+  outside this folder and nothing here says where that site or the PDF are: asked the user, nothing done.
+- **Next**: the user runs `/parity-tests-2-java` again in a new session; it will take the completion path.
+
+
+## 2026-11-29, 19:48 UTC: completion run of `parity-tests-2-java` in progress (check asked by the user)
+
+- Started by the user at 19:34 UTC; it took the completion path. At 19:48 it is at step 2 of 4, the rewrite
+  of `given` by Codex, 8 programs at a time: 8 programs rewritten so far, 8 calls in progress.
+- One failure so far, caught by the script: CBSTM03A, whose answer was not valid JSON (nothing changed for
+  it; the skill asks such a program once more).
+- Seen in the first answers: COACCT01 has 19 of its 20 scenarios marked with a platform condition. To look
+  at in the review: whether that is right (a queue manager no test can create?) or the key is used too freely.
+- Not reviewed: the run is not over.
+
+## 2026-11-29, 20:11 UTC: completion run still in progress (second check asked by the user)
+
+- Step 2 of 4. First round of the rewrite ended: 35 programs, 4 failed (answers refused by the script),
+  2,097,635 Codex tokens, 14,042 s of calls summed. A second round for the failed programs is running
+  (8 Codex calls active).
+- Not reviewed: the run is not over.
+
+## 2026-11-29, evening: completion run of `parity-tests-2-java` (not reviewed yet)
+
+- **What ran**: the completion path of the skill (`tests/COMPLETION.md`, metrics `tests/COMPLETION.md.metrics.json`):
+  63 minutes, 9.46 USD at list prices for the session; Codex 3,154,512 tokens (two rewrites and a council), not priced.
+  Decisions PC1 to PC7.
+- **Rewrite of `given`**: first pass `normalize --all` on 30 programs (26 accepted), then a second pass for the 12 still
+  failing, with the check's lines appended, through a step-local wrapper `tests/normalize-again.py` (PC5): `normalize`
+  skips programs whose named keys are only in the wrong shape and would overwrite its prompt and the original file.
+  Check: 535 problems, then 177, then 32 (COACTVWC and COPAUA0C refused twice by the guard; IMS names in `then` of
+  DBUNLDGS and PAUDBLOD). Every refusal of the guard was a copying slip on a long literal; no expected value moved.
+- **Contracts and harness**: a hook for forced responses in `Task` and `JobStep` (`Responses`), chained scenarios on the
+  same instance with the screen rebuilt from every send, the screen merged into the fields received, working storage of
+  a called program kept by its instance with `Task.state` to set it. Council with Codex: agreed with the four, seven
+  objections, five applied, two kept as limits (run-time FSET not modelled; a re-seeded status). The proofs found three
+  comparison defects in the harness (SQL values compared as text, batch `text` messages taken for SEND TEXT, object
+  items read as text): fixed (PC7). Data-row keys `dataset` and `records`, which the check does not report, accepted
+  where exact (PC6): one `dataset` row had blocked 149 COACTUPC scenarios.
+- **Result**: 903 of 1144 scenarios runnable (399 before); 130 depend on a platform condition, 52 on the IMS database,
+  59 on other stated reasons. Clean-state run: everything green that must be (proofs 968, conformance 21 rules), 1187
+  parity tests red, all `not translated yet`, 0 for another reason. Coverage exit 0, 513 of 522 paragraphs cited.
+- **Tool defects recorded, not fixed** (skill rule): the selection and overwrite of `normalize`; the check does not
+  check data-row keys; the data step has no layout for INPFILE of COBTUPDT. Suggested for the method: let `normalize`
+  return only the new `given` by id, merged by the script, so that nothing can be miscopied.
+- **Not measured**: the wall clock of each Codex pass is approximate (35 and 15 minutes); the Codex time in the metrics
+  is a sum over calls.
+- **Owed**: the user's review of PC1 to PC7; the decision on the tool defects above.
+
+## 2026-11-29, late night: completion run of `parity-tests-2-java` reviewed; the rewrite made safe
+
+- **The completion run**: 63 minutes, 9.46 USD at list prices for the session, plus Codex 3,154,512 tokens,
+  not priced (`tests/COMPLETION.md.metrics.json`). Decisions PC1 to PC7, after a second council with Codex.
+- **Result**: scenarios the harness can run as written went from 399 to **903 of 1144**. The contracts gained
+  one hook (`Responses`: a test says what a command answers) and the harness learned chained scenarios, the
+  screen held by the terminal and the working storage of a called program, each proven with a stand-in (green
+  as stated, red when ignored). 1187 tests still red only with `not translated yet`; earlier tests and
+  conformance checks green.
+- **The guard did its job**: six answers of Codex were refused because something outside `given` had changed.
+  The run looked at each: copying slips on long literals, not deliberate changes. No expected value moved.
+- **What the review found**: the key `platform`, meant for what no test can create, had become a container:
+  89 of its 130 uses hold answers of commands (queue calls, browse responses) that `responses` can express.
+- **Fixed by the assistant** (M37): `platform` must be one line of text; the rewrite asks only for the new
+  `given` by scenario id and merges it itself, so nothing else can change and there is nothing long to copy;
+  programs are selected by any problem of shape; data-row keys are checked; earlier files kept numbered.
+  Tried in a scratch copy on two programs: both fully rewritten in 2 to 3 minutes each (9 before), one of
+  them a program refused twice by the old way; platform conditions of COTRN00C from 20 to 2.
+- **State of the files in `tests/`**: as the completion run left them; with the new check, 121 problems and
+  41 true platform conditions. A second completion run applies the rewrite and recounts.
+- **Totals of step 6 so far**, execution sessions: 165 minutes, 48.03 USD, and 7.7 million Codex tokens.
+  Not measured: the orchestration session, and the Codex tokens of its four trials today (56,261; 20,939;
+  84,461 for the last two programs).
+- **Next**: the user runs `/parity-tests-2-java` once more (second completion, expected short); then the
+  skill of the issues (step 7), and the open question of where the issues live.
+
+
+## 2026-11-29, night: second completion run of `parity-tests-2-java`
+
+- **Run**: the completion path again, after M37. 21 minutes and 3.38 USD at list prices for the session, plus
+  Codex 329,018 tokens (1,104 s of calls summed), not priced (`tests/COMPLETION-2.md.metrics.json`). Decisions
+  PC8 to PC10. No council.
+- **The new rewrite worked as M37 intended**: 7 programs, 104 of 104 scenarios rewritten in one pass, none refused.
+  COACTVWC and COPAUA0C had been refused twice by the old way. Outside `given`, every file is identical to the one
+  before. Check problems went from 121 to 10. The 10 left are not about the shape of `given`: IMS PCB names in
+  `then`, plus data rows for `SYSIN` and the MQ queue `REQUEST.Q`. They are recorded, not repaired.
+- **Step 3 was marked skipped, wrongly**: the clean-state run found two proofs red on newly runnable scenarios. The
+  fixes went in during phase 4, so its 13 minutes include them:
+  - what an online program sends before EXEC CICS ABEND: `Abend` now carries the reply (PC8, a small addition to
+    the shared core);
+  - message bodies written as objects: they had been compared as JSON text, which no translation could ever match.
+    They are now not compared (PC9);
+  - a SEND read as a message put; the abend code under `ABCODE`; a stimulus body written as an object crashing the
+    harness (PC9).
+  Two new proofs. The 53 platform lines are accepted, five of them listed as doubtful (PC10).
+- **Result**: **977 of 1144** scenarios runnable (903 before). Clean-state run: unit and integration tests green
+  (proofs 1044), conformance 21 rules with 0 failures. 1187 parity tests red, all `not translated yet`, 0 for any
+  other reason. Coverage exit 0. Programs with no runnable scenario: COBTUPDT, PAUDBUNL.
+- **Tool defects recorded, not fixed**:
+  - the file numbering of `normalize` ignores the unnumbered first pass, so this run's `normalize1-*` comes after
+    the earlier `normalize2-*`;
+  - the check does not report a `given.state` for a program that is not called (10 in COPAUA0C);
+  - for the method: the format should define long message bodies, or forbid descriptive objects.
+- **Not measured**: the wall clock of the Codex pass itself (about 7 minutes, read from the phase).
+- **Owed**: the user's review of PC8 to PC10 and of the tool defects. Then step 7, the issues.
+
+## 2026-11-29, 21:35 UTC: second completion run of `parity-tests-2-java` reviewed; step 6 closed
+
+- **The run**: 21 minutes, 3.38 USD for the session, 329,018 Codex tokens (`tests/COMPLETION-2.md.metrics.json`).
+  Decisions PC8 to PC10.
+- **Result**: 104 of 104 `given` rewritten, **none refused** (with the old way six had been), about 7 minutes
+  of wall clock for 7 programs. Runnable scenarios: **977 of 1144** (399 after the first run, 903 after the
+  first completion). The 167 that cannot be run: 65 need the IMS database, which has no tables yet (D13); 53
+  depend on a condition of the platform; 49 for smaller reasons, each listed in `tests/cannot-set-up.json`.
+- **A wrong skip, caught by the run itself**: it skipped the harness step as "already extended"; the
+  clean-state run then showed two proofs red on forms never met before (what a program sends before it
+  abends; a message body written as an object). Fixed in the harness and in one place of the contract (PC8,
+  PC9), with proofs. Worth remembering: the clean-state run is what caught it.
+- **Final state of step 6**: 43 recorded cases and 1144 scenarios; 1187 tests, all red with `not translated
+  yet`, none for another reason; proofs, earlier tests and conformance checks green.
+- **Fixed by the assistant** (M38): numbering of the rewrite's files, a check on `given.state`, a line in
+  the first template on message bodies.
+- **Totals of step 6**, three execution sessions: 186 minutes, 51.41 USD, 8.0 million Codex tokens (not
+  priced). The orchestration session and the Codex tokens of its trials (about 162,000) are not measured.
+- **Lessons for the method**, to carry into the next skills: (1) a format handed to another model must name
+  every key and forbid the rest, or the model invents them (745 scenarios); (2) never ask a model to copy
+  back what must not change: ask only for the part that changes and merge it by script; (3) a free-text
+  escape key gets used as a container, so give it a shape the check can refuse.
+- **Next**: the skill of the issues (step 7). Open, and the user's to decide: where the issues live.
+
+
+## 2026-11-29, night: what is left to close the migration (asked by the user)
+
+- Laid out for the user. Three steps of the method remain: issues (7), implementation in parallel per
+  context (8), sampled adversarial review and totals (9). No program is translated yet.
+- Work that those steps must contain and that no skill covers yet, named to the user: the tables of the
+  IMS database (D13); the user interface for the 21 screens; the job chains with their utility steps (sorts,
+  copies, index rebuilds) and triggers (S4); the queue and file-transfer edges (S14, S15); the gate that
+  every legacy item has a destination (M23); an end-to-end run from `docker compose up`.
+- Advice given: before fanning out, a pilot of two programs through the whole path (one with recordings, one
+  online with scenarios), to try the contracts and the form of the issue on real translations; and issues as
+  files in this folder for now. No measured figure exists for the time of a translation: the pilot gives the
+  first one. Waiting for the user's answer on both.
+
+## 2026-11-30: issues, tests and many agents on a GitHub repository (question of the user)
+
+- The user wants a repository on GitHub with many agents working in a coordinated way, and asked how issues
+  and tests work together and whether it can be done. Answer given: yes; explained the cycle (tests already
+  on the main branch and red; one issue per unit of work with its acceptance command; one agent per issue on
+  its own branch; a pull request merged only when its tests are green and no test or expected value was
+  touched), what keeps agents from colliding (module boundaries, order of the contexts, shared files changed
+  only through their own issues), and what has to be prepared first.
+- Checked before answering: files of this folder that contain local paths of the user's machine (they must
+  not go into a public repository as they are); size of the folder.
+- Proposed: a **private** repository first, the pilot of two issues on it, then the fan-out. Creating a
+  repository and choosing its name and visibility are the user's decisions: nothing created.

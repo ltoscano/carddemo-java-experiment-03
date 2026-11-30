@@ -1,0 +1,249 @@
+package org.carddemo.paritytests;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.carddemo.paritytests.ScenarioData.KeyedTable;
+import org.carddemo.paritytests.ScenarioData.Place;
+import org.carddemo.paritytests.ScenarioData.SeqFile;
+import org.carddemo.paritytests.ScenarioData.SqlTable;
+import org.carddemo.sharedcore.program.Abend;
+import org.carddemo.sharedcore.program.BatchProgram;
+import org.carddemo.sharedcore.program.JobStep;
+import org.carddemo.sharedcore.program.OnlineProgram;
+import org.carddemo.sharedcore.program.Reply;
+import org.carddemo.sharedcore.program.Responses;
+import org.carddemo.sharedcore.program.Task;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * A stand-in that is not a translation: it answers one scenario as the scenario states, through the contracts
+ * (writes the stated data changes, sends the stated map, transfers as stated, ...), to prove the scenario harness:
+ * green when faithful, red when one thing is changed. It answers only if what the scenario gives has reached it: it
+ * asks the hook of the contract for every forced response at the stated command and occurrence, and finds the fields
+ * of {@code given.screen}, the {@code given.state} and the commarea left by the scenario it follows in its task;
+ * otherwise it answers nothing, as a translation would answer something else. Kept in the test sources, never
+ * registered for ServiceLoader.
+ */
+final class StatedAnswer implements BatchProgram, OnlineProgram {
+
+    /** One change, for the negative proofs. */
+    enum Change { NONE, ONE_FIELD_DIFFERENT, ANOTHER_PROGRAM, ONE_DATA_CHANGE_MISSING, IGNORES_RESPONSES, SENDS_LOST_ON_ABEND, ANOTHER_ABEND_CODE }
+
+    private final Scenario s;
+    private final Change change;
+
+    StatedAnswer(Scenario s, Change change) {
+        this.s = s;
+        this.change = change;
+    }
+
+    @Override
+    public String name() {
+        return s.program();
+    }
+
+    @Override
+    public int run(JobStep step) {
+        if (!responsesArrive(step.responses())) {
+            return 0;
+        }
+        writeData(step);
+        JsonNode t = s.then();
+        for (JsonNode m : Json.items(t.get("messages"))) {
+            if (m.isString()) {
+                step.log().line(m.asString());
+            } else if (m.has("text")) {
+                step.log().line(m.get("text").asString());
+            }
+        }
+        List<String> logged = new ArrayList<>();
+        Json.items(t.get("messages")).stream().filter(JsonNode::isString).forEach(m -> logged.add(m.asString()));
+        for (JsonNode c : Json.items(t.get("output_contains")).stream().filter(JsonNode::isString).toList()) {
+            if (logged.stream().noneMatch(l -> l.contains(c.asString()))) {
+                step.log().line(c.asString());
+                logged.add(c.asString());
+            }
+        }
+        JsonNode exit = t.get("exit");
+        String e = exit == null ? "" : exit.toString().toUpperCase();
+        if (e.contains("ABEND") || e.contains("CEE3ABD")) {
+            throw step.platform().abend(999, 0);
+        }
+        return exit == null || exit.isNull() ? 0 : exit.isInt() ? exit.asInt() : exit.path("RETURN-CODE").asInt(exit.path("return_code").asInt(0));
+    }
+
+    @Override
+    public Reply handle(Task task) {
+        if (!responsesArrive(task.responses()) || !givenArrives(task)) {
+            return new Reply(List.of(), Optional.empty(), Map.of(), List.of(), 0);
+        }
+        writeData(null);
+        JsonNode t = s.then();
+        JsonNode exit = t.get("exit");
+        boolean abends = exit != null && (exit.toString().toUpperCase().contains("ABEND") || exit.toString().toUpperCase().contains("CEE3ABD"));
+        List<Reply.Send> sends = new ArrayList<>();
+        JsonNode sc = t.get("screen");
+        if (sc != null && !sc.isNull()) {
+            Map<String, String> fields = new LinkedHashMap<>(ScenarioHarness.strings(sc.get("fields")));
+            fields.putAll(ScenarioHarness.strings(sc.get("map_data")));
+            if (change == Change.ONE_FIELD_DIFFERENT && !fields.isEmpty()) {
+                String k = fields.keySet().iterator().next();
+                fields.put(k, "X" + fields.get(k));
+            }
+            Set<String> options = new LinkedHashSet<>();
+            for (String o : List.of("erase", "alarm", "freekb")) {
+                if (sc.path(o).asBoolean(false)) {
+                    options.add(o.toUpperCase());
+                }
+            }
+            sends.add(new Reply.Screen(Json.text(sc.get("mapset")), Json.text(sc.get("map")), fields, Optional.ofNullable(Json.text(sc.get("cursor"))), options));
+        }
+        List<Reply.Message> puts = new ArrayList<>();
+        for (JsonNode m : Json.items(t.get("messages"))) {
+            switch (ScenarioHarness.said(s, m).orElse(null)) {
+                case ScenarioHarness.Put p -> puts.add(new Reply.Message(p.queue(), p.body() == null ? m.get("body").toString() : p.body()));
+                case ScenarioHarness.Sent x -> sends.add(new Reply.Text(x.text(), Set.of()));
+                case ScenarioHarness.JobLine l -> { }
+                case null -> { }
+            }
+        }
+        Optional<Reply.Transfer> transfer = Optional.empty();
+        JsonNode tr = t.get("transfer");
+        if (tr != null && !tr.isNull()) {
+            String kind = Optional.ofNullable(Json.text(tr.get("kind"))).orElse("RETURN");
+            Optional<String> prog = Optional.ofNullable(Json.text(tr.get("program")));
+            if (change == Change.ANOTHER_PROGRAM) {
+                prog = Optional.of(prog.map(p -> p.equals("COMEN01C") ? "COADM01C" : "COMEN01C").orElse("COMEN01C"));
+            }
+            transfer = Optional.of(new Reply.Transfer(Reply.Transfer.Kind.valueOf(kind), prog,
+                    Optional.ofNullable(Json.text(tr.get("transid"))).or(() -> Optional.ofNullable(Json.text(tr.get("transaction"))))));
+        }
+        int rc = exit != null && exit.isInt() ? exit.asInt() : exit != null ? exit.path("RETURN-CODE").asInt(0) : 0;
+        Reply reply = new Reply(sends, transfer, ScenarioHarness.strings(t.get("commarea")), puts, rc);
+        if (abends) {
+            String code = Optional.ofNullable(ScenarioHarness.abendCode(exit)).orElse("ABND");
+            throw new Abend(change == Change.ANOTHER_ABEND_CODE ? code + "X" : code, 0, change == Change.SENDS_LOST_ON_ABEND ? null : reply);
+        }
+        return reply;
+    }
+
+    /**
+     * Asks the hook for every forced response of the scenario, at its command, resource and occurrence, as a translation
+     * announces its commands; true if each was answered. A stand-in that ignores the hook asks nothing.
+     */
+    private boolean responsesArrive(Responses hook) {
+        if (change == Change.IGNORES_RESPONSES) {
+            return true;
+        }
+        Map<String, Integer> asked = new LinkedHashMap<>();
+        for (JsonNode e : Json.items(s.given().get("responses"))) {
+            String command = Json.text(e.get("command"));
+            String resource = Optional.ofNullable(Json.text(e.get("resource"))).orElse("");
+            int occurrence = e.path("occurrence").asInt(1);
+            Optional<Responses.Forced> got = Optional.empty();
+            while (asked.getOrDefault(command + " " + resource, 0) < occurrence) {
+                asked.merge(command + " " + resource, 1, Integer::sum);
+                got = hook.at(command, resource);
+            }
+            if (got.isEmpty() || !got.get().response().equals(Json.text(e.get("response")))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** True if the screen, the state and the commarea of the scenario it follows reached the task. */
+    private boolean givenArrives(Task task) {
+        JsonNode g = s.given();
+        Map<String, String> typed = ScenarioHarness.strings(s.when().get("fields"));
+        if (task.stimulus() instanceof Task.KeyPressed k) {
+            for (Map.Entry<String, String> f : ScenarioHarness.strings(g.path("screen").get("fields")).entrySet()) {
+                if (!typed.containsKey(f.getKey()) && !java.util.Objects.equals(f.getValue(), k.fields().get(f.getKey()))) {
+                    return false;
+                }
+            }
+        }
+        for (Map.Entry<String, String> f : ScenarioHarness.strings(g.get("state")).entrySet()) {
+            if (!java.util.Objects.equals(f.getValue(), task.state().get(f.getKey()))) {
+                return false;
+            }
+        }
+        String after = Json.text(g.get("after"));
+        if (after != null) {
+            Map<String, String> own = ScenarioHarness.strings(g.get("commarea"));
+            own.putAll(ScenarioHarness.strings(s.when().path("link").get("commarea")));
+            Map<String, String> left = ScenarioHarness.strings(Scenario.find(s.program(), after).orElseThrow().then().get("commarea"));
+            for (Map.Entry<String, String> f : left.entrySet()) {
+                if (f.getValue() != null && !own.containsKey(f.getKey())
+                        && !f.getValue().equals(task.commarea().map(c -> c.get(f.getKey())).orElse(null))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The stated data changes, written where the harness put each store. */
+    private void writeData(JobStep step) {
+        List<JsonNode> changes = Json.items(s.then().get("data_changes"));
+        Optional<List<ReferenceCase.DdFile>> files = s.batch() ? MethodData.batchFiles(s.program()) : Optional.empty();
+        for (int i = 0; i < changes.size(); i++) {
+            if (change == Change.ONE_DATA_CHANGE_MISSING && i == 0) {
+                continue;
+            }
+            JsonNode ch = changes.get(i);
+            Place p = (Place) ScenarioData.place(Json.text(ch.get("store")), s.program(), files);
+            String op = Optional.ofNullable(Json.text(ch.get("operation"))).orElse("WRITE").toUpperCase();
+            String key = Json.value(ch.get("key"));
+            Map<String, JsonNode> fields = Json.fields(ch.get("fields"));
+            switch (p) {
+                case KeyedTable kt -> {
+                    List<byte[]> all = new ArrayList<>(ScenarioData.records(kt));
+                    byte[] existing = null;
+                    for (byte[] r : all) {
+                        if (key != null && ScenarioData.keyMatches(kt.layout(), r, kt.store().keys().get(0), key)) {
+                            existing = r;
+                        }
+                    }
+                    if (existing != null) {
+                        all.remove(existing);
+                    }
+                    if (!op.equals("DELETE")) {
+                        byte[] r = existing != null ? existing.clone() : ScenarioData.record(kt.layout(), kt.store(), key, Map.of());
+                        for (Map.Entry<String, JsonNode> f : fields.entrySet()) {
+                            kt.layout().field(f.getKey()).ifPresent(fd -> Records.set(r, fd, f.getValue().asString()));
+                        }
+                        all.add(r);
+                    }
+                    Database.jdbc().execute("TRUNCATE " + kt.table().qualifiedName());
+                    ScenarioData.load(kt, all);
+                }
+                case SeqFile sf -> {
+                    byte[] r = ScenarioData.record(sf.layout(), sf.store(), null, fields);
+                    try {
+                        Files.write(step.dataset(sf.dd()).file(), r, StandardOpenOption.APPEND);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                }
+                case SqlTable q -> {
+                    if (op.equals("DELETE")) {
+                        Database.jdbc().execute("TRUNCATE " + q.qualifiedName() + " CASCADE");
+                    } else {
+                        ScenarioData.upsert(q, ScenarioData.withKey(q, ch.get("key"), fields));
+                    }
+                }
+            }
+        }
+    }
+
+}
