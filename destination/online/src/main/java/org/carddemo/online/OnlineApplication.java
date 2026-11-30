@@ -3,7 +3,7 @@ package org.carddemo.online;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/** Entry point of the online application. No business logic yet: it starts, connects and answers its health check. */
+/** Entry point of the online application: the CICS region of the destination (package-info.java), and its health check. */
 @SpringBootApplication
 public class OnlineApplication {
 

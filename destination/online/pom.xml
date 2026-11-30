@@ -74,6 +74,20 @@
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
+    <!-- The test database shared by the integration tests of every module (shared-core package testing, #74),
+         migrated with the loader's migrations (rules postgres, flyway). -->
+    <dependency>
+      <groupId>org.carddemo</groupId>
+      <artifactId>shared-core</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
