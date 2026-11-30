@@ -1447,3 +1447,21 @@ Answers recorded as given, with their limits:
   its own containers as the skill requires, how a stop (`needs-attention`) comes back to the orchestration,
   the spending of many agents at once, and that a third party must be able to repeat it with what is in the
   repository (the workflow script would be a file of the method, like the skills).
+
+### The proof of the pilot: one of three through, two stops on the tests (30 November)
+
+- **#3 CBACT03C (batch)**: pull request #78, green, merged. 910 s, 0.73 USD (the pathfinder CBACT02C: 650 s,
+  1.73 USD: the cost fell by more than half with the shared unit; the time did not, because about ten
+  minutes are container runs). "What I wrote that is not specific to this unit: nothing". The four criteria
+  are met for the batch family. Three decisions in the pull request (the DISPLAY kept twice, the FILLER as
+  spaces, return code 0), not copied to the log as rows: they are readings of the source, in the pull
+  request.
+- **#17 COUSR01C and #8 COADM01C (online)**: both stopped with `needs-attention`, 910 s / 2.81 USD and
+  886 s / 2.25 USD. Neither wrote general code ("nothing"); neither lacked a shared part. Both found defects
+  of what judges them (M57): the harness could not produce "no commarea" for a linked program; and 132
+  scenarios expect spaces in fields they never set. Both refused to bend the translation.
+- Criteria as fixed before the results: (a) green without stopping: 1 of 3; (b) no general code: 3 of 3;
+  (c) no conflict: 1 merged, 2 pending; (d) cost: batch lower than its pathfinder, online about the same.
+  **The pilot is not closed** (M55): the cut of the work held, the tests of the online family did not.
+  It closes when the two online programs are green on the corrected harness.
+- Correction in progress: harness and two proofs on a branch, being tried with both translations on top.
