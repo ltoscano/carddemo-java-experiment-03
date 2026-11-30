@@ -1251,3 +1251,6 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   merged). Next: step 8 on the two programs of the pilot, in two new sessions in parallel
   (`/implement-issue-2-java 2` for CBACT02C, `/implement-issue-2-java 16` for COSGN00C); both issues are
   open and `ready`, no pull request is open, `main` is in sync.
+- The user started the two agents of the pilot on programs, in two new sessions in parallel:
+  `/implement-issue-2-java 2` (CBACT02C) and `/implement-issue-2-java 16` (COSGN00C). First run of step 8 on
+  programs, and first time two agents work at once. To be reviewed when the pull requests are open.
