@@ -320,7 +320,9 @@ final class ScenarioHarness {
         // working storage a called program kept (PC4): the instance of the scenario it follows keeps it; given.state sets fields
         Map<String, String> state = setup == Setup.WITHOUT_STATE ? Map.of() : strings(s.given().get("state"));
         String transid = Optional.ofNullable(Json.text(w.get("transid"))).or(() -> MethodData.transactionOf(s.program())).orElse(s.program());
-        Task task = new Task(transid, firstEntry && !w.has("link") ? Optional.empty() : Optional.of(commarea), stimulus, clock, Database.dataSource(),
+        // EIBCALEN = 0: nothing given, nothing left by an earlier task, and a link that carries no commarea (found by the agent of #17)
+        boolean linkCarriesNone = w.path("link").path("commarea").isNull() || w.path("link").path("commarea").isMissingNode();
+        Task task = new Task(transid, firstEntry && (!w.has("link") || linkCarriesNone) ? Optional.empty() : Optional.of(commarea), stimulus, clock, Database.dataSource(),
                 responses, state);
         try {
             return new Outcome(null, null, log, ((OnlineProgram) program).handle(task), datasets, places, responses.unused(), work);
@@ -467,7 +469,7 @@ final class ScenarioHarness {
         if (o.reply() != null || !s.batch()) {
             compareScreen(t, o, d);
             compareTransfer(t, o, d);
-            compareCommarea(t, o, d);
+            compareCommarea(s, t, o, d);
         }
         compareMessages(s, t, o, d);
         compareOutputContains(s, t, o, d);
@@ -611,7 +613,23 @@ final class ScenarioHarness {
         }
     }
 
-    private static void compareCommarea(JsonNode t, Outcome o, List<String> d) {
+    /**
+     * Whether a commarea field holds what the scenario expects. One equivalence, and only one (M57): where the scenario
+     * expects spaces in a field it did not give, LOW-VALUES are accepted too. The scenarios were written reading the
+     * source, and state "spaces" for a field nobody set; what such a field holds is what the caller passed, which the
+     * scenario does not say. A field the scenario gives, or any other expected value, is compared as it is.
+     */
+    static boolean sameCommareaValue(String want, String got, boolean given) {
+        if (want.equals(got)) {
+            return true;
+        }
+        return !given && got != null && !want.isEmpty() && want.isBlank() && want.length() == got.length()
+                && got.chars().allMatch(c -> c == 0);
+    }
+
+    private static void compareCommarea(Scenario s, JsonNode t, Outcome o, List<String> d) {
+        java.util.Set<String> given = new java.util.HashSet<>(strings(s.given().get("commarea")).keySet());
+        given.addAll(strings(s.when().path("link").get("commarea")).keySet());
         Map<String, String> got = o.reply() == null ? Map.of() : o.reply().commarea();
         for (Map.Entry<String, JsonNode> f : Json.fields(t.get("commarea")).entrySet()) {
             if (f.getValue().isNull() || !f.getValue().isValueNode()) {
@@ -623,7 +641,7 @@ final class ScenarioHarness {
                 want = Records.pad(want, field.get().length());
             }
             String g = got.get(f.getKey());
-            if (!want.equals(g)) {
+            if (!sameCommareaValue(want, g, given.contains(f.getKey()))) {
                 d.add("commarea " + f.getKey() + ": expected \"" + want + "\", got " + (g == null ? "(not passed)" : "\"" + g + "\""));
             }
         }
