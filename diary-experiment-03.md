@@ -1427,3 +1427,6 @@ Answers recorded as given, with their limits:
   still does by hand (reviewing and merging pull requests, opening the next wave, cutting shared units after
   a pathfinder, regenerating the issues) is the list of what remains to be engineered, and is to be turned
   into skills before the replay.
+- **Owed, on the user's request: an orchestration skill** (M56). It turns into a measured, repeatable step
+  what this session does by hand between runs. To be written at the end of the pilot, before the waves of
+  the migration; the replay will use it in place of this session. Added to the list of work owed.
