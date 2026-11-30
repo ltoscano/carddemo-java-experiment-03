@@ -1161,3 +1161,28 @@ orchestration session; it reviews and merges; then two new sessions take #2 (`pr
 
 To replicate: the two sessions need nothing from each other and can be started in any order; each must be a
 new session, and the orchestration session must stay out of `.agents/`.
+
+## 2026-11-30, 12:40 UTC: issue #1 (`data-cards`) carried to pull request #66
+
+Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-cards/`.
+
+- What was done: the data access of the card master and the cross-reference on the tables of the loader, behind
+  the `KeyedFile`/`Browse` interfaces of the shared core (module `cards`, package `data`), and static factories
+  `inBatch`/`online` on the two interfaces of `cards.api`. 23 integration tests against PostgreSQL; each shown
+  failing once (23 of 23 red with one expected value changed in each, then restored). `tools/ci.sh` ended
+  `ci: OK` on the committed branch; `protected_paths.py`: 0 protected files.
+- Decisions K1 to K11 are in the pull request, to be copied into `decision-log.md` at merge (the skill forbids
+  the agent to write there). The most consequential: K1 (the PostgreSQL `KeyedFile` lives in `cards`, as the
+  shared core may not be changed; the other data units will need it too), K2 (EBCDIC order computed by the
+  database through a `translate` expression, proven equal to the core comparator on all 256 bytes).
+- Found in the legacy: COCRDUPC rewrites a FILLER it never sets (`COCRDUPC.cbl:314-321,1461`); CLOSEFIL does not
+  close the card master (`CLOSEFIL.jcl:26-30`).
+- What went wrong: the first baseline run of `tools/ci.sh` was invalid (files were edited in the same working
+  copy while it ran) and its online test hung: the Docker disk was 97% full and Artemis blocks above 90%. The
+  user approved pruning the Docker build cache and dangling images (`docker builder prune -f`,
+  `docker image prune -f`, 97% to 88%). The other agent, on #15, was running at the same time and was exposed
+  to the same disk problem. The disk will fill again: a check of free Docker space before `tools/ci.sh` is owed.
+- Not done: the reset of the alternate-index order by BLDINDEX (S11) has no operation in `cards` yet; no index
+  serves the EBCDIC order expression.
+- Duration and cost: 5265 s, 8.29 USD (`issues/metrics/data-cards.md.metrics.json` on the branch); most of it in
+  the proof phase (environment, waiting for the user, two CI runs).
