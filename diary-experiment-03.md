@@ -1245,3 +1245,9 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   split the list) and this entry was written and pushed before its output was read; the removal was then done
   and verified (29 removed, none left). The entry said "removed" for a few minutes while it was not true.
 - The check of free space in `tools/ci.sh` (M46) is still owed.
+- The user asked for a recap of what has been run and what to run next. State given: steps 0 to 7 run once
+  each (pre-analysis, program cards, bounded contexts, foundation, data, legacy references, parity tests with
+  two completions, issues); step 8 run twice, on the two data units of the pilot (#1 users, #15 cards, both
+  merged). Next: step 8 on the two programs of the pilot, in two new sessions in parallel
+  (`/implement-issue-2-java 2` for CBACT02C, `/implement-issue-2-java 16` for COSGN00C); both issues are
+  open and `ready`, no pull request is open, `main` is in sync.
