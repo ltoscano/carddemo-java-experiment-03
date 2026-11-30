@@ -32,11 +32,6 @@ public record SecUserData(String secUsrId, String secUsrFname, String secUsrLnam
         secUsrFiller = field("SEC-USR-FILLER", secUsrFiller, SEC_USR_FILLER_LENGTH);
     }
 
-    /** A key of USRSEC as the file compares it: SEC-USR-ID, padded with spaces to 8 characters. */
-    public static String key(String userId) {
-        return field("SEC-USR-ID", userId, SEC_USR_ID_LENGTH);
-    }
-
     static String field(String name, String value, int length) {
         if (value == null) {
             throw new IllegalArgumentException(name + " is null");
