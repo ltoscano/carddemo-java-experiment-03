@@ -1391,3 +1391,27 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   pathfinder; (3) the rest of stage 1 in waves of several agents, one per context at a time; (4) stages 2,
   3, 4 the same way, each starting with its data units; (5) the units added by decision (user interface, job
   chains, end-to-end run); (6) step 9, sampled adversarial review and totals. 60 units remain of 68.
+
+### What this will allow us to claim, and what not yet (30 November)
+
+The user asked four things: whether the diary will support a paper showing, with the repository, that a
+COBOL application can be migrated; whether anyone else could replicate it; whether the path is scalable; and
+where the pilot ends and the migration begins. He restated that he wants to see the application running.
+Answers recorded as given, with their limits:
+
+- **Paper**: the material exists and is kept as it happens: this diary, `decision-log.md` (every choice with
+  its options), a metrics file per run, the issues and pull requests on GitHub with what each agent decided
+  and what surprised it, the stops and the defects of the method. Gaps to close before writing: the
+  orchestration session is not measured (time or cost); the Codex calls have tokens but no price; the
+  repository is private and 118 tracked files contain local paths, to be cleaned before it can be shown.
+- **Replicable**: not shown yet. What exists is a method that was corrected while it ran, by an
+  orchestration session that fixed tools between steps. A third party would run the skills in their final
+  form, which has never been done from start to end. Owed after the migration: a **replay**, the final
+  skills run from zero in a clean folder without corrections in between, measured; and, for the claim to go
+  beyond CardDemo, a run on a second application. Until then the honest wording is "documented so that it
+  can be repeated", not "repeated".
+- **Scalable**: the design aims at it (scripts for what grows with size, the model on exceptions, issues
+  that agents take without seeing each other, shared units found by counting) and the pilot supports it at
+  the size of 44 programs. Nothing has been measured at hundreds or thousands of programs: a claim about
+  that size would be an extrapolation and must be labelled so.
+- **Pilot, migration, finished, running**: decision M55.
