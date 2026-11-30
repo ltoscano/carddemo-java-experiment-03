@@ -44,8 +44,18 @@ public record Reply(List<Send> sends, Optional<Transfer> transfer, Map<String, S
         public enum Kind { XCTL, LINK, RETURN, START }
     }
 
-    /** A message put on a queue. */
-    public record Message(String queue, String body) {
+    /**
+     * A message put on a queue. {@code descriptor} is what the program set in the message descriptor of its MQPUT, by
+     * the name of the field: the identity a reply carries ({@code MQMD-MSGID}, {@code MQMD-CORRELID}:
+     * {@code legacy/app/app-vsam-mq/cbl/CODATE01.cbl:373-374}), and any other field of the descriptor the program sets
+     * that whoever delivers the message must honour (decision M64). Empty: nothing set.
+     */
+    public record Message(String queue, String body, Map<String, String> descriptor) {
+
+        /** A message whose descriptor the program left as it was. */
+        public Message(String queue, String body) {
+            this(queue, body, Map.of());
+        }
     }
 
     /** The last map sent, if any. */

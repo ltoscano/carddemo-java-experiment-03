@@ -214,6 +214,35 @@ class ScenarioHarnessProofIT {
         }
     }
 
+    /** The identity a scenario states for a message is compared, and only it; a message without it fails (M64). */
+    @Test
+    void the_identity_of_a_message_is_compared() {
+        Scenario s = first(x -> !x.batch() && Json.items(x.then().get("messages")).stream()
+                .anyMatch(m -> m.isObject() && m.has("body") && !ScenarioHarness.descriptor(m).isEmpty()));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        java.util.Map<String, String> want = java.util.Map.of("MQMD-MSGID", "111111111111111111111111", "MQMD-CORRELID", "AAAA");
+        assertThat(ScenarioHarness.carries(java.util.Map.of("MQMD-MSGID", "111111111111111111111111", "MQMD-CORRELID", "AAAA    ", "MQMD-FORMAT", "x"), want)).isTrue();
+        assertThat(ScenarioHarness.carries(java.util.Map.of("MQMD-MSGID", "111111111111111111111111", "MQMD-CORRELID", "BBBB"), want)).as("another correlation id").isFalse();
+        assertThat(ScenarioHarness.carries(java.util.Map.of("MQMD-MSGID", "111111111111111111111111"), want)).as("no correlation id").isFalse();
+        assertThat(ScenarioHarness.carries(java.util.Map.of(), want)).as("no descriptor").isFalse();
+        // a program that puts the stated message without its identity is red
+        OnlineProgram bare = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                Reply r = new StatedAnswer(s, Change.NONE).handle(task);
+                return new Reply(r.sends(), r.transfer(), r.commarea(),
+                        r.messages().stream().map(m -> new Reply.Message(m.queue(), m.body())).toList(), r.returnCode());
+            }
+        };
+        assertThat(ScenarioHarness.check(s, x -> x == s ? bare : new StatedAnswer(x, Change.NONE), Setup.FULL)).as(s.toString())
+                .anyMatch(l -> l.startsWith("message put") && l.contains("descriptor"));
+    }
+
     /**
      * The task of a scenario has files that are open and a unit of work that works (M62): what the program commits
      * stays, what it rolls back is undone, and what it leaves undone when it fails does not stay.

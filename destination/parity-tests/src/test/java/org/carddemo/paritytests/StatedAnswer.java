@@ -110,7 +110,7 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
         List<Reply.Message> puts = new ArrayList<>();
         for (JsonNode m : Json.items(t.get("messages"))) {
             switch (ScenarioHarness.said(s, m).orElse(null)) {
-                case ScenarioHarness.Put p -> puts.add(new Reply.Message(p.queue(), p.body() == null ? m.get("body").toString() : p.body()));
+                case ScenarioHarness.Put p -> puts.add(new Reply.Message(p.queue(), p.body() == null ? m.get("body").toString() : p.body(), ScenarioHarness.descriptor(m)));
                 case ScenarioHarness.Sent x -> sends.add(new Reply.Text(x.text(), Set.of()));
                 case ScenarioHarness.JobLine l -> { }
                 case null -> { }

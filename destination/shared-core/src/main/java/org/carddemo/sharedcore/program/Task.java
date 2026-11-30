@@ -44,8 +44,18 @@ public record Task(String transactionId, Optional<Map<String, String>> commarea,
     public record KeyPressed(Aid aid, Optional<String> map, Map<String, String> fields) implements Stimulus {
     }
 
-    /** A message got from a queue (MQGET of a program started by a trigger). */
-    public record MessageArrived(String queue, String body) implements Stimulus {
+    /**
+     * A message got from a queue (MQGET of a program started by a trigger). {@code descriptor} is what the message
+     * descriptor of the MQGET holds that the program reads, by the name of its field: {@code MQMD-MSGID},
+     * {@code MQMD-CORRELID}, {@code MQMD-REPLYTOQ} ({@code legacy/app/app-vsam-mq/cbl/CODATE01.cbl:313-315}); a field
+     * that is not there is as MQ leaves it when the sender set nothing (decision M64).
+     */
+    public record MessageArrived(String queue, String body, Map<String, String> descriptor) implements Stimulus {
+
+        /** A message whose descriptor carries nothing the program reads. */
+        public MessageArrived(String queue, String body) {
+            this(queue, body, Map.of());
+        }
     }
 
     /** A LINK or CALL from another program: the input is the commarea (or the USING parameters, by field). */
