@@ -56,6 +56,48 @@ somebody has to fix it between runs and record the decision. That somebody can b
 here, or a person. The orchestration session is not a skill and cannot be replayed from a file: what it did
 is this diary, `decision-log.md` and the state of the skills.
 
+## How issues and tests work together, and what keeps agents apart (read this to replicate steps 7 and 8)
+
+Explained to the user on 2026-11-30 and built the same day (decisions M39 to M43).
+
+**The cycle of one issue**
+
+1. **The tests are already in the repository, and they are red.** All 1187 parity tests fail with
+   `<PROGRAM> is not translated yet`. They were written before any translation (step 6), from recordings of
+   the legacy or from scenarios read by another model.
+2. **Every issue describes one piece of work**, usually one program: the sources to translate, the module of
+   the destination, the decisions already taken that concern it, the known limits, and the command that says
+   when it is done (`tools/ci.sh <PROGRAM>`).
+3. **An agent takes an issue**, works on a branch of its own, translates, and opens a pull request.
+4. **GitHub runs the checks on the pull request automatically**, in the same containers used here
+   (`.github/workflows/checks.yml`, which calls `tools/ci.sh`).
+5. **It is merged only if** the tests of that issue have turned green **and** the pull request has not
+   touched tests, scenarios or recordings. The second condition is automatic: `tools/protected_paths.py`
+   refuses a pull request that changes those folders.
+
+Nobody has to judge by eye whether a translation is right: the command says so.
+
+**What keeps the agents from stepping on each other**
+
+- **One module per context.** Each agent writes only in the module of its issue, and a check that is already
+  active fails the build if a context uses another outside the declared interfaces (conformance rules
+  `module-boundaries` and `context-api-only`).
+- **The order of the contexts.** Four stages: the contexts of the first start together, the others when
+  those they depend on are closed.
+- **One issue per program, taken by one agent.** Its state is in the labels (`ready`, `in-progress`,
+  `in-review`, `blocked`; `needs-attention` when the agent stopped).
+- **Shared files are not touched inside a translation issue.** They are the shared core, the contracts, the
+  database migrations and the list of dependencies. Collisions are certain if two agents change them at the
+  same time, so a change to them goes through an issue of its own, one at a time. An agent that needs one
+  stops and says so on its issue.
+- **One working copy and one set of containers per agent** (added while building): each agent clones the
+  repository under `.agents/<unit>/`, and `tools/ci.sh` gives each copy its own Compose project.
+
+**Where what was built differs from what was said**: the issue template lets a translation update the list
+of dependencies (`destination/lock/`, through `./conformance/check.sh --write-lock`) when its module needs a
+new library. The list is kept per module, so two pull requests on different modules change different lines;
+a conflict is still possible and is resolved at merge. Not yet tried on real pull requests.
+
 ## Planned steps of the method
 
 | # | Step | Status |
@@ -1004,4 +1046,8 @@ Moved on 2026-11-28 to its own file, `decision-log.md`, which every skill now wr
   project had never been built on. This closes the "not verified on another host" of the foundation report
   for a Linux amd64 Docker engine. The skills and these records were then committed and pushed.
 - **Next for the user**: run `/issues-2-java` in a new session.
+- **Asked by the user (2026-11-30)**: make sure the explanation of how issues and tests work together, and
+  of what keeps the agents apart, is written down. It was only summarised in this entry: it is now a section
+  near the top of this diary, in full, with the names of the files that implement each point and the one
+  place where what was built differs from what was said (the list of dependencies).
 
