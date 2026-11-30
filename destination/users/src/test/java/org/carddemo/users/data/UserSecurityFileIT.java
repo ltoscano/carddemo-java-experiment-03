@@ -14,35 +14,33 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javax.sql.DataSource;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.FileCondition;
 import org.carddemo.sharedcore.file.FileResult;
 import org.carddemo.sharedcore.file.StartMode;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
+import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * USRSEC on the real database, migrated with the loader's own migrations (the schema of the product, read from the
- * loader module's sources so that the two cannot drift). Expected values come from the sample data of the legacy, the
- * copybook, the collation vectors produced by executing COBOL, and the semantics the shared core promises
+ * loader module's sources so that the two cannot drift): {@link ProductDatabase}, the test database of every module.
+ * Expected values come from the sample data of the legacy, the copybook, the collation vectors produced by executing
+ * COBOL, and the semantics the shared core promises
  * ({@code shared-core/src/test/java/org/carddemo/sharedcore/file/KeyedFileSemanticsTest.java}); the CICS conditions are
  * from the IBM documentation and are not verified by execution (no CICS runs here).
  */
 class UserSecurityFileIT {
 
-    static final Path SAMPLE = Path.of(env("LEGACY_DIR"), "app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS");
+    static final Path SAMPLE = ProductDatabase.legacy().resolve("app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS");
 
-    static PostgreSQLContainer postgres;
-    static PGSimpleDataSource database;
+    static DataSource database;
     static JdbcClient sql;
 
     final Set<String> closed = new HashSet<>();
@@ -66,19 +64,8 @@ class UserSecurityFileIT {
 
     @BeforeAll
     static void startDatabase() {
-        postgres = new PostgreSQLContainer(ServiceImages.postgres());
-        postgres.start();
-        database = new PGSimpleDataSource();
-        database.setURL(postgres.getJdbcUrl());
-        database.setUser(postgres.getUsername());
-        database.setPassword(postgres.getPassword());
-        Flyway.configure().dataSource(database).locations("filesystem:../loader/src/main/resources/db/migration").load().migrate();
+        database = ProductDatabase.dataSource();
         sql = JdbcClient.create(database);
-    }
-
-    @AfterAll
-    static void stopDatabase() {
-        postgres.stop();
     }
 
     @BeforeEach
@@ -349,13 +336,5 @@ class UserSecurityFileIT {
 
     private static String text(byte[] record, int offset, int length) {
         return CodePage.CP037.decode(Arrays.copyOfRange(record, offset, offset + length));
-    }
-
-    private static String env(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(name + " is not set: run the tests with 'docker compose --profile test run --rm test'");
-        }
-        return value;
     }
 }

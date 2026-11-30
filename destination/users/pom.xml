@@ -13,6 +13,14 @@
       <artifactId>shared-core</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- The test database shared by the integration tests of every module (shared-core package testing, #74). -->
+    <dependency>
+      <groupId>org.carddemo</groupId>
+      <artifactId>shared-core</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
     <!-- data access of USRSEC (rule spring-jdbc) -->
     <dependency>
       <groupId>org.springframework</groupId>

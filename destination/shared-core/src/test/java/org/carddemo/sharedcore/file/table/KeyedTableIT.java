@@ -25,6 +25,7 @@ import org.carddemo.sharedcore.file.FileResult;
 import org.carddemo.sharedcore.file.KeyedFile;
 import org.carddemo.sharedcore.file.StartMode;
 import org.carddemo.sharedcore.file.table.TableLayout.AlternateIndex;
+import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;

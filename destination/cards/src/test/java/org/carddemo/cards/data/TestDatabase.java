@@ -13,46 +13,25 @@ import javax.sql.DataSource;
 import org.carddemo.sharedcore.codec.ColumnText;
 import org.carddemo.sharedcore.compare.Comparators;
 import org.carddemo.sharedcore.file.FileBarrier;
-import org.flywaydb.core.Flyway;
-import org.postgresql.ds.PGSimpleDataSource;
+import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 /**
- * One real PostgreSQL for the integration tests of this module, with the schema of the product: the migrations of
- * the loader, read from {@code ../loader} (the loader depends on this module, so this module cannot depend on it).
- * The image comes from the test service of compose.yaml (POSTGRES_IMAGE), as for every other module.
+ * The test database of this module and what the tests of this context do with it (empty and load its two files). The
+ * database itself is the one of every module ({@link ProductDatabase}, test-jar of the shared core): the schema of the
+ * product, from the migrations of the loader, on the image of the test service of compose.yaml.
  */
 final class TestDatabase {
-
-    private static DataSource dataSource;
 
     private TestDatabase() {
     }
 
-    static synchronized DataSource dataSource() {
-        if (dataSource == null) {
-            PostgreSQLContainer container = new PostgreSQLContainer(
-                    DockerImageName.parse(digestOnly(required("POSTGRES_IMAGE"))).asCompatibleSubstituteFor("postgres"));
-            container.start();
-            Runtime.getRuntime().addShutdownHook(new Thread(container::stop));
-            PGSimpleDataSource ds = new PGSimpleDataSource();
-            ds.setUrl(container.getJdbcUrl());
-            ds.setUser(container.getUsername());
-            ds.setPassword(container.getPassword());
-            Path migrations = Path.of("../loader/src/main/resources/db/migration").toAbsolutePath().normalize();
-            if (!Files.isDirectory(migrations)) {
-                throw new IllegalStateException("migrations of the loader not found at " + migrations);
-            }
-            Flyway.configure().dataSource(ds).locations("filesystem:" + migrations).load().migrate();
-            dataSource = ds;
-        }
-        return dataSource;
+    static DataSource dataSource() {
+        return ProductDatabase.dataSource();
     }
 
     static JdbcTemplate jdbc() {
-        return new JdbcTemplate(dataSource());
+        return ProductDatabase.jdbc();
     }
 
     static void empty() {
@@ -61,7 +40,7 @@ final class TestDatabase {
 
     /** The legacy tree, mounted read-only by the test service of compose.yaml. */
     static Path legacy() {
-        return Path.of(required("LEGACY_DIR"));
+        return ProductDatabase.legacy();
     }
 
     /** The records of a sample file of fixed length, as cp037 text (the fields of these two files are text or unsigned zoned digits). */
@@ -120,27 +99,5 @@ final class TestDatabase {
         public void open(String fileName) {
             closed.remove(fileName);
         }
-    }
-
-    private static String required(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(name + " is not set: run the tests with 'docker compose --profile test run --rm test'");
-        }
-        return value;
-    }
-
-    /** {@code name:tag@sha256:d} becomes {@code name@sha256:d}, as in the loader's tests. */
-    private static String digestOnly(String reference) {
-        int at = reference.indexOf("@sha256:");
-        if (at < 0) {
-            throw new IllegalStateException("image reference without digest: " + reference);
-        }
-        String name = reference.substring(0, at);
-        int colon = name.lastIndexOf(':');
-        if (colon > name.lastIndexOf('/')) {
-            name = name.substring(0, colon);
-        }
-        return name + reference.substring(at);
     }
 }
