@@ -26,9 +26,12 @@ the branch (`issues/metrics/<unit id>.metrics.json`), all in the repository. Not
 - **Never change what judges you**: `legacy/`, `references/`, `tests/`, `data/`,
   `destination/parity-tests/`, `destination/conformance/`, `tools/`, `.claude/`, `.github/`. The checks refuse
   a pull request that touches them, and a green obtained that way is worth nothing.
-- **One module.** Write under the module the issue names, and `destination/translated-programs.txt`. Not in
-  the shared core, not in another context, not in the contracts. If you need something they lack, that is
-  not yours to add: stop (see "When to stop").
+- **One module.** Write only where rule 2 of the issue says: for a program or a data unit, its module and
+  `destination/translated-programs.txt`; not in the shared core, not in another context, not in the
+  contracts. If you need something they lack, that is not yours to add: stop (see "When to stop"). A unit of
+  the **shared core** is the exception the issue itself states: it writes in the shared core, and in the
+  modules it names only to replace their local copies with what it moved; many units will build on it, so
+  its acceptance command names translated programs that must stay green with no test changed.
 - **Do not write what another agent would also write.** Before writing anything that is not specific to your
   unit (a way to read a file, to fill a screen, to convert a value, that the next program would need too),
   look for it in the shared core and in your module, and use it. If it is missing, a local copy is not the

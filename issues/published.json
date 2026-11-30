@@ -62,5 +62,8 @@
  "batch-schedule": 61,
  "online-queue-edges": 62,
  "ui-terminal": 63,
- "end-to-end": 64
+ "end-to-end": 64,
+ "shared-keyed-table": 70,
+ "shared-batch-files": 71,
+ "shared-online-pieces": 72
 }
