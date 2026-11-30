@@ -1228,3 +1228,17 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   pilot are in `main`. The two program issues are open and `ready`: #2 (`prog-CBACT02C`) and #16
   (`prog-COSGN00C`). Told the user to start the two sessions.
 
+
+## 2026-11-30: Docker disk space before the first translations (asked by the user)
+
+- Before starting the two translation agents the user asked whether everything was under control. Checked:
+  `main` green on GitHub, working copy in step, issues #2 and #16 ready; the Docker disk at 88%, close to the
+  90% above which the broker stops (what had hung an agent earlier, M46).
+- The user asked which images were in use and which belonged to other projects; both lists were given, with
+  the warning that the untagged images of postgres, artemis, temurin, node, python and nginx are this
+  project's (pulled by digest).
+- **Removed on the user's explicit instruction**, after checking that no container used them, with
+  `docker image rm` without force: `timesfm-demo`, `factotum-pandoc-api`, the 8 images `f08-approvazione-*`
+  and the 19 images `menb-*` of the earlier work (29 images). Nothing of this project was removed, no
+  volume, no container. The disk had already gone from 88% to 72% before the removal (not by this session).
+- The check of free space in `tools/ci.sh` (M46) is still owed.
