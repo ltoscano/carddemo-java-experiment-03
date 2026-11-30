@@ -1529,3 +1529,8 @@ Answers recorded as given, with their limits:
   never retried around; at the end the script returns what was merged and what stopped, and `next-wave`
   stays a step a person starts. Open points to try on one small wave before trusting it: measuring each
   subagent, the size of a wave against the disk, and whether a subagent follows a skill as a session does.
+- The user asked why `next-wave` could not be automatic. Answer: it can; leaving it to a person was caution
+  of the orchestration session, not a rule. Decision M61: it becomes a step of the loop (wave, reviews, next
+  wave, again), and the person is replaced by conditions that stop the loop: a stop that needs a change of
+  the method, `main` red, a spending limit, the size of a wave, a small wave after a new shared unit, a unit
+  stopped twice, anything irreversible.
