@@ -1626,3 +1626,8 @@ Answers recorded as given, with their limits:
 - The user asked what follows this wave. Sequence given: `/review-unit` (no number) when the three agents
   end, then "check" to this session, then `/next-wave` (expected: `ui-terminal`, the programs released by
   #85 and by the two data units), then its agents; after that wave, the loop is built and tried.
+- **The debt of I14 is being paid** on the user's request (M64): message descriptors by legacy field name on
+  `Task.MessageArrived` and `Reply.Message`; the harness compares the identity a scenario states for a message
+  put. Read first: how the three programs use the descriptor (they save message id and correlation id from
+  the MQGET and set them on the reply; COPAUA0C sets only the correlation id) and how the 65 scenarios of
+  the three programs state it (three spellings; 13 items with a body). Full checks running.
