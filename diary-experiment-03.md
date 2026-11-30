@@ -1582,3 +1582,6 @@ Answers recorded as given, with their limits:
   run: #57 is the first use.
 - #57 commented and relabelled `ready`. The seven units held for M62 (GR1) are released in the decisions;
   three of them are in `users`, to be opened by `next-wave`.
+- The user asked what "run `/review-unit` on the finished units" means. Explained: every agent ends either
+  with a pull request or with a stop, and never merges; `/review-unit` without a number reviews everything
+  `tools/queue.py status` shows as in review or stopped; with a number, that issue only.
