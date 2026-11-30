@@ -21,6 +21,7 @@ Translate the legacy program **COPAUS0C** (`legacy/app/app-authorization-ims-db2
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
+- `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
 Do not start before these are merged.

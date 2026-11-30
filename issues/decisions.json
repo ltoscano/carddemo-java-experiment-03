@@ -399,6 +399,21 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C && test \"$(grep -rlE 'PostgreSQLContainer' destination/shared-core/src/test destination/cards/src/test destination/users/src/test | wc -l | tr -d ' ')\" -le 1",
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
    "body": "Three test helpers do the same thing: `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/table/ProductDatabase.java`, `destination/cards/src/test/.../TestDatabase.java` and the test set-up of `destination/users` (`ServiceImages` and what uses it) each start PostgreSQL in Testcontainers and apply the loader's migrations. Provide it once, where every module's tests can use it (a test-jar of the shared core or a small test-support module declared in the parent: choose the lighter that the conformance rules and `destination/stack.json` allow, and say why), with the image taken from the one place the foundation fixed it; then make the three use it and delete their copies. Do not change what any test asserts: only how it obtains its database. The parity-tests module is protected and keeps its own. Other agents will build on this without seeing you: document in one paragraph how a new context's integration test obtains its database. When you are done, at most one file under the test sources of `shared-core`, `cards` and `users` names `PostgreSQLContainer` (the acceptance command counts them; today there are three). The modules `loader`, `batch` and `online` start their own for other purposes and are not part of this unit."
+  },
+  {
+   "id": "shared-online-abend-keys",
+   "title": "shared core: the abend routine, the key handling and the text and number functions of the online programs",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [
+    "cards"
+   ],
+   "after": [],
+   "covers": [],
+   "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
+   "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
+   "body": "The pathfinder COCRDSLC (pull request #83) wrote, in classes of their own under `destination/cards/src/main/java/org/carddemo/cards/online/pathfinder/` (310 lines, 9 tests in `PathfinderPiecesTest`), what other online programs copy: `CcWorkArea` (`CC-WORK-AREA` of `legacy/app/cpy/CVCRD01Y.cpy` with the paragraph `YYYY-STORE-PFKEY` of `CSSTRPFY.cpy` and the REDEFINES views), `AbendData` (ABEND-DATA of `CSMSG02Y.cpy`) and `AbendRoutine` (HANDLE ABEND LABEL, the paragraph ABEND-ROUTINE, its SEND options a parameter because COCRDUPC and COACTUPC add ERASE). Move them into the shared core (package `org.carddemo.sharedcore.online`, beside `CardDemoCommarea` and `Cics`), make COCRDSLC use them and delete the pathfinder package. Make them fit every program that copies them, not only COCRDSLC: CSMSG02Y is copied by COACTUPC, COACTVWC, COCRDSLC, COCRDUPC, COPAUS0C, COPAUS1C, COTRTUPC; CSSTRPFY and CVCRD01Y by COACTUPC, COACTVWC, COCRDLIC, COCRDSLC, COCRDUPC, COTRTLIC, COTRTUPC (`issues/common.json`); compare the ABEND-ROUTINE paragraphs of those programs and say in the pull request which differ and how the shared piece covers them.\n\nAlso provide, once, what nothing provides and several of those programs need: (1) the intrinsic functions `TRIM` (with LEADING / TRAILING), `LENGTH`, `NUMVAL` and `NUMVAL-C`, in `org.carddemo.sharedcore.codec.Functions` beside `upperCase` and `currentDate` (TRIM and LENGTH: COACTUPC, COCRDUPC, COTRTLIC, COTRTUPC; NUMVAL: COACTUPC, COPAUA0C, COTRN02C, COTRTUPC; NUMVAL-C: COACTUPC, CORPT00C, COTRN02C; list the exact uses with `grep -n -i 'FUNCTION' ` on those sources and cover the argument shapes they pass: blanks, signs, decimal point, currency sign, invalid text); (2) the attribute setting of `CSSETATY.cpy` (a `COPY ... REPLACING` template used 40 times by COACTUPC and by COTRTUPC: on an error or blank flag at reenter, the field turns red and a blank one shows `*`), as one method over `SymbolicMap`. Not here: `TEST-NUMVAL-C`, `LOWER-CASE` (COACTUPC only), `INTEGER-OF-DATE`, `DATE-OF-INTEGER` (CORPT00C only), `CSUTLDPY` and `CSUTLDWY` (date edits: only COACTUPC performs them; COTRTUPC copies CSUTLDWY and uses none of its fields): each is written by the one program that uses it.\n\n**Expected values of the functions come from executing COBOL**, not from the Java: write a small COBOL program under `destination/shared-core/src/test/resources/functions/` that applies each function to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`, same `cobc` options), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited) or from the COBOL run, each shown failing once. Eleven units wait for this one (prog-COACTUPC, prog-COACTVWC, prog-COCRDLIC, prog-COCRDUPC, prog-COPAUS0C, prog-COPAUS1C, prog-COTRTUPC, prog-COTRTLIC, prog-COTRN02C, prog-CORPT00C, prog-COPAUA0C): its names and behaviour are a contract for them. Do not change behaviour: COCRDSLC is translated and green on `main` and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
   }
  ],
  "exclusions": [
@@ -552,6 +567,61 @@
    "unit": "data-authorizations",
    "on": "loader-ims-database",
    "reason": "the data access of authorizations reads the IMS segment tables, which that unit creates (I2)"
+  },
+  {
+   "unit": "prog-COACTUPC",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COACTVWC",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COCRDLIC",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COCRDUPC",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COPAUS0C",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COPAUS1C",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COTRTUPC",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COTRTLIC",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COTRN02C",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-CORPT00C",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+  },
+  {
+   "unit": "prog-COPAUA0C",
+   "on": "shared-online-abend-keys",
+   "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
   }
  ],
  "pathfinders": [
@@ -561,19 +631,6 @@
   }
  ],
  "hold": [
-  {
-   "units": [
-    "prog-COACTUPC",
-    "prog-COACTVWC",
-    "prog-COCRDLIC",
-    "prog-COCRDUPC",
-    "prog-COPAUS0C",
-    "prog-COPAUS1C",
-    "prog-COTRTUPC",
-    "prog-COTRTLIC"
-   ],
-   "reason": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)"
-  },
   {
    "units": [
     "prog-CODATE01",

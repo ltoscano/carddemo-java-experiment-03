@@ -54,6 +54,25 @@
    "order": 2
   },
   {
+   "id": "shared-online-abend-keys",
+   "kind": "added",
+   "title": "shared core: the abend routine, the key handling and the text and number functions of the online programs",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [
+    "cards"
+   ],
+   "covers": [],
+   "body": "The pathfinder COCRDSLC (pull request #83) wrote, in classes of their own under `destination/cards/src/main/java/org/carddemo/cards/online/pathfinder/` (310 lines, 9 tests in `PathfinderPiecesTest`), what other online programs copy: `CcWorkArea` (`CC-WORK-AREA` of `legacy/app/cpy/CVCRD01Y.cpy` with the paragraph `YYYY-STORE-PFKEY` of `CSSTRPFY.cpy` and the REDEFINES views), `AbendData` (ABEND-DATA of `CSMSG02Y.cpy`) and `AbendRoutine` (HANDLE ABEND LABEL, the paragraph ABEND-ROUTINE, its SEND options a parameter because COCRDUPC and COACTUPC add ERASE). Move them into the shared core (package `org.carddemo.sharedcore.online`, beside `CardDemoCommarea` and `Cics`), make COCRDSLC use them and delete the pathfinder package. Make them fit every program that copies them, not only COCRDSLC: CSMSG02Y is copied by COACTUPC, COACTVWC, COCRDSLC, COCRDUPC, COPAUS0C, COPAUS1C, COTRTUPC; CSSTRPFY and CVCRD01Y by COACTUPC, COACTVWC, COCRDLIC, COCRDSLC, COCRDUPC, COTRTLIC, COTRTUPC (`issues/common.json`); compare the ABEND-ROUTINE paragraphs of those programs and say in the pull request which differ and how the shared piece covers them.\n\nAlso provide, once, what nothing provides and several of those programs need: (1) the intrinsic functions `TRIM` (with LEADING / TRAILING), `LENGTH`, `NUMVAL` and `NUMVAL-C`, in `org.carddemo.sharedcore.codec.Functions` beside `upperCase` and `currentDate` (TRIM and LENGTH: COACTUPC, COCRDUPC, COTRTLIC, COTRTUPC; NUMVAL: COACTUPC, COPAUA0C, COTRN02C, COTRTUPC; NUMVAL-C: COACTUPC, CORPT00C, COTRN02C; list the exact uses with `grep -n -i 'FUNCTION' ` on those sources and cover the argument shapes they pass: blanks, signs, decimal point, currency sign, invalid text); (2) the attribute setting of `CSSETATY.cpy` (a `COPY ... REPLACING` template used 40 times by COACTUPC and by COTRTUPC: on an error or blank flag at reenter, the field turns red and a blank one shows `*`), as one method over `SymbolicMap`. Not here: `TEST-NUMVAL-C`, `LOWER-CASE` (COACTUPC only), `INTEGER-OF-DATE`, `DATE-OF-INTEGER` (CORPT00C only), `CSUTLDPY` and `CSUTLDWY` (date edits: only COACTUPC performs them; COTRTUPC copies CSUTLDWY and uses none of its fields): each is written by the one program that uses it.\n\n**Expected values of the functions come from executing COBOL**, not from the Java: write a small COBOL program under `destination/shared-core/src/test/resources/functions/` that applies each function to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`, same `cobc` options), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited) or from the COBOL run, each shown failing once. Eleven units wait for this one (prog-COACTUPC, prog-COACTVWC, prog-COCRDLIC, prog-COCRDUPC, prog-COPAUS0C, prog-COPAUS1C, prog-COTRTUPC, prog-COTRTLIC, prog-COTRN02C, prog-CORPT00C, prog-COPAUA0C): its names and behaviour are a contract for them. Do not change behaviour: COCRDSLC is translated and green on `main` and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only.",
+   "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
+   "depends_on": [],
+   "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
+   "place": 3,
+   "order": 3
+  },
+  {
    "id": "shared-online-pieces",
    "kind": "added",
    "title": "shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)",
@@ -78,8 +97,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
-   "place": 3,
-   "order": 3
+   "place": 4,
+   "order": 4
   },
   {
    "id": "shared-test-database",
@@ -104,8 +123,8 @@
     "shared-keyed-table"
    ],
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
-   "place": 4,
-   "order": 4
+   "place": 5,
+   "order": 5
   },
   {
    "id": "data-cards",
@@ -222,7 +241,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 5
+   "order": 6
   },
   {
    "id": "prog-CBACT02C",
@@ -273,7 +292,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 6
+   "order": 7
   },
   {
    "id": "prog-CBACT03C",
@@ -317,7 +336,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 7
+   "order": 8
   },
   {
    "id": "prog-COCRDSLC",
@@ -383,7 +402,7 @@
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
    "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
-   "order": 8
+   "order": 9
   },
   {
    "id": "prog-COCRDLIC",
@@ -428,12 +447,12 @@
    ],
    "depends_on": [
     "data-cards",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 9
+   "order": 10
   },
   {
    "id": "prog-COCRDUPC",
@@ -482,12 +501,12 @@
    ],
    "depends_on": [
     "data-cards",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 10
+   "order": 11
   },
   {
    "id": "prog-COBSWAIT",
@@ -528,7 +547,7 @@
    ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 11
+   "order": 12
   },
   {
    "id": "prog-COADM01C",
@@ -581,7 +600,7 @@
    ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 12
+   "order": 13
   },
   {
    "id": "prog-COMEN01C",
@@ -637,7 +656,7 @@
    ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 13
+   "order": 14
   },
   {
    "id": "prog-CODATE01",
@@ -682,7 +701,7 @@
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
    "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
-   "order": 14
+   "order": 15
   },
   {
    "id": "data-transaction-types",
@@ -704,7 +723,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 15
+   "order": 16
   },
   {
    "id": "prog-COBTUPDT",
@@ -746,7 +765,7 @@
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 16
+   "order": 17
   },
   {
    "id": "prog-COTRTUPC",
@@ -795,12 +814,12 @@
    ],
    "depends_on": [
     "data-transaction-types",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 17
+   "order": 18
   },
   {
    "id": "prog-COTRTLIC",
@@ -848,12 +867,12 @@
    ],
    "depends_on": [
     "data-transaction-types",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 18
+   "order": 19
   },
   {
    "id": "data-users",
@@ -874,7 +893,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 19
+   "order": 20
   },
   {
    "id": "prog-COSGN00C",
@@ -938,7 +957,7 @@
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 20
+   "order": 21
   },
   {
    "id": "prog-COUSR01C",
@@ -989,7 +1008,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 21
+   "order": 22
   },
   {
    "id": "prog-COUSR03C",
@@ -1035,7 +1054,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 22
+   "order": 23
   },
   {
    "id": "prog-COUSR02C",
@@ -1084,7 +1103,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 23
+   "order": 24
   },
   {
    "id": "prog-COUSR00C",
@@ -1136,7 +1155,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 24
+   "order": 25
   },
   {
    "id": "data-accounts",
@@ -1267,7 +1286,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 25
+   "order": 26
   },
   {
    "id": "prog-CBCUS01C",
@@ -1307,7 +1326,7 @@
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 26
+   "order": 27
   },
   {
    "id": "prog-CBSTM03B",
@@ -1355,7 +1374,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 27
+   "order": 28
   },
   {
    "id": "prog-CBACT01C",
@@ -1402,7 +1421,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 28
+   "order": 29
   },
   {
    "id": "prog-COACCT01",
@@ -1445,7 +1464,7 @@
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
    "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
-   "order": 29
+   "order": 30
   },
   {
    "id": "prog-CBSTM03A",
@@ -1505,7 +1524,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 30
+   "order": 31
   },
   {
    "id": "prog-COACTVWC",
@@ -1567,12 +1586,12 @@
    "depends_on": [
     "data-accounts",
     "data-cards",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 31
+   "order": 32
   },
   {
    "id": "prog-COACTUPC",
@@ -1637,12 +1656,12 @@
    "depends_on": [
     "data-accounts",
     "data-cards",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 32
+   "order": 33
   },
   {
    "id": "data-transactions",
@@ -1688,7 +1707,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 33
+   "order": 34
   },
   {
    "id": "prog-CSUTLDTC",
@@ -1723,7 +1742,7 @@
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 34
+   "order": 35
   },
   {
    "id": "prog-COTRN01C",
@@ -1771,7 +1790,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 35
+   "order": 36
   },
   {
    "id": "prog-CBTRN01C",
@@ -1834,7 +1853,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 36
+   "order": 37
   },
   {
    "id": "prog-COBIL00C",
@@ -1893,7 +1912,7 @@
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 37
+   "order": 38
   },
   {
    "id": "prog-CBTRN03C",
@@ -1960,7 +1979,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 38
+   "order": 39
   },
   {
    "id": "prog-CORPT00C",
@@ -2009,11 +2028,12 @@
    "depends_on": [
     "data-transactions",
     "prog-CSUTLDTC",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 39
+   "order": 40
   },
   {
    "id": "prog-CBACT04C",
@@ -2077,7 +2097,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 40
+   "order": 41
   },
   {
    "id": "prog-COTRN00C",
@@ -2129,7 +2149,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 41
+   "order": 42
   },
   {
    "id": "prog-CBTRN02C",
@@ -2200,7 +2220,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 42
+   "order": 43
   },
   {
    "id": "prog-COTRN02C",
@@ -2251,11 +2271,12 @@
     "data-cards",
     "data-transactions",
     "prog-CSUTLDTC",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 43
+   "order": 44
   },
   {
    "id": "data-export-import",
@@ -2282,7 +2303,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 44
+   "order": 45
   },
   {
    "id": "prog-CBIMPORT",
@@ -2334,7 +2355,7 @@
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 45
+   "order": 46
   },
   {
    "id": "prog-CBEXPORT",
@@ -2391,7 +2412,7 @@
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 46
+   "order": 47
   },
   {
    "id": "loader-batch-metadata",
@@ -2408,7 +2429,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 47
+   "order": 48
   },
   {
    "id": "batch-job-runner",
@@ -2447,7 +2468,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 48
+   "order": 49
   },
   {
    "id": "batch-external-edges",
@@ -2469,7 +2490,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 49
+   "order": 50
   },
   {
    "id": "loader-db2-sample-rows",
@@ -2491,7 +2512,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 50
+   "order": 51
   },
   {
    "id": "loader-ims-database",
@@ -2514,7 +2535,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 51
+   "order": 52
   },
   {
    "id": "data-authorizations",
@@ -2539,7 +2560,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 52
+   "order": 53
   },
   {
    "id": "prog-COPAUS2C",
@@ -2582,7 +2603,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
    "place": 2,
-   "order": 53
+   "order": 54
   },
   {
    "id": "prog-PAUDBUNL",
@@ -2630,7 +2651,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
    "place": 3,
-   "order": 54
+   "order": 55
   },
   {
    "id": "prog-DBUNLDGS",
@@ -2681,7 +2702,7 @@
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
    "place": 4,
-   "order": 55
+   "order": 56
   },
   {
    "id": "prog-PAUDBLOD",
@@ -2732,7 +2753,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
    "place": 5,
-   "order": 56
+   "order": 57
   },
   {
    "id": "prog-CBPAUP0C",
@@ -2777,7 +2798,7 @@
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
    "place": 6,
-   "order": 57
+   "order": 58
   },
   {
    "id": "prog-COPAUS1C",
@@ -2829,12 +2850,12 @@
    "depends_on": [
     "data-authorizations",
     "prog-COPAUS2C",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 7,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 58
+   "order": 59
   },
   {
    "id": "prog-COPAUA0C",
@@ -2893,12 +2914,13 @@
     "data-accounts",
     "data-authorizations",
     "data-cards",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 8,
    "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
-   "order": 59
+   "order": 60
   },
   {
    "id": "prog-COPAUS0C",
@@ -2959,12 +2981,12 @@
     "data-accounts",
     "data-authorizations",
     "data-cards",
+    "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 9,
-   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
-   "order": 60
+   "order": 61
   },
   {
    "id": "online-gateway",
@@ -2991,7 +3013,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 61
+   "order": 62
   },
   {
    "id": "batch-dataset-jobs",
@@ -3027,7 +3049,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 62
+   "order": 63
   },
   {
    "id": "batch-internal-reader",
@@ -3051,7 +3073,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 63
+   "order": 64
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -3083,7 +3105,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 64
+   "order": 65
   },
   {
    "id": "batch-schedule",
@@ -3113,7 +3135,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 65
+   "order": 66
   },
   {
    "id": "online-queue-edges",
@@ -3138,7 +3160,7 @@
    "reason": "decision-log.md, row I7, I14.",
    "place": 2,
    "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
-   "order": 66
+   "order": 67
   },
   {
    "id": "ui-terminal",
@@ -3157,7 +3179,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 67
+   "order": 68
   },
   {
    "id": "end-to-end",
@@ -3238,7 +3260,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 68
+   "order": 69
   }
  ],
  "decisions_applied": {
@@ -3642,6 +3664,21 @@
     "acceptance": "tools/ci.sh CBACT02C COSGN00C && test \"$(grep -rlE 'PostgreSQLContainer' destination/shared-core/src/test destination/cards/src/test destination/users/src/test | wc -l | tr -d ' ')\" -le 1",
     "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
     "body": "Three test helpers do the same thing: `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/table/ProductDatabase.java`, `destination/cards/src/test/.../TestDatabase.java` and the test set-up of `destination/users` (`ServiceImages` and what uses it) each start PostgreSQL in Testcontainers and apply the loader's migrations. Provide it once, where every module's tests can use it (a test-jar of the shared core or a small test-support module declared in the parent: choose the lighter that the conformance rules and `destination/stack.json` allow, and say why), with the image taken from the one place the foundation fixed it; then make the three use it and delete their copies. Do not change what any test asserts: only how it obtains its database. The parity-tests module is protected and keeps its own. Other agents will build on this without seeing you: document in one paragraph how a new context's integration test obtains its database. When you are done, at most one file under the test sources of `shared-core`, `cards` and `users` names `PostgreSQLContainer` (the acceptance command counts them; today there are three). The modules `loader`, `batch` and `online` start their own for other purposes and are not part of this unit."
+   },
+   {
+    "id": "shared-online-abend-keys",
+    "title": "shared core: the abend routine, the key handling and the text and number functions of the online programs",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "cards"
+    ],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
+    "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
+    "body": "The pathfinder COCRDSLC (pull request #83) wrote, in classes of their own under `destination/cards/src/main/java/org/carddemo/cards/online/pathfinder/` (310 lines, 9 tests in `PathfinderPiecesTest`), what other online programs copy: `CcWorkArea` (`CC-WORK-AREA` of `legacy/app/cpy/CVCRD01Y.cpy` with the paragraph `YYYY-STORE-PFKEY` of `CSSTRPFY.cpy` and the REDEFINES views), `AbendData` (ABEND-DATA of `CSMSG02Y.cpy`) and `AbendRoutine` (HANDLE ABEND LABEL, the paragraph ABEND-ROUTINE, its SEND options a parameter because COCRDUPC and COACTUPC add ERASE). Move them into the shared core (package `org.carddemo.sharedcore.online`, beside `CardDemoCommarea` and `Cics`), make COCRDSLC use them and delete the pathfinder package. Make them fit every program that copies them, not only COCRDSLC: CSMSG02Y is copied by COACTUPC, COACTVWC, COCRDSLC, COCRDUPC, COPAUS0C, COPAUS1C, COTRTUPC; CSSTRPFY and CVCRD01Y by COACTUPC, COACTVWC, COCRDLIC, COCRDSLC, COCRDUPC, COTRTLIC, COTRTUPC (`issues/common.json`); compare the ABEND-ROUTINE paragraphs of those programs and say in the pull request which differ and how the shared piece covers them.\n\nAlso provide, once, what nothing provides and several of those programs need: (1) the intrinsic functions `TRIM` (with LEADING / TRAILING), `LENGTH`, `NUMVAL` and `NUMVAL-C`, in `org.carddemo.sharedcore.codec.Functions` beside `upperCase` and `currentDate` (TRIM and LENGTH: COACTUPC, COCRDUPC, COTRTLIC, COTRTUPC; NUMVAL: COACTUPC, COPAUA0C, COTRN02C, COTRTUPC; NUMVAL-C: COACTUPC, CORPT00C, COTRN02C; list the exact uses with `grep -n -i 'FUNCTION' ` on those sources and cover the argument shapes they pass: blanks, signs, decimal point, currency sign, invalid text); (2) the attribute setting of `CSSETATY.cpy` (a `COPY ... REPLACING` template used 40 times by COACTUPC and by COTRTUPC: on an error or blank flag at reenter, the field turns red and a blank one shows `*`), as one method over `SymbolicMap`. Not here: `TEST-NUMVAL-C`, `LOWER-CASE` (COACTUPC only), `INTEGER-OF-DATE`, `DATE-OF-INTEGER` (CORPT00C only), `CSUTLDPY` and `CSUTLDWY` (date edits: only COACTUPC performs them; COTRTUPC copies CSUTLDWY and uses none of its fields): each is written by the one program that uses it.\n\n**Expected values of the functions come from executing COBOL**, not from the Java: write a small COBOL program under `destination/shared-core/src/test/resources/functions/` that applies each function to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`, same `cobc` options), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited) or from the COBOL run, each shown failing once. Eleven units wait for this one (prog-COACTUPC, prog-COACTVWC, prog-COCRDLIC, prog-COCRDUPC, prog-COPAUS0C, prog-COPAUS1C, prog-COTRTUPC, prog-COTRTLIC, prog-COTRN02C, prog-CORPT00C, prog-COPAUA0C): its names and behaviour are a contract for them. Do not change behaviour: COCRDSLC is translated and green on `main` and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
    }
   ],
   "exclusions": [
@@ -3795,6 +3832,61 @@
     "unit": "data-authorizations",
     "on": "loader-ims-database",
     "reason": "the data access of authorizations reads the IMS segment tables, which that unit creates (I2)"
+   },
+   {
+    "unit": "prog-COACTUPC",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COACTVWC",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COCRDLIC",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COCRDUPC",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COPAUS0C",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COPAUS1C",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COTRTUPC",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COTRTLIC",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COTRN02C",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-CORPT00C",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
+   },
+   {
+    "unit": "prog-COPAUA0C",
+    "on": "shared-online-abend-keys",
+    "reason": "uses the abend routine, the key handling, CSSETATY or the functions TRIM, LENGTH, NUMVAL, NUMVAL-C, which that unit puts in the shared core (NW1-1, NW1-2)"
    }
   ],
   "pathfinders": [
@@ -3804,19 +3896,6 @@
    }
   ],
   "hold": [
-   {
-    "units": [
-     "prog-COACTUPC",
-     "prog-COACTVWC",
-     "prog-COCRDLIC",
-     "prog-COCRDUPC",
-     "prog-COPAUS0C",
-     "prog-COPAUS1C",
-     "prog-COTRTUPC",
-     "prog-COTRTLIC"
-    ],
-    "reason": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)"
-   },
    {
     "units": [
      "prog-CODATE01",

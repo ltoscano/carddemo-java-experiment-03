@@ -20,6 +20,7 @@ Translate the legacy program **CORPT00C** (`legacy/app/cbl/CORPT00C.cbl`, 649 li
 
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
 - `prog-CSUTLDTC`: CSUTLDTC: translate (subprogram, 157 lines)
+- `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
 Do not start before these are merged.

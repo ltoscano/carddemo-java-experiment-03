@@ -1585,3 +1585,22 @@ Answers recorded as given, with their limits:
 - The user asked what "run `/review-unit` on the finished units" means. Explained: every agent ends either
   with a pull request or with a stop, and never merges; `/review-unit` without a number reviews everything
   `tools/queue.py status` shows as in review or stopped; with a number, that issue only.
+
+### First run of `next-wave`: wave 1 (30 November)
+
+- **`/next-wave`**, first run, in this session: 444 s / 1.98 USD (`issues/waves/1.md.metrics.json`). Report
+  `issues/waves/1.md`; decisions NW1-1 to NW1-4.
+- What the reviews of #4 and #57 taught: the pathfinder's three pieces go into a new shared unit,
+  `shared-online-abend-keys` (#85), which also takes TRIM, LENGTH, NUMVAL, NUMVAL-C and CSSETATY, used by two to
+  four online programs each and written by nobody (the pathfinder said so). Left to their single user:
+  TEST-NUMVAL-C, LOWER-CASE, CSUTLDPY/CSUTLDWY (COACTUPC), INTEGER-OF-DATE, DATE-OF-INTEGER (CORPT00C).
+- The hold of M59 became 11 dependencies on #85 (NW1-2): lifted by the merge, not by memory.
+- Found while cutting it: `destination/tools/` is protected, so the agent cannot add the functions to the
+  foundation's `VECTORS.cbl`; it runs its own COBOL program in the reference image instead (NW1-3).
+- Opened, on `main` green at `3d32e84`: #85, #21 `data-accounts`, #29 `data-transactions`. Five units offered
+  by the queue left for wave 2 (NW1-4: four agents at once with #57, Docker VM 8 GB / 6 CPUs, 33 GB free).
+- Owed and not done: the `method` pull request of I14 (message identity), which keeps CODATE01, COACCT01,
+  COPAUA0C and `online-queue-edges` on hold.
+- Not measured: whether the machine holds four agents at once; this wave is the first measure.
+- Mistake made and corrected before the commit: the report first said 31 units waiting; `tools/queue.py next`
+  says 43.
