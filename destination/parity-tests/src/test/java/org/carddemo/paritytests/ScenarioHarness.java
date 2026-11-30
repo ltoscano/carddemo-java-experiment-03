@@ -312,7 +312,8 @@ final class ScenarioHarness {
             String map = Optional.ofNullable(Json.text(w.get("map"))).orElse(Json.text(s.given().path("screen").get("map")));
             stimulus = new Task.KeyPressed(Aid.valueOf(w.get("aid").asString()), Optional.ofNullable(map), terminal(s, map, previous, setup));
         } else if (w.has("message")) {
-            stimulus = new Task.MessageArrived(Json.text(w.get("message").get("queue")), Json.text(w.get("message").get("body")));
+            stimulus = new Task.MessageArrived(Json.text(w.get("message").get("queue")), Json.text(w.get("message").get("body")),
+                    descriptor(w.get("message")));
         } else {
             commarea.putAll(strings(w.path("link").get("commarea")));
             stimulus = new Task.Called();
@@ -744,6 +745,44 @@ final class ScenarioHarness {
                 d.add("messages put: expected " + puts + ", got " + got);
             }
         }
+        // the identity a scenario states for a message put (M64): some message put on that queue must carry it
+        List<Reply.Message> put = o.reply() == null ? List.of() : o.reply().messages();
+        for (JsonNode m : Json.items(t.get("messages"))) {
+            // only for an item compared as a message put (it has a body, see said): the others state too little to be matched
+            Map<String, String> want = m.isObject() && m.has("body") ? descriptor(m) : Map.of();
+            String queue = m.isObject() ? Json.text(m.get("queue")) : null;
+            if (!want.isEmpty() && put.stream().filter(g -> queue == null || queue.equals(g.queue())).noneMatch(g -> carries(g.descriptor(), want))) {
+                d.add("message put" + (queue == null ? "" : " on " + queue) + ": descriptor " + want + " expected, got "
+                        + put.stream().filter(g -> queue == null || queue.equals(g.queue())).map(Reply.Message::descriptor).toList());
+            }
+        }
+    }
+
+    /** The fields of a message descriptor that say whose message it is: the only ones a scenario is held to (M64). */
+    static final List<String> IDENTITY = List.of("MQMD-MSGID", "MQMD-CORRELID", "MQMD-REPLYTOQ");
+
+    /**
+     * The identity an item states: under {@code descriptor} or {@code descriptor_at_call}, or as keys of the item
+     * itself (the three spellings the scenarios use). Other fields of a descriptor (format, options) are stated as names
+     * of constants, not as values, and are not compared.
+     */
+    static Map<String, String> descriptor(JsonNode item) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (JsonNode from : new JsonNode[] {item, item == null ? null : item.get("descriptor"), item == null ? null : item.get("descriptor_at_call")}) {
+            if (from != null && from.isObject()) {
+                for (String k : IDENTITY) {
+                    if (from.path(k).isString()) {
+                        out.put(k, from.get(k).asString());
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Whether a descriptor holds every field wanted; fixed-length fields: trailing spaces do not count. */
+    static boolean carries(Map<String, String> got, Map<String, String> want) {
+        return want.entrySet().stream().allMatch(e -> got.get(e.getKey()) != null && e.getValue().stripTrailing().equals(got.get(e.getKey()).stripTrailing()));
     }
 
     /** output_contains: for a batch program, each text must be in a line of the job log; for an online program it is not compared (P9). */
