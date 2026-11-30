@@ -25,6 +25,9 @@ was opened, what was held back and why) with its `.metrics.json`.
   containers; check `docker system df` and the free disk) and by what a review can absorb. Start small after
   any change of the method: the first wave after a change is a trial of that change.
 - **Nothing is opened on a red `main`.**
+- **Several sessions share this folder.** Commit only the files you wrote, by name (`git add <file> ...`,
+  never `git add -A` or `git commit -a`), and `git pull --rebase` before every push: another session may have
+  uncommitted work here, and a sweeping commit takes it under your message.
 - **Everything written is in English**; talk to the user in their language.
 
 ## Procedure

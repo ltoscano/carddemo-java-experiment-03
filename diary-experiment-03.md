@@ -1631,3 +1631,9 @@ Answers recorded as given, with their limits:
   put. Read first: how the three programs use the descriptor (they save message id and correlation id from
   the MQGET and set them on the reply; COPAUA0C sets only the correlation id) and how the 65 scenarios of
   the three programs state it (three spellings; 13 items with a body). Full checks running.
+- **Mistake of the orchestration session, and the rule drawn from it**: its commit `d3eda10`, made with
+  `git add -A`, took in the uncommitted work of the review session running in the same folder (the review
+  record of #57 after its merge and its rows in `decision-log.md`). Nothing is lost or wrong in content; the
+  work of another session went under this session's message. Rule added to `CLAUDE.md`, `review-unit` and
+  `next-wave`: commit only one's own files by name, rebase before pushing. The loop to come must give each
+  step its own clone, as the agents have.

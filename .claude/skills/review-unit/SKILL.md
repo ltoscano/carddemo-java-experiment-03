@@ -32,6 +32,9 @@ was done) with its `.metrics.json`.
   change of the method").
 - **Merging cannot be undone cheaply.** Merge only what passed everything below. Never force, never delete a
   branch that is not merged.
+- **Several sessions share this folder.** Commit only the files you wrote, by name (`git add <file> ...`,
+  never `git add -A` or `git commit -a`), and `git pull --rebase` before every push: another session may have
+  uncommitted work here, and a sweeping commit takes it under your message.
 - **Everything written is in English**; talk to the user in their language.
 
 ## Procedure

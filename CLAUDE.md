@@ -110,6 +110,12 @@ how the work is cut, not something agents are asked to coordinate.
 - Every pull request lists what it wrote that is not specific to its unit, so that a repetition is seen at
   the first merge, not at the tenth.
 
+## Several sessions write in this folder
+
+The orchestration session, a review and the opening of a wave may run at the same time in this working copy
+(agents that implement an issue work in their own clone). Each commits only the files it wrote, by name, never
+with `git add -A` or `git commit -a`, and rebases on the remote before pushing.
+
 ## Keep the method light
 
 The method has to work on systems with thousands of programs. Before adding a step, a file, a format or a
