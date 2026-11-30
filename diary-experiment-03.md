@@ -1689,3 +1689,6 @@ Answers recorded as given, with their limits:
   application (IPv6), `127.0.0.1` reaches the other program. The address to give is `http://localhost:8080/`.
 - The menu options lead to programs not translated yet: the region answers as CICS does for a program that
   is not installed. They come with the next waves.
+- The user started `/next-wave` (second run: wave 2). Sequence given for what follows: the agents it names,
+  `/review-unit`, "check" here; meanwhile this session builds the loop (M61) and the free-space check (M46),
+  to be tried on wave 3.
