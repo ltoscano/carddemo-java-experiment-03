@@ -10,22 +10,27 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import javax.sql.DataSource;
+import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.online.Cics;
 import org.carddemo.sharedcore.program.Abend;
 import org.carddemo.sharedcore.program.OnlineProgram;
 import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Responses;
 import org.carddemo.sharedcore.program.Task;
+import org.carddemo.sharedcore.uow.TaskUnitOfWork;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * What the CICS region did around one task (decision I5): the transaction routed to its program by the CSD, the
- * XCTL of each reply carried out in the same task, one unit of work for the task (S13: committed when the task ends
- * normally, rolled back on an abend), and the messages the task put handed to their queues only after the commit.
- * The region keeps nothing between tasks: the pseudo-conversation of a terminal is kept by {@link Terminals}.
+ * XCTL of each reply carried out in the same task, one unit of work for the task (S13: a {@link TaskUnitOfWork} that
+ * every program of the task receives, so that its SYNCPOINT commits and its SYNCPOINT ROLLBACK undoes; committed when
+ * the task ends normally, rolled back to the last SYNCPOINT on an abend), the file states of the region given to every
+ * program (S5: a file closed by the operator answers NOTOPEN at the command), and the messages the task put handed to
+ * their queues only after the final commit. The region keeps nothing between tasks: the pseudo-conversation of a
+ * terminal is kept by {@link Terminals}.
  *
  * <p>What the region answers where the program has no say, as CICS does (IBM documentation, not verified by
  * execution: no CICS runs here):
@@ -82,19 +87,23 @@ public final class Region {
     private final Csd csd;
     private final Function<String, Optional<OnlineProgram>> programs;
     private final DataSource database;
-    private final TransactionTemplate unitOfWork;
+    private final FileBarrier files;
+    private final PlatformTransactionManager transactions;
     private final Queues queues;
     private final Clock clock;
 
     /**
      * @param programs the installed programs by name: {@link org.carddemo.sharedcore.program.Programs#online} in the
      *                 application
+     * @param files    the file states of the region ({@link FileStates} in the application)
      */
-    public Region(Csd csd, Function<String, Optional<OnlineProgram>> programs, DataSource database, Queues queues, Clock clock) {
+    public Region(Csd csd, Function<String, Optional<OnlineProgram>> programs, DataSource database, FileBarrier files,
+            Queues queues, Clock clock) {
         this.csd = csd;
         this.programs = programs;
         this.database = database;
-        this.unitOfWork = new TransactionTemplate(new DataSourceTransactionManager(database));
+        this.files = files;
+        this.transactions = new DataSourceTransactionManager(database);
         this.queues = queues;
         this.clock = clock;
     }
@@ -118,13 +127,19 @@ public final class Region {
         List<ProgramRun> runs = new ArrayList<>();
         List<Reply.Send> sends = new ArrayList<>();
         List<Reply.Message> messages = new ArrayList<>();
-        End end = unitOfWork.execute(status -> {
-            End e = programs(transactionId, definition.get().program(), commarea, key, runs, sends, messages);
-            if (e.kind() != EndKind.RETURN) {
-                status.setRollbackOnly();
-            }
-            return e;
-        });
+        TaskUnitOfWork unitOfWork = new TaskUnitOfWork(transactions);   // begins the unit of work of the task
+        End end;
+        try {
+            end = programs(transactionId, definition.get().program(), commarea, key, unitOfWork, runs, sends, messages);
+        } catch (RuntimeException | Error failure) {
+            unitOfWork.abandon();
+            throw failure;
+        }
+        if (end.kind() == EndKind.RETURN) {
+            unitOfWork.end();
+        } else {
+            unitOfWork.abandon();                // back to the last SYNCPOINT of the task
+        }
         if (end.kind() == EndKind.RETURN && !messages.isEmpty()) {
             queues.put(List.copyOf(messages));   // after the commit only (S13)
         }
@@ -132,7 +147,7 @@ public final class Region {
     }
 
     private End programs(String transactionId, String first, Optional<Map<String, String>> commarea, Task.KeyPressed key,
-            List<ProgramRun> runs, List<Reply.Send> sends, List<Reply.Message> messages) {
+            TaskUnitOfWork unitOfWork, List<ProgramRun> runs, List<Reply.Send> sends, List<Reply.Message> messages) {
         String name = first;
         Optional<Map<String, String>> received = commarea;
         while (true) {
@@ -146,7 +161,8 @@ public final class Region {
             }
             Reply reply;
             try {
-                reply = program.get().handle(new Task(transactionId, received, key, clock, database, Responses.NONE, Map.of()));
+                reply = program.get().handle(new Task(transactionId, received, key, clock, database, files, unitOfWork,
+                        Responses.NONE, Map.of()));
             } catch (Abend a) {
                 runs.add(new ProgramRun(name, true, Optional.empty()));
                 a.before().ifPresent(b -> sends.addAll(b.sends()));   // what it sent before EXEC CICS ABEND (PC8)

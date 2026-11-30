@@ -24,6 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
+import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.program.Abend;
 import org.carddemo.sharedcore.program.Aid;
 import org.carddemo.sharedcore.program.OnlineProgram;
@@ -32,6 +33,7 @@ import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Responses;
 import org.carddemo.sharedcore.program.Task;
 import org.carddemo.sharedcore.testing.ProductDatabase;
+import org.carddemo.sharedcore.uow.TaskUnitOfWork;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -326,9 +328,15 @@ class TerminalGatewayIT {
         String map = when.has("map") ? when.get("map").asString() : null;
         Map<String, String> fields = strings(when.get("fields"));
         OnlineProgram cosgn00c = Programs.online("COSGN00C").orElseThrow();
-        Reply direct = cosgn00c.handle(new Task("CC00", firstEntry ? Optional.empty() : Optional.of(strings(given.get("commarea"))),
-                new Task.KeyPressed(aid, Optional.ofNullable(map), fields), Clock.fixed(SCENARIO_CLOCK, ZoneOffset.UTC),
-                ProductDatabase.dataSource(), Responses.NONE, Map.of()));
+        TaskUnitOfWork directUnit = TaskUnitOfWork.over(ProductDatabase.dataSource());
+        Reply direct;
+        try {
+            direct = cosgn00c.handle(new Task("CC00", firstEntry ? Optional.empty() : Optional.of(strings(given.get("commarea"))),
+                    new Task.KeyPressed(aid, Optional.ofNullable(map), fields), Clock.fixed(SCENARIO_CLOCK, ZoneOffset.UTC),
+                    ProductDatabase.dataSource(), FileBarrier.ALWAYS_OPEN, directUnit, Responses.NONE, Map.of()));
+        } finally {
+            directUnit.abandon();   // COSGN00C only reads; nothing of the direct call stays
+        }
 
         // through the API: CC00 typed on a clear screen; with a commarea, the key of the scenario after the first entry
         String terminal = open();
@@ -512,8 +520,8 @@ class TerminalGatewayIT {
     }
 
     Region regionWith(Map<String, OnlineProgram> installed) {
-        return new Region(Csd.installed(), n -> Optional.ofNullable(installed.get(n)), ProductDatabase.dataSource(), queues,
-                Clock.fixed(SCENARIO_CLOCK, ZoneOffset.UTC));
+        return new Region(Csd.installed(), n -> Optional.ofNullable(installed.get(n)), ProductDatabase.dataSource(), fileStates,
+                queues, Clock.fixed(SCENARIO_CLOCK, ZoneOffset.UTC));
     }
 
     int usrsecRows(String userId) {
@@ -597,6 +605,112 @@ class TerminalGatewayIT {
         assertThat(o.end().abendCode()).contains("AEI0");   // PGMIDERR not handled (IBM documentation)
         assertThat(usrsecRows("UOWXC001")).isZero();
         assertThat(drain("JOBS", 2_000)).isEmpty();
+    }
+
+    /** The USRSEC record of a user, written as a program would and outside any task. */
+    static void writeUser(String userId) {
+        ProductDatabase.jdbc().update("INSERT INTO users.usrsec (sec_usr_id, sec_usr_fname, sec_usr_lname, sec_usr_pwd, sec_usr_type, "
+                + "sec_usr_filler) VALUES (?, ?, ?, ?, ?, ?)", userId, " ".repeat(20), " ".repeat(20), "PASSWORD", "U", " ".repeat(23));
+    }
+
+    /** A stand-in that writes one user, issues SYNCPOINT or SYNCPOINT ROLLBACK, writes another, then ends as told. */
+    static OnlineProgram syncpointStandIn(String before, boolean rollback, String after, boolean abend) {
+        return new OnlineProgram() {
+            @Override
+            public String name() {
+                return "COSGN00C";
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                writeUser(before);   // on the thread of the task, through the same DataSource: inside its unit of work
+                if (rollback) {
+                    task.unitOfWork().rollback();   // EXEC CICS SYNCPOINT ROLLBACK (COACTUPC.cbl:4100)
+                } else {
+                    task.unitOfWork().commit();     // EXEC CICS SYNCPOINT (COACTUPC.cbl:953)
+                }
+                writeUser(after);
+                Reply reply = new Reply(List.of(), Optional.of(new Reply.Transfer(Reply.Transfer.Kind.RETURN, Optional.empty(), Optional.empty())),
+                        Map.of(), List.of(), 0);
+                if (abend) {
+                    throw new Abend("ABCD", 0, reply);
+                }
+                return reply;
+            }
+        };
+    }
+
+    @Test
+    void a_syncpoint_rollback_undoes_what_the_task_wrote_and_the_task_goes_on() {
+        usrsec(null);
+        Region region = regionWith(Map.of("COSGN00C", syncpointStandIn("UOWRB001", true, "UOWRB002", false)));
+        Region.Outcome o = region.run("CC00", Optional.empty(), new Task.KeyPressed(Aid.ENTER, Optional.empty(), Map.of()));
+        assertThat(o.end().kind()).isEqualTo(Region.EndKind.RETURN);
+        assertThat(usrsecRows("UOWRB001")).isZero();       // backed out by SYNCPOINT ROLLBACK (S13)
+        assertThat(usrsecRows("UOWRB002")).isEqualTo(1);   // the task went on and ended normally: committed
+    }
+
+    @Test
+    void a_syncpoint_makes_the_work_so_far_durable_and_an_abend_after_it_backs_out_only_what_follows() {
+        usrsec(null);
+        Region region = regionWith(Map.of("COSGN00C", syncpointStandIn("UOWSP001", false, "UOWSP002", true)));
+        Region.Outcome o = region.run("CC00", Optional.empty(), new Task.KeyPressed(Aid.ENTER, Optional.empty(), Map.of()));
+        assertThat(o.end().kind()).isEqualTo(Region.EndKind.ABEND);
+        assertThat(usrsecRows("UOWSP001")).isEqualTo(1);   // committed at SYNCPOINT (S13)
+        assertThat(usrsecRows("UOWSP002")).isZero();       // after it: backed out by the abend
+    }
+
+    // ------------------------------------------------------------------------------------------- a closed file seen by a program
+
+    /**
+     * While CLOSEFIL has closed USRSEC, a sign-on with a user and password that would succeed gets the answer of the
+     * WHEN OTHER branch of READ-USER-SEC-FILE (NOTOPEN is neither 0 nor 13, {@code COSGN00C.cbl:250-256}): the screen of
+     * scenario {@code usrsec-read-other-error}. Once OPENFIL has reopened it, the same key signs on as scenario
+     * {@code ordinary-user-login} says. Both expected values are read from the scenarios; the credentials and data are
+     * those of {@code ordinary-user-login}.
+     */
+    @Test
+    void a_sign_on_while_closefil_has_closed_usrsec_is_refused_as_cosgn00c_refuses_a_read_that_fails() throws Exception {
+        Map<String, JsonNode> byId = new LinkedHashMap<>();
+        scenariosOf("COSGN00C").forEach(s -> byId.put(s.get("id").asString(), s));
+        JsonNode login = byId.get("ordinary-user-login");
+        JsonNode refused = byId.get("usrsec-read-other-error").get("then");
+        usrsec(login.get("given").get("data"));
+        Map<String, String> fields = strings(login.get("when").get("fields"));
+        String map = login.get("when").get("map").asString();
+        String closeUsrsec = cemt("CLOSEFIL").stream().filter(c -> fileOf(c).equals("USRSEC")).findFirst().orElseThrow();
+        String openUsrsec = cemt("OPENFIL").stream().filter(c -> fileOf(c).equals("USRSEC")).findFirst().orElseThrow();
+
+        String terminal = open();
+        press(terminal, "ENTER", "CC00", null, Map.of());
+        JsonNode r;
+        try {
+            assertThat(post("/api/operator/commands", Map.of("command", closeUsrsec), 200).get("open").asBoolean()).isFalse();
+            r = press(terminal, login.get("when").get("aid").asString(), null, map, fields);
+        } finally {
+            post("/api/operator/commands", Map.of("command", openUsrsec), 200);
+        }
+        assertThat(r.get("programs")).hasSize(1);
+        JsonNode transfer = r.get("programs").get(0).get("transfer");
+        assertThat(transfer.get("kind").asString()).isEqualTo(refused.get("transfer").get("kind").asString());
+        assertThat(transfer.get("transactionId").asString()).isEqualTo(refused.get("transfer").get("transid").asString());
+        JsonNode screen = null;
+        for (JsonNode send : r.get("sends").values()) {
+            if (send.get("type").asString().equals("map")) {
+                screen = send;
+            }
+        }
+        assertThat(screen).as("a map was sent").isNotNull();
+        assertThat(screen.get("map").asString()).isEqualTo(refused.get("screen").get("map").asString());
+        assertThat(screen.get("fields").get("ERRMSG").asString()).isEqualTo(refused.get("screen").get("fields").get("ERRMSG").asString());
+        assertThat(screen.get("cursor").asString()).isEqualTo(refused.get("screen").get("cursor").asString());
+
+        // reopened: the same key signs on (ordinary-user-login: XCTL to the menu)
+        JsonNode again = press(terminal, login.get("when").get("aid").asString(), null, map, fields);
+        JsonNode t = again.get("programs").get(0).get("transfer");
+        assertThat(t.get("kind").asString()).isEqualTo(login.get("then").get("transfer").get("kind").asString());
+        assertThat(t.get("program").asString()).isEqualTo(login.get("then").get("transfer").get("program").asString());
+        delete("/api/terminals/" + terminal, 204);
     }
 
     // ------------------------------------------------------------------------------------------- HTTP

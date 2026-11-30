@@ -53,8 +53,8 @@ class RegionConfiguration {
     }
 
     @Bean
-    Region region(Csd csd, DataSource dataSource, Region.Queues queues, Clock regionClock) {
-        return new Region(csd, Programs::online, dataSource, queues, regionClock);
+    Region region(Csd csd, DataSource dataSource, FileStates fileStates, Region.Queues queues, Clock regionClock) {
+        return new Region(csd, Programs::online, dataSource, fileStates, queues, regionClock);
     }
 
     @Bean
