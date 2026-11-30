@@ -138,7 +138,7 @@ class AccountFilesIT {
         assertThat(TestDatabase.filler("acctdata", "acct_id", 51)).isEqualTo("40".repeat(178)).isEqualTo(TestDatabase.filler("acctdata", "acct_id", 1));
     }
 
-    /** COACTUPC.cbl READ UPDATE then REWRITE of ACCTDAT: REWRITE without a hold is INVALID_REQUEST; the FILLER stays (D16). */
+    /** COACTUPC.cbl:3894-3896 READ UPDATE, :4066 REWRITE of ACCTDAT: REWRITE without a hold is INVALID_REQUEST; the FILLER stays (D16). */
     @Test
     void account_rewrite_needs_a_read_for_update_and_keeps_the_filler() {
         KeyedFile<Long, Account> online = AccountFiles.acctData(TestDatabase.dataSource(), "ACCTDAT", barrier);
@@ -181,7 +181,7 @@ class AccountFilesIT {
         assertThat(last.ficoCreditScore()).isEqualTo(623);
     }
 
-    /** COACTUPC rewrites CUSTDAT after READ UPDATE; the FILLER of the sample (EBCDIC spaces) stays; a duplicate WRITE changes nothing. */
+    /** COACTUPC.cbl:3921-3923 READ UPDATE, :4086 REWRITE of CUSTDAT; the FILLER of the sample (EBCDIC spaces) stays; a duplicate WRITE changes nothing. */
     @Test
     void customer_rewrite_and_duplicate_write() {
         KeyedFile<Long, Customer> online = AccountFiles.custData(TestDatabase.dataSource(), "CUSTDAT", barrier);
