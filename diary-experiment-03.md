@@ -1223,3 +1223,8 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   check (M46); a rule for the dependency list at merge; the changes owed from the issues run (I14, I17, I20).
 - **Next for the user**, once #66 is merged: two new sessions, `/implement-issue-2-java 2` (CBACT02C) and
   `/implement-issue-2-java 16` (COSGN00C): the first translations of programs.
+- **#66 merged** (13:2x UTC): after the dependency list was regenerated on the merged tree, both checks passed
+  on GitHub and the pull request was mergeable; squashed into `main`, issue #1 closed. Both data units of the
+  pilot are in `main`. The two program issues are open and `ready`: #2 (`prog-CBACT02C`) and #16
+  (`prog-COSGN00C`). Told the user to start the two sessions.
+
