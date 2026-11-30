@@ -15,6 +15,9 @@ Third attempt at a replicable, scalable method for migrating a legacy applicatio
 | `.claude/skills/parity-tests-2-java/` | Step 6 of the method: the tests the translation must pass, written before it. Recordings replayed by one harness; for programs that could not be run, scenarios written by another model (Codex), checked against the legacy. Output in `tests/` and `destination/parity-tests/` |
 | `.claude/skills/issues-2-java/` | Step 7 of the method: the migration as a queue of issues, one per program and per context's data access, each closed by a command; a manifest that covers every file of the legacy. Output in `issues/` and on GitHub |
 | `.claude/skills/implement-issue-2-java/` | Step 8 of the method: one agent takes one issue, translates inside one module in its own clone, and opens a pull request. It never merges |
+| `.claude/skills/review-unit/` | Orchestration: review one pull request or one stopped issue, merge, copy the agent's decisions into the log |
+| `.claude/skills/next-wave/` | Orchestration: from what the last wave taught, add shared units, pathfinders and holds, then open the next issues |
+| `tools/queue.py` | The state of the queue, what can be opened next, and the mechanical part of a review |
 | `tools/ci.sh`, `tools/parity_gate.py`, `tools/protected_paths.py` | What every change must pass, the judge of the parity tests program by program, and the check that a translation did not touch what judges it |
 | `decision-log.md` | Every decision taken by a skill, by the assistant or by the user: question, options considered, choice, reason, status. |
 | `tools/inventory.py` | Independent, deterministic census of a legacy tree, used by both skills. |

@@ -11,6 +11,7 @@ import org.carddemo.sharedcore.program.Programs;
 import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Task;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -210,6 +211,50 @@ class ScenarioHarnessProofIT {
             throw new AssertionError("the program of " + s + " was not run");
         } catch (Received r) {
             return r.commarea;
+        }
+    }
+
+    /**
+     * The task of a scenario has files that are open and a unit of work that works (M62): what the program commits
+     * stays, what it rolls back is undone, and what it leaves undone when it fails does not stay.
+     */
+    @Test
+    void the_task_has_open_files_and_a_real_unit_of_work() {
+        JdbcTemplate jdbc = new JdbcTemplate(Database.dataSource());
+        jdbc.execute("DROP TABLE IF EXISTS public.m62_kept, public.m62_undone, public.m62_left");
+        Scenario s = first(x -> !x.batch() && Json.text(x.given().get("after")) == null);
+        boolean[] open = new boolean[1];
+        OnlineProgram probe = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                open[0] = task.files().isOpenForOnline("USRSEC");
+                JdbcTemplate inTask = new JdbcTemplate(task.database());
+                inTask.execute("CREATE TABLE public.m62_kept (x int)");
+                task.unitOfWork().commit();
+                inTask.execute("CREATE TABLE public.m62_undone (x int)");
+                task.unitOfWork().rollback();
+                inTask.execute("CREATE TABLE public.m62_left (x int)");
+                throw new Received(true);
+            }
+        };
+        try {
+            ScenarioHarness.run(s, x -> probe, Setup.FULL);
+            throw new AssertionError("the program of " + s + " was not run");
+        } catch (Received expected) {
+            // the probe fails on purpose after its three writes
+        }
+        try {
+            assertThat(open[0]).as("files open").isTrue();
+            assertThat(jdbc.queryForObject("SELECT to_regclass('public.m62_kept') IS NOT NULL", Boolean.class)).as("committed").isTrue();
+            assertThat(jdbc.queryForObject("SELECT to_regclass('public.m62_undone') IS NOT NULL", Boolean.class)).as("rolled back").isFalse();
+            assertThat(jdbc.queryForObject("SELECT to_regclass('public.m62_left') IS NOT NULL", Boolean.class)).as("left by a failed task").isFalse();
+        } finally {
+            jdbc.execute("DROP TABLE IF EXISTS public.m62_kept, public.m62_undone, public.m62_left");
         }
     }
 

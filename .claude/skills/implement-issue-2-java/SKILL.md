@@ -66,7 +66,12 @@ gh issue view <n> --json number,title,body,labels,state
 As the **first action** of each numbered step, before its work, run
 `python3 tools/run_metrics.py mark implement-issue-<n> "<k>/6 <what this step does>"` and say one line to the
 user. If the issue is not open and `ready`, stop and say so. If a branch named as the unit exists already on
-the remote (`git ls-remote --heads origin <unit id>`), someone has the issue: stop. Otherwise take it, **in a
+the remote (`git ls-remote --heads origin <unit id>`), look at the last comment of the issue: if a review says
+the unit **may go on** (an agent stopped, what blocked it was corrected, the issue was relabelled `ready`),
+you resume it: clone as below but `git switch <unit id>` instead of `-c`, then `git merge origin/main`, read
+the comments of the issue and the note of the earlier run under `issues/metrics/`, and do only what is left;
+keep the earlier metrics file and write yours as `issues/metrics/<unit id>-resumed.md`. With no such
+comment, someone has the issue: stop. Otherwise take it, **in a
 working copy of your own**: other agents may be working in this folder at the same time, and two agents in
 one copy overwrite each other's branch and files.
 

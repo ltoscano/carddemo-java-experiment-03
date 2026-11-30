@@ -245,7 +245,7 @@ public final class Cousr01c implements OnlineProgram {
             //      RESP(WS-RESP-CD) RESP2(WS-REAS-CD)
             Optional<Responses.Forced> forced = task.responses().at("WRITE", WS_USRSEC_FILE);
             if (forced.isEmpty() || Cics.resp(forced.get()) == Dfhresp.NORMAL) {
-                FileCondition c = new UserSecurityFile(task.database()).write(
+                FileCondition c = new UserSecurityFile(task.database(), task.files()).write(
                         new SecUserData(secUsrId, secUsrFname, secUsrLname, secUsrPwd, secUsrType, secUsrFiller));
                 wsRespCd = forced.isPresent() ? Dfhresp.NORMAL : Cics.resp(c);
             } else {

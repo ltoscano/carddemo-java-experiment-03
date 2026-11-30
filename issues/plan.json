@@ -364,9 +364,17 @@
    },
    "decisions": [
     "M59",
+    "M62",
     "P8",
     "PC10",
-    "K8"
+    "K8",
+    "GR1",
+    "CS1",
+    "CS2",
+    "CS3",
+    "CS4",
+    "CS5",
+    "CSR1"
    ],
    "depends_on": [
     "data-cards",
@@ -424,6 +432,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 9
   },
   {
@@ -467,6 +476,7 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M62",
     "P8",
     "K4"
    ],
@@ -476,6 +486,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 10
   },
   {
@@ -670,6 +681,7 @@
    ],
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
+   "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
    "order": 14
   },
   {
@@ -787,6 +799,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 17
   },
   {
@@ -839,6 +852,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 18
   },
   {
@@ -904,6 +918,7 @@
     "M44",
     "M49",
     "M55",
+    "M62",
     "I1",
     "I5",
     "I6",
@@ -913,7 +928,9 @@
     "U4",
     "OP4",
     "OP5",
-    "OP8"
+    "OP8",
+    "GR1",
+    "CSR1"
    ],
    "depends_on": [
     "data-users",
@@ -961,7 +978,10 @@
    "decisions": [
     "M53",
     "M57",
-    "U5"
+    "M62",
+    "U5",
+    "GR1",
+    "CSR1"
    ],
    "depends_on": [
     "data-users",
@@ -1006,7 +1026,9 @@
     "cannot_set_up": [],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
-   "decisions": [],
+   "decisions": [
+    "GR1"
+   ],
    "depends_on": [
     "data-users",
     "shared-online-pieces"
@@ -1053,7 +1075,8 @@
    "decisions": [
     "S10",
     "P2",
-    "U6"
+    "U6",
+    "GR1"
    ],
    "depends_on": [
     "data-users",
@@ -1104,7 +1127,8 @@
     "U3",
     "U4",
     "T4",
-    "T6"
+    "T6",
+    "GR1"
    ],
    "depends_on": [
     "data-users",
@@ -1420,6 +1444,7 @@
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
+   "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
    "order": 29
   },
   {
@@ -1546,6 +1571,7 @@
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 31
   },
   {
@@ -1599,6 +1625,7 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M62",
     "P2",
     "P8",
     "P12",
@@ -1614,6 +1641,7 @@
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 32
   },
   {
@@ -1734,7 +1762,9 @@
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
-   "decisions": [],
+   "decisions": [
+    "GR1"
+   ],
    "depends_on": [
     "data-transactions",
     "shared-online-pieces"
@@ -1852,7 +1882,8 @@
     "C4",
     "F14",
     "F15",
-    "K8"
+    "K8",
+    "GR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -2089,7 +2120,8 @@
    "decisions": [
     "M37",
     "PC3",
-    "PC10"
+    "PC10",
+    "GR1"
    ],
    "depends_on": [
     "data-transactions",
@@ -2146,6 +2178,7 @@
     "M15",
     "M21",
     "M28",
+    "M62",
     "C2",
     "C3",
     "S5",
@@ -2211,7 +2244,8 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "K8"
+    "K8",
+    "GR1"
    ],
    "depends_on": [
     "data-cards",
@@ -2799,6 +2833,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 7,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 58
   },
   {
@@ -2862,6 +2897,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 8,
+   "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
    "order": 59
   },
   {
@@ -2927,6 +2963,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 9,
+   "hold": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)",
    "order": 60
   },
   {
@@ -3100,6 +3137,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 2,
+   "hold": "the contracts do not carry the identity of a message (I14): to be decided before these are opened",
    "order": 66
   },
   {
@@ -3763,6 +3801,30 @@
    {
     "unit": "prog-COCRDSLC",
     "for": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)"
+   }
+  ],
+  "hold": [
+   {
+    "units": [
+     "prog-COACTUPC",
+     "prog-COACTVWC",
+     "prog-COCRDLIC",
+     "prog-COCRDUPC",
+     "prog-COPAUS0C",
+     "prog-COPAUS1C",
+     "prog-COTRTUPC",
+     "prog-COTRTLIC"
+    ],
+    "reason": "needs the abend routine (CSMSG02Y) or the key handling (CSSTRPFY, CVCRD01Y), which no shared unit provides yet: the pathfinder prog-COCRDSLC goes first, then a shared unit (M59)"
+   },
+   {
+    "units": [
+     "prog-CODATE01",
+     "prog-COACCT01",
+     "prog-COPAUA0C",
+     "online-queue-edges"
+    ],
+    "reason": "the contracts do not carry the identity of a message (I14): to be decided before these are opened"
    }
   ]
  }

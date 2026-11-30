@@ -18,6 +18,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.carddemo.sharedcore.file.FileBarrier;
+import org.carddemo.sharedcore.uow.TaskUnitOfWork;
 import org.carddemo.paritytests.ScenarioData.KeyedTable;
 import org.carddemo.paritytests.ScenarioData.Place;
 import org.carddemo.paritytests.ScenarioData.SeqFile;
@@ -322,13 +324,21 @@ final class ScenarioHarness {
         String transid = Optional.ofNullable(Json.text(w.get("transid"))).or(() -> MethodData.transactionOf(s.program())).orElse(s.program());
         // EIBCALEN = 0: nothing given, nothing left by an earlier task, and a link that carries no commarea (found by the agent of #17)
         boolean linkCarriesNone = w.path("link").path("commarea").isNull() || w.path("link").path("commarea").isMissingNode();
+        // no region runs the task here: its files are always open (S5), and its unit of work is a real one over the
+        // database of the scenario, so that a SYNCPOINT ROLLBACK and an abend undo what S13 says they undo (M62)
+        TaskUnitOfWork unitOfWork = TaskUnitOfWork.over(Database.dataSource());
         Task task = new Task(transid, firstEntry && (!w.has("link") || linkCarriesNone) ? Optional.empty() : Optional.of(commarea), stimulus, clock, Database.dataSource(),
-                responses, state);
+                FileBarrier.ALWAYS_OPEN, unitOfWork, responses, state);
         try {
-            return new Outcome(null, null, log, ((OnlineProgram) program).handle(task), datasets, places, responses.unused(), work);
+            Reply reply = ((OnlineProgram) program).handle(task);
+            unitOfWork.end();
+            return new Outcome(null, null, log, reply, datasets, places, responses.unused(), work);
         } catch (Abend a) {
+            unitOfWork.abandon();
             // what the task sent before it abended is compared as its reply (PC8)
             return new Outcome(null, a, log, a.before().orElse(null), datasets, places, responses.unused(), work);
+        } finally {
+            unitOfWork.abandon();       // anything else the program threw: nothing of the task stays
         }
     }
 

@@ -1499,3 +1499,86 @@ Answers recorded as given, with their limits:
   with the abend routine and `CSSTRPFY`. `issues.py` gained `pathfinders` (the issue says what the program
   may write locally); the skill of step 8 states the exception. All issues regenerated and updated.
 - Owed now, before the waves: the orchestration skills (M56).
+- The user started the two agents: `/implement-issue-2-java 57` (`online-gateway`) and
+  `/implement-issue-2-java 4` (COCRDSLC, pathfinder), in two sessions in parallel. He asked again that
+  everything be traced in this diary. While they run, the orchestration session writes the orchestration
+  skills (M56).
+
+### The orchestration becomes skills (30 November)
+
+- Written while the two agents run (M60): `tools/queue.py` (`status`, `next`, `open`, `review`), the skills
+  `review-unit` and `next-wave`. They hold what this session did by hand in the pilot: the checks before a
+  merge, what to read that a script cannot see, what to do with a stop (defect of what judges, missing
+  shared part, dependency, agent wrong), copying decisions to the log, the order pathfinder / shared unit /
+  rest, one agent per context, holds with their reason. Each writes a short record with a metrics file:
+  from here on the orchestration can be measured.
+- `issues.py`: `hold` in the decisions (12 units on hold today: 8 wait for the shared unit after the
+  pathfinder COCRDSLC, 4 for the open question on message identity, I14).
+- Tried: `queue.py status` and `next` on the real queue (12 done, 2 in progress, 54 waiting; 7 units can be
+  opened). `queue.py review` only on units without a pull request; **not yet on an open pull request**.
+  **Neither skill has been run.** They are to be used on the next reviews and the next wave, in place of
+  this session's improvisation, and corrected from what that shows.
+- Not done: the workflow that starts the agents by itself; the protected paths do not yet list
+  `issues/reviews/` and `issues/waves/` as writable by a review (they are under `issues/`, written on `main`
+  by the orchestration, not in an agent's pull request, so nothing breaks).
+- The user asked how the workflow would be implemented. Design given, not built: one script kept in the
+  repository, run on one wave at a time; `tools/queue.py next` gives the units; for each unit a pipeline of
+  three agents, implement (the skill of step 8, in its own clone), review (the skill `review-unit`, a fresh
+  agent that did not write the code), merge by the script only if the review's structured verdict says so;
+  units of a wave in parallel, merges one at a time; a stop ends the pipeline of that unit and is reported,
+  never retried around; at the end the script returns what was merged and what stopped, and `next-wave`
+  stays a step a person starts. Open points to try on one small wave before trusting it: measuring each
+  subagent, the size of a wave against the disk, and whether a subagent follows a skill as a session does.
+- The user asked why `next-wave` could not be automatic. Answer: it can; leaving it to a person was caution
+  of the orchestration session, not a rule. Decision M61: it becomes a step of the loop (wave, reviews, next
+  wave, again), and the person is replaced by conditions that stop the loop: a stop that needs a change of
+  the method, `main` red, a spending limit, the size of a wave, a small wave after a new shared unit, a unit
+  stopped twice, anything irreversible.
+- The user asked who does what once the two agents finish. Agreed sequence: he starts `/review-unit 57` and
+  `/review-unit 4` in a new session (first runs of the skill); this session reads what the skill did and
+  corrects the skill; then he starts `/next-wave` (first run), which is expected to cut the shared unit after
+  the pathfinder and to open `ui-terminal`; then the agents of that wave. After two waves by hand, the loop.
+- The two agents finished; the user is about to start `/review-unit 57` and `/review-unit 4` in a new
+  session: first runs of the review skill. State seen by `tools/queue.py` before them is in the reply.
+- First use of `tools/queue.py review` on an open pull request (#83) showed a defect of the tool: it quoted
+  the first sentence containing "not specific" instead of the section of that name. Corrected before the
+  skill is run.
+
+### First runs of `review-unit`; a contract of the shared core was incomplete (30 November)
+
+- **`/review-unit 57` and `/review-unit 4`**, run by the user in a new session: 195 s / 1.15 USD and 77 s /
+  0.45 USD. The orchestration is measured for the first time. What the skill did, read here against what
+  this session would have done by hand:
+  - #4 COCRDSLC (pathfinder, 887 lines; the agent's run: 1050 s, 5.07 USD, 25 of 25 runnable scenarios):
+    merged as #83, decisions copied (CS1 to CS8), its own row CSR1. It noticed that the program reads its
+    file with a `null` barrier, tied it to the stop of #57, and merged with that stated. The pathfinder
+    pieces (`CcWorkArea`, `AbendData`, `AbendRoutine`, 310 lines, 9 tests) are kept apart for the shared
+    unit. Same outcome as by hand; the link with #57 is one this session might have missed.
+  - #57 `online-gateway` (the agent's run: 1590 s, 6.99 USD; region built, 44 tests green, six mutations
+    each turning them red): **stop confirmed**. `Task` gives a program neither the region's file barrier
+    (S5) nor its unit of work (S13): after CLOSEFIL the sign-on would still read USRSEC, and no program can
+    SYNCPOINT. The skill verified the agent's facts on the sources, counted 21 online programs concerned,
+    wrote decision M62 with four options, put 7 unopened units on hold (GR1), described the `method` pull
+    request owed with the proof it must contain, and did **not** make it. That is what the skill asks.
+  - Nothing to correct in the skill from these two runs. One remark: it put the holds in the decisions and
+    regenerated the plan itself, which the text leaves between `review-unit` and `next-wave`; kept, since a
+    hold must exist before anyone opens the units.
+- **The defect is of the foundation step**: the contract of an online program was written before any
+  region existed, and nothing tried it with one. The pathfinder order would have shown it earlier if the
+  region had been treated as the pathfinder of "running a task" before five online programs were translated.
+  Noted for `next-wave` and for the paper: a contract is proven by the first unit on each side of it.
+- **Correction in progress (M62), by this session**: `Task` gains `files` and `unitOfWork`;
+  `FileBarrier.ALWAYS_OPEN` and `TaskUnitOfWork` (one implementation for the region and the harness) in the
+  shared core; the harness gives a real unit of work (commit at the end of the task, rollback on abend); the
+  three translated programs that read a file pass `task.files()`; the constructor without a barrier is
+  removed. Proof: a stand-in that commits, rolls back and then fails leaves only what it committed. Being
+  tried with the full checks.
+- **M62 made and merged** (pull request #84, `method`): green locally (`gate: 44 programs, 7 translated (94
+  tests passed)`) and on GitHub at the first run; the proof shown failing once with a unit of work that
+  does nothing. Decision M63 records what was chosen in making it.
+- **Gap found in the skills: nothing said how a stopped unit is taken up again** when work is left for the
+  agent. Added: the review comments "May go on" and relabels the issue `ready`; `implement-issue-2-java`
+  then resumes on the existing branch (merge of `main`, only what is left, a second metrics note). Not yet
+  run: #57 is the first use.
+- #57 commented and relabelled `ready`. The seven units held for M62 (GR1) are released in the decisions;
+  three of them are in `users`, to be opened by `next-wave`.
