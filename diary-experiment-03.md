@@ -1259,3 +1259,12 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
 - The user said the plan was not clear. Restated in plain terms: (1) wait for the two pull requests of the
   pilot and review them; (2) fix what the pilot shows, plus the shared keyed-file code owed (M44); (3) open
   the remaining issues in groups, several agents at a time, stage by stage; (4) final review and totals.
+- **Principle stated by the user**: the skills must be built so that agents are never led to do the same
+  thing. It generalises M44 (two agents, two implementations of the keyed file): the cause was the cut of the
+  work, not the agents, since the issue forbade the shared core and the shared core lacked what both needed.
+  Written as a rule in `CLAUDE.md`, in `issues-2-java` (shared units first, found by asking what two units
+  of a kind would both write), in the issue template and in `implement-issue-2-java` (look before writing
+  anything general; if missing, stop, no local copy; the pull request lists what is not specific to the
+  unit). Decision M47. The two agents now running started with the earlier text: their pull requests will be
+  read for the same defect. Still owed before opening more issues: the shared units themselves (keyed file,
+  M44; and whatever the two programs show for screens and reports), and regenerating the issues.

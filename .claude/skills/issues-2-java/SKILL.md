@@ -45,6 +45,8 @@ Deliverables:
 - **Publishing leaves the folder.** Creating issues on GitHub is done only on the repository the user has
   set up for this, and only after saying how many will be created. Nothing else is pushed by this step
   except the files under `issues/`.
+- **No two agents are led to write the same thing.** What several units need is a unit of its own, before
+  them (see step 3 and `CLAUDE.md`).
 - **Keep it light.** The issue says where the facts are, it does not copy them. No estimates, no priorities,
   no boards.
 - **Everything written is in English**; talk to the user in their language.
@@ -95,6 +97,13 @@ expert would, one of:
   decided); the edges to queues and file transfers; an end-to-end run from a clean start. A unit names its
   context (so that it has a place in the order), what it comes after, the legacy files it covers, and how
   one sees that it is done;
+- **a shared unit, placed before the units that need it**: go through the units of the plan by kind and ask
+  what two of them would both have to write (how a keyed file is read and browsed on a table, how a screen
+  is filled and answered, how a report line is laid out, how a date or an amount is converted). Whatever the
+  shared core does not hold already becomes a unit in the shared core, with the units that need it depending
+  on it, and their issues naming it under "From what". Agents may not touch the shared core: if what they
+  need is not there, each writes its own copy, with its own choices. No issue of a kind is opened before the
+  shared units of that kind are merged;
 - **an exclusion** (`exclusions`): a file that carries no behaviour to migrate (documentation, diagrams,
   build and install jobs of the platform, a duplicate of data), with that reason;
 - **a dependency** the cards do not show (`depends`).

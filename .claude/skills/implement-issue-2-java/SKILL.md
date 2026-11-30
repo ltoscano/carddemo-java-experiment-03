@@ -29,6 +29,11 @@ the branch (`issues/metrics/<unit id>.metrics.json`), all in the repository. Not
 - **One module.** Write under the module the issue names, and `destination/translated-programs.txt`. Not in
   the shared core, not in another context, not in the contracts. If you need something they lack, that is
   not yours to add: stop (see "When to stop").
+- **Do not write what another agent would also write.** Before writing anything that is not specific to your
+  unit (a way to read a file, to fill a screen, to convert a value, that the next program would need too),
+  look for it in the shared core and in your module, and use it. If it is missing, a local copy is not the
+  answer: other agents are writing theirs at this moment, each with different choices. Stop (see "When to
+  stop").
 - **The rules of the stack are checked by machines**: amounts as `BigDecimal` with the scale of the picture,
   key comparisons through the shared core, another context only through its `api` package, no new
   technology. Run the conformance checks before you think you are done.
@@ -143,7 +148,9 @@ gh pr create --title "<title of the issue>" --body-file <file> && gh issue edit 
 (The metrics file is the one exception to "one module": it is the record of your own work.) The body says:
 `Closes #<n>`; what was translated (files, lines of source, lines of Java); the last lines of the two
 commands of step 4; tests that stay red and why (only those the issue excuses); every decision you took,
-with options and source lines; what of the legacy behaviour surprised you; duration and cost.
+with options and source lines; **what you wrote that is not specific to your unit** (classes, with one line
+each on why they could not come from the shared core), or "nothing"; what of the legacy behaviour surprised
+you; duration and cost.
 
 ### 6. Hand over
 
@@ -158,6 +165,8 @@ Stop, comment on the issue with the facts, label it `needs-attention`, push what
 when:
 
 - the source contradicts a test: give the lines of the source, the name of the test, and what each says;
+- you are about to write something general that the shared core or your module lacks: say what, and which
+  other units would need it;
 - you need a change in the shared core, in a contract, in another context's `api`, or a table that does not
   exist: say what is missing and what in the source needs it;
 - a dependency is not merged, or the checks are broken on `main`;
