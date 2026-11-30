@@ -16,6 +16,7 @@ Implement, in the module `destination/transaction-types`, the access to the data
 ## Depends on
 
 - `shared-keyed-table`: shared core: one keyed file on a table, for every context
+- `shared-test-database`: shared core: one test database for the integration tests of every context
 
 Do not start before these are merged.
 

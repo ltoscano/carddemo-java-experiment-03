@@ -1331,3 +1331,21 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   completions); issues 39.0 / 7.36; implementation 120.2 / 16.94 (four units). Not in the sum: the
   orchestration session (never measured), the Codex calls of five runs (tokens recorded, not priced), the
   user's own time, GitHub's runners.
+
+### First shared unit merged; three more opened (30 November)
+
+- Issue #70 `shared-keyed-table`: one run, 939 s, 5.23 USD, pull request #73 green and merged without a
+  change. One implementation of the keyed file on a table in `sharedcore.file.table`; `cards` and `users`
+  refitted, their copies deleted (632 lines out); no test and no program changed; CBACT02C and COSGN00C
+  still green (16 tests). The agent checked that the twelve keyed tables of the legacy can each be expressed,
+  added 19 tests each shown failing once, and took 11 decisions (T1 to T11, copied to the log). It changes
+  the behaviour of `users` on purpose (T3: a browse sees later writes, U1 and U2 superseded).
+- The pull request listed, as the new rule asks, what it wrote that is not specific: a third copy of the
+  test helper that starts PostgreSQL. Decision M51: a shared unit for it, `shared-test-database` (#74).
+  A first acceptance command written for it was wrong (it counted modules outside the unit) and was
+  corrected before publishing.
+- Opened: #71 (batch files), #72 (online pieces), #74 (test database), to run in parallel. They touch
+  different folders (main sources of `cards/batch`, of `users/programs`, test sources and poms); a conflict
+  on the dependency lock is possible at merge.
+- Mistake of the orchestration session: a `tools/ci.sh` was started in the main folder by a stray line of a
+  command; it was stopped after a few seconds and its container removed. Nothing else was touched.

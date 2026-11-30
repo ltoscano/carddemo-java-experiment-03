@@ -41,7 +41,7 @@ exits 0, on a clean checkout of your branch. For a program, add its name to
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): P2, P8, P12, PC2, PC6, K8
+- Decisions that name this program (`decision-log.md`): P2, P8, P12, PC2, PC6, K8, T11
 
 - Before writing, read `destination/accounts/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

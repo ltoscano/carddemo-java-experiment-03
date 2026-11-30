@@ -65,5 +65,6 @@
  "end-to-end": 64,
  "shared-keyed-table": 70,
  "shared-batch-files": 71,
- "shared-online-pieces": 72
+ "shared-online-pieces": 72,
+ "shared-test-database": 74
 }

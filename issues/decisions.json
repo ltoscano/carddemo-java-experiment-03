@@ -376,6 +376,29 @@
    "acceptance": "tools/ci.sh COSGN00C",
    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
    "body": "`destination/users/src/main/java/org/carddemo/users/programs/` holds, beside `Cosgn00c.java`, four drafts that are not specific to it: `CardDemoCommarea` (the fields, lengths and 88-levels of `legacy/app/cpy/COCOM01Y.cpy`), `Cics` (EIBRESP numbers of the conditions, a forced answer given by name or number, the region identity for ASSIGN APPLID / SYSID, how a forced RECEIVE gives back the input area), `SymbolicMap` (I and O sharing storage, RECEIVE MAP padding and LOW-VALUES, length -1 as cursor, the map set's CTRL on SEND) and `Cobol` (`FUNCTION UPPER-CASE` on single-byte data, the alphanumeric MOVE). The comment on issue #16 lists what the source requires of each, with lines. Move them into the shared core, in the packages where they belong (reuse `sharedcore.codec` where it already does the same), and make `Cosgn00c` use them. Make them fit all the online programs, not only this one: derive the symbolic maps from `data/screens/` and the copybooks under `legacy/app/cpy-bms/` rather than writing one class per map by hand; take the list of RESP conditions the programs test from the sources (`grep -n \"DFHRESP\\|WS-RESP-CD\" legacy/app/cbl/CO*.cbl`); check on three other online programs of different contexts (one with a list screen, one that updates a file, one that links to another program) that what you provide is enough for them, and say in the pull request what you found. Other agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources (line cited), each shown failing once. Do not change behaviour: the programs named in the acceptance command are translated and green on `main`, and must stay green with no change to any test. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+  },
+  {
+   "id": "shared-test-database",
+   "title": "shared core: one test database for the integration tests of every context",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [
+    "cards",
+    "users"
+   ],
+   "after": [
+    "shared-keyed-table"
+   ],
+   "covers": [],
+   "needed_by": {
+    "kinds": [
+     "data"
+    ]
+   },
+   "acceptance": "tools/ci.sh CBACT02C COSGN00C && test \"$(grep -rlE 'PostgreSQLContainer' destination/shared-core/src/test destination/cards/src/test destination/users/src/test | wc -l | tr -d ' ')\" -le 1",
+   "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
+   "body": "Three test helpers do the same thing: `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/table/ProductDatabase.java`, `destination/cards/src/test/.../TestDatabase.java` and the test set-up of `destination/users` (`ServiceImages` and what uses it) each start PostgreSQL in Testcontainers and apply the loader's migrations. Provide it once, where every module's tests can use it (a test-jar of the shared core or a small test-support module declared in the parent: choose the lighter that the conformance rules and `destination/stack.json` allow, and say why), with the image taken from the one place the foundation fixed it; then make the three use it and delete their copies. Do not change what any test asserts: only how it obtains its database. The parity-tests module is protected and keeps its own. Other agents will build on this without seeing you: document in one paragraph how a new context's integration test obtains its database. When you are done, at most one file under the test sources of `shared-core`, `cards` and `users` names `PostgreSQLContainer` (the acceptance command counts them; today there are three). The modules `loader`, `batch` and `online` start their own for other purposes and are not part of this unit."
   }
  ],
  "exclusions": [

@@ -16,6 +16,7 @@ Implement, in the module `destination/export-import`, the access to the data thi
 ## Depends on
 
 - `shared-keyed-table`: shared core: one keyed file on a table, for every context
+- `shared-test-database`: shared core: one test database for the integration tests of every context
 
 Do not start before these are merged.
 

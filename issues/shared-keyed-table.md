@@ -33,7 +33,7 @@ exits 0, on a clean checkout of your branch. For a program, add its name to
 ## What is known
 
 - Why this unit exists: the two data units of the pilot each wrote their own keyed file on a table, with different choices (M44, M47); five more data units would each write a third
-- 9 units depend on this one and will use what it writes: its names and behaviour are a contract for them.
+- 10 units depend on this one and will use what it writes: its names and behaviour are a contract for them.
 
 - Before writing, read `destination/shared-core/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
