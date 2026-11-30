@@ -1,4 +1,4 @@
-package org.carddemo.sharedcore.file.table;
+package org.carddemo.sharedcore.testing;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,19 +10,25 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * One real PostgreSQL for the integration tests of the keyed table, with the schema of the product: the migrations of
- * the loader, read from {@code ../loader} at test time (the shared module depends on no module of ours). The tests
- * use the tables of the product, so that what they show holds for the keys the contexts will use. The image comes
- * from the test service of compose.yaml (POSTGRES_IMAGE), as for every other module.
+ * The one real PostgreSQL of the integration tests of every module, with the schema of the product. It is started
+ * once per test JVM (one per module, as failsafe runs a module's integration tests in one JVM), on first use, and
+ * stopped when the JVM exits; the schema is built by the migrations of the loader, read from {@code ../loader} at
+ * test time (the loader depends on the contexts, so no context can depend on it, and the shared module depends on
+ * no module of ours). The image comes from the test service of compose.yaml ({@code POSTGRES_IMAGE}, the
+ * digest-pinned reference the product uses): there is no default image. The tables are shared by the test classes
+ * of the module: a test empties the tables it uses before it runs.
+ *
+ * <p>How to use it from a module other than the shared core: see {@code package-info.java} of this package.
  */
-final class ProductDatabase {
+public final class ProductDatabase {
 
     private static DataSource dataSource;
 
     private ProductDatabase() {
     }
 
-    static synchronized DataSource dataSource() {
+    /** The database, started and migrated on the first call. */
+    public static synchronized DataSource dataSource() {
         if (dataSource == null) {
             PostgreSQLContainer container = new PostgreSQLContainer(
                     DockerImageName.parse(digestOnly(required("POSTGRES_IMAGE"))).asCompatibleSubstituteFor("postgres"));
@@ -42,12 +48,12 @@ final class ProductDatabase {
         return dataSource;
     }
 
-    static JdbcTemplate jdbc() {
+    public static JdbcTemplate jdbc() {
         return new JdbcTemplate(dataSource());
     }
 
-    /** The legacy tree, mounted read-only by the test service of compose.yaml. */
-    static Path legacy() {
+    /** The legacy tree (its sample data), mounted read-only by the test service of compose.yaml. */
+    public static Path legacy() {
         return Path.of(required("LEGACY_DIR"));
     }
 

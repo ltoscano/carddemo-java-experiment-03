@@ -53,6 +53,23 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
       </plugin>
+      <!-- The test database of every module (package testing, issue #74, decision M51), published as a test-jar
+           so that the test sources of the contexts can use it; only that package goes into the jar. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>test-support</id>
+            <goals><goal>test-jar</goal></goals>
+            <configuration>
+              <includes>
+                <include>org/carddemo/sharedcore/testing/**</include>
+              </includes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>
