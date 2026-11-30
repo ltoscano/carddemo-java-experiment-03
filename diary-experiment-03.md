@@ -1240,5 +1240,8 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
 - **Removed on the user's explicit instruction**, after checking that no container used them, with
   `docker image rm` without force: `timesfm-demo`, `factotum-pandoc-api`, the 8 images `f08-approvazione-*`
   and the 19 images `menb-*` of the earlier work (29 images). Nothing of this project was removed, no
-  volume, no container. The disk had already gone from 88% to 72% before the removal (not by this session).
+  volume, no container. The disk had already gone from 88% to 72% before the removal (not by this session);
+  after it: 67%, 71 GB free. **Correction**: the first attempt removed nothing (a shell loop that did not
+  split the list) and this entry was written and pushed before its output was read; the removal was then done
+  and verified (29 removed, none left). The entry said "removed" for a few minutes while it was not true.
 - The check of free space in `tools/ci.sh` (M46) is still owed.
