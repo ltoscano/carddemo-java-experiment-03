@@ -105,7 +105,7 @@ class TransactionFilesIT {
                 .as("the FILLER characters give back the bytes of the sample record")
                 .isEqualTo(Arrays.copyOfRange(TestDatabase.records(TestDatabase.TRANSACT_INIT, 350).get(0), 330, 350));
         // A WRITE of this record is not tested: KeyedTable.write of the shared core refuses a null column value
-        // (List.of, KeyedTable.java:228), and no program writes LOW-VALUES numerics to the master (see the pull request).
+        // (List.of, KeyedTable.java:181), and no program writes LOW-VALUES numerics to the master (see the pull request).
     }
 
     /**
