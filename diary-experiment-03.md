@@ -1430,3 +1430,10 @@ Answers recorded as given, with their limits:
 - **Owed, on the user's request: an orchestration skill** (M56). It turns into a measured, repeatable step
   what this session does by hand between runs. To be written at the end of the pilot, before the waves of
   the migration; the replay will use it in place of this session. Added to the list of work owed.
+- The user left to the assistant the choice of how many orchestration skills to write and how to engineer
+  an automatic migration path (M56 stays the row; the shape is decided when the pilot ends). First view,
+  not a decision: one skill that reviews and merges a pull request (run once per pull request, measurable,
+  the same for every unit), one that opens the next wave and handles stops, and above them a loop that runs
+  both until the queue is empty, stopping only for what the rules reserve to the user. Whether the agents
+  themselves are started by that loop, instead of by the user in separate sessions, is the step from
+  "assisted" to "automatic" and needs a trial of its own.
