@@ -1317,3 +1317,5 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   4236 lines, for online); here the pathfinders were CBACT02C and COSGN00C, chosen earlier by size (M43).
   Not tried on a second system: that the inventory is enough to find every shared part is a claim, not a
   measure.
+- The user started `/implement-issue-2-java 70` (`shared-keyed-table`) in a new session: first run of the
+  skill on a unit of the shared core. To be reviewed when its pull request is open; then #71 and #72.
