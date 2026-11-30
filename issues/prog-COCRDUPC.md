@@ -40,7 +40,7 @@ exits 0, on a clean checkout of your branch. For a program, add an empty file
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): P8, K4
+- Decisions that name this program (`decision-log.md`): M62, P8, K4
 
 - Before writing, read `destination/cards/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

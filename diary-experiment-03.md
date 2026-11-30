@@ -1573,3 +1573,12 @@ Answers recorded as given, with their limits:
   three translated programs that read a file pass `task.files()`; the constructor without a barrier is
   removed. Proof: a stand-in that commits, rolls back and then fails leaves only what it committed. Being
   tried with the full checks.
+- **M62 made and merged** (pull request #84, `method`): green locally (`gate: 44 programs, 7 translated (94
+  tests passed)`) and on GitHub at the first run; the proof shown failing once with a unit of work that
+  does nothing. Decision M63 records what was chosen in making it.
+- **Gap found in the skills: nothing said how a stopped unit is taken up again** when work is left for the
+  agent. Added: the review comments "May go on" and relabels the issue `ready`; `implement-issue-2-java`
+  then resumes on the existing branch (merge of `main`, only what is left, a second metrics note). Not yet
+  run: #57 is the first use.
+- #57 commented and relabelled `ready`. The seven units held for M62 (GR1) are released in the decisions;
+  three of them are in `users`, to be opened by `next-wave`.

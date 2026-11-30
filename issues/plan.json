@@ -364,9 +364,17 @@
    },
    "decisions": [
     "M59",
+    "M62",
     "P8",
     "PC10",
-    "K8"
+    "K8",
+    "GR1",
+    "CS1",
+    "CS2",
+    "CS3",
+    "CS4",
+    "CS5",
+    "CSR1"
    ],
    "depends_on": [
     "data-cards",
@@ -468,6 +476,7 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M62",
     "P8",
     "K4"
    ],
@@ -909,6 +918,7 @@
     "M44",
     "M49",
     "M55",
+    "M62",
     "I1",
     "I5",
     "I6",
@@ -918,7 +928,9 @@
     "U4",
     "OP4",
     "OP5",
-    "OP8"
+    "OP8",
+    "GR1",
+    "CSR1"
    ],
    "depends_on": [
     "data-users",
@@ -966,7 +978,10 @@
    "decisions": [
     "M53",
     "M57",
-    "U5"
+    "M62",
+    "U5",
+    "GR1",
+    "CSR1"
    ],
    "depends_on": [
     "data-users",
@@ -1011,14 +1026,15 @@
     "cannot_set_up": [],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
-   "decisions": [],
+   "decisions": [
+    "GR1"
+   ],
    "depends_on": [
     "data-users",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 22
   },
   {
@@ -1059,7 +1075,8 @@
    "decisions": [
     "S10",
     "P2",
-    "U6"
+    "U6",
+    "GR1"
    ],
    "depends_on": [
     "data-users",
@@ -1067,7 +1084,6 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 23
   },
   {
@@ -1111,7 +1127,8 @@
     "U3",
     "U4",
     "T4",
-    "T6"
+    "T6",
+    "GR1"
    ],
    "depends_on": [
     "data-users",
@@ -1119,7 +1136,6 @@
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 24
   },
   {
@@ -1609,6 +1625,7 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
+    "M62",
     "P2",
     "P8",
     "P12",
@@ -1745,14 +1762,15 @@
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
-   "decisions": [],
+   "decisions": [
+    "GR1"
+   ],
    "depends_on": [
     "data-transactions",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 35
   },
   {
@@ -1864,7 +1882,8 @@
     "C4",
     "F14",
     "F15",
-    "K8"
+    "K8",
+    "GR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1874,7 +1893,6 @@
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 37
   },
   {
@@ -2102,7 +2120,8 @@
    "decisions": [
     "M37",
     "PC3",
-    "PC10"
+    "PC10",
+    "GR1"
    ],
    "depends_on": [
     "data-transactions",
@@ -2110,7 +2129,6 @@
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 41
   },
   {
@@ -2160,6 +2178,7 @@
     "M15",
     "M21",
     "M28",
+    "M62",
     "C2",
     "C3",
     "S5",
@@ -2225,7 +2244,8 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "K8"
+    "K8",
+    "GR1"
    ],
    "depends_on": [
     "data-cards",
@@ -2235,7 +2255,6 @@
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "hold": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)",
    "order": 43
   },
   {
@@ -3806,18 +3825,6 @@
      "online-queue-edges"
     ],
     "reason": "the contracts do not carry the identity of a message (I14): to be decided before these are opened"
-   },
-   {
-    "units": [
-     "prog-COBIL00C",
-     "prog-COTRN00C",
-     "prog-COTRN01C",
-     "prog-COTRN02C",
-     "prog-COUSR00C",
-     "prog-COUSR02C",
-     "prog-COUSR03C"
-    ],
-    "reason": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)"
    }
   ]
  }

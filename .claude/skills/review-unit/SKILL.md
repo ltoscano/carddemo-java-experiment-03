@@ -114,7 +114,11 @@ Write on the issue what will change and why (the decision, with its options), re
 `decision-log.md`, and tell the user that a pull request labelled `method` is owed, with the proof it must
 contain. If you are the session that maintains the method, make it: in a clone, with a test that fails
 without the correction, tried with the stopped branch on top (`tools/ci.sh <PROGRAM>`), merged before the
-unit is taken up again. The agent's branch is then brought up to date and opened as a pull request as it is.
+unit is taken up again. Then, one of two: if nothing is left for the agent to do (the correction alone makes
+its branch green), bring the branch up to date and open it as a pull request as it is; if work is left that
+the correction made possible, comment on the issue "**May go on**: <what was corrected, what is left>",
+relabel it `ready` (`gh issue edit <n> --remove-label needs-attention --add-label ready`), and the user starts
+`/implement-issue-2-java <n>` again: the skill resumes on the existing branch.
 
 ### 5. Report
 

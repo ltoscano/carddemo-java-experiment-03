@@ -582,18 +582,6 @@
     "online-queue-edges"
    ],
    "reason": "the contracts do not carry the identity of a message (I14): to be decided before these are opened"
-  },
-  {
-   "units": [
-    "prog-COBIL00C",
-    "prog-COTRN00C",
-    "prog-COTRN01C",
-    "prog-COTRN02C",
-    "prog-COUSR00C",
-    "prog-COUSR02C",
-    "prog-COUSR03C"
-   ],
-   "reason": "Task gives a program neither the file barrier of the region nor its unit of work, so its file adapters cannot be closed by CLOSEFIL and it cannot SYNCPOINT (stop of #57); a method pull request adds both to Task first (M62)"
   }
  ]
 }
