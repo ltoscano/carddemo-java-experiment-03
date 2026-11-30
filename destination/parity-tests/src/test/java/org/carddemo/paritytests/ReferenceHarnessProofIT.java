@@ -109,9 +109,11 @@ class ReferenceHarnessProofIT {
                 .singleElement().asString().startsWith("TRANFILE: record 5, offset 323 ");
     }
 
+    /** A translation may be registered; a class of this module (a stand-in of the proofs) never. */
     @Test
     void no_stand_in_is_registered_as_an_implementation() {
         cases().stream().map(ReferenceCase::program).distinct()
-                .forEach(p -> assertThat(Programs.batch(p)).as(p).isEmpty());
+                .forEach(p -> Programs.batch(p).ifPresent(i -> assertThat(i.getClass().getPackageName())
+                        .as(p).doesNotStartWith("org.carddemo.paritytests")));
     }
 }
