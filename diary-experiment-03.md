@@ -1623,3 +1623,6 @@ Answers recorded as given, with their limits:
   open, checks green, 18 files, none outside the unit, "not specific: nothing". Waiting for `review-unit`.
 - Owed by this session and not done: the `method` pull request for message identity (I14), which holds four
   units; not needed by this wave.
+- The user asked what follows this wave. Sequence given: `/review-unit` (no number) when the three agents
+  end, then "check" to this session, then `/next-wave` (expected: `ui-terminal`, the programs released by
+  #85 and by the two data units), then its agents; after that wave, the loop is built and tried.
