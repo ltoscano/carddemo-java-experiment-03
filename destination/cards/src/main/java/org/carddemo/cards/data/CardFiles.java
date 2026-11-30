@@ -9,9 +9,14 @@ import org.carddemo.sharedcore.codec.ColumnText;
 import org.carddemo.sharedcore.file.Browse;
 import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.KeyedFile;
+import org.carddemo.sharedcore.file.table.KeyedTable;
+import org.carddemo.sharedcore.file.table.TableKey;
+import org.carddemo.sharedcore.file.table.TableLayout;
+import org.carddemo.sharedcore.file.table.TableLayout.AlternateIndex;
 
 /**
- * The two keyed files context cards owns, as the programs of the context use them, on the tables of the loader.
+ * The two keyed files context cards owns, as the programs of the context use them, on the tables of the loader,
+ * through the keyed table of the shared core ({@link KeyedTable}).
  *
  * <ul>
  *   <li>AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS, record {@code CVACT02Y:CARD-RECORD}, in {@code cards.carddata}: key
@@ -30,18 +35,19 @@ public final class CardFiles {
     /** A record written by WRITE keeps spaces in its FILLER, as every record of the samples has (decision D16 keeps the bytes; see the pull request of issue 1). */
     private static final byte EBCDIC_SPACE = 0x40;
 
-    static final TableLayout<Card> CARD_DATA = new TableLayout<>("cards.carddata", "card_num", 16, "card_acct_id",
+    static final TableLayout<String, Card> CARD_DATA = new TableLayout<>("cards.carddata", TableKey.character("card_num", 16),
+            Card::cardNumber, new AlternateIndex<>(TableKey.numeric("card_acct_id", 11), Card::accountId),
             List.of("card_num", "card_acct_id", "card_cvv_cd", "card_embossed_name", "card_expiraion_date", "card_active_status"),
             (rs, i) -> new Card(text(rs.getString(1)), rs.getLong(2), rs.getInt(3), text(rs.getString(4)),
                     text(rs.getString(5)), text(rs.getString(6))),
-            Card::cardNumber, Card::accountId,
             c -> new Object[] {c.cardNumber(), c.accountId(), c.cvvCode(), c.embossedName(), c.expirationDate(), c.activeStatus()},
             spaces(59));
 
-    static final TableLayout<CardCrossReference> CARD_XREF = new TableLayout<>("cards.cardxref", "xref_card_num", 16, "xref_acct_id",
+    static final TableLayout<String, CardCrossReference> CARD_XREF = new TableLayout<>("cards.cardxref",
+            TableKey.character("xref_card_num", 16), CardCrossReference::cardNumber,
+            new AlternateIndex<>(TableKey.numeric("xref_acct_id", 11), CardCrossReference::accountId),
             List.of("xref_card_num", "xref_cust_id", "xref_acct_id"),
             (rs, i) -> new CardCrossReference(text(rs.getString(1)), rs.getLong(2), rs.getLong(3)),
-            CardCrossReference::cardNumber, CardCrossReference::accountId,
             x -> new Object[] {x.cardNumber(), x.customerId(), x.accountId()},
             spaces(14));
 
@@ -73,10 +79,7 @@ public final class CardFiles {
      * it: END_OF_FILE at the end, and at once on an empty file.
      */
     public static <R> Browse<R> fromTheFirst(KeyedFile<String, R> file) {
-        if (!(file instanceof KeyedTable<R> table)) {
-            throw new IllegalArgumentException(file.name() + " is not a file of context cards");
-        }
-        return table.browseFromTheFirst();
+        return KeyedTable.fromTheFirst(file);
     }
 
     private static String text(String column) {
