@@ -1698,3 +1698,10 @@ Answers recorded as given, with their limits:
 - **Debt of M46 paid**: `tools/ci.sh` measures the use of Docker's disk before building anything and stops
   with a message above 85% (`CI_MAX_DISK_USED`), instead of letting a test hang at 90%. Shown stopping (limit
   set to 10%: exit 3) and passing (63% used). It frees nothing: that stays the user's decision.
+- **The loop is written** (M65): `tools/workflows/migration-loop.js`, a workflow script of Claude Code kept
+  as a file of the method. Not run: a workflow starts many agents and is launched only on the user's
+  explicit request; the trial is planned on wave 3. What is not known and the trial must show is listed in
+  M65.
+- Seen again while pushing: the session running `next-wave` had uncommitted work in this folder, and a
+  rebase was refused because of it; pushed without touching it. Two sessions in one working copy keep
+  getting in each other's way: in the loop the steps run one after the other, which removes this.
