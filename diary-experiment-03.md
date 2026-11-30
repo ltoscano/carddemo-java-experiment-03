@@ -1268,3 +1268,7 @@ Written by the session that ran `/implement-issue-2-java 1`, in `.agents/data-ca
   unit). Decision M47. The two agents now running started with the earlier text: their pull requests will be
   read for the same defect. Still owed before opening more issues: the shared units themselves (keyed file,
   M44; and whatever the two programs show for screens and reports), and regenerating the issues.
+- The user asked for the next steps. Given in order: wait for the two pull requests of the pilot; review and
+  merge them, reading them for repeated general code (M47); write the shared units (keyed file, and what the
+  two programs show for screens and reports); regenerate and update the published issues; open stage 1 to
+  several agents; then stages 2 to 4; then the step 9 skill.
