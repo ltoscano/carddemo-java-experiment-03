@@ -1,6 +1,6 @@
 # COPAUS0C: translate (online, 1032 lines)
 
-*Unit `prog-COPAUS0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 9 in its context*
+*Unit `prog-COPAUS0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 10 in its context*
 
 ## What to do
 
@@ -18,12 +18,14 @@ Translate the legacy program **COPAUS0C** (`legacy/app/app-authorization-ims-db2
 
 ## Depends on
 
+- `authorizations-dli-responses`: authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
 - `shared-commarea-numeric`: shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 
@@ -45,7 +47,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): PC10, K8
+- Decisions that name this program (`decision-log.md`): PC10, K8, AUR3, PDR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

@@ -20,6 +20,7 @@ Translate the legacy program **CBSTM03B** (`legacy/app/cbl/CBSTM03B.CBL`, 230 li
 
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
+- `shared-batch-api-input`: shared core: an indexed INPUT file of a batch program read through another context's api (SEQUENTIAL from a browse, RANDOM by key)
 
 Do not start before these are merged.
 
@@ -41,7 +42,7 @@ decide; while working use the quick run, `tools/ci.sh --quick accounts <PROGRAM>
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D4, R4, P1, PC1, PC4, A7
+- Decisions that name this program (`decision-log.md`): D4, R4, P1, PC1, PC4, A7, M74, SBR1, AIR1, TLR1
 
 - Before writing, read `destination/accounts/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

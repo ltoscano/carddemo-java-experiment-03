@@ -41,7 +41,7 @@ decide; while working use the quick run, `tools/ci.sh --quick cards <PROGRAM>` (
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M43, M48, M49, I18, I21, K6, T4, T5, BF2, BF11
+- Decisions that name this program (`decision-log.md`): M43, M48, M49, I18, I21, K6, T4, T5, BF2, BF11, CU1, SBR1, AIR1
 
 - Before writing, read `destination/cards/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

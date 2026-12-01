@@ -1,6 +1,6 @@
 # shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)
 
-*Unit `shared-commarea-numeric` · context `shared-core` · module `destination/shared-core` · stage 0, place 1 in its context*
+*Unit `shared-commarea-numeric` · context `shared-core` · module `destination/shared-core` · stage 0, place 2 in its context*
 
 ## What to do
 

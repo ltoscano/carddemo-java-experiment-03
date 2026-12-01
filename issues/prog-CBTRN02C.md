@@ -21,6 +21,7 @@ Translate the legacy program **CBTRN02C** (`legacy/app/cbl/CBTRN02C.cbl`, 731 li
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
+- `shared-batch-api-input`: shared core: an indexed INPUT file of a batch program read through another context's api (SEQUENTIAL from a browse, RANDOM by key)
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
 
 Do not start before these are merged.
@@ -43,7 +44,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transactions <PROG
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M15, M21, M28, M62, C2, C3, S5, F9, F14, D9, R7, R8, R11, R12, R15, I8, A2, A6, A7, TX1
+- Decisions that name this program (`decision-log.md`): M15, M21, M28, M62, C2, C3, S5, F9, F14, D9, R7, R8, R11, R12, R15, I8, A2, A6, A7, TX1, RAR1, AIR1
 
 - Before writing, read `destination/transactions/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

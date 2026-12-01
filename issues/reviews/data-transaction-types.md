@@ -1,10 +1,12 @@
-# Review of #11 `data-transaction-types`: sent back
+# Review of #11 `data-transaction-types`: merged (second review)
 
-- **Checked**: `tools/queue.py review 11` (both checks green on head `1fecc08`, mergeable, 9 files, 0 outside the unit, "0 missing"); the description in full; the closing reference (`gh pr view 110 --json closingIssuesReferences`); the agent's note `issues/metrics/data-transaction-types-resumed.md` on the branch; the first part of the diff (lock and `pom.xml`).
-- **Found**: the body of pull request #110 is that of #111 (`shared-mq-time-display`), word for word. It says `Closes #108`, GitHub links #110 to #108, and it describes `sharedcore.mq`, `CicsTime`, `Display` and Codate01, none of which is in the diff. The decisions TT1-TT8 the note says are in the pull request are nowhere.
-- **Why the script missed it**: `tools/queue.py` checks only that `Closes #` appears, not the number (`tools/queue.py:26`).
-- **Not read**: the Java of `TransactionTypeTable`, `DclTransactionType` and `TransactionTypeTableIT`, nor the tests' failing proofs; left for the next review, once the description says what to read.
-- **Done**: comment on #110 with what is owed; issue #11 relabelled `needs-attention` and pointed to it. Not merged.
-- **Decisions**: TTR2 (send back), TTR3 (method correction owed: body file inside the agent's clone; `queue.py review` checks the issue closed).
-- **Agent's run**: 1104.9 s for the resumed run (`issues/metrics/data-transaction-types-resumed.md.metrics.json` on the branch: reading 236 s, implementation 304 s, proof 542 s); cost attached later from the transcript. Only the "Duration and cost" section of the body is #11's own, the rest is #111's: one file written by two agents, which supports the cause given in TTR3.
-- **Owed**: by the agent of #11, the unit's own description (`Closes #11`, TT1-TT8, the lock change explained), then relabel `in-review`; by the method, a pull request labelled `method` (TTR3).
+The first review (TTR2) sent pull request #110 back because its description was another unit's. This is the second.
+
+- **Checked**: `tools/queue.py review 11` (both checks green on head `10a6de3`, run 46697510074, `ci: OK`; mergeable; 11 files, 0 outside the unit, 0 missing); `gh pr view 110 --json closingIssuesReferences` gives 11 alone; the description in full; the diff of `TransactionTypeTable`, `DclTransactionType`, `pom.xml`, the lock, and the first 200 lines of `TransactionTypeTableIT` (20 tests on PostgreSQL through `ProductDatabase`).
+- **Found**: nothing written twice: only the shared core is used for SQL, order, column text, sequential file and test database. No test special-cased; expected values cite `DB2LTTYP.ctl`, `DB2LTCAT.ctl` and the source lines. The choices TT1-TT5 are stated and follow DB2; none gives up parity. The lock gained 68 lines, all `test` scope, written with `--write-lock`.
+- **Not re-run**: the failing proofs of the tests, which are in the first resume's note (`issues/metrics/data-transaction-types-resumed.md`). DB2's codes and order are from references, not executed (no DB2), as the pull request says.
+- **Left**: a Javadoc line reference two lines early (TT6), cosmetic.
+- **Done**: merged (merge commit `042f806`), branch deleted, issue #11 closed, label `in-review` removed.
+- **Decisions**: TT1-TT8 copied (agent of #11), TTR4 (this review).
+- **Agent's runs**: first resume 1104.9 s (implementation and proofs); second resume 236 s (description only, `issues/metrics/data-transaction-types-resumed-2.md.metrics.json`); tokens and cost attached from the transcripts after the run.
+- **Owed**: other open pull requests that change `destination/lock/` (#116 `data-authorizations` at least) may now conflict: bring up to date with `./conformance/check.sh --write-lock`. `main` not checked here: the loop checks it after the wave.

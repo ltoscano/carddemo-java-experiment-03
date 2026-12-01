@@ -42,7 +42,7 @@ decide; while working use the quick run, `tools/ci.sh --quick users <PROGRAM>` (
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): GR1
+- Decisions that name this program (`decision-log.md`): GR1, M74, DU1, DU2, UUR2, UL5
 
 - Before writing, read `destination/users/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

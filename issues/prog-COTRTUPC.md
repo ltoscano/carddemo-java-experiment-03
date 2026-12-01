@@ -22,6 +22,7 @@ Translate the legacy program **COTRTUPC** (`legacy/app/app-transaction-type-db2/
 - `shared-commarea-numeric`: shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 
@@ -43,7 +44,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transaction-types 
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D14, P8, I13, SA4, SA6, TTR1, SQ2, SQ9
+- Decisions that name this program (`decision-log.md`): D14, P8, I13, SA4, SA6, TTR1, SQ2, SQ9, TT2, TT6
 
 - Before writing, read `destination/transaction-types/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

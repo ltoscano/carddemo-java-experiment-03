@@ -71,5 +71,8 @@
  "shared-keyed-table-gaps": 92,
  "shared-commarea-numeric": 98,
  "shared-sql-statement": 102,
- "shared-mq-time-display": 108
+ "shared-mq-time-display": 108,
+ "shared-batch-api-input": 119,
+ "shared-string-statement": 120,
+ "authorizations-dli-responses": 128
 }
