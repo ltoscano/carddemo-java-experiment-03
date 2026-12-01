@@ -1998,3 +1998,25 @@ Answers recorded as given, with their limits:
 - The user asked what the run of `main` is for; explained in the reply (the base every agent starts from is checked in full once, after the merges, not by each agent). Wave 7 still running.
 - The user wants to start the paper while wave 7 runs: first in Italian (his choice: an exception to "everything on disk in English", to be recorded in the log when the file is created), for Zenodo. He asked which sections; an outline of ten sections and four appendices was proposed in the reply. Nothing written yet: it waits for his choices on the outline.
 - The user asked for a comparison with the `code-modernization` plugin of `anthropics/claude-plugins-official` (README read through `gh api`, 1 Dec). Given in the reply: the plugin is stronger on the proof of one module (inputs invented after the build, a deliberate break that must turn tests red, human gates, hostile-source handling, any language); this method is stronger on what the plugin does not address (cutting a whole estate for parallel agents, shared units before the family, stop protocol, measured cost per step, replicable record). Its CardDemo trial (one batch job, five rounds of independent checks, ended NOT PROVEN on malformed inputs) is a warning for our green tests: step 9 should take from it fresh inputs and a per-program canary. Proposed, not decided.
+
+### The paper started (1 Dec, night; wave 7 running)
+
+- The user approved recording the design of step 9 (M75: inputs invented after the translation and one deliberate
+  break per sampled program, taken from the `code-modernization` plugin, cited as related work).
+- The user asked to start the paper: Italian first, a Word file with the layout of a preprint in one column, in a
+  folder `paper/`, no abstract for now, first the section "Il problema e il caso" with the position (a total
+  migration, actually done and replicable, where others indicate a path and test pieces), then CardDemo described
+  in detail with the focus on COBOL and its ecosystem, archives and data dumps included, and what that teaches on
+  how to organise the content to migrate. M76.
+- Written: `paper/build.js` (layout, numbering of sections and tables), `paper/chapters/01-problema-e-caso.js`
+  (eight subsections, four tables: programs by module, data dumps with record lengths and counts, technologies
+  with measured presence, the classes of the manifest), `paper/chapters/references.js`, `paper/package.json`,
+  `paper/INSTRUCTIONS.md` (for another session: outline, state, rules of style and content), `paper/paper-it.docx`
+  (about 3,800 words). Installed: `docx` 9.5.1 with `npm install` inside `paper/` (git-ignored).
+- Looked at for the chapter, read-only: the two archives under `legacy/samples/m2/` (`unzip -l`: 30 compiled
+  programs of the core each, adapted jobs, keyed files in the format of the runtime; in the Micro Focus one a
+  transaction master of 131,904 bytes and five backup generations), the sizes of the EBCDIC files (record counts
+  by division: 50 accounts, customers, cards; 300 daily transactions; 10 users; 500 export records).
+- A mistake of mine corrected before the build: a class of the manifest counted 57 files where the manifest gives
+  55 (the classes now sum to 329). The style was reworked after the user's rule on colons.
+- Not verified: only the first page was looked at as rendered. Not done: sections 2 to 9, the abstract.

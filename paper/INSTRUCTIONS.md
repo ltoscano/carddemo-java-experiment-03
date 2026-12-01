@@ -1,0 +1,106 @@
+# Writing the paper: instructions for a session that continues it
+
+Read this file first. It says what the paper is, how it is built, what is written, what comes next and the rules
+of style. The rules of the experiment in `../CLAUDE.md` hold here too, with one exception stated below.
+
+## What the paper is
+
+A preprint for Zenodo that documents a complete migration of a legacy application (AWS CardDemo, COBOL and its
+ecosystem) to Java in containers, and the method that was engineered to do it. The reader is a professional who
+wants to repeat the path on a system of their own. The repository is the proof of every claim.
+
+The position of the paper, as the author stated it on 1 December 2026: other approaches indicate a path and test
+some pieces; this work is a total migration, actually carried out and replicable. The focus is on COBOL and its
+ecosystem.
+
+## Language
+
+The paper is written **in Italian first** (decision M76 in `../decision-log.md`). This is the one exception to
+"everything on disk is in English": the text of the chapters and the titles in `build.js` are Italian. Comments in
+the scripts, this file, commit messages and file names stay in English. An English version comes later.
+
+## How it is built
+
+```bash
+cd paper && npm install      # once: the docx library, in paper/node_modules (git-ignored)
+node build.js                # writes paper-it.docx
+```
+
+- `build.js` holds the layout (A4, one column, the look of a preprint), the front matter and the list of chapters
+  (`CHAPTERS`). It numbers sections and tables itself.
+- `chapters/NN-name.js` exports a list of blocks: `{h1}`, `{h2}`, `{p}`, `{bullets}`, `{quote}`, `{table}`.
+  Inline marks: `` `code` ``, `**bold**`, `*italic*`. To add a chapter, write its file and add it to `CHAPTERS`.
+- `chapters/references.js` is the numbered list of references; a chapter cites one as `[n]`.
+- `paper-it.docx` is generated: never edit it by hand, change the chapter and build again.
+- To look at the result without Word: `qlmanage -t -s 1400 -o <a scratch folder> paper-it.docx` renders the first
+  page; `pandoc -t plain paper-it.docx` gives the text.
+
+## Rules of style (from the author)
+
+- Do not overuse the em-dash: in practice, do not use it.
+- Do not overuse the colon. Prefer two sentences, or "cioè", "perciò", "mentre". A colon is fine in a table cell
+  and before a list.
+- Use bullet points only where they are needed: a real list of parallel items. Reasoning goes in prose.
+- Plain prose for someone who did not follow the work. Every mainframe or agent term is explained where it first
+  appears. No jargon of the sessions (ids of decisions, names of branches) in the running text.
+- **The abstract (`Sintesi`) is not written yet**: the author asked to leave it for the end. Keep the placeholder.
+- The author's e-mail address is private and never appears. Title and affiliation in `build.js` are provisional.
+
+## Rules of content
+
+- **Only measured facts.** Every number has a source in the repository, named in the text or in the caption: a
+  file (`pre-analysis/inventory.json`, `issues/manifest.json`, the `*.metrics.json` files, `decision-log.md`,
+  `diary-experiment-03.md`) or a command a reader can run. What is an estimate is called an estimate. What was not
+  measured is said to be not measured (the orchestration session and Codex are not priced).
+- **Do not claim what is not done.** The migration is in progress. Sections on results are written from the
+  files of measure at the time of writing, with the date, and updated at the end.
+- **Failures are part of the text**, inside the step where they happened: stops of agents, defects of the tests,
+  corrections of the method.
+- **Nothing falls from the sky.** A tool, file or term is introduced before it is used.
+- `../legacy/` is read-only. Archives are listed (`unzip -l`), not extracted into the repository.
+- The comparison with the `code-modernization` plugin of Anthropic (reference [2]) is stated fairly: it is
+  stronger on the proof of one module (inputs invented after the build, a deliberate break that must turn tests
+  red); this method is stronger on a whole estate worked by parallel agents. The limit of our proof on inputs
+  nobody thought of is declared until step 9 of the method has run.
+- Before publication: local paths must be removed from the repository, and publishing on Zenodo needs the
+  author's explicit confirmation.
+
+## Outline (hypothesis, to be confirmed by the author chapter by chapter)
+
+| # | Section | State | Main sources |
+| --- | --- | --- | --- |
+| - | Sintesi (abstract) | placeholder, by the author's choice | - |
+| 1 | Il problema e il caso | **draft written** (`chapters/01-problema-e-caso.js`) | `pre-analysis/inventory.json`, `issues/manifest.json`, `legacy/README.md` |
+| 2 | I principi del metodo | to write | `../CLAUDE.md`, decisions M47, M54, M55 |
+| 3 | La preparazione, passo per passo (steps 0 to 7) | to write | each skill under `../.claude/skills/`, the `REPORT.md` of each step and its metrics file |
+| 4 | Il pilota | to write | diary, decisions M48 to M58 |
+| 5 | L'industrializzazione (waves, review, stop protocol, the loop, quick and full run) | to write | `review-unit`, `next-wave`, `tools/queue.py`, `tools/workflows/migration-loop.js`, decisions M56 to M74, `issues/waves/` |
+| 6 | Risultati misurati | at the end; tables generated from the metrics files | `issues/metrics/`, `issues/reviews/`, `issues/waves/` |
+| 7 | L'applicazione in esecuzione | at the end | `../destination/`, `docker compose` |
+| 8 | Che cosa si trasferisce e che cosa no; limiti | to write | diary, the "not there" sections of the reports |
+| 9 | Come rifarlo (prerequisites, order of the skills, checklist) | to write | `../README.md` |
+| A | Le procedure (skills), with links to the commit | appendix | `../.claude/skills/` |
+| B | Il registro delle decisioni | appendix | `../decision-log.md` |
+| C | I dati di misura e come rigenerare tabelle e figure | appendix | metrics files |
+| D | Glossario (mainframe and agents) | appendix | - |
+
+The order follows the method, not the chronology: what went wrong is told inside each step, and the diary in the
+repository is the chronicle. Sections 1 to 5 can be written now; 6 and 7 hold numbers that move until the
+migration ends.
+
+## What section 1 contains, so that later sections do not repeat it
+
+The objective (complete, actual, replicable, each with a criterion); CardDemo and its functions; the programs by
+module and family; copybooks, screens, assembler; batch jobs, utilities, schedulers and definitions; the data
+dumps with record lengths and counts; the two archives packaged for other runtimes; the technologies and what each
+asks of a migration; the peculiarities; and a closing part on how to organise what must be migrated (the classes
+of the manifest and seven recommendations).
+
+## Working rules for the session
+
+- Work one section at a time and stop for the author's review.
+- Write an entry in `../diary-experiment-03.md` before replying, if you are the orchestration session; otherwise
+  say in your hand-over what you wrote.
+- Commit only the files you wrote, by name, and rebase before pushing: other sessions write in this repository.
+- Check every number against its source before writing it; after building, read the text back
+  (`pandoc -t plain`) and look at the first page.
