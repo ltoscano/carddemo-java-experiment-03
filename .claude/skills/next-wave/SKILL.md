@@ -41,7 +41,8 @@ gh run list --branch main --limit 1
 ```
 
 If a unit is `in-review` or `stopped`, review it first (skill `review-unit`): what it found may change what
-can be opened. If `main` is not green, stop.
+can be opened. If the last run of `main` is still in progress, wait for it (`gh run watch`): a colour not yet
+known is not green. If `main` is not green, stop.
 
 ### 1. What the last wave taught
 

@@ -1729,3 +1729,32 @@ Answers recorded as given, with their limits:
   The phase marks of #92 and #5 were partly placed late (the tool warned): their phase durations are not
   reliable, their totals are. `main`: checks of the review commit still running when this was written.
 - Owed: the `method` pull request of LR1; the restart of #92; LR2 at the review of COCRDLIC.
+
+### Wave 2, by hand with the skills (1 December)
+
+- **`/next-wave`** (749 s, 1.95 USD): four units. It cut the shared unit owed by the reviews of wave 1
+  (#92 `shared-keyed-table-gaps`: STARTBR at HIGH-VALUES, a NULL column on write, one in-memory barrier for
+  tests, a scale guard), found by `grep` that the barrier is written five times and not three, and made its
+  acceptance command fail before the work. It admitted a slip of its own in its record: it opened the units
+  while the run of `main` was still in progress (it ended green).
+- **Agents**: #30 CSUTLDTC (first subprogram; 1869 s, 2.80 USD) and #43 `loader-batch-metadata` (1849 s,
+  2.39 USD) merged by the review. #5 COCRDLIC (1459 lines) and #92 stopped.
+- **`/review-unit`** on the four: 62 to 127 s, 0.35 to 0.81 USD each.
+  - #92: the stop was a test of `users` that asserted the behaviour the unit corrects; one item, not a rule:
+    the review told the unit to correct that expectation itself and relabelled it `ready` ("May go on", KR1).
+    The user starts `/implement-issue-2-java 92` again.
+  - #5 COCRDLIC: 28 of 40 scenarios; the other 12 rest on commarea values their author stated only in the
+    prose of its answer (omitted fields initialised, screen number 1, last page 9). The review counted the
+    programs concerned (two: COCRDLIC, COTRTLIC), chose a rule over editing scenarios, and left the `method`
+    change to this session (LR1). It also recorded that two translations read a non-numeric PIC 9 commarea
+    field differently: a missing shared conversion (LR2).
+- **LR1 in progress, by this session**: `scenarios.py defaults` reads `tests/scenarios/<PROGRAM>/given-defaults.json`
+  (written from the prose, with its line) and adds to `given.commarea` what a scenario does not give: the
+  INITIALIZE value of every elementary field of the layouts named (from `data/layouts.json`), then the values
+  stated; never a field the scenario gives; `--verify` fails when something is missing (shown: 1982 values
+  missing before, 0 after). Wider than the agent's experiment, which added only the program's own area: the
+  prose says all omitted fields, so the common commarea is initialised too. Being tried with the translation
+  on top; if the 40 scenarios do not pass, the difference is a finding, not something to tune away.
+- The two skills have now run on two waves. Corrections made to them from these runs: none to `review-unit`;
+  to `next-wave`, dependencies before holds (after wave 1). To add after this wave: `next-wave` waits for
+  the run of `main` to end before opening.
