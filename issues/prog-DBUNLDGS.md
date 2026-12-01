@@ -1,6 +1,6 @@
 # DBUNLDGS: translate (batch, 366 lines)
 
-*Unit `prog-DBUNLDGS` · context `authorizations` · module `destination/authorizations` · stage 3, place 4 in its context*
+*Unit `prog-DBUNLDGS` · context `authorizations` · module `destination/authorizations` · stage 3, place 5 in its context*
 
 ## What to do
 
@@ -41,7 +41,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): PC10, CW4, AU10
+- Decisions that name this program (`decision-log.md`): PC10, CW4, AU10, AUR3, PDR1, DB1, DB2, DB3, DB4, DB5, DB6, DB7, DB8, DBR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

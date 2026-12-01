@@ -1,6 +1,6 @@
 # authorizations: data access and the interfaces offered to other contexts
 
-*Unit `data-authorizations` · context `authorizations` · module `destination/authorizations` · stage 3, place 1 in its context*
+*Unit `data-authorizations` · context `authorizations` · module `destination/authorizations` · stage 3, place 2 in its context*
 
 ## What to do
 

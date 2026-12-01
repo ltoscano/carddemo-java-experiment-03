@@ -1,6 +1,6 @@
 # COPAUS0C: translate (online, 1032 lines)
 
-*Unit `prog-COPAUS0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 9 in its context*
+*Unit `prog-COPAUS0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 10 in its context*
 
 ## What to do
 
@@ -18,6 +18,7 @@ Translate the legacy program **COPAUS0C** (`legacy/app/app-authorization-ims-db2
 
 ## Depends on
 
+- `authorizations-dli-responses`: authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
@@ -46,7 +47,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): PC10, K8
+- Decisions that name this program (`decision-log.md`): PC10, K8, AUR3, PDR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

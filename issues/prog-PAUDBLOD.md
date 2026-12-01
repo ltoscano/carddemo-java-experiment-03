@@ -1,6 +1,6 @@
 # PAUDBLOD: translate (batch, 369 lines)
 
-*Unit `prog-PAUDBLOD` · context `authorizations` · module `destination/authorizations` · stage 3, place 5 in its context*
+*Unit `prog-PAUDBLOD` · context `authorizations` · module `destination/authorizations` · stage 3, place 6 in its context*
 
 ## What to do
 
@@ -18,6 +18,7 @@ Translate the legacy program **PAUDBLOD** (`legacy/app/app-authorization-ims-db2
 
 ## Depends on
 
+- `authorizations-dli-responses`: authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
 
@@ -41,7 +42,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D5, PC7, PC10
+- Decisions that name this program (`decision-log.md`): D5, PC7, PC10, AUR3, PDR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

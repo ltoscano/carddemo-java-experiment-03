@@ -44,7 +44,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transactions <PROG
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M6, M15, C7, C10, S6, R13, R15, I8, A7
+- Decisions that name this program (`decision-log.md`): M6, M15, C7, C10, S6, R13, R15, I8, A7, AI3, AIR1
 
 - Before writing, read `destination/transactions/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
