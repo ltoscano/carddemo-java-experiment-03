@@ -265,7 +265,7 @@ class ImsRoundTripIT {
 
     // ------------------------------------------------------------------------ the shape: DBD, index, layouts
 
-    /** DBPAUTX0.dbd:24-29: one index entry per root on ACCNTID, unique; DBPAUTP0.dbd:35: PAUTDTL1 under PAUTSUM0. */
+    /** DBPAUTX0.dbd:27-31: one index entry per root on ACCNTID, unique; DBPAUTP0.dbd:36: PAUTDTL1 under PAUTSUM0. */
     @Test
     void the_index_and_the_hierarchy() throws Exception {
         assertThat(jdbc.queryForObject("SELECT indexdef FROM pg_indexes WHERE schemaname = 'authorizations' AND indexname = 'pautindx'",

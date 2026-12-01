@@ -9,9 +9,9 @@ Paths below are under `legacy/app/app-authorization-ims-db2-mq/`.
 
 | Segment | DBD | Table | Key | Columns |
 |---|---|---|---|---|
-| PAUTSUM0, root, 100 bytes | `ims/DBPAUTP0.dbd:27-31` | `pautsum0` | `accntid` (ACCNTID, bytes 1-6), primary key named `pautindx` | CIPAUSMY (`cpy/CIPAUSMY.cpy:19-31`) |
-| PAUTDTL1, child of PAUTSUM0, 200 bytes | `ims/DBPAUTP0.dbd:35-36` | `pautdtl1` | `accntid` (parent) + `paut9cts` (PAUT9CTS, bytes 1-8) | CIPAUDTY (`cpy/CIPAUDTY.cpy:19-56`) |
-| the index database DBPAUTX0 | `ims/DBPAUTX0.dbd:24-29` | the index `pautindx` of `pautsum0` | ACCNTID, unique | - |
+| PAUTSUM0, root, 100 bytes | `ims/DBPAUTP0.dbd:28-32` | `pautsum0` | `accntid` (ACCNTID, bytes 1-6), primary key named `pautindx` | CIPAUSMY (`cpy/CIPAUSMY.cpy:19-31`) |
+| PAUTDTL1, child of PAUTSUM0, 200 bytes | `ims/DBPAUTP0.dbd:36-37` | `pautdtl1` | `accntid` (parent) + `paut9cts` (PAUT9CTS, bytes 1-8) | CIPAUDTY (`cpy/CIPAUDTY.cpy:19-54`) |
+| the index database DBPAUTX0 | `ims/DBPAUTX0.dbd:27-31` | the index `pautindx` of `pautsum0` | ACCNTID, unique | - |
 
 The column map is `src/main/resources/dbpautp0.json` (the format of `tables.json`), the elementary fields of the
 two copybooks as `data/layouts.json` reads them; `ImsRoundTripIT` compares them.
@@ -30,7 +30,7 @@ Rules whoever reads or writes these tables must keep (the loader's codec is `Seg
   Nothing is repaired: a program that reads that root must get those bytes.
 - FILLER is kept in `filler_bytes` (as D16).
 - Deleting a root deletes its children (`ON DELETE CASCADE`, as DL/I DLET; CBPAUP0C deletes a root whatever
-  children remain, `cbl/CBPAUP0C.cbl:155-157`, `:335`).
+  children remain, `cbl/CBPAUP0C.cbl:156-157`, `:335`).
 - `unload_bytes` is for the unloader only; it is NULL for a segment inserted after the load, and the unloader
   stops on such a segment (the bytes of its unload record are not decided).
 

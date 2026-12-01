@@ -17,7 +17,7 @@
 
 CREATE SCHEMA IF NOT EXISTS authorizations;
 
--- DBPAUTP0.dbd:27-31: root segment PAUTSUM0, 100 bytes, sequence field ACCNTID (START=1, BYTES=6, unique);
+-- DBPAUTP0.dbd:28-32: root segment PAUTSUM0, 100 bytes, sequence field ACCNTID (START=1, BYTES=6, unique);
 -- layout CIPAUSMY (legacy/app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:19-31).
 CREATE TABLE authorizations.pautsum0 (
     accntid                         bytea NOT NULL CHECK (octet_length(accntid) = 6),
@@ -40,15 +40,15 @@ CREATE TABLE authorizations.pautsum0 (
     filler_bytes                    bytea NOT NULL,
     raw_numeric_bytes               bytea NOT NULL,
     unload_bytes                    bytea,
-    -- DBPAUTX0.dbd:24-29: the index database of this HIDAM database, one entry per root on ACCNTID (LCHILD
-    -- POINTER=INDX, DBPAUTP0.dbd:29-30). In SQL it is the index of the primary key, named as the index segment.
+    -- DBPAUTX0.dbd:27-31: the index database of this HIDAM database, one entry per root on ACCNTID (LCHILD
+    -- POINTER=INDX, DBPAUTP0.dbd:31-32). In SQL it is the index of the primary key, named as the index segment.
     CONSTRAINT pautindx PRIMARY KEY (accntid)
 );
 
--- DBPAUTP0.dbd:35-36: segment PAUTDTL1, child of PAUTSUM0, 200 bytes, sequence field PAUT9CTS (START=1, BYTES=8,
--- TYPE=C, unique under its parent); layout CIPAUDTY (cpy/CIPAUDTY.cpy:19-56). The parent key is the root's
+-- DBPAUTP0.dbd:36-37: segment PAUTDTL1, child of PAUTSUM0, 200 bytes, sequence field PAUT9CTS (START=1, BYTES=8,
+-- TYPE=C, unique under its parent); layout CIPAUDTY (cpy/CIPAUDTY.cpy:19-54). The parent key is the root's
 -- ACCNTID: IMS keeps it in the concatenated key, not in the segment. Deleting a root deletes its children, as DL/I
--- DLET does; CBPAUP0C deletes a root whatever children remain (CBPAUP0C.cbl:155-157, :335).
+-- DLET does; CBPAUP0C deletes a root whatever children remain (CBPAUP0C.cbl:156-157, :335).
 CREATE TABLE authorizations.pautdtl1 (
     accntid                         bytea NOT NULL,
     paut9cts                        bytea NOT NULL CHECK (octet_length(paut9cts) = 8),

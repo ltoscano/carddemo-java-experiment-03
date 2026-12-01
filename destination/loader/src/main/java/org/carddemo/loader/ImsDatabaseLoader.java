@@ -33,7 +33,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *
  * <pre>
  *   0   4  record descriptor word
- *   4   1  segment code (1 PAUTSUM0, 2 PAUTDTL1: the order of the SEGM statements, DBPAUTP0.dbd:27, :35)
+ *   4   1  segment code (1 PAUTSUM0, 2 PAUTDTL1: the order of the SEGM statements, DBPAUTP0.dbd:28, :36)
  *   8   2  length of the segment data (100, 200)
  *  10   8  segment name
  *  39   n  the segment
@@ -54,7 +54,7 @@ public final class ImsDatabaseLoader {
     static final String ROOT = "pautsum0";
     static final String CHILD = "pautdtl1";
     static final String CONTROL = "authorizations.dbpautp0_unload_control";
-    /** Sequence fields: ACCNTID (DBPAUTP0.dbd:29, START=1 BYTES=6), PAUT9CTS (DBPAUTP0.dbd:36, START=1 BYTES=8). */
+    /** Sequence fields: ACCNTID (DBPAUTP0.dbd:30, START=1 BYTES=6), PAUT9CTS (DBPAUTP0.dbd:37, START=1 BYTES=8). */
     static final int ROOT_KEY_LENGTH = 6;
     static final int CHILD_KEY_LENGTH = 8;
 
