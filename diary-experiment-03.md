@@ -1916,3 +1916,7 @@ Answers recorded as given, with their limits:
 - The user asked how many waves are left. Simulated on the plan (dependencies, one unit per context at a
   time): the numbers are in the reply; they are a lower bound, since units that will be added (shared units)
   and stops are not in the plan.
+- **The user approved the proposal and asked to start**: wave 5 by the loop as it is (one agent per context,
+  at most four units), which begins by reviewing #107 (CODATE01) and resuming #11; meanwhile this session
+  prepares two agents per context (one registration per program instead of one file per module), to be
+  tried on wave 6 with six units.
