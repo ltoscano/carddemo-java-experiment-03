@@ -16,13 +16,15 @@ export const meta = {
 //   - the number of waves asked for is reached.
 // There is no spending limit (removed by the user, decision M70): what a run spent is measured after each wave
 // from the transcripts of its agents and reported, and stops nothing.
-// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), startedAt (ISO time of the launch: agents started before it are not counted in the cost),
+// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), perContext (default 1), startedAt (ISO time of the launch: agents started before it are not counted in the cost),
 // model (default 'opus'),
 // units: [{number, id}] to work as the first wave without running next-wave (issues already labelled ready).
 
 const A = args || {}
 const MAX_WAVES = A.maxWaves || 1
 const MAX_UNITS = A.maxUnits || 4
+// programs of one context that may be worked at the same time (decision M72: each program writes only files of its own)
+const PER_CONTEXT = A.perContext || 1
 // The agents run on the model the steps were measured with when a person started them (Claude Opus), not on the
 // model of the session that launches the loop, so that their durations and costs compare with the waves done by hand.
 const MODEL = A.model || 'opus'
@@ -70,7 +72,8 @@ const HOUSE = `You are one step of the migration loop (tools/workflows/migration
   + `Do not write in diary-experiment-03.md. Do not free Docker space, do not force anything, do not change what a skill forbids you to change. `
 
 const openWave = (n) => agent(
-  HOUSE + `Skill: .claude/skills/next-wave/SKILL.md. Open wave ${n}, of at most ${MAX_UNITS} units. `
+  HOUSE + `Skill: .claude/skills/next-wave/SKILL.md. Open wave ${n}, of at most ${MAX_UNITS} units, with at most ${PER_CONTEXT} program(s) of one context at a time: `
+  + `give "--per-context ${PER_CONTEXT}" to "tools/queue.py next" and to "tools/queue.py open". `
   + `First run "gh run list --branch main --limit 1": if main is not green, open nothing and say so. `
   + `A pull request waiting for review that no agent of this run opened is reviewed by you first, as the skill says (skill review-unit). `
   + `Return every unit that is labelled ready when you end (issue number and unit id): those you opened, those you released with "May go on", and those that were ready already; `
