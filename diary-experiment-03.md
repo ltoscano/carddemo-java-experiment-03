@@ -2065,3 +2065,17 @@ Answers recorded as given, with their limits:
   to make the `method` corrections between waves (M77). Still his alone: what cannot be undone or leaves the
   folder. Said to him: 25 programs are left, 8 to 10 waves of about 80 minutes plus the corrections, so the end by
   the morning is not promised.
+- The user repeated: always keep the diary and the traces up to date, they are the material of the paper.
+- TLR1 made by this session while wave 7 waited for `main`: `scenarios.py defaults` extended to the records of a
+  store (`data: [{store, values}]` in `given-defaults.json`); `tests/scenarios/COTRN00C/given-defaults.json` written
+  from `codex-answer.md:3`; 254 values added to 87 TRANSACT records (the review had counted 254: `--verify` failed
+  with exactly that number, then passed). Proof with `prog-COTRN00C` on top, quick run: `COTRN00C: 41 tests, 39
+  passed, 2 cannot be set up, 0 failed` (11 failed before). Pull request #125, labelled `method`, checks running.
+  Done in a clone of its own (`.agents/method-tlr1`): the paper session and the loop write in the main copy.
+- AUR2 started: prompt of the council written (`tests/scenarios/CBPAUP0C/council-aur2/prompt.md`, in the clone
+  `.agents/method-aur2`), Codex launched read-only with standard input closed. Two questions: DLET of the root
+  after a GNP that answered GE (AU2: DJ), and the position after CHKP in a BMP (AU3: lost). Seen while writing it:
+  the job runs the program as a BMP (`CBPAUP0J.jcl:25`), and if the position is lost a run that takes the periodic
+  checkpoint with nothing deleted reads the same roots again and never ends, so three scenarios could not state an
+  end at all. Two web searches on IBM's documentation agree with AU2 and AU3 in substance (status table: DJ, "no
+  preceding successful GHU or GHN call"); the exact sentences are left to the council.
