@@ -1879,3 +1879,6 @@ Answers recorded as given, with their limits:
 - **Decision of the user (M70)**: no spending limit in the loop; and another single wave, to try the
   corrections of M69. The limit is removed from `tools/workflows/migration-loop.js`; the cost is still
   measured and reported. Launched next: one wave, at most four units.
+- **Wave 4 launched by the loop** at 12:40 UTC: run `wf_baf9d0e3-855`, one wave, at most four units, no
+  spending limit, agents on `opus`. It is the first trial of the corrections of M69 (cost read after the
+  command, `main` checked once per wave, no checks for record-only pushes).
