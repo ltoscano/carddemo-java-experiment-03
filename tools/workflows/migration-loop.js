@@ -15,12 +15,16 @@ export const meta = {
 //   - main is not green; a unit stopped that had already stopped once; nothing can be opened;
 //   - the spending limit (the costs the agents measure with tools/run_metrics.py) or the number of waves is reached.
 // Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), maxCostUsd (default 40),
+// model (default 'opus'),
 // units: [{number, id}] to work as the first wave without running next-wave (issues already labelled ready).
 
 const A = args || {}
 const MAX_WAVES = A.maxWaves || 1
 const MAX_UNITS = A.maxUnits || 4
 const MAX_COST = A.maxCostUsd || 40
+// The agents run on the model the steps were measured with when a person started them (Claude Opus), not on the
+// model of the session that launches the loop, so that their durations and costs compare with the waves done by hand.
+const MODEL = A.model || 'opus'
 
 const WAVE = {
   type: 'object',
@@ -66,20 +70,20 @@ const openWave = (n) => agent(
   HOUSE + `Skill: .claude/skills/next-wave/SKILL.md. Open wave ${n}, of at most ${MAX_UNITS} units. `
   + `First run "gh run list --branch main --limit 1": if main is not green, open nothing and say so. `
   + `Return the units you labelled ready (issue number and unit id), whether main is green, and in "stop" why nothing could be opened, if so.`,
-  { label: `next-wave ${n}`, phase: 'Open the wave', schema: WAVE })
+  { label: `next-wave ${n}`, phase: 'Open the wave', schema: WAVE, model: MODEL })
 
 const implement = (u) => agent(
   HOUSE + `Skill: .claude/skills/implement-issue-2-java/SKILL.md, for issue ${u.number} (unit ${u.id}). `
   + `It makes you work in your own clone under .agents/${u.id}/: do not edit anything outside it. `
   + `If the skill tells you to stop, stop as it says (comment on the issue, label, push) and return outcome "stopped" with the reason: a stop is a result. `
   + `Return outcome "pull_request" with its number once it is open and its checks are green, and the duration and cost your metrics file reports.`,
-  { label: `implement #${u.number} ${u.id}`, phase: 'Implement', schema: DONE })
+  { label: `implement #${u.number} ${u.id}`, phase: 'Implement', schema: DONE, model: MODEL })
 
 const review = (u) => agent(
   HOUSE + `Skill: .claude/skills/review-unit/SKILL.md, for issue ${u.number} (unit ${u.id}). `
   + `You did not write this unit: read it as a reviewer. If the skill says a change of the method is owed, describe it on the issue and in decision-log.md as the skill says, `
   + `do NOT make it, and return result "stop_method_change". If you merged, check main afterwards ("gh run list --branch main --limit 1", wait for it) and say whether it is green.`,
-  { label: `review #${u.number} ${u.id}`, phase: 'Review', schema: VERDICT })
+  { label: `review #${u.number} ${u.id}`, phase: 'Review', schema: VERDICT, model: MODEL })
 
 const report = { waves: [], cost_usd: 0, stopped_because: '' }
 const stoppedBefore = new Set()

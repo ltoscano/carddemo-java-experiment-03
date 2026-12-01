@@ -1806,3 +1806,24 @@ Answers recorded as given, with their limits:
     Not changed: a candidate for the method.
   - After the merges: `main`'s run on `4bd2a4a` was still running at the end of the review; `tools/queue.py next`
     offers 8 units.
+
+### Wave 2 closed (1 December)
+
+- **`/review-unit`** on the two pull requests: #96 `shared-keyed-table-gaps` merged (71 s, 0.71 USD; the
+  agent: 1357 s / 5.62 USD stopped, then 489 s / 1.07 USD resumed) and #97 COCRDLIC merged (916 s, 1.40 USD;
+  the agent: 1793 s, 5.37 USD). `main` green: 9 programs translated, 147 parity tests.
+- What the review did on COCRDLIC, beyond what was asked of it: it noticed that the checks of #97 had
+  started before #96 changed a class COCRDLIC uses, brought the branch up to date and waited for a second
+  full run; and it **settled LR2 by executing COBOL** in the reference image (a field PIC 9 holding
+  LOW-VALUES or spaces compares equal to zero while it is not NUMERIC): COCRDLIC's reading is right and
+  COCRDSLC's is a latent defect that no scenario reaches. A shared unit is owed for it (LR3), to be cut by
+  `next-wave`. This is the review finding a defect in a program already merged and green: the scenarios do
+  not cover it.
+- **Two waves done by hand with the skills.** Totals of the orchestration skills so far: 4 runs of
+  `next-wave` and `review-unit` per wave on average; no run needed this session to correct its outcome.
+  Units since the pilot closed: 18 worked, 5 stopped at least once (3 for defects of what judges, 1 for a
+  test asserting the wrong behaviour, 1 resumed cleanly).
+- The loop script now starts its agents on the model the steps were measured with (`opus`), not on the
+  model of the session that launches it, so that wave 3 compares with waves 1 and 2.
+- Next: wave 3 with the loop, on the user's explicit request. Eight units can be opened; the loop opens at
+  most four.
