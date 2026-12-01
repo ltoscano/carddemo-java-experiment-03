@@ -2121,3 +2121,10 @@ Answers recorded as given, with their limits:
   before the migration is called finished. My earlier plan (rewrite six scenarios tonight) was wrong on the facts:
   the proof it needed could not exist.
 - Wave 8 is running (launched 23:28Z). Pull request #125 still in GitHub's queue.
+- 23:33Z: pull request #125 (TLR1) green on the full run (10 min) and merged. COTRN00C resumed in the agent's
+  clone: `main` merged, `destination/translated/COTRN00C` added, quick run `COTRN00C: 41 tests, 39 passed, 2
+  cannot be set up, 0 failed` (20 programs, 366 tests). Pull request #127 opened, issue #37 `in-review`.
+- Unlike COUSR03C (DU2), the translation of COTRN00C was never read against the source (the review of the stop
+  only confirmed the stop), and the loop does not review a pull request it did not open: a review agent (Opus,
+  the skill `review-unit`, issue 37) was launched by this session outside the loop. Its measure will be attached
+  from its transcript like the others.
