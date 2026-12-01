@@ -1,23 +1,22 @@
 package org.carddemo.noshareddata.programs;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.carddemo.noshareddata.mq.MqCalls;
-import org.carddemo.noshareddata.mq.MqConstants;
-import org.carddemo.noshareddata.mq.Mqgmo;
-import org.carddemo.noshareddata.mq.Mqmd;
-import org.carddemo.noshareddata.mq.Mqod;
-import org.carddemo.noshareddata.mq.Mqpmo;
-import org.carddemo.noshareddata.mq.Mqtm;
 import org.carddemo.sharedcore.codec.NumericEdit;
 import org.carddemo.sharedcore.codec.Text;
+import org.carddemo.sharedcore.mq.MqCalls;
+import org.carddemo.sharedcore.mq.MqConstants;
+import org.carddemo.sharedcore.mq.Mqgmo;
+import org.carddemo.sharedcore.mq.Mqmd;
+import org.carddemo.sharedcore.mq.Mqod;
+import org.carddemo.sharedcore.mq.Mqpmo;
+import org.carddemo.sharedcore.mq.Mqtm;
 import org.carddemo.sharedcore.online.Cics;
+import org.carddemo.sharedcore.online.CicsTime;
 import org.carddemo.sharedcore.online.Dfhresp;
+import org.carddemo.sharedcore.online.Display;
 import org.carddemo.sharedcore.program.OnlineProgram;
 import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Task;
@@ -28,9 +27,10 @@ import org.carddemo.sharedcore.program.Task;
  * {@code CARD.DEMO.REPLY.DATE}, whatever the request says; any failure is put on {@code CARD.DEMO.ERROR}. One task:
  * paragraphs and working-storage names are those of the source.
  *
- * <p>The copybooks of the source are the MQ structures of package {@code org.carddemo.noshareddata.mq}: CMQGMOV is
- * {@link Mqgmo}, CMQPMOV {@link Mqpmo}, CMQMDV {@link Mqmd}, CMQODV {@link Mqod}, CMQV {@link MqConstants}, CMQTML
- * {@link Mqtm}; the calls are {@link MqCalls}. <b>Excluded</b>: WS-VARIABLES (LIT-ACCTFILENAME, WS-RESP-CD, WS-REAS-CD,
+ * <p>The copybooks of the source are the MQ structures of the shared core, package {@code org.carddemo.sharedcore.mq}:
+ * CMQGMOV is {@link Mqgmo}, CMQPMOV {@link Mqpmo}, CMQMDV {@link Mqmd}, CMQODV {@link Mqod}, CMQV {@link MqConstants},
+ * CMQTML {@link Mqtm}; the calls are {@link MqCalls}; ASKTIME and FORMATTIME are {@link CicsTime}, DISPLAY is
+ * {@link Display}. <b>Excluded</b>: WS-VARIABLES (LIT-ACCTFILENAME, WS-RESP-CD, WS-REAS-CD,
  * {@code CODATE01.cbl:114-120}) and QUEUE-MESSAGE beyond its MOVE SPACES are declared and never read by the procedure
  * division.
  *
@@ -239,7 +239,7 @@ public final class Codate01 implements OnlineProgram {
                 moveCodes();
                 mqApplQueueName = errorQueueName;
                 mqApplReturnMessage = Text.move("ERR MQOPEN ERR", 25);
-                display(mqErrDisplay());                            // DISPLAY MQ-ERR-DISPLAY
+                Display.display(mqErrDisplay());                    // DISPLAY MQ-ERR-DISPLAY
                 termination8000();
             }
         }
@@ -317,12 +317,11 @@ public final class Codate01 implements OnlineProgram {
             wsTime = Text.spaces(8);
 
             // EXEC CICS ASKTIME ABSTIME(WS-ABS-TIME): milliseconds since 1 January 1900, local time of the region
-            LocalDateTime now = LocalDateTime.ofInstant(task.clock().instant(), task.clock().getZone());
-            wsAbsTime = ChronoUnit.MILLIS.between(ABSTIME_EPOCH, now);
+            wsAbsTime = CicsTime.askTime(task.clock());
             // EXEC CICS FORMATTIME ABSTIME(WS-ABS-TIME) MMDDYYYY(WS-MMDDYYYY) DATESEP('-') TIME(WS-TIME) TIMESEP
-            LocalDateTime t = ABSTIME_EPOCH.plus(wsAbsTime, ChronoUnit.MILLIS);
-            wsMmddyyyy = t.format(MMDDYYYY_DASH);
-            wsTime = t.format(HHMMSS_COLON);                       // TIMESEP without a value: ':'
+            CicsTime.FormatTime t = CicsTime.formatTime(wsAbsTime).dateSep('-').timeSep();
+            wsMmddyyyy = Text.move(t.mmddyyyy(), 10);              // WS-MMDDYYYY PIC X(10)
+            wsTime = Text.move(t.time(), 8);                       // WS-TIME PIC X(8); TIMESEP without a value: ':'
 
             replyMessage = string(replyMessage, "SYSTEM DATE : " + wsMmddyyyy + "SYSTEM TIME : " + wsTime);
             putReply4100();
@@ -370,7 +369,7 @@ public final class Codate01 implements OnlineProgram {
                 moveCodes();
                 mqApplQueueName = errorQueueName;
                 mqApplReturnMessage = Text.move("MQPUT ERR", 25);
-                display(mqErrDisplay());                            // DISPLAY MQ-ERR-DISPLAY
+                Display.display(mqErrDisplay());                    // DISPLAY MQ-ERR-DISPLAY
                 termination8000();
             }
         }
@@ -453,11 +452,6 @@ public final class Codate01 implements OnlineProgram {
         }
     }
 
-    /** The origin of ABSTIME: midnight, 1 January 1900. */
-    static final LocalDateTime ABSTIME_EPOCH = LocalDateTime.of(1900, 1, 1, 0, 0);
-    static final DateTimeFormatter MMDDYYYY_DASH = DateTimeFormatter.ofPattern("MM-dd-uuuu");
-    static final DateTimeFormatter HHMMSS_COLON = DateTimeFormatter.ofPattern("HH:mm:ss");
-
     /** MOVE of a binary number to an unsigned PIC 9(n) DISPLAY: the sign dropped, the low-order n digits. */
     static String unsigned(long value, int digits) {
         return NumericEdit.format(BigDecimal.valueOf(Math.abs(value) % BigDecimal.TEN.pow(digits).longValueExact()), "9(" + digits + ")");
@@ -469,13 +463,5 @@ public final class Codate01 implements OnlineProgram {
      */
     static String string(String target, String text) {
         return text.length() >= target.length() ? text.substring(0, target.length()) : text + target.substring(text.length());
-    }
-
-    /**
-     * DISPLAY in a CICS task: Language Environment writes it to the region's output (CEEMSG/CEEOUT), outside anything the
-     * task gives back; here, the standard output of the process that runs the region.
-     */
-    static void display(String text) {
-        System.out.println(text);
     }
 }
