@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.carddemo.paritytests.ScenarioData.KeyedTable;
 import org.carddemo.paritytests.ScenarioData.Place;
+import org.carddemo.paritytests.ScenarioData.Segments;
 import org.carddemo.paritytests.ScenarioData.SeqFile;
 import org.carddemo.paritytests.ScenarioData.SqlTable;
 import org.carddemo.sharedcore.program.Abend;
@@ -29,8 +30,9 @@ import tools.jackson.databind.JsonNode;
  * (writes the stated data changes, sends the stated map, transfers as stated, ...), to prove the scenario harness:
  * green when faithful, red when one thing is changed. It answers only if what the scenario gives has reached it: it
  * asks the hook of the contract for every forced response at the stated command and occurrence, and finds the fields
- * of {@code given.screen}, the {@code given.state} and the commarea left by the scenario it follows in its task;
- * otherwise it answers nothing, as a translation would answer something else. Kept in the test sources, never
+ * of {@code given.screen}, the {@code given.state} and the commarea left by the scenario it follows in its task, and
+ * the segments of the hierarchical database the scenario gives, and no other, in the database (read through the data
+ * access); otherwise it answers nothing, as a translation would answer something else. Kept in the test sources, never
  * registered for ServiceLoader.
  */
 final class StatedAnswer implements BatchProgram, OnlineProgram {
@@ -53,7 +55,7 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
 
     @Override
     public int run(JobStep step) {
-        if (!responsesArrive(step.responses())) {
+        if (!responsesArrive(step.responses()) || !segmentsArrive()) {
             return 0;
         }
         writeData(step);
@@ -83,7 +85,7 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
 
     @Override
     public Reply handle(Task task) {
-        if (!responsesArrive(task.responses()) || !givenArrives(task)) {
+        if (!responsesArrive(task.responses()) || !givenArrives(task) || !segmentsArrive()) {
             return new Reply(List.of(), Optional.empty(), Map.of(), List.of(), 0);
         }
         writeData(null);
@@ -192,6 +194,28 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
         return true;
     }
 
+    /**
+     * True if the database holds the segments {@code given} names, byte for byte, none it says are absent, and (for a
+     * scenario that follows no other) no other segment.
+     */
+    private boolean segmentsArrive() {
+        Optional<List<ReferenceCase.DdFile>> files = s.batch() ? MethodData.batchFiles(s.program()) : Optional.empty();
+        List<JsonNode> rows = Json.items(s.given().get("data")).stream()
+                .filter(r -> ScenarioData.place(Json.text(r.get("store")), s.program(), files) instanceof Segments).toList();
+        if (rows.isEmpty()) {
+            return true;
+        }
+        List<ScenarioSegments.Seg> want = ScenarioSegments.given(s, rows);
+        List<ScenarioSegments.Seg> have = ScenarioSegments.all();
+        for (ScenarioSegments.Seg w : want) {
+            Optional<ScenarioSegments.Seg> h = have.stream().filter(w::sameKey).findFirst();
+            if (w.absent() ? h.isPresent() : h.isEmpty() || !java.util.Arrays.equals(h.get().bytes(), w.bytes())) {
+                return false;
+            }
+        }
+        return Json.text(s.given().get("after")) != null || have.size() == want.stream().filter(w -> !w.absent()).count();
+    }
+
     /** The stated data changes, written where the harness put each store. */
     private void writeData(JobStep step) {
         List<JsonNode> changes = Json.items(s.then().get("data_changes"));
@@ -235,6 +259,7 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
                         throw new UncheckedIOException(e);
                     }
                 }
+                case Segments g -> ScenarioSegments.write(ch, s.program());
                 case SqlTable q -> {
                     if (op.equals("DELETE")) {
                         Database.jdbc().execute("TRUNCATE " + q.qualifiedName() + " CASCADE");

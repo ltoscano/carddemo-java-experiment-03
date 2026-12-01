@@ -55,9 +55,13 @@ final class Database {
                 .forEach(t -> jdbc.execute("TRUNCATE " + t + " CASCADE"));
     }
 
-    /** Every table of the keyed files emptied: each test starts from nothing but what it loads. */
+    /**
+     * Every table of the keyed files, and the segment tables of the hierarchical database DBPAUTP0 (migration V6),
+     * emptied: each test starts from nothing but what it loads.
+     */
     static void emptyAllTables() {
         JdbcTemplate jdbc = jdbc();
         TABLES.tables().forEach(t -> jdbc.execute("TRUNCATE " + t.qualifiedName()));
+        jdbc.execute("TRUNCATE authorizations.pautdtl1, authorizations.pautsum0");
     }
 }

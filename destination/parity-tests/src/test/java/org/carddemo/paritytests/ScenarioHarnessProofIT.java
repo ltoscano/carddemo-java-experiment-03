@@ -67,6 +67,92 @@ class ScenarioHarnessProofIT {
         assertThat(d.get(0)).as(s.toString()).startsWith(Json.text(s.then().get("data_changes").get(0).get("store")) + " ");
     }
 
+    /** The first expected change of a scenario, if it is a change of a segment of the hierarchical database. */
+    private static java.util.Optional<JsonNode> firstSegmentChange(Scenario x) {
+        return Json.items(x.then().get("data_changes")).stream().findFirst()
+                .filter(c -> ScenarioData.place(Json.text(c.get("store")), x.program(), x.batch() ? MethodData.batchFiles(x.program()) : java.util.Optional.empty())
+                        instanceof ScenarioData.Segments);
+    }
+
+    /** A scenario whose given data names segments of the hierarchical database. */
+    private static boolean givesSegments(Scenario x) {
+        return Json.items(x.given().get("data")).stream().anyMatch(r -> ScenarioData.place(Json.text(r.get("store")), x.program(),
+                x.batch() ? MethodData.batchFiles(x.program()) : java.util.Optional.empty()) instanceof ScenarioData.Segments && !r.path("absent").asBoolean(false));
+    }
+
+    /** A stand-in that deletes a segment as stated passes; the same stand-in that leaves it fails on that segment (IMS-H1). */
+    @Test
+    void a_segment_left_where_a_delete_is_expected_fails() {
+        Scenario s = first(x -> givesSegments(x) && firstSegmentChange(x).map(c -> "DELETE".equalsIgnoreCase(Json.text(c.get("operation")))).orElse(false));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        List<String> d = changed(s, Change.ONE_DATA_CHANGE_MISSING, Setup.FULL);
+        String store = Json.text(s.then().get("data_changes").get(0).get("store"));
+        assertThat(d).as(s.toString()).anySatisfy(x -> assertThat(x).startsWith(store + " ").contains("DELETE expected, the segment is still there"));
+    }
+
+    /**
+     * A stand-in that inserts or replaces a segment as stated passes; without that change, or against an expected
+     * field of another value, it fails on that segment (IMS-H1).
+     */
+    @Test
+    void a_segment_written_otherwise_than_expected_fails() {
+        Scenario s = first(x -> firstSegmentChange(x).map(c -> !"DELETE".equalsIgnoreCase(Json.text(c.get("operation"))) && c.path("fields").size() > 0).orElse(false));
+        String store = Json.text(s.then().get("data_changes").get(0).get("store"));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(changed(s, Change.ONE_DATA_CHANGE_MISSING, Setup.FULL)).as(s.toString()).isNotEmpty().first().asString().startsWith(store + " ");
+        // the same scenario expecting another value in one character field of that segment
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
+        tools.jackson.databind.node.ObjectNode fields = (tools.jackson.databind.node.ObjectNode) copy.get("then").get("data_changes").get(0).get("fields");
+        Records.Layout layout = ScenarioSegments.layout(org.carddemo.authorizations.data.Dbpautp0.Segment.valueOf(Json.text(copy.get("then").get("data_changes").get(0).get("segment"))));
+        String field = Json.fields(fields).entrySet().stream().filter(e -> e.getValue().isString() && !e.getValue().asString().isEmpty()
+                && layout.field(e.getKey()).map(f -> !f.numeric()).orElse(false)).map(java.util.Map.Entry::getKey).findFirst()
+                .orElseThrow(() -> new AssertionError("no character field stated in " + s));
+        String was = fields.get(field).asString();
+        fields.put(field, (was.charAt(0) == 'X' ? "Y" : "X") + was.substring(1));
+        Scenario wrong = new Scenario(s.program(), s.id() + "-wrong-expected", copy);
+        assertThat(ScenarioHarness.cannotSetUp(wrong)).as(wrong.toString()).isEmpty();
+        assertThat(ScenarioHarness.check(wrong, x -> new StatedAnswer(s, Change.NONE), Setup.FULL)).as(wrong.toString())
+                .singleElement().asString().startsWith(store + " ").contains(field + ": expected ");
+    }
+
+    /**
+     * The segments given reach the program, and only they: the stand-in answers only if the database holds exactly
+     * what the scenario gives, so a segment planted in the given data makes the scenario red (IMS-H1).
+     */
+    @Test
+    void a_segment_planted_in_the_given_data_fails() {
+        Scenario s = first(x -> givesSegments(x) && firstSegmentChange(x).isPresent());
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
+        JsonNode some = Json.items(copy.get("given").get("data")).stream().filter(r -> r.has("segment")).findFirst().orElseThrow();
+        tools.jackson.databind.node.ObjectNode planted = ((tools.jackson.databind.node.ArrayNode) copy.get("given").get("data")).addObject();
+        planted.put("store", Json.text(some.get("store"))).put("segment", "PAUTSUM0").put("key", "99999999999").putObject("fields");
+        Scenario more = new Scenario(s.program(), s.id() + "-planted-segment", copy);
+        assertThat(ScenarioHarness.cannotSetUp(more)).as(more.toString()).isEmpty();
+        assertThat(ScenarioHarness.check(more, x -> new StatedAnswer(s, Change.NONE), Setup.FULL)).as(more.toString()).isNotEmpty();
+    }
+
+    /** Forms of a segment row that the scenarios do not use, or that contradict themselves, are not set up (IMS-H1). */
+    @Test
+    void a_segment_row_the_harness_cannot_read_is_refused() {
+        tools.jackson.databind.json.JsonMapper m = tools.jackson.databind.json.JsonMapper.shared();
+        for (String row : List.of(
+                "{\"store\": \"IMS\", \"segment\": \"PAUTXXX0\", \"key\": \"1\"}",
+                "{\"store\": \"IMS\", \"segment\": \"PAUTSUM0\", \"key\": \"1\", \"parent\": \"2\"}",
+                "{\"store\": \"IMS\", \"segment\": \"PAUTSUM0\", \"key\": {\"PA-CUST-ID\": \"1\"}}",
+                "{\"store\": \"IMS\", \"segment\": \"PAUTDTL1\", \"key\": {\"PA-ACCT-ID\": \"1\", \"PA-AUTH-DATE-9C\": \"1\"}}",
+                "{\"store\": \"IMS\", \"segment\": \"PAUTDTL1\", \"key\": {\"PA-ACCT-ID\": \"1\", \"PAUT9CTS\": {\"hex\": \"0001\"}}}",
+                "{\"store\": \"IMS\", \"segment\": \"PAUTDTL1\", \"key\": {\"PA-ACCT-ID\": \"1\", \"PAUT9CTS\": {\"hex\": \"0000000000000001\"}}, \"parent\": \"2\"}",
+                "{\"store\": \"IMS\", \"segment\": \"PAUTSUM0\", \"key\": \"1\", \"fields\": {\"PA-ACCT-ID\": \"2\"}}",
+                "{\"store\": \"IMS\", \"segment\": \"PAUTSUM0\", \"key\": \"1\", \"fields\": {\"NO-SUCH-FIELD\": \"2\"}}")) {
+            JsonNode r = m.readTree(row);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> ScenarioSegments.of(r, "CBPAUP0C", true)).as(row)
+                    .isInstanceOf(ScenarioData.SetUpException.class);
+        }
+        JsonNode ok = m.readTree("{\"store\": \"IMS\", \"segment\": \"PAUTSUM0\", \"key\": {\"PA-ACCT-ID\": {\"first\": \"+1\", \"last\": \"+3\", \"step\": \"1\"}}}");
+        assertThat(ScenarioSegments.of(ok, "CBPAUP0C", true)).as("a range of three roots").hasSize(3);
+    }
+
     /** A forced response the program does not ask for is reported, and the scenario is red (PC1). */
     @Test
     void a_forced_response_the_program_ignores_fails() {
