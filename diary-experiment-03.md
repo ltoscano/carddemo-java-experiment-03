@@ -1978,3 +1978,16 @@ Answers recorded as given, with their limits:
   files of agents that stopped; the loop's reading of a run still in progress.
 - The user asked where things stand; summary given in the reply (15 of 44 programs, 36 of 73 units, ten can
   be opened, pull request #117 and the run of `main` still in progress on GitHub).
+
+### COUSR03C resumed after the scenario correction (1 Dec, evening)
+
+- Pull request #117 (`method`, DU1: `COUSR03C/no-commarea-sign-on` links with `"commarea": null`) had its full
+  run green and was merged (`22c81cf`).
+- The orchestration session resumed `prog-COUSR03C` in the agent's clone: merged `main`, added
+  `destination/translated/COUSR03C`, ran `tools/ci.sh --quick users COUSR03C` (`COUSR03C: 21 tests, 21 passed`;
+  16 programs translated, 263 tests), and opened pull request #118 with the agent's four decisions; issue #18 is
+  `in-review`. `Cousr03c.java` is unchanged. Not done: the review of #118 (left to `/review-unit 18` or to the
+  next wave of the loop, once its checks end) and the attachment of the agent's measure.
+- The run of `main` on `190486a` ended green. Queue: 36 done, 1 in review (#18), 1 stopped (#23, waits for the
+  shared unit SBR1), 35 waiting. The user asked again where things stand; no wave was launched (it needs the
+  user's word).
