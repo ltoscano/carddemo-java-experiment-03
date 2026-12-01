@@ -23,6 +23,7 @@ Translate the legacy program **CORPT00C** (`legacy/app/cbl/CORPT00C.cbl`, 649 li
 - `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 
@@ -44,7 +45,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transactions <PROG
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): C5, R12, I1, I5, I9, GR3, SA2, DC3, CD5
+- Decisions that name this program (`decision-log.md`): C5, R12, I1, I5, I9, GR3, SA2, DC3, CD5, UUR2
 
 - Before writing, read `destination/transactions/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

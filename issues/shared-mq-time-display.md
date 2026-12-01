@@ -1,6 +1,6 @@
 # shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 
-*Unit `shared-mq-time-display` · context `shared-core` · module `destination/shared-core` · stage 0, place 5 in its context*
+*Unit `shared-mq-time-display` · context `shared-core` · module `destination/shared-core` · stage 0, place 6 in its context*
 
 ## What to do
 

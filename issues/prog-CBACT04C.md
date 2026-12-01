@@ -21,7 +21,9 @@ Translate the legacy program **CBACT04C** (`legacy/app/cbl/CBACT04C.cbl`, 652 li
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
+- `shared-batch-api-input`: shared core: an indexed INPUT file of a batch program read through another context's api (SEQUENTIAL from a browse, RANDOM by key)
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 

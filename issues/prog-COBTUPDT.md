@@ -20,6 +20,7 @@ Translate the legacy program **COBTUPDT** (`legacy/app/app-transaction-type-db2/
 
 - `data-transaction-types`: transaction-types: data access and the interfaces offered to other contexts
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 
@@ -41,7 +42,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transaction-types 
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D8, PC5, I13, TTR1, SQ1, SQ6, SQ9
+- Decisions that name this program (`decision-log.md`): D8, PC5, I13, TTR1, SQ1, SQ6, SQ9, TT2, TT7
 
 - Before writing, read `destination/transaction-types/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

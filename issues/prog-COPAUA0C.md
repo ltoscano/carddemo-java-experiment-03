@@ -24,6 +24,7 @@ Translate the legacy program **COPAUA0C** (`legacy/app/app-authorization-ims-db2
 - `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 
@@ -45,7 +46,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2, CD1, CD6, CDR1
+- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2, CD1, CD6, CDR1, SMT1, SMT3, SMT6, SMTR1, AU5, AUR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

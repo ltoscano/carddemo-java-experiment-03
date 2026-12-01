@@ -1,6 +1,6 @@
 # shared core: one SQL statement on a legacy DB2 table, with DB2's statement atomicity and the SQLCA the programs read
 
-*Unit `shared-sql-statement` · context `shared-core` · module `destination/shared-core` · stage 0, place 8 in its context*
+*Unit `shared-sql-statement` · context `shared-core` · module `destination/shared-core` · stage 0, place 9 in its context*
 
 ## What to do
 

@@ -22,7 +22,9 @@ Translate the legacy program **CBEXPORT** (`legacy/app/cbl/CBEXPORT.cbl`, 582 li
 - `data-cards`: cards: data access and the interfaces offered to other contexts
 - `data-export-import`: export-import: data access and the interfaces offered to other contexts
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
+- `shared-batch-api-input`: shared core: an indexed INPUT file of a batch program read through another context's api (SEQUENTIAL from a browse, RANDOM by key)
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 
@@ -44,7 +46,7 @@ decide; while working use the quick run, `tools/ci.sh --quick export-import <PRO
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D7, R4, R7, K6, BF4, A7, TX4, X1, X2, X4, X5
+- Decisions that name this program (`decision-log.md`): D7, R4, R7, K6, BF4, A7, TX4, X1, X2, X4, X5, M74, CUR1, SBR1, RAR1
 
 - Before writing, read `destination/export-import/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

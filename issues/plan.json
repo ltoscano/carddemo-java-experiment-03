@@ -1,6 +1,23 @@
 {
  "units": [
   {
+   "id": "shared-batch-api-input",
+   "kind": "added",
+   "title": "shared core: an indexed INPUT file of a batch program read through another context's api (SEQUENTIAL from a browse, RANDOM by key)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [],
+   "covers": [],
+   "body": "The agent of #23 (`prog-CBSTM03B`) stopped before writing code, and the review confirmed the stop (decision SBR1 in `decision-log.md`): a batch program cannot declare, as a file answering FILE STATUS, an indexed file that belongs to another context. Provide it once, in the shared core, and nothing else.\n\n**What is known.** `org.carddemo.sharedcore.batch.IndexedFile` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/IndexedFile.java`) gives a batch program the statements of an INDEXED SELECT with the FILE STATUS each answers, announced to `JobStep.responses()` with forced answers (`BatchFile.java`, decision PC1). It is built only from a `KeyedFile` (`sharedcore/file/KeyedFile.java:16-49`, nine operations), which a context builds over its own table. Another context's file is reachable only through that context's `api` (rule `context-api-only`, `destination/architecture-tests/src/test/java/org/carddemo/architecture/ArchitectureTest.java:107-122`), and an `api` offers browses and reads, not a `KeyedFile`: `CardCrossReferences.browseByCardNumber()`, `readByCardNumber(String)`, `readFirstByAccountId(long)`; `Cards.browseByCardNumber()`; `Accounts.browseByAccountId()`, `readByAccountId(long)`; `Customers.browseByCustomerId()`, `readByCustomerId(long)`; `Transactions.browseByTransactionId()`. Every such file the legacy batch programs declare is opened INPUT (scan of every INDEXED SELECT of `legacy/app/**/cbl` made by the step that opened wave 7):\n- ACCESS SEQUENTIAL, OPEN INPUT / READ / CLOSE: CBSTM03B XREFFILE (`legacy/app/cbl/CBSTM03B.CBL:37-41, 159-179`); CBEXPORT CUSTFILE, ACCTFILE, XREFFILE, TRANSACT, CARDFILE (`legacy/app/cbl/CBEXPORT.cbl:35-63`);\n- ACCESS RANDOM, OPEN INPUT / READ by key / CLOSE: CBTRN01C XREFFILE and ACCTFILE (`legacy/app/cbl/CBTRN01C.cbl:40-54, 229, 243`), and CUSTFILE and CARDFILE, which it only opens and closes (`:273, 309, 381, 417`); CBTRN02C XREFFILE (`CBTRN02C.cbl:383`); CBACT04C XREFFILE by its alternate key (`CBACT04C.cbl:394`, READ ... KEY IS FD-XREF-ACCT-ID); CBTRN03C CARDXREF, and TRANTYPE and TRANCATG, whose `api` (context transaction-types) offers nothing yet: not part of this unit.\n\n**What to provide**, in `org.carddemo.sharedcore.batch`: a way to declare such a file from the DD name and what the `api` offers, with exactly the statuses, forced answers and announcements of `IndexedFile` for OPEN INPUT, READ, READ by key and CLOSE: (1) SEQUENTIAL, from a `Supplier<Browse<R>>` called at OPEN: 00; 10 at the end, and at once on an empty file; 46 after the end; 35 when the dataset of the DD is not there; 41, 42, 47 as `IndexedFile`; (2) RANDOM, from a `Function<K, FileResult<R>>`: 00, 23, 02 on an alternate path with more records of the key; or with no reader, for a file the program only opens and closes; (3) any other statement (WRITE, REWRITE, DELETE, START, OPEN OUTPUT, I-O or EXTEND) refused as a programming error naming the DD: no legacy program does it on another context's file (the updates across contexts, CBTRN02C and CBACT04C on ACCTFILE, go through `accounts.api.AccountBalancePostings` and are not part of this unit). Write the statuses in one place: prefer factories of `IndexedFile` (for instance `IndexedFile.input(step, ddName, ...)` over a small read-only `KeyedFile` of the shared core that refuses what it does not offer) to a second class repeating its status logic. `recordRead()` works as for `IndexedFile`.\n\n**Tests.** Unit tests in the shared core, class `org.carddemo.sharedcore.batch.ApiInputFileTest`, over an in-memory browse and reader: each status above, a forced answer of class 0 and one of another class (as `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/IndexedFileTest.java` does), an empty file, OPEN of a dataset that is not there, a refused statement. Expected statuses come from the legacy sources and the documented behaviour of `IndexedFile` (line cited), never from what the new code answers; each test shown failing once.\n\n**Where you may write.** In the shared core only. Do not change `KeyedFile`, the `api` of any context, or any test of a context. The translated programs over `IndexedFile` (CBACT01C, CBACT02C, CBACT03C, CBCUS01C) must stay green with no change to any test. The units that wait for this one (prog-CBSTM03B #23, which resumes on its branch; prog-CBEXPORT, prog-CBTRN01C, prog-CBTRN02C, prog-CBTRN03C, prog-CBACT04C) are not opened until it is merged: its names and behaviour are a contract for them. Other agents will build on this without seeing you: document each public method in one paragraph with the source lines it mirrors, and say in the class documentation how a program declares a file of another context. The acceptance command fails before the work: it requires `ApiInputFileTest` to have run green.",
+   "acceptance": "tools/ci.sh CBACT01C CBACT02C CBACT03C CBCUS01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.batch\\.ApiInputFileTest' .ci-test.log",
+   "depends_on": [],
+   "reason": "the agent of #23 stopped before writing code: IndexedFile takes only a KeyedFile, and another context's file is reachable only through its api; six batch programs of three contexts read such files INPUT (decision-log.md, rows SBR1, NW7-1)",
+   "place": 1,
+   "order": 1
+  },
+  {
    "id": "shared-commarea-numeric",
    "kind": "added",
    "title": "shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)",
@@ -16,8 +33,8 @@
    "acceptance": "tools/ci.sh COCRDLIC COCRDSLC COADM01C COMEN01C COUSR01C COSGN00C && ! grep -rqE 'static long numericValue\\(|boolean numericZero\\(' destination/cards/src/main",
    "depends_on": [],
    "reason": "the review of #5 settled by execution how a PIC 9 commarea field holding LOW-VALUES or spaces compares, and found two different readings in two programs of cards and a third, as text, in Commarea.is; seven waiting online programs compare or move such fields (decision-log.md, rows LR2, LR3; NW3-1, NW3-2)",
-   "place": 1,
-   "order": 1
+   "place": 2,
+   "order": 2
   },
   {
    "id": "shared-keyed-table",
@@ -40,8 +57,8 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/data/KeyedTable.java destination/cards/src/main/java/org/carddemo/cards/data/TableBrowse.java 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the two data units of the pilot each wrote their own keyed file on a table, with different choices (M44, M47); five more data units would each write a third",
-   "place": 2,
-   "order": 2
+   "place": 3,
+   "order": 3
   },
   {
    "id": "shared-batch-files",
@@ -69,8 +86,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of CBACT02C had to write locally what every batch program needs (M48); 16 more batch programs would each write it again",
-   "place": 3,
-   "order": 3
+   "place": 4,
+   "order": 4
   },
   {
    "id": "shared-keyed-table-gaps",
@@ -91,8 +108,8 @@
    "acceptance": "tools/ci.sh CBACT02C CBACT03C COSGN00C COUSR01C COCRDSLC && test \"$(grep -rlE 'implements FileBarrier|new FileBarrier\\(' destination/*/src/test | wc -l | tr -d ' ')\" -le 1",
    "depends_on": [],
    "reason": "the review of the data units #21 and #29 found two gaps of the shared keyed table needed by four online programs and a test helper written five times (decision-log.md, rows TR1, AR1, AR3; NW2-1)",
-   "place": 4,
-   "order": 4
+   "place": 5,
+   "order": 5
   },
   {
    "id": "shared-mq-time-display",
@@ -110,8 +127,8 @@
    "acceptance": "tools/ci.sh CODATE01 && test -z \"$(ls destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq 2>/dev/null)\" && ! grep -q 'static void display(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.' .ci-test.log",
    "depends_on": [],
    "reason": "the pathfinder CODATE01 (#10, pull request #107) wrote locally the MQ side that COACCT01 and COPAUA0C copy, ASKTIME/FORMATTIME that three more online programs use, and DISPLAY in an online task that ten more online programs use (decision-log.md, rows CD5, CD6, CDR1; NW5-1)",
-   "place": 5,
-   "order": 5
+   "place": 6,
+   "order": 6
   },
   {
    "id": "shared-online-abend-keys",
@@ -129,8 +146,8 @@
    "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
-   "place": 6,
-   "order": 6
+   "place": 7,
+   "order": 7
   },
   {
    "id": "shared-online-pieces",
@@ -157,8 +174,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
-   "place": 7,
-   "order": 7
+   "place": 8,
+   "order": 8
   },
   {
    "id": "shared-sql-statement",
@@ -174,8 +191,29 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C COUSR01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.sql\\.' .ci-test.log",
    "depends_on": [],
    "reason": "the agent of #11 stopped before writing code: nothing in the shared core runs an SQL statement that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; two data units and four programs of two contexts need it (decision-log.md, row TTR1; NW4-1)",
-   "place": 8,
-   "order": 8
+   "place": 9,
+   "order": 9
+  },
+  {
+   "id": "shared-string-statement",
+   "kind": "added",
+   "title": "shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [
+    "no-shared-data",
+    "users",
+    "cards"
+   ],
+   "covers": [],
+   "body": "The review of #19 found the COBOL `STRING` statement written inline for the third time and left to the step that opens the next wave whether it becomes a shared unit (decision UUR2 in `decision-log.md`); that step made it one (NW7-2). 23 legacy programs use STRING, about 120 statements; 7 are translated and each has its own copy: `Comen01c.delimitedBy` (`destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java:255`), `Codate01.string` (`.../noshareddata/programs/Codate01.java:461`), inline code in `Coadm01c` (`.../noshareddata/programs/Coadm01c.java:184, 282, 295`), `Cousr01c` (`destination/users/src/main/java/org/carddemo/users/programs/Cousr01c.java:260`), `Cousr02c` (`:377`), `Cousr03c` (`:349`) and `COCRDUPC` (`destination/cards/src/main/java/org/carddemo/cards/online/COCRDUPC.java:1041`). Sixteen programs still to translate use it: COACTUPC, CBSTM03A, COPAUS0C, COTRTUPC, COBTUPDT, COPAUS1C, COTRTLIC, COACTVWC, COACCT01, CORPT00C, CBACT04C, CBEXPORT, COPAUS2C, COPAUA0C, COBIL00C, COTRN02C. Provide STRING once, in the shared core, make the seven use it and delete their copies, and nothing else.\n\n**What the legacy uses** (scan of every STRING of `legacy/app/**/cbl` made by the step that opened wave 7; list the statements again with `grep -n -i -A8 'STRING ' ` on the sources): sending items that are literals or identifiers (alphanumeric, numeric DISPLAY, reference-modified), each phrase `DELIMITED BY SIZE` (the large majority), `SPACE` or `SPACES`, or a literal (`'*'`, `','` and others), one phrase often shared by several sending items; the receiving field written from its first position, what is not written keeping what it held; one `WITH POINTER` (`legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:722-731`); no `ON OVERFLOW`. Cover exactly that, including: a sending item that starts with the delimiter or does not hold it; a text longer than the receiving field (the statement stops: say what is written); with POINTER, its starting value, its value after the statement, and the overflow condition when the text does not fit. A numeric DISPLAY sending item is taken as its characters; the receiving field is alphanumeric.\n\n**Expected values come from executing COBOL**, not from the Java: as for `Functions` (`destination/shared-core/src/test/resources/functions/`: `FUNCS.cbl`, `inputs.txt`, `output.txt`), write a small COBOL program under `destination/shared-core/src/test/resources/string/` that applies STRING to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it.\n\n**What to provide**: one public type in `org.carddemo.sharedcore.codec`, beside `Functions` (suggested name `StringStatement`), its names close to the COBOL vocabulary, documented in one paragraph with the source lines it mirrors; its tests in class `org.carddemo.sharedcore.codec.StringStatementTest`, each shown failing once. Then the seven translated programs use it, and their copies are gone.\n\n**Where you may write.** In the shared core anything this needs. In `no-shared-data`, `users` and `cards`, only the files of the seven programs named above: other agents may be translating programs of those contexts at the same time, and their units do not touch those files. Do not change any test of a context: the seven programs are translated and green on `main` and must stay green with no change to any test. Sixteen units wait for this one: its names and behaviour are a contract for them. The acceptance command fails before the work: it requires `StringStatementTest` to have run green and the two private helpers of `Comen01c` and `Codate01` to be gone.",
+   "acceptance": "tools/ci.sh COADM01C CODATE01 COMEN01C COUSR01C COUSR02C COUSR03C COCRDUPC && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.StringStatementTest' .ci-test.log && ! grep -q 'String delimitedBy(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java && ! grep -q 'static String string(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java",
+   "depends_on": [],
+   "reason": "the review of #19 found STRING written inline for the third time; seven translated programs hold a copy and sixteen programs still to translate use it (decision-log.md, rows UUR2, NW7-2)",
+   "place": 10,
+   "order": 10
   },
   {
    "id": "shared-test-database",
@@ -200,8 +238,8 @@
     "shared-keyed-table"
    ],
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
-   "place": 9,
-   "order": 9
+   "place": 11,
+   "order": 11
   },
   {
    "id": "data-cards",
@@ -318,7 +356,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 10
+   "order": 12
   },
   {
    "id": "prog-CBACT02C",
@@ -361,7 +399,9 @@
     "T4",
     "T5",
     "BF2",
-    "BF11"
+    "BF11",
+    "CU1",
+    "SBR1"
    ],
    "depends_on": [
     "data-cards",
@@ -369,7 +409,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 11
+   "order": 13
   },
   {
    "id": "prog-CBACT03C",
@@ -405,7 +445,10 @@
    "decisions": [
     "M53",
     "M58",
-    "K6"
+    "K6",
+    "CU1",
+    "CU3",
+    "CUR1"
    ],
    "depends_on": [
     "data-cards",
@@ -413,7 +456,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 12
+   "order": 14
   },
   {
    "id": "prog-COCRDSLC",
@@ -489,7 +532,7 @@
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
    "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
-   "order": 13
+   "order": 15
   },
   {
    "id": "prog-COCRDLIC",
@@ -541,7 +584,8 @@
     "LR3",
     "CN3",
     "CN8",
-    "CN9"
+    "CN9",
+    "UU2"
    ],
    "depends_on": [
     "data-cards",
@@ -550,7 +594,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "order": 14
+   "order": 16
   },
   {
    "id": "prog-COCRDUPC",
@@ -613,7 +657,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "order": 15
+   "order": 17
   },
   {
    "id": "prog-COBSWAIT",
@@ -659,7 +703,7 @@
    ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 16
+   "order": 18
   },
   {
    "id": "prog-COADM01C",
@@ -713,7 +757,7 @@
    ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 17
+   "order": 19
   },
   {
    "id": "prog-COMEN01C",
@@ -770,7 +814,7 @@
    ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 18
+   "order": 20
   },
   {
    "id": "prog-CODATE01",
@@ -818,7 +862,9 @@
     "CD5",
     "CD6",
     "CD7",
-    "CDR1"
+    "CDR1",
+    "SMT1",
+    "SMT6"
    ],
    "depends_on": [
     "shared-online-pieces"
@@ -826,7 +872,7 @@
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
    "pathfinder": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)",
-   "order": 19
+   "order": 21
   },
   {
    "id": "data-transaction-types",
@@ -850,7 +896,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 20
+   "order": 22
   },
   {
    "id": "prog-COBTUPDT",
@@ -888,15 +934,18 @@
     "TTR1",
     "SQ1",
     "SQ6",
-    "SQ9"
+    "SQ9",
+    "TT2",
+    "TT7"
    ],
    "depends_on": [
     "data-transaction-types",
-    "shared-batch-files"
+    "shared-batch-files",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 21
+   "order": 23
   },
   {
    "id": "prog-COTRTUPC",
@@ -946,17 +995,20 @@
     "SA6",
     "TTR1",
     "SQ2",
-    "SQ9"
+    "SQ9",
+    "TT2",
+    "TT6"
    ],
    "depends_on": [
     "data-transaction-types",
     "shared-commarea-numeric",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "order": 22
+   "order": 24
   },
   {
    "id": "prog-COTRTLIC",
@@ -1007,17 +1059,23 @@
     "M66",
     "TTR1",
     "SQ5",
-    "SQ9"
+    "SQ9",
+    "TT1",
+    "TT2",
+    "TT3",
+    "TT5",
+    "TT6"
    ],
    "depends_on": [
     "data-transaction-types",
     "shared-commarea-numeric",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "order": 23
+   "order": 25
   },
   {
    "id": "data-users",
@@ -1038,7 +1096,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 24
+   "order": 26
   },
   {
    "id": "prog-COSGN00C",
@@ -1095,7 +1153,8 @@
     "OP8",
     "GR1",
     "CSR1",
-    "G4"
+    "G4",
+    "DU1"
    ],
    "depends_on": [
     "data-users",
@@ -1103,7 +1162,7 @@
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 25
+   "order": 27
   },
   {
    "id": "prog-COUSR01C",
@@ -1147,7 +1206,8 @@
     "U5",
     "GR1",
     "CSR1",
-    "CN5"
+    "CN5",
+    "DU1"
    ],
    "depends_on": [
     "data-users",
@@ -1155,7 +1215,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 26
+   "order": 28
   },
   {
    "id": "prog-COUSR03C",
@@ -1193,7 +1253,11 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "GR1"
+    "GR1",
+    "M74",
+    "DU1",
+    "DU2",
+    "UUR2"
    ],
    "depends_on": [
     "data-users",
@@ -1202,7 +1266,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 27
+   "order": 29
   },
   {
    "id": "prog-COUSR02C",
@@ -1243,7 +1307,15 @@
     "S10",
     "P2",
     "U6",
-    "GR1"
+    "GR1",
+    "M74",
+    "UU1",
+    "UU2",
+    "UU3",
+    "UU4",
+    "UU5",
+    "UU6",
+    "UUR1"
    ],
    "depends_on": [
     "data-users",
@@ -1252,7 +1324,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 28
+   "order": 30
   },
   {
    "id": "prog-COUSR00C",
@@ -1314,7 +1386,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 29
+   "order": 31
   },
   {
    "id": "data-accounts",
@@ -1445,7 +1517,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 30
+   "order": 32
   },
   {
    "id": "prog-CBCUS01C",
@@ -1479,7 +1551,13 @@
     "rest_on": "recordings of the legacy program"
    },
    "decisions": [
-    "A7"
+    "A7",
+    "CU1",
+    "CU2",
+    "CU3",
+    "CU4",
+    "CUR1",
+    "SBR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1487,7 +1565,7 @@
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 31
+   "order": 33
   },
   {
    "id": "prog-CBSTM03B",
@@ -1528,15 +1606,18 @@
     "P1",
     "PC1",
     "PC4",
-    "A7"
+    "A7",
+    "M74",
+    "SBR1"
    ],
    "depends_on": [
     "data-accounts",
-    "data-cards"
+    "data-cards",
+    "shared-batch-api-input"
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 32
+   "order": 34
   },
   {
    "id": "prog-CBACT01C",
@@ -1576,7 +1657,17 @@
     "R6",
     "P5",
     "I13",
-    "A7"
+    "A7",
+    "M74",
+    "CUR1",
+    "RA1",
+    "RA2",
+    "RA3",
+    "RA4",
+    "RA5",
+    "RA6",
+    "RA7",
+    "RAR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1584,7 +1675,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 33
+   "order": 35
   },
   {
    "id": "prog-COACCT01",
@@ -1623,16 +1714,18 @@
     "G14",
     "CD1",
     "CD5",
-    "CDR1"
+    "CDR1",
+    "SMT1"
    ],
    "depends_on": [
     "data-accounts",
     "shared-mq-time-display",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
-   "order": 34
+   "order": 36
   },
   {
    "id": "prog-CBSTM03A",
@@ -1684,16 +1777,18 @@
     "R4",
     "PC10",
     "BF2",
-    "AR2"
+    "AR2",
+    "RAR1"
    ],
    "depends_on": [
     "data-accounts",
     "prog-CBSTM03B",
-    "shared-batch-files"
+    "shared-batch-files",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 35
+   "order": 37
   },
   {
    "id": "prog-COACTVWC",
@@ -1760,11 +1855,12 @@
     "data-cards",
     "shared-commarea-numeric",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "order": 36
+   "order": 38
   },
   {
    "id": "prog-COACTUPC",
@@ -1834,11 +1930,12 @@
     "data-cards",
     "shared-commarea-numeric",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "order": 37
+   "order": 39
   },
   {
    "id": "data-transactions",
@@ -1884,7 +1981,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 38
+   "order": 40
   },
   {
    "id": "prog-CSUTLDTC",
@@ -1923,7 +2020,7 @@
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 39
+   "order": 41
   },
   {
    "id": "prog-COTRN01C",
@@ -1972,7 +2069,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 40
+   "order": 42
   },
   {
    "id": "prog-CBTRN01C",
@@ -2032,11 +2129,12 @@
     "data-accounts",
     "data-cards",
     "data-transactions",
+    "shared-batch-api-input",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 41
+   "order": 43
   },
   {
    "id": "prog-COBIL00C",
@@ -2092,7 +2190,9 @@
     "KG1",
     "KG3",
     "CD5",
-    "CD6"
+    "CD6",
+    "SMTR1",
+    "UUR2"
    ],
    "depends_on": [
     "data-accounts",
@@ -2100,11 +2200,12 @@
     "data-transactions",
     "shared-keyed-table-gaps",
     "shared-mq-time-display",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 42
+   "order": 44
   },
   {
    "id": "prog-CBTRN03C",
@@ -2162,16 +2263,18 @@
     "R12",
     "R15",
     "P6",
-    "I8"
+    "I8",
+    "RAR1"
    ],
    "depends_on": [
     "data-cards",
     "data-transactions",
+    "shared-batch-api-input",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 43
+   "order": 45
   },
   {
    "id": "prog-CORPT00C",
@@ -2219,18 +2322,20 @@
     "GR3",
     "SA2",
     "DC3",
-    "CD5"
+    "CD5",
+    "UUR2"
    ],
    "depends_on": [
     "data-transactions",
     "prog-CSUTLDTC",
     "shared-mq-time-display",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 44
+   "order": 46
   },
   {
    "id": "prog-CBACT04C",
@@ -2292,11 +2397,13 @@
     "data-accounts",
     "data-cards",
     "data-transactions",
-    "shared-batch-files"
+    "shared-batch-api-input",
+    "shared-batch-files",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 45
+   "order": 47
   },
   {
    "id": "prog-COTRN00C",
@@ -2354,7 +2461,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 46
+   "order": 48
   },
   {
    "id": "prog-CBTRN02C",
@@ -2419,17 +2526,19 @@
     "A2",
     "A6",
     "A7",
-    "TX1"
+    "TX1",
+    "RAR1"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "data-transactions",
+    "shared-batch-api-input",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 47
+   "order": 49
   },
   {
    "id": "prog-COTRN02C",
@@ -2478,7 +2587,8 @@
     "TR1",
     "DC3",
     "KG1",
-    "KG3"
+    "KG3",
+    "UUR2"
    ],
    "depends_on": [
     "data-cards",
@@ -2487,11 +2597,12 @@
     "shared-keyed-table-gaps",
     "shared-mq-time-display",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 48
+   "order": 50
   },
   {
    "id": "data-export-import",
@@ -2519,7 +2630,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 49
+   "order": 51
   },
   {
    "id": "prog-CBIMPORT",
@@ -2568,7 +2679,9 @@
     "X2",
     "X3",
     "X4",
-    "X5"
+    "X5",
+    "CUR1",
+    "RAR1"
    ],
    "depends_on": [
     "data-export-import",
@@ -2576,7 +2689,7 @@
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 50
+   "order": 52
   },
   {
    "id": "prog-CBEXPORT",
@@ -2628,18 +2741,24 @@
     "X1",
     "X2",
     "X4",
-    "X5"
+    "X5",
+    "M74",
+    "CUR1",
+    "SBR1",
+    "RAR1"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "data-export-import",
     "data-transactions",
-    "shared-batch-files"
+    "shared-batch-api-input",
+    "shared-batch-files",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 51
+   "order": 53
   },
   {
    "id": "loader-batch-metadata",
@@ -2656,7 +2775,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 52
+   "order": 54
   },
   {
    "id": "batch-job-runner",
@@ -2695,7 +2814,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 53
+   "order": 55
   },
   {
    "id": "batch-external-edges",
@@ -2717,7 +2836,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 54
+   "order": 56
   },
   {
    "id": "loader-db2-sample-rows",
@@ -2739,7 +2858,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 55
+   "order": 57
   },
   {
    "id": "loader-ims-database",
@@ -2762,7 +2881,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 56
+   "order": 58
   },
   {
    "id": "data-authorizations",
@@ -2789,7 +2908,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 57
+   "order": 59
   },
   {
    "id": "prog-COPAUS2C",
@@ -2827,16 +2946,21 @@
     "I13",
     "TTR1",
     "SQ9",
-    "CD6"
+    "CD6",
+    "SMTR1",
+    "AU6",
+    "AU7",
+    "AUR1"
    ],
    "depends_on": [
     "data-authorizations",
     "shared-mq-time-display",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
    "place": 2,
-   "order": 58
+   "order": 60
   },
   {
    "id": "prog-PAUDBUNL",
@@ -2877,7 +3001,9 @@
    "decisions": [
     "D5",
     "PC10",
-    "CW4"
+    "CW4",
+    "IMS1",
+    "IMS3"
    ],
    "depends_on": [
     "data-authorizations",
@@ -2885,7 +3011,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
    "place": 3,
-   "order": 59
+   "order": 61
   },
   {
    "id": "prog-DBUNLDGS",
@@ -2929,7 +3055,8 @@
    },
    "decisions": [
     "PC10",
-    "CW4"
+    "CW4",
+    "AU10"
    ],
    "depends_on": [
     "data-authorizations",
@@ -2937,7 +3064,7 @@
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
    "place": 4,
-   "order": 60
+   "order": 62
   },
   {
    "id": "prog-PAUDBLOD",
@@ -2988,7 +3115,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
    "place": 5,
-   "order": 61
+   "order": 63
   },
   {
    "id": "prog-CBPAUP0C",
@@ -3026,7 +3153,13 @@
    "decisions": [
     "S2",
     "F9",
-    "CW4"
+    "CW4",
+    "M74",
+    "IMS6",
+    "AU2",
+    "AU3",
+    "AUR1",
+    "AUR2"
    ],
    "depends_on": [
     "data-authorizations",
@@ -3034,7 +3167,8 @@
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
    "place": 6,
-   "order": 62
+   "hold": "six scenarios of CBPAUP0C contradict IMS's documented behaviour on DLET after a not-found and on the position after a checkpoint; a pull request labelled `method` correcting them, with a council with Codex and a proof that fails against a lenient `DliPcb`, comes first (decision-log.md, rows AUR2, NW7-3)",
+   "order": 64
   },
   {
    "id": "prog-COPAUS1C",
@@ -3083,7 +3217,10 @@
     "P13",
     "I5",
     "LR1",
-    "CD5"
+    "CD5",
+    "AU1",
+    "AU4",
+    "AUR1"
    ],
    "depends_on": [
     "data-authorizations",
@@ -3091,11 +3228,12 @@
     "shared-commarea-numeric",
     "shared-mq-time-display",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 7,
-   "order": 63
+   "order": 65
   },
   {
    "id": "prog-COPAUA0C",
@@ -3154,7 +3292,13 @@
     "SA2",
     "CD1",
     "CD6",
-    "CDR1"
+    "CDR1",
+    "SMT1",
+    "SMT3",
+    "SMT6",
+    "SMTR1",
+    "AU5",
+    "AUR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -3162,11 +3306,12 @@
     "data-cards",
     "shared-mq-time-display",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 8,
-   "order": 64
+   "order": 66
   },
   {
    "id": "prog-COPAUS0C",
@@ -3229,11 +3374,12 @@
     "data-cards",
     "shared-commarea-numeric",
     "shared-online-abend-keys",
-    "shared-online-pieces"
+    "shared-online-pieces",
+    "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 9,
-   "order": 65
+   "order": 67
   },
   {
    "id": "online-gateway",
@@ -3260,7 +3406,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 66
+   "order": 68
   },
   {
    "id": "batch-dataset-jobs",
@@ -3296,7 +3442,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 67
+   "order": 69
   },
   {
    "id": "batch-internal-reader",
@@ -3320,7 +3466,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 68
+   "order": 70
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -3352,7 +3498,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 69
+   "order": 71
   },
   {
    "id": "batch-schedule",
@@ -3382,7 +3528,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 70
+   "order": 72
   },
   {
    "id": "online-queue-edges",
@@ -3406,7 +3552,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 2,
-   "order": 71
+   "order": 73
   },
   {
    "id": "ui-terminal",
@@ -3425,7 +3571,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 72
+   "order": 74
   },
   {
    "id": "end-to-end",
@@ -3506,7 +3652,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 73
+   "order": 75
   }
  ],
  "decisions_applied": {
@@ -3986,6 +4132,36 @@
     "acceptance": "tools/ci.sh CODATE01 && test -z \"$(ls destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq 2>/dev/null)\" && ! grep -q 'static void display(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.' .ci-test.log",
     "reason": "the pathfinder CODATE01 (#10, pull request #107) wrote locally the MQ side that COACCT01 and COPAUA0C copy, ASKTIME/FORMATTIME that three more online programs use, and DISPLAY in an online task that ten more online programs use (decision-log.md, rows CD5, CD6, CDR1; NW5-1)",
     "body": "The pathfinder CODATE01 (#10, pull request #107) wrote, in a package of its own beside the program, the MQ side of a program started by a message: `destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq/` (`MqConstants`, `Mqmd`, `Mqod`, `Mqgmo`, `Mqpmo`, `Mqtm` with EXEC CICS RETRIEVE of the trigger, `MqCalls` with MQOPEN, MQGET, MQPUT, MQCLOSE; 389 lines). It also wrote, inside `Codate01.java`, two things that are not specific to it: EXEC CICS ASKTIME / FORMATTIME (`Codate01.Run.processRequestReply4000`, decision CD6) and DISPLAY in an online task (`Codate01.display`, decision CD5). Move all three into the shared core, make `Codate01` use them, delete the local package and the local `display`. Nothing else.\n\n**(1) The MQ side**, in a new package `org.carddemo.sharedcore.mq`. Keep the behaviour of the pathfinder and its decisions (CD3: one task, one message; CD4: an unforced MQOPEN / MQCLOSE answers OK; M64: `Task.MessageArrived`, `Reply.Message` with its descriptor; CD1: a failed put is not a message put). Make it fit the two other programs that copy the six copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` and RETRIEVE their trigger (`issues/common.json`): `legacy/app/app-vsam-mq/cbl/COACCT01.cbl` (MQOPEN :233, :267, :302; MQGET :352; MQPUT :479, :516; MQCLOSE :557, :579, :602; RETRIEVE :191) and `legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl` (RETRIEVE :233, MQOPEN :262, MQGET :400, **MQPUT1** :758, MQCLOSE :956). Add MQPUT1 (open, put one message, close, in one call). Hold every field of the structures that one of the three programs reads or sets, not only CODATE01's; the values of CMQV come from the IBM MQ constants reference (the copybooks are not under `legacy/`): cite the page for each value used. The reason parameter is named by the caller (`MQ-REASON-CODE` in CODATE01 and COACCT01, `WS-REASON` in COPAUA0C), as `MqCalls` already allows. **The scenarios force MQ calls in two spellings, and they are frozen**: CODATE01 and COACCT01 give `command: MQOPEN` (MQGET, MQPUT, MQCLOSE) on the queue name; COPAUA0C gives `command: CALL` on the program name (`MQOPEN`, `MQGET`, `MQPUT1`, `MQCLOSE`), 102 items in `tests/scenarios/COPAUA0C/scenarios.json`. A forced answer must be found under either spelling; say in the pull request which one wins if both are given.\n\n**(2) ASKTIME and FORMATTIME**, beside `WsDateTime` in `org.carddemo.sharedcore.online` (or where it fits better: say why). ASKTIME ABSTIME from the task clock (`Task.clock`), FORMATTIME with every option the four programs that use them pass (`issues/common.json`: COBIL00C, CODATE01, COPAUA0C, COPAUS2C): `MMDDYYYY` with `DATESEP('-')` and `TIME` with `TIMESEP` (`CODATE01.cbl:343-353`), `YYYYMMDD` with `DATESEP('-')`, `TIME` with `TIMESEP(':')` (`COBIL00C.cbl:251-260`), `YYMMDD` and `TIME` without separators (`COPAUA0C.cbl:857-864, 986-993`, NOHANDLE), `MMDDYY` with `DATESEP` and no value (`COPAUS2C.cbl:91-98`; read the rest of that command in the source). Read the CICS Application Programming Reference for FORMATTIME (default separators, field lengths) and cite the passage in the pull request; those tests are labelled `not verified by execution`.\n\n**(3) DISPLAY in an online task**: one method that DISPLAYs a list of items the way COBOL does (alphanumeric as is; a numeric item as COBOL shows it, a signed binary such as `WS-RESP-CD` included) and writes the line where CD5 chose (standard output, playing the region's CEEOUT). Eleven online programs DISPLAY: CODATE01, COACCT01 (:320, :534), COBIL00C, CORPT00C, COTRN00C, COTRN01C (:290), COTRN02C, COUSR00C, COUSR02C, COUSR03C (:294), COPAUS1C (:523); most display `'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD`. **Expected values of the numeric forms come from executing COBOL**, not from the Java: a small COBOL program under `destination/shared-core/src/test/resources/display/`, run in the reference image with the options of `destination/tools/cobol-reference/vectors.sh`, its output kept beside it and read by the tests, the command in the pull request (as NW1-3). z/OS is not executed: say so.\n\nOther agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources or the references cited, each shown failing once. Do not change behaviour: CODATE01 is translated and green on `main` (10 of 10 runnable scenarios) and must stay green with no change to any test or scenario. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
+   },
+   {
+    "id": "shared-batch-api-input",
+    "title": "shared core: an indexed INPUT file of a batch program read through another context's api (SEQUENTIAL from a browse, RANDOM by key)",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh CBACT01C CBACT02C CBACT03C CBCUS01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.batch\\.ApiInputFileTest' .ci-test.log",
+    "reason": "the agent of #23 stopped before writing code: IndexedFile takes only a KeyedFile, and another context's file is reachable only through its api; six batch programs of three contexts read such files INPUT (decision-log.md, rows SBR1, NW7-1)",
+    "body": "The agent of #23 (`prog-CBSTM03B`) stopped before writing code, and the review confirmed the stop (decision SBR1 in `decision-log.md`): a batch program cannot declare, as a file answering FILE STATUS, an indexed file that belongs to another context. Provide it once, in the shared core, and nothing else.\n\n**What is known.** `org.carddemo.sharedcore.batch.IndexedFile` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/IndexedFile.java`) gives a batch program the statements of an INDEXED SELECT with the FILE STATUS each answers, announced to `JobStep.responses()` with forced answers (`BatchFile.java`, decision PC1). It is built only from a `KeyedFile` (`sharedcore/file/KeyedFile.java:16-49`, nine operations), which a context builds over its own table. Another context's file is reachable only through that context's `api` (rule `context-api-only`, `destination/architecture-tests/src/test/java/org/carddemo/architecture/ArchitectureTest.java:107-122`), and an `api` offers browses and reads, not a `KeyedFile`: `CardCrossReferences.browseByCardNumber()`, `readByCardNumber(String)`, `readFirstByAccountId(long)`; `Cards.browseByCardNumber()`; `Accounts.browseByAccountId()`, `readByAccountId(long)`; `Customers.browseByCustomerId()`, `readByCustomerId(long)`; `Transactions.browseByTransactionId()`. Every such file the legacy batch programs declare is opened INPUT (scan of every INDEXED SELECT of `legacy/app/**/cbl` made by the step that opened wave 7):\n- ACCESS SEQUENTIAL, OPEN INPUT / READ / CLOSE: CBSTM03B XREFFILE (`legacy/app/cbl/CBSTM03B.CBL:37-41, 159-179`); CBEXPORT CUSTFILE, ACCTFILE, XREFFILE, TRANSACT, CARDFILE (`legacy/app/cbl/CBEXPORT.cbl:35-63`);\n- ACCESS RANDOM, OPEN INPUT / READ by key / CLOSE: CBTRN01C XREFFILE and ACCTFILE (`legacy/app/cbl/CBTRN01C.cbl:40-54, 229, 243`), and CUSTFILE and CARDFILE, which it only opens and closes (`:273, 309, 381, 417`); CBTRN02C XREFFILE (`CBTRN02C.cbl:383`); CBACT04C XREFFILE by its alternate key (`CBACT04C.cbl:394`, READ ... KEY IS FD-XREF-ACCT-ID); CBTRN03C CARDXREF, and TRANTYPE and TRANCATG, whose `api` (context transaction-types) offers nothing yet: not part of this unit.\n\n**What to provide**, in `org.carddemo.sharedcore.batch`: a way to declare such a file from the DD name and what the `api` offers, with exactly the statuses, forced answers and announcements of `IndexedFile` for OPEN INPUT, READ, READ by key and CLOSE: (1) SEQUENTIAL, from a `Supplier<Browse<R>>` called at OPEN: 00; 10 at the end, and at once on an empty file; 46 after the end; 35 when the dataset of the DD is not there; 41, 42, 47 as `IndexedFile`; (2) RANDOM, from a `Function<K, FileResult<R>>`: 00, 23, 02 on an alternate path with more records of the key; or with no reader, for a file the program only opens and closes; (3) any other statement (WRITE, REWRITE, DELETE, START, OPEN OUTPUT, I-O or EXTEND) refused as a programming error naming the DD: no legacy program does it on another context's file (the updates across contexts, CBTRN02C and CBACT04C on ACCTFILE, go through `accounts.api.AccountBalancePostings` and are not part of this unit). Write the statuses in one place: prefer factories of `IndexedFile` (for instance `IndexedFile.input(step, ddName, ...)` over a small read-only `KeyedFile` of the shared core that refuses what it does not offer) to a second class repeating its status logic. `recordRead()` works as for `IndexedFile`.\n\n**Tests.** Unit tests in the shared core, class `org.carddemo.sharedcore.batch.ApiInputFileTest`, over an in-memory browse and reader: each status above, a forced answer of class 0 and one of another class (as `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/IndexedFileTest.java` does), an empty file, OPEN of a dataset that is not there, a refused statement. Expected statuses come from the legacy sources and the documented behaviour of `IndexedFile` (line cited), never from what the new code answers; each test shown failing once.\n\n**Where you may write.** In the shared core only. Do not change `KeyedFile`, the `api` of any context, or any test of a context. The translated programs over `IndexedFile` (CBACT01C, CBACT02C, CBACT03C, CBCUS01C) must stay green with no change to any test. The units that wait for this one (prog-CBSTM03B #23, which resumes on its branch; prog-CBEXPORT, prog-CBTRN01C, prog-CBTRN02C, prog-CBTRN03C, prog-CBACT04C) are not opened until it is merged: its names and behaviour are a contract for them. Other agents will build on this without seeing you: document each public method in one paragraph with the source lines it mirrors, and say in the class documentation how a program declares a file of another context. The acceptance command fails before the work: it requires `ApiInputFileTest` to have run green."
+   },
+   {
+    "id": "shared-string-statement",
+    "title": "shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "no-shared-data",
+     "users",
+     "cards"
+    ],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh COADM01C CODATE01 COMEN01C COUSR01C COUSR02C COUSR03C COCRDUPC && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.StringStatementTest' .ci-test.log && ! grep -q 'String delimitedBy(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java && ! grep -q 'static String string(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java",
+    "reason": "the review of #19 found STRING written inline for the third time; seven translated programs hold a copy and sixteen programs still to translate use it (decision-log.md, rows UUR2, NW7-2)",
+    "body": "The review of #19 found the COBOL `STRING` statement written inline for the third time and left to the step that opens the next wave whether it becomes a shared unit (decision UUR2 in `decision-log.md`); that step made it one (NW7-2). 23 legacy programs use STRING, about 120 statements; 7 are translated and each has its own copy: `Comen01c.delimitedBy` (`destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java:255`), `Codate01.string` (`.../noshareddata/programs/Codate01.java:461`), inline code in `Coadm01c` (`.../noshareddata/programs/Coadm01c.java:184, 282, 295`), `Cousr01c` (`destination/users/src/main/java/org/carddemo/users/programs/Cousr01c.java:260`), `Cousr02c` (`:377`), `Cousr03c` (`:349`) and `COCRDUPC` (`destination/cards/src/main/java/org/carddemo/cards/online/COCRDUPC.java:1041`). Sixteen programs still to translate use it: COACTUPC, CBSTM03A, COPAUS0C, COTRTUPC, COBTUPDT, COPAUS1C, COTRTLIC, COACTVWC, COACCT01, CORPT00C, CBACT04C, CBEXPORT, COPAUS2C, COPAUA0C, COBIL00C, COTRN02C. Provide STRING once, in the shared core, make the seven use it and delete their copies, and nothing else.\n\n**What the legacy uses** (scan of every STRING of `legacy/app/**/cbl` made by the step that opened wave 7; list the statements again with `grep -n -i -A8 'STRING ' ` on the sources): sending items that are literals or identifiers (alphanumeric, numeric DISPLAY, reference-modified), each phrase `DELIMITED BY SIZE` (the large majority), `SPACE` or `SPACES`, or a literal (`'*'`, `','` and others), one phrase often shared by several sending items; the receiving field written from its first position, what is not written keeping what it held; one `WITH POINTER` (`legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:722-731`); no `ON OVERFLOW`. Cover exactly that, including: a sending item that starts with the delimiter or does not hold it; a text longer than the receiving field (the statement stops: say what is written); with POINTER, its starting value, its value after the statement, and the overflow condition when the text does not fit. A numeric DISPLAY sending item is taken as its characters; the receiving field is alphanumeric.\n\n**Expected values come from executing COBOL**, not from the Java: as for `Functions` (`destination/shared-core/src/test/resources/functions/`: `FUNCS.cbl`, `inputs.txt`, `output.txt`), write a small COBOL program under `destination/shared-core/src/test/resources/string/` that applies STRING to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it.\n\n**What to provide**: one public type in `org.carddemo.sharedcore.codec`, beside `Functions` (suggested name `StringStatement`), its names close to the COBOL vocabulary, documented in one paragraph with the source lines it mirrors; its tests in class `org.carddemo.sharedcore.codec.StringStatementTest`, each shown failing once. Then the seven translated programs use it, and their copies are gone.\n\n**Where you may write.** In the shared core anything this needs. In `no-shared-data`, `users` and `cards`, only the files of the seven programs named above: other agents may be translating programs of those contexts at the same time, and their units do not touch those files. Do not change any test of a context: the seven programs are translated and green on `main` and must stay green with no change to any test. Sixteen units wait for this one: its names and behaviour are a contract for them. The acceptance command fails before the work: it requires `StringStatementTest` to have run green and the two private helpers of `Comen01c` and `Codate01` to be gone."
    }
   ],
   "exclusions": [
@@ -4334,6 +4510,116 @@
     "unit": "prog-COPAUS1C",
     "on": "shared-mq-time-display",
     "reason": "it DISPLAYs in an online task (COPAUS1C.cbl:523); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-CBSTM03B",
+    "on": "shared-batch-api-input",
+    "reason": "it reads XREFFILE of context cards as a SEQUENTIAL indexed input file (CBSTM03B.CBL:37-41, 159-179); one way to declare another context's file with FILE STATUS is put once in the shared core by that unit, so that no program writes its own (SBR1, NW7-1)"
+   },
+   {
+    "unit": "prog-CBEXPORT",
+    "on": "shared-batch-api-input",
+    "reason": "it reads CUSTFILE, ACCTFILE, XREFFILE, TRANSACT and CARDFILE of three other contexts as SEQUENTIAL indexed input files (CBEXPORT.cbl:35-63); one way to declare another context's file with FILE STATUS is put once in the shared core by that unit, so that no program writes its own (SBR1, NW7-1)"
+   },
+   {
+    "unit": "prog-CBTRN01C",
+    "on": "shared-batch-api-input",
+    "reason": "it opens CUSTFILE, XREFFILE, CARDFILE and ACCTFILE of other contexts as RANDOM indexed input files and reads two by key (CBTRN01C.cbl:34-54, 229, 243); one way to declare another context's file with FILE STATUS is put once in the shared core by that unit, so that no program writes its own (SBR1, NW7-1)"
+   },
+   {
+    "unit": "prog-CBTRN02C",
+    "on": "shared-batch-api-input",
+    "reason": "it reads XREFFILE of context cards as a RANDOM indexed input file (CBTRN02C.cbl:383); one way to declare another context's file with FILE STATUS is put once in the shared core by that unit, so that no program writes its own (SBR1, NW7-1)"
+   },
+   {
+    "unit": "prog-CBTRN03C",
+    "on": "shared-batch-api-input",
+    "reason": "it reads CARDXREF of context cards as a RANDOM indexed input file; one way to declare another context's file with FILE STATUS is put once in the shared core by that unit, so that no program writes its own (SBR1, NW7-1)"
+   },
+   {
+    "unit": "prog-CBACT04C",
+    "on": "shared-batch-api-input",
+    "reason": "it reads XREFFILE of context cards by its alternate key as a RANDOM indexed input file (CBACT04C.cbl:394); one way to declare another context's file with FILE STATUS is put once in the shared core by that unit, so that no program writes its own (SBR1, NW7-1)"
+   },
+   {
+    "unit": "prog-COACTUPC",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-CBSTM03A",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COPAUS0C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COTRTUPC",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COBTUPDT",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COPAUS1C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COTRTLIC",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COACTVWC",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COACCT01",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-CORPT00C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-CBACT04C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-CBEXPORT",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COPAUS2C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COPAUA0C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COBIL00C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-COTRN02C",
+    "on": "shared-string-statement",
+    "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
    }
   ],
   "pathfinders": [
@@ -4346,6 +4632,13 @@
     "for": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)"
    }
   ],
-  "hold": []
+  "hold": [
+   {
+    "units": [
+     "prog-CBPAUP0C"
+    ],
+    "reason": "six scenarios of CBPAUP0C contradict IMS's documented behaviour on DLET after a not-found and on the position after a checkpoint; a pull request labelled `method` correcting them, with a council with Codex and a proof that fails against a lenient `DliPcb`, comes first (decision-log.md, rows AUR2, NW7-3)"
+   }
+  ]
  }
 }

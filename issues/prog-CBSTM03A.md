@@ -21,6 +21,7 @@ Translate the legacy program **CBSTM03A** (`legacy/app/cbl/CBSTM03A.CBL`, 924 li
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `prog-CBSTM03B`: CBSTM03B: translate (subprogram, 230 lines)
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
+- `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
 Do not start before these are merged.
 
@@ -42,7 +43,7 @@ decide; while working use the quick run, `tools/ci.sh --quick accounts <PROGRAM>
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M26, C6, S9, D1, D3, D4, R4, PC10, BF2, AR2
+- Decisions that name this program (`decision-log.md`): M26, C6, S9, D1, D3, D4, R4, PC10, BF2, AR2, RAR1
 
 - Before writing, read `destination/accounts/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
