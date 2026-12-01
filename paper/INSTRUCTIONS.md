@@ -71,7 +71,7 @@ node build.js                # writes paper-it.docx
 | --- | --- | --- | --- |
 | - | Sintesi (abstract) | placeholder, by the author's choice | - |
 | 1 | Il problema e il caso | **draft written** (`chapters/01-problema-e-caso.js`) | `pre-analysis/inventory.json`, `issues/manifest.json`, `legacy/README.md` |
-| 2 | I principi del metodo | to write | `../CLAUDE.md`, decisions M47, M54, M55 |
+| 2 | I principi del metodo | **draft written** (`chapters/02-principi-del-metodo.js`), waits for the author's review | `../CLAUDE.md`, decisions M47, M54, M55 |
 | 3 | La preparazione, passo per passo (steps 0 to 7) | to write | each skill under `../.claude/skills/`, the `REPORT.md` of each step and its metrics file |
 | 4 | Il pilota | to write | diary, decisions M48 to M58 |
 | 5 | L'industrializzazione (waves, review, stop protocol, the loop, quick and full run) | to write | `review-unit`, `next-wave`, `tools/queue.py`, `tools/workflows/migration-loop.js`, decisions M56 to M74, `issues/waves/` |
@@ -95,6 +95,17 @@ module and family; copybooks, screens, assembler; batch jobs, utilities, schedul
 dumps with record lengths and counts; the two archives packaged for other runtimes; the technologies and what each
 asks of a migration; the peculiarities; and a closing part on how to organise what must be migrated (the classes
 of the manifest and seven recommendations).
+
+## What section 2 contains, so that later sections do not repeat it
+
+The terms (agent, session, procedure for *skill*, work card for *issue*, integration request for *pull request*, the
+second model); ten principles, each with the failure it came from and the measure that supports it (the two
+sessions; scripts against the model; tests before the translation and protected; a check must be seen to fail;
+what is common is written once, with the pathfinder; stopping is a result; the decision log and the delegation;
+duration and cost; containers and the read-only legacy; criteria fixed before the results); and Table 5, principle
+by mechanism. Section 3 describes the steps and does not explain these again. Numbers used: 9 programs with
+recordings and 35 without, 43 cases and 1,144 scenarios, the blind sample of 139, 22 rules and 30 planted
+violations, 86 copybook records checked against the compiler.
 
 ## Working rules for the session
 

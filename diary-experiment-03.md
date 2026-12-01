@@ -2020,3 +2020,17 @@ Answers recorded as given, with their limits:
 - A mistake of mine corrected before the build: a class of the manifest counted 57 files where the manifest gives
   55 (the classes now sum to 329). The style was reworked after the user's rule on colons.
 - Not verified: only the first page was looked at as rendered. Not done: sections 2 to 9, the abstract.
+
+### The paper: section 2 written (2 Dec, a new session started for the paper)
+
+- The user asked to read `paper/INSTRUCTIONS.md` and go on writing. A session other than the orchestration one
+  wrote `paper/chapters/02-principi-del-metodo.js` (section 2, "I principi del metodo", about 3,500 words: ten
+  principles, each with the failure it came from, and Table 5, principle by mechanism), added it to `CHAPTERS` in
+  `paper/build.js`, rebuilt `paper/paper-it.docx` (about 7,500 words) and updated `paper/INSTRUCTIONS.md`.
+- Numbers checked on their sources before writing: `tests/REPORT.md` section 3 (sample of 139 scenarios),
+  `tests/COMPLETION-2.md` (1,187 tests, 43 cases, 1,144 scenarios), `foundation/evidence/prove-checks.json` (22
+  rules, 30 fixtures caught), `data/REPORT.md` (86 records against the compiler), `issues/common.json` through M50.
+  The count of the decision log ("more than five hundred rows") is a count of table rows on 2 Dec.
+- No decision taken: the division of the section into ten principles follows the outline and waits for the user's
+  review. Not verified: the rendered pages were not looked at, only the text (`pandoc -t plain`). Not done:
+  sections 3 to 9, the abstract.
