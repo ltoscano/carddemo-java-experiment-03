@@ -52,63 +52,99 @@
       "key": "0000000000000001",
       "fields": {
        "TRAN-AMT": "+000000123.45",
-       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZmore text"
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZmore text",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
       }
      },
      {
       "store": "TRANSACT",
       "key": "0000000000000002",
       "fields": {
-       "TRAN-AMT": "-000000012.34"
+       "TRAN-AMT": "-000000012.34",
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
       }
      },
      {
       "store": "TRANSACT",
       "key": "0000000000000003",
       "fields": {
-       "TRAN-AMT": "+000000000.00"
+       "TRAN-AMT": "+000000000.00",
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
       }
      },
      {
       "store": "TRANSACT",
       "key": "0000000000000004",
       "fields": {
-       "TRAN-AMT": "+123456789.01"
+       "TRAN-AMT": "+123456789.01",
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
       }
      },
      {
       "store": "TRANSACT",
       "key": "0000000000000005",
       "fields": {
-       "TRAN-DESC": "Short"
+       "TRAN-DESC": "Short",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
       }
      },
      {
       "store": "TRANSACT",
       "key": "0000000000000006",
       "fields": {
-       "TRAN-ORIG-TS": "20AB-99-88 25:61:62.123456"
+       "TRAN-ORIG-TS": "20AB-99-88 25:61:62.123456",
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00"
       }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000007"
+      "key": "0000000000000007",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000008"
+      "key": "0000000000000008",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000009"
+      "key": "0000000000000009",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000010"
+      "key": "0000000000000010",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000011"
+      "key": "0000000000000011",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ],
     "platform": "On linked initial entry, the CICS EIB control block has EIBAID = DFHENTER."
@@ -297,7 +333,12 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000020"
+      "key": "0000000000000020",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ]
    },
@@ -747,47 +788,102 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000001"
+      "key": "0000000000000001",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000002"
+      "key": "0000000000000002",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000003"
+      "key": "0000000000000003",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000004"
+      "key": "0000000000000004",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000005"
+      "key": "0000000000000005",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000006"
+      "key": "0000000000000006",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000007"
+      "key": "0000000000000007",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000008"
+      "key": "0000000000000008",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000009"
+      "key": "0000000000000009",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000010"
+      "key": "0000000000000010",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000011"
+      "key": "0000000000000011",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ]
    },
@@ -1658,11 +1754,21 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000020"
+      "key": "0000000000000020",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000021"
+      "key": "0000000000000021",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ]
    },
@@ -1875,7 +1981,12 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000020"
+      "key": "0000000000000020",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ],
     "responses": [
@@ -1963,43 +2074,93 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000001"
+      "key": "0000000000000001",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000002"
+      "key": "0000000000000002",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000003"
+      "key": "0000000000000003",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000004"
+      "key": "0000000000000004",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000005"
+      "key": "0000000000000005",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000006"
+      "key": "0000000000000006",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000007"
+      "key": "0000000000000007",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000008"
+      "key": "0000000000000008",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000009"
+      "key": "0000000000000009",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000010"
+      "key": "0000000000000010",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ]
    },
@@ -2110,43 +2271,93 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000001"
+      "key": "0000000000000001",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000002"
+      "key": "0000000000000002",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000003"
+      "key": "0000000000000003",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000004"
+      "key": "0000000000000004",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000005"
+      "key": "0000000000000005",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000006"
+      "key": "0000000000000006",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000007"
+      "key": "0000000000000007",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000008"
+      "key": "0000000000000008",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000009"
+      "key": "0000000000000009",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000010"
+      "key": "0000000000000010",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ],
     "responses": [
@@ -2271,51 +2482,111 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000010"
+      "key": "0000000000000010",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000011"
+      "key": "0000000000000011",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000012"
+      "key": "0000000000000012",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000013"
+      "key": "0000000000000013",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000014"
+      "key": "0000000000000014",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000015"
+      "key": "0000000000000015",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000016"
+      "key": "0000000000000016",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000017"
+      "key": "0000000000000017",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000018"
+      "key": "0000000000000018",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000019"
+      "key": "0000000000000019",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000020"
+      "key": "0000000000000020",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000021"
+      "key": "0000000000000021",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ]
    },
@@ -2416,47 +2687,102 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000001"
+      "key": "0000000000000001",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000002"
+      "key": "0000000000000002",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000003"
+      "key": "0000000000000003",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000004"
+      "key": "0000000000000004",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000005"
+      "key": "0000000000000005",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000006"
+      "key": "0000000000000006",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000007"
+      "key": "0000000000000007",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000008"
+      "key": "0000000000000008",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000009"
+      "key": "0000000000000009",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000010"
+      "key": "0000000000000010",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000011"
+      "key": "0000000000000011",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ]
    },
@@ -2565,19 +2891,39 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000001"
+      "key": "0000000000000001",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000002"
+      "key": "0000000000000002",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000003"
+      "key": "0000000000000003",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000004"
+      "key": "0000000000000004",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ]
    },
@@ -2722,11 +3068,21 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000020"
+      "key": "0000000000000020",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000021"
+      "key": "0000000000000021",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ],
     "responses": [
@@ -2803,47 +3159,102 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000001"
+      "key": "0000000000000001",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000002"
+      "key": "0000000000000002",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000003"
+      "key": "0000000000000003",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000004"
+      "key": "0000000000000004",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000005"
+      "key": "0000000000000005",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000006"
+      "key": "0000000000000006",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000007"
+      "key": "0000000000000007",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000008"
+      "key": "0000000000000008",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000009"
+      "key": "0000000000000009",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000010"
+      "key": "0000000000000010",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      },
      {
       "store": "TRANSACT",
-      "key": "0000000000000011"
+      "key": "0000000000000011",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ],
     "responses": [
@@ -2963,7 +3374,12 @@
     "data": [
      {
       "store": "TRANSACT",
-      "key": "0000000000000021"
+      "key": "0000000000000021",
+      "fields": {
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
      }
     ],
     "responses": [

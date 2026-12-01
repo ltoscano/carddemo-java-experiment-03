@@ -279,15 +279,18 @@ def defaults(a):
     (written from that prose, with its line as `source`) and adds to the `given.commarea` of every scenario that has
     one each field it does not give: the INITIALIZE value of every elementary field of the layouts named under
     `initialize` (spaces, zeros; fields inside an OCCURS, redefinitions, FILLER and the names under `leave` are not
-    touched), then the `values` stated. A field a scenario gives is never changed. --verify changes nothing and fails
-    if a scenario lacks a field."""
+    touched), then the `values` stated. The same for records: under `data`, a list of {store, values}, each value added
+    to every record of that store a scenario gives (not to one stated absent) that lacks the field. A field a scenario
+    gives is never changed. --verify changes nothing and fails if a scenario lacks a field."""
     lay = json.load(open(a.layouts))['records']
     changed = lacking = programs = 0
     for f in sorted(glob.glob(os.path.join(a.out, 'scenarios', '*', 'given-defaults.json'))):
         d = json.load(open(f)); prog = f.split(os.sep)[-2]; c = d.get('commarea') or {}
-        extra = set(d) - {'source', 'commarea'} | set(c) - {'initialize', 'leave', 'values'}
-        if extra or not d.get('source'):
-            sys.exit(f"defaults: {f}: keys are source and commarea {{initialize, leave, values}}; found {sorted(extra) or 'no source'}")
+        stores = d.get('data') or []
+        extra = set(d) - {'source', 'commarea', 'data'} | set(c) - {'initialize', 'leave', 'values'} \
+            | {k for st in stores for k in set(st) - {'store', 'values'}}
+        if extra or not d.get('source') or any(not st.get('store') or not st.get('values') for st in stores):
+            sys.exit(f"defaults: {f}: keys are source, commarea {{initialize, leave, values}} and data [{{store, values}}]; found {sorted(extra) or 'no source, or a data entry without store or values'}")
         want = {}
         for rec in c.get('initialize', []):
             if rec not in lay:
@@ -306,6 +309,14 @@ def defaults(a):
                         n += 1
                         if not a.verify:
                             g[k] = v
+            for e in (sc.get('given') or {}).get('data') or []:
+                for st in stores:
+                    if isinstance(e, dict) and e.get('store') == st['store'] and not e.get('absent'):
+                        for k, v in st['values'].items():
+                            if k not in (e.get('fields') or {}):
+                                n += 1
+                                if not a.verify:
+                                    e.setdefault('fields', {})[k] = v
         programs += 1
         if a.verify:
             lacking += n
@@ -313,7 +324,7 @@ def defaults(a):
             changed += n
             with open(path, 'w') as fh:
                 fh.write(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
-        print(f"defaults: {prog}: {len(want)} fields taken for granted ({d['source']}); {n} values {'missing' if a.verify else 'added'}")
+        print(f"defaults: {prog}: {len(want) + sum(len(st['values']) for st in stores)} fields taken for granted ({d['source']}); {n} values {'missing' if a.verify else 'added'}")
     print(f"defaults: {programs} programs state a convention; " + (f'{lacking} values missing' if a.verify else f'{changed} values added'))
     return 1 if a.verify and lacking else 0
 
