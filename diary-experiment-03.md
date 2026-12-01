@@ -1913,3 +1913,6 @@ Answers recorded as given, with their limits:
   session; #10 relabelled `in-review`. The queue is ready for the next wave: #107 to review, #11 to resume,
   and whatever `next-wave` opens.
 - The user asked for a summary of the situation; given in the reply, with the totals measured so far.
+- The user asked how many waves are left. Simulated on the plan (dependencies, one unit per context at a
+  time): the numbers are in the reply; they are a lower bound, since units that will be added (shared units)
+  and stops are not in the plan.
