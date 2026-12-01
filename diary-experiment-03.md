@@ -1787,3 +1787,22 @@ Answers recorded as given, with their limits:
   treats the checks of the pull request as the run that decides; the issue template says the same;
   `review-unit` is told that those checks are the only full run. Expected effect: about 15 minutes less per
   program unit. Not tried yet with an agent: the next wave is the first use.
+- **Review of #92 and #5 (2026-12-01)**, `/review-unit` with no argument.
+  - #92 `shared-keyed-table-gaps`: pull request #96 merged. STARTBR at HIGH-VALUES (with the CICS passages, not
+    verified by execution), WRITE of NULL, the scale guard from the database catalog, one
+    `InMemoryFileBarrier`. The only test changed is the one KR1 authorized, shown red on `main`. Decisions KG1-KG6.
+    Agent: 1357 s + 489 s, 6.68 USD in all; review 71 s, 0.71 USD.
+  - #5 `prog-COCRDLIC`: pull request #97 merged. This was the first pull request reviewed by the skill that an
+    agent did not open (the orchestration session opened it after LR1). Its checks had started before #96
+    changed `TableBrowse`, so the branch was brought up to date and the full run repeated: COCRDLIC 40/40,
+    9 programs, 147 tests green. Decisions LC1-LC6. Agent: 1793 s, 5.37 USD; review 916 s (about 12 minutes of
+    it waiting for the checks), 1.40 USD.
+  - LR2 was settled by running, not by reading (LR3). In the reference image, a PIC 9 field at LOW-VALUES or
+    spaces compares `= 0` TRUE (`issues/reviews/prog-COCRDLIC-pic9.cbl`). So COCRDLIC is right and COCRDSLC's
+    `numericZero` has a latent defect. **Owed**: a shared unit with that reading, used by both, to be added by
+    `next-wave`, which also counts the other units that compare a PIC 9 commarea field. z/OS is not executed.
+  - Seen: a pull request whose checks ran before another merge touched code it uses is not covered by those
+    checks. Here it was caught by reading; `tools/queue.py review` does not flag it (it reported "mergeable").
+    Not changed: a candidate for the method.
+  - After the merges: `main`'s run on `4bd2a4a` was still running at the end of the review; `tools/queue.py next`
+    offers 8 units.
