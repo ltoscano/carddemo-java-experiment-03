@@ -1764,3 +1764,12 @@ Answers recorded as given, with their limits:
   worked since the pilot closed, 4 stopped at least once, and 3 of those stops needed a change of what
   judges the agents (the task contract, the scenario defaults) or of a test; the loop is built to stop on
   exactly those, so at first it is expected to stop about once a wave.
+- The user asked how long a complete migration will take. **Estimate, labelled as such**, from the measures
+  so far: 8 programs translated (2555 lines) in 129 minutes of agent time and 20.17 USD (about 12 minutes
+  fixed per program, mostly container runs, plus roughly 0.6 minutes and 0.6 to 0.8 USD per 100 lines); 12
+  other units at 29 minutes and 6.13 USD on average; 13 runs of the orchestration skills, 41 minutes and
+  11.41 USD. Left: 36 programs (27620 lines, one of 4236), 14 other units, plus shared units not yet known.
+  Given to the user: 20 to 30 hours of agent time, 350 to 600 USD, two to four working days of calendar with
+  four agents at a time and stops attended; measured so far, without this session: about 204 USD. Not in
+  the estimate: this session; step 9; the replay. What can break it: the large programs (no measure above
+  887 lines), the contexts with IMS, DB2 and MQ, and the number of stops.
