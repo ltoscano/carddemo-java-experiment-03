@@ -19,7 +19,7 @@ const META = {
   keywords: '[Da definire.]',
   out: 'paper-it.docx',
 }
-const CHAPTERS = ['01-problema-e-caso.js', '02-principi-del-metodo.js']
+const CHAPTERS = ['01-problema-e-caso.js', '02-principi-del-metodo.js', '03-preparazione.js']
 const REFERENCES = require('./chapters/references.js')
 
 const FONT = 'Times New Roman', MONO = 'Courier New'

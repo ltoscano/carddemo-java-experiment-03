@@ -2034,3 +2034,20 @@ Answers recorded as given, with their limits:
 - No decision taken: the division of the section into ten principles follows the outline and waits for the user's
   review. Not verified: the rendered pages were not looked at, only the text (`pandoc -t plain`). Not done:
   sections 3 to 9, the abstract.
+
+### The paper: section 3 written, section 1 corrected (2 Dec, the session of the paper)
+
+- The user said to go on. Written: `paper/chapters/03-preparazione.js` (section 3, "La preparazione, passo per
+  passo", about 4,900 words: one subsection per step 0 to 7, Table 6 with the steps and Table 7 with duration, cost
+  and Codex tokens of the ten runs, summed from the metrics files: 21,682 s, 98.59 USD, 8,456,801 tokens). Added to
+  `CHAPTERS`; `paper/paper-it.docx` rebuilt (about 12,400 words).
+- **A mistake of section 1 found and corrected.** It had been written from `pre-analysis/inventory.json`, the
+  evidence of the first run of step 0, whose census read one line at a time: 207 CICS commands (240), SYNCPOINT 7
+  (16), 13 batch programs and 6 subprograms (17 and 2), two batch programs run by no job and four subprograms not
+  called (only CBTRN01C), three programs with a dynamic call (none: matches inside literals). Corrected from
+  `program-cards/evidence/inventory.json`, which a rerun of `tools/inventory.py legacy` reproduces byte for byte
+  (checked with `cmp`). The section now names that file and says the first census was wrong; `INSTRUCTIONS.md` warns
+  the next session.
+- Checked on the sources: every figure of section 3 against the report of its step and its metrics file. Not
+  verified: the rendered pages (text only, `pandoc -t plain`). No decision taken.
+- Not done: sections 4 to 9, the abstract.
