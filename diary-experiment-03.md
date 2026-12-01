@@ -1758,3 +1758,5 @@ Answers recorded as given, with their limits:
 - The two skills have now run on two waves. Corrections made to them from these runs: none to `review-unit`;
   to `next-wave`, dependencies before holds (after wave 1). To add after this wave: `next-wave` waits for
   the run of `main` to end before opening.
+- The user started `/implement-issue-2-java 92` again (the unit resumes on its branch). Next for him:
+  `/review-unit` when it ends; then, once LR1 is merged and COCRDLIC is in, wave 3 is the trial of the loop.
