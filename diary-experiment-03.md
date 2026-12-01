@@ -1995,3 +1995,4 @@ Answers recorded as given, with their limits:
   orchestration session (DU2, with the agent's four decisions copied into the log). 16 of 44 programs translated.
 - The user said "avvia": wave 7 launched with the loop, `{"maxWaves":1,"maxUnits":6,"perContext":2,"model":"opus",
   "startedAt":"2026-12-01T22:02:00Z"}`.
+- The user asked what the run of `main` is for; explained in the reply (the base every agent starts from is checked in full once, after the merges, not by each agent). Wave 7 still running.
