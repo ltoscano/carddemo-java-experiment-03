@@ -1991,3 +1991,7 @@ Answers recorded as given, with their limits:
 - The run of `main` on `190486a` ended green. Queue: 36 done, 1 in review (#18), 1 stopped (#23, waits for the
   shared unit SBR1), 35 waiting. The user asked again where things stand; no wave was launched (it needs the
   user's word).
+- Pull request #118 had its full run green; `tools/queue.py review 18` found nothing missing; merged by the
+  orchestration session (DU2, with the agent's four decisions copied into the log). 16 of 44 programs translated.
+- The user said "avvia": wave 7 launched with the loop, `{"maxWaves":1,"maxUnits":6,"perContext":2,"model":"opus",
+  "startedAt":"2026-12-01T22:02:00Z"}`.
