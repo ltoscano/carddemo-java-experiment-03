@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.carddemo.sharedcore.codec.FieldType;
+import org.carddemo.sharedcore.codec.StringStatement;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.online.CardDemoCommarea;
 import org.carddemo.sharedcore.online.CcdaCommonMessages;
@@ -231,14 +232,16 @@ public final class Comen01c implements OnlineProgram {
                         comen1a.setAttribute("ERRMSG", SymbolicMap.Attribute.C, Dfhbmsca.DFHRED);
                         // STRING 'This option ' DELIMITED BY SIZE CDEMO-MENU-OPT-NAME(WS-OPTION) DELIMITED BY '  '
                         //        ' is not installed...' DELIMITED BY SIZE INTO WS-MESSAGE (COMEN01C.cbl:163-167)
-                        wsMessage = Text.move("This option " + delimitedBy(opt.name(), "  ") + " is not installed...", 80);
+                        wsMessage = StringStatement.string().delimitedBySize("This option ").delimitedBy("  ", opt.name())
+                                .delimitedBySize(" is not installed...").into(wsMessage);
                     }
                 } else if (opt.pgmname().substring(0, 5).equals("DUMMY")) {
                     wsMessage = Text.spaces(80);
                     comen1a.setAttribute("ERRMSG", SymbolicMap.Attribute.C, Dfhbmsca.DFHGREEN);
                     // STRING 'This option ' DELIMITED BY SIZE CDEMO-MENU-OPT-NAME(WS-OPTION) DELIMITED BY SPACE
                     //        'is coming soon ...' DELIMITED BY SIZE INTO WS-MESSAGE (COMEN01C.cbl:172-176)
-                    wsMessage = Text.move("This option " + delimitedBy(opt.name(), " ") + "is coming soon ...", 80);
+                    wsMessage = StringStatement.string().delimitedBySize("This option ").delimitedBySpace(opt.name())
+                            .delimitedBySize("is coming soon ...").into(wsMessage);
                 } else {
                     carddemoCommarea.move(CardDemoCommarea.CDEMO_FROM_TRANID, WS_TRANID);
                     carddemoCommarea.move(CardDemoCommarea.CDEMO_FROM_PROGRAM, WS_PGMNAME);
@@ -250,12 +253,6 @@ public final class Comen01c implements OnlineProgram {
 
                 sendMenuScreen();
             }
-        }
-
-        /** A sending item of STRING ... DELIMITED BY {@code delimiter}: up to the first occurrence, or all of it. */
-        private static String delimitedBy(String sending, String delimiter) {
-            int at = sending.indexOf(delimiter);
-            return at < 0 ? sending : sending.substring(0, at);
         }
 
         /**
@@ -355,7 +352,7 @@ public final class Comen01c implements OnlineProgram {
                 MenuOpt opt = CDEMO_MENU_OPT.get(wsIdx - 1);
                 wsMenuOptTxt = Text.spaces(40);
                 // STRING CDEMO-MENU-OPT-NUM '. ' CDEMO-MENU-OPT-NAME DELIMITED BY SIZE INTO WS-MENU-OPT-TXT
-                wsMenuOptTxt = Text.move(opt.num() + ". " + opt.name(), 40);
+                wsMenuOptTxt = StringStatement.string().delimitedBySize(opt.num(), ". ", opt.name()).into(wsMenuOptTxt);
                 // EVALUATE WS-IDX WHEN 1 ... WHEN 12: OPTN001O to OPTN012O; WHEN OTHER CONTINUE
                 if (wsIdx <= 12) {
                     comen1a.move(String.format("OPTN%03d", wsIdx), wsMenuOptTxt);
