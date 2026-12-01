@@ -17,6 +17,7 @@ Implement, in the module `destination/transaction-types`, the access to the data
 
 - `shared-keyed-table`: shared core: one keyed file on a table, for every context
 - `shared-keyed-table-gaps`: shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
+- `shared-sql-statement`: shared core: one SQL statement on a legacy DB2 table, with DB2's statement atomicity and the SQLCA the programs read
 - `shared-test-database`: shared core: one test database for the integration tests of every context
 
 Do not start before these are merged.

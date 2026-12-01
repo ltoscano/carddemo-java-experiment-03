@@ -69,5 +69,6 @@
  "shared-test-database": 74,
  "shared-online-abend-keys": 85,
  "shared-keyed-table-gaps": 92,
- "shared-commarea-numeric": 98
+ "shared-commarea-numeric": 98,
+ "shared-sql-statement": 102
 }
