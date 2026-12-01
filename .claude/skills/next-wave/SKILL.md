@@ -46,6 +46,11 @@ known is not green. If `main` is not green, stop.
 
 ### 1. What the last wave taught
 
+First the units that are `stopped`: for each, read the review of its stop (`issues/reviews/<unit id>.md`). If
+what it waited for is merged since (a shared unit, a change of the method), comment "**May go on**: <what is
+merged, what is left>" on its issue and relabel it `ready`: it counts among the units of this wave, and its
+agent resumes on its branch. If it still waits, leave it and say for what.
+
 Read the reviews of the last wave (`issues/reviews/`) and the pull requests of its pathfinders. For each
 thing an agent reported as general and missing, or wrote locally as a pathfinder:
 
