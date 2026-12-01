@@ -72,7 +72,9 @@ const HOUSE = `You are one step of the migration loop (tools/workflows/migration
 const openWave = (n) => agent(
   HOUSE + `Skill: .claude/skills/next-wave/SKILL.md. Open wave ${n}, of at most ${MAX_UNITS} units. `
   + `First run "gh run list --branch main --limit 1": if main is not green, open nothing and say so. `
-  + `Return the units you labelled ready (issue number and unit id), whether main is green, and in "stop" why nothing could be opened, if so.`,
+  + `A pull request waiting for review that no agent of this run opened is reviewed by you first, as the skill says (skill review-unit). `
+  + `Return every unit that is labelled ready when you end (issue number and unit id): those you opened, those you released with "May go on", and those that were ready already; `
+  + `whether main is green; and in "stop" why nothing could be opened, if so.`,
   { label: `next-wave ${n}`, phase: 'Open the wave', schema: WAVE, model: MODEL })
 
 const implement = (u) => agent(
