@@ -1909,3 +1909,6 @@ Answers recorded as given, with their limits:
   CD1 and CD2 written (an item that records a failed call is not a message put; the RESP2 text of three
   scenarios as the source writes it, `CODATE01.cbl:151` moves a field to itself), with its proof, being tried
   with the translation of CODATE01 on top.
+- **CD1 and CD2 merged** (pull request #106, `method`; M71). CODATE01 opened as pull request #107 by this
+  session; #10 relabelled `in-review`. The queue is ready for the next wave: #107 to review, #11 to resume,
+  and whatever `next-wave` opens.
