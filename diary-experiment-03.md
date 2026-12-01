@@ -1773,3 +1773,10 @@ Answers recorded as given, with their limits:
   four agents at a time and stops attended; measured so far, without this session: about 204 USD. Not in
   the estimate: this session; step 9; the replay. What can break it: the large programs (no measure above
   887 lines), the contexts with IMS, DB2 and MQ, and the number of stops.
+- **LR1 made and merged** (pull request #95, `method`; M66): with every omitted commarea field initialised
+  as the scenarios' author stated, COCRDLIC passes 40 of 40 with its translation unchanged; nine programs,
+  147 parity tests green locally. Its branch is brought up to date and opened as pull request by this
+  session, left to the next `/review-unit` (first review by the skill of a pull request an agent did not
+  open; LR2 is to be settled there).
+- Seen: the checks on GitHub took 12 minutes for #95, against 7 a day ago. Each agent runs them at least
+  twice. To watch: the fixed cost per unit grows with every program translated.
