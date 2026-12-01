@@ -206,8 +206,10 @@ public final class Commarea {
     /**
      * {@code MOVE field TO} a PIC X(length) field, from an unsigned integer DISPLAY field: an alphanumeric MOVE of the
      * field's bytes, padded with spaces or cut on the right, whatever they are (digits, LOW-VALUES, spaces;
-     * {@code commarea/output.txt}, column MX: every line). Refused from a field of another usage or a signed one, whose
-     * text here is not its bytes.
+     * {@code commarea/output.txt}, column MX: every line). The moves of the programs: {@code MOVE CDEMO-ACCT-ID TO
+     * WS-ACCT-ID} X(11) ({@code legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:208}), {@code MOVE CDEMO-ACCT-ID
+     * TO ACCTSIDO} X(11) and {@code CDEMO-CARD-NUM TO CARDSIDO} X(16) ({@code legacy/app/cbl/COCRDLIC.cbl:852, :864}).
+     * Refused from a field of another usage or a signed one, whose text here is not its bytes.
      */
     public String moveToAlphanumeric(String field, int length) {
         Field f = field(field);

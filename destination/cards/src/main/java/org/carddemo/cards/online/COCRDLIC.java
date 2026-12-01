@@ -490,7 +490,7 @@ public final class COCRDLIC implements OnlineProgram {
                 } else if (carddemoCommarea.equalsNumber(CardDemoCommarea.CDEMO_ACCT_ID, 0)) {
                     ccrdlia.move("ACCTSID", Text.lowValues(11));
                 } else {
-                    ccrdlia.move("ACCTSID", carddemoCommarea.get(CardDemoCommarea.CDEMO_ACCT_ID));
+                    ccrdlia.move("ACCTSID", carddemoCommarea.moveToAlphanumeric(CardDemoCommarea.CDEMO_ACCT_ID, 11));   // ACCTSIDO X(11)
                     ccrdlia.setAttribute("ACCTSID", SymbolicMap.Attribute.A, Dfhbmsca.DFHBMFSE);
                 }
 
@@ -500,7 +500,7 @@ public final class COCRDLIC implements OnlineProgram {
                 } else if (carddemoCommarea.equalsNumber(CardDemoCommarea.CDEMO_CARD_NUM, 0)) {
                     ccrdlia.move("CARDSID", Text.lowValues(16));
                 } else {
-                    ccrdlia.move("CARDSID", carddemoCommarea.get(CardDemoCommarea.CDEMO_CARD_NUM));
+                    ccrdlia.move("CARDSID", carddemoCommarea.moveToAlphanumeric(CardDemoCommarea.CDEMO_CARD_NUM, 16));  // CARDSIDO X(16)
                     ccrdlia.setAttribute("CARDSID", SymbolicMap.Attribute.A, Dfhbmsca.DFHBMFSE);
                 }
             }
