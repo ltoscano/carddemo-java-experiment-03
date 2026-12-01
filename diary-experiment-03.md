@@ -1840,3 +1840,11 @@ Answers recorded as given, with their limits:
 - **The user asked to start the workflow** ("avvia il workflow"). Launched: `tools/workflows/migration-loop.js`
   with one wave, at most four units, a limit of 40 USD, agents on `opus`. Expected: nine agents, about an
   hour, 20 to 30 USD. First use also of the quick run of M67 by the agents.
+- **Before the launch, two requests of the user arrived**: that the steps of the workflow be traced with
+  duration and cost, and that the limit be 150 USD, not 40. Checking the first showed that the launch as
+  prepared would have produced wrong numbers: a subagent has the session id of the session that launched it
+  (verified by starting one and reading its environment), and `run_metrics.py` counts the whole session.
+  Corrected before launching (M68): tokens left "for later" by the agents, attached afterwards from each
+  agent's own transcript; `session-agents` gives the loop what it has spent. Tried on a real transcript and
+  with a dry run of the script with stand-in agents (order of calls and report as expected). The launch
+  recorded above had not happened yet when this was found; it happens now.

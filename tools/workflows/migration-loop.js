@@ -14,14 +14,14 @@ export const meta = {
 //   - a review says the method must change (what judges the agents is never corrected by the loop);
 //   - main is not green; a unit stopped that had already stopped once; nothing can be opened;
 //   - the spending limit (the costs the agents measure with tools/run_metrics.py) or the number of waves is reached.
-// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), maxCostUsd (default 40),
+// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), maxCostUsd (default 150), startedAt (ISO time of the launch: agents started before it are not counted in the cost),
 // model (default 'opus'),
 // units: [{number, id}] to work as the first wave without running next-wave (issues already labelled ready).
 
 const A = args || {}
 const MAX_WAVES = A.maxWaves || 1
 const MAX_UNITS = A.maxUnits || 4
-const MAX_COST = A.maxCostUsd || 40
+const MAX_COST = A.maxCostUsd || 150
 // The agents run on the model the steps were measured with when a person started them (Claude Opus), not on the
 // model of the session that launches the loop, so that their durations and costs compare with the waves done by hand.
 const MODEL = A.model || 'opus'
@@ -64,6 +64,8 @@ const VERDICT = {
 const HOUSE = `You are one step of the migration loop (tools/workflows/migration-loop.js). Other agents work at the same time and you do not see them. `
   + `Follow the skill named below exactly, by reading its file first; where it says "tell the user", put that in your final answer instead. `
   + `Commit only the files you wrote, by name, and rebase before pushing (CLAUDE.md, "Several sessions write in this folder"). `
+  + `You share your session with the other agents of this run, so put RUN_METRICS_TOKENS=later in front of every "python3 tools/run_metrics.py" command: `
+  + `your metrics file then holds your duration and phases, and your tokens and cost are attached from your own transcript after the run; report 0 as your cost. `
   + `Do not write in diary-experiment-03.md. Do not free Docker space, do not force anything, do not change what a skill forbids you to change. `
 
 const openWave = (n) => agent(
@@ -84,6 +86,13 @@ const review = (u) => agent(
   + `You did not write this unit: read it as a reviewer. If the skill says a change of the method is owed, describe it on the issue and in decision-log.md as the skill says, `
   + `do NOT make it, and return result "stop_method_change". If you merged, check main afterwards ("gh run list --branch main --limit 1", wait for it) and say whether it is green.`,
   { label: `review #${u.number} ${u.id}`, phase: 'Review', schema: VERDICT, model: MODEL })
+
+const COST = { type: 'object', required: ['total_cost_usd'], properties: { total_cost_usd: { type: 'number' }, agents: { type: 'integer' }, complete: { type: 'boolean' } } }
+// what the run has spent so far, measured from the transcripts of its agents (the agents cannot measure themselves)
+const spent = (n) => agent(
+  `Run exactly this command in the folder where you start and return the numbers it prints, nothing else: `
+  + `python3 tools/run_metrics.py session-agents --json${A.startedAt ? ' --since ' + A.startedAt : ''} | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['total_cost_usd'], len(d['agents']), d['complete'])"`,
+  { label: `cost after wave ${n}`, phase: 'Review', schema: COST, model: 'haiku', effort: 'low' })
 
 const report = { waves: [], cost_usd: 0, stopped_because: '' }
 const stoppedBefore = new Set()
@@ -126,6 +135,8 @@ for (let n = 1; n <= MAX_WAVES; n++) {
     }
   }
   report.waves.push(wave)
+  const c = await spent(n)
+  if (c) { report.cost_usd = c.total_cost_usd; report.cost_complete = c.complete } else log('the cost of the run could not be measured after this wave')
   log(`wave ${n}: ${wave.units.filter(r => r.review === 'merged').length} of ${units.length} merged; cost so far ${report.cost_usd.toFixed(2)} USD`)
   if (halt) { report.stopped_because = halt; break }
   if (report.cost_usd >= MAX_COST) { report.stopped_because = `the spending limit of ${MAX_COST} USD is reached (${report.cost_usd.toFixed(2)} measured)`; break }
