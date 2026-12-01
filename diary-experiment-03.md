@@ -1996,3 +1996,4 @@ Answers recorded as given, with their limits:
 - The user said "avvia": wave 7 launched with the loop, `{"maxWaves":1,"maxUnits":6,"perContext":2,"model":"opus",
   "startedAt":"2026-12-01T22:02:00Z"}`.
 - The user asked what the run of `main` is for; explained in the reply (the base every agent starts from is checked in full once, after the merges, not by each agent). Wave 7 still running.
+- The user wants to start the paper while wave 7 runs: first in Italian (his choice: an exception to "everything on disk in English", to be recorded in the log when the file is created), for Zenodo. He asked which sections; an outline of ten sections and four appendices was proposed in the reply. Nothing written yet: it waits for his choices on the outline.
