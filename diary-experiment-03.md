@@ -1827,3 +1827,16 @@ Answers recorded as given, with their limits:
   model of the session that launches it, so that wave 3 compares with waves 1 and 2.
 - Next: wave 3 with the loop, on the user's explicit request. Eight units can be opened; the loop opens at
   most four.
+
+### Wave 3: first run of the loop (1 December)
+
+- Checked before the launch, at the user's request, that this diary agrees with the repository: 22 units
+  done, 48 waiting, 9 of 44 programs translated (CBACT02C, CBACT03C, COADM01C, COCRDLIC, COCRDSLC, COMEN01C,
+  COSGN00C, COUSR01C, CSUTLDTC), decisions up to M67, `main` in sync, its last run in progress on a commit
+  that changes only this diary and the loop script. The sections of 1 December are not in strict order of
+  time: the review session wrote "Review of wave 2" before this session wrote "Wave 2, by hand".
+- The application started yesterday in the main folder was stopped (`docker compose down`, volumes kept) to
+  leave its memory to the agents: the Docker VM has 8 GB.
+- **The user asked to start the workflow** ("avvia il workflow"). Launched: `tools/workflows/migration-loop.js`
+  with one wave, at most four units, a limit of 40 USD, agents on `opus`. Expected: nine agents, about an
+  hour, 20 to 30 USD. First use also of the quick run of M67 by the agents.
