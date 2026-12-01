@@ -22,6 +22,7 @@ Translate the legacy program **COTRN02C** (`legacy/app/cbl/COTRN02C.cbl`, 783 li
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
 - `prog-CSUTLDTC`: CSUTLDTC: translate (subprogram, 157 lines)
 - `shared-keyed-table-gaps`: shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
+- `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 

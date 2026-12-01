@@ -41,7 +41,7 @@ decide; while working use the quick run, `tools/ci.sh --quick cards <PROGRAM>` (
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M59, M62, P8, PC10, K8, GR1, CS1, CS2, CS3, CS4, CS5, CSR1, SA6, SA8, UR1, M67, LR2, LC1, LR3, CN5
+- Decisions that name this program (`decision-log.md`): M59, M62, P8, PC10, K8, GR1, CS1, CS2, CS3, CS4, CS5, CSR1, SA6, SA8, UR1, M67, LR2, LC1, LR3, CN5, UP6, UPR1
 - **This unit is a pathfinder**: the first program translated that needs the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72). Nothing in the shared core provides those yet, and for them alone rule 4 does not ask you to stop: write them in your module, as simply as this program needs, keep them apart from the program's own code (classes of their own), and list them in the pull request with the other programs that will need each (`issues/common.json`). A shared unit will move them to the shared core, with this program as its test. For anything else that is general and missing, rule 4 holds.
 
 - Before writing, read `destination/cards/CONTEXT.md`, the contracts in

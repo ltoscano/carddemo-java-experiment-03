@@ -141,7 +141,7 @@ def review(a):
     branch = subprocess.run(['git', 'ls-remote', '--heads', 'origin', u['id']], stdout=subprocess.PIPE).stdout.decode().strip()
     if not branch:
         print('  no branch on the remote: nothing to review'); return 1
-    prs = json.loads(gh('pr', 'list', '--state', 'open', '--head', u['id'], '--json', 'number,body,mergeable,statusCheckRollup'))
+    prs = json.loads(gh('pr', 'list', '--state', 'open', '--head', u['id'], '--json', 'number,body,mergeable,statusCheckRollup,closingIssuesReferences'))
     if not prs:
         print(f"  branch {u['id']} exists and no pull request is open: the agent stopped (read its comment on the issue), or did not finish")
         return 1
@@ -150,7 +150,7 @@ def review(a):
         if p['mergeable'] != 'UNKNOWN':
             break
         time.sleep(4)
-        p = json.loads(gh('pr', 'list', '--state', 'open', '--head', u['id'], '--json', 'number,body,mergeable,statusCheckRollup'))[0]
+        p = json.loads(gh('pr', 'list', '--state', 'open', '--head', u['id'], '--json', 'number,body,mergeable,statusCheckRollup,closingIssuesReferences'))[0]
     print(f"  pull request #{p['number']}")
     checks = {c['name']: (c.get('conclusion') or c.get('status') or '').lower() for c in p['statusCheckRollup']}
     for name, c in checks.items():
@@ -161,6 +161,11 @@ def review(a):
         missing.append('no check has run')
     if p['mergeable'] != 'MERGEABLE':
         missing.append(f"not mergeable as it is ({p['mergeable'].lower()}): bring the branch up to date with main")
+    # the description must be this unit's own: it closes this issue and no other (seen: two agents of one run wrote
+    # their description to the same file outside their clones, and one pull request carried the other's text)
+    closes = sorted(c['number'] for c in p.get('closingIssuesReferences') or [])
+    if closes != [a.issue]:
+        missing.append(f"the pull request closes {closes or 'no issue'}, not #{a.issue} alone: its description is not this unit's")
     files = [f for f in gh('pr', 'diff', str(p['number']), '--name-only').split('\n') if f]
     allowed = [f"destination/{u['module']}/", 'issues/metrics/', 'destination/lock/'] + [f"destination/{m}/" for m in u.get('also') or []]
     if u['kind'] == 'program':

@@ -20,6 +20,7 @@ Translate the legacy program **COUSR00C** (`legacy/app/cbl/COUSR00C.cbl`, 695 li
 
 - `data-users`: users: data access and the interfaces offered to other contexts
 - `shared-keyed-table-gaps`: shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
+- `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
 Do not start before these are merged.
@@ -42,7 +43,7 @@ decide; while working use the quick run, `tools/ci.sh --quick users <PROGRAM>` (
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): I6, U2, U3, U4, T4, T6, GR1, GR2, TR1, UT2, UT6, UR2, KR1, KG1
+- Decisions that name this program (`decision-log.md`): I6, U2, U3, U4, T4, T6, GR1, GR2, TR1, UT2, UT6, UR2, KR1, KG1, CD5
 
 - Before writing, read `destination/users/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

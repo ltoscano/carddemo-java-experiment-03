@@ -1,9 +1,10 @@
-# Review of #11 `data-transaction-types`: stopped, a missing shared part
+# Review of #11 `data-transaction-types`: sent back
 
-- **Checked**: `tools/queue.py review 11` (no pull request; branch `data-transaction-types` at `75f1bff` holds only the metrics note); the agent's comment in full; the cited lines of `COBTUPDT.cbl`, `COTRTUPC.cbl`, `COTRTLIC.cbl`, `COPAUS2C.cbl`; `uow/UnitOfWorkPolicy.java:19-33`; the shared core for any SQL statement or SQLCODE mapping; `issues/common.json` (`SQLCA`, `sql`).
-- **Found**: the stop is right. The programs go on after a failed SQL statement and test SQLCODE 0, +100, -532, -803, -911 with SQLERRM and SQLSTATE; PostgreSQL aborts the whole transaction after a failed statement, and the shared core offers nothing to run a statement with DB2's statement atomicity. U5's `ON CONFLICT DO NOTHING` (in `KeyedTable`) does not cover a DELETE refused by a foreign key. The agent's PostgreSQL probe was not repeated here.
-- **Kind**: a missing shared part. Two units need it directly: #11 and `data-authorizations` (#48); through them COBTUPDT, COTRTUPC, COTRTLIC, COPAUS2C and `batch-jobs-ims-db2`. Not a change of the method: S13 and F9 stay.
-- **Decided**: TTR1. A shared unit in the shared core, opened by `next-wave`; #11 and #48 wait on it by dependency. Its issue must settle -911, which in DB2 rolls back the whole unit of work.
-- **Done**: comment on #11 (what is owed), note on #48; #11 stays `needs-attention`.
-- **Owed**: the shared SQL statement unit (to `next-wave`); then #11 relabelled `ready`, resumes on its branch.
-- **Agent's run**: 238.8 s; cost attached after the run (`RUN_METRICS_TOKENS=later`), not known here.
+- **Checked**: `tools/queue.py review 11` (both checks green on head `1fecc08`, mergeable, 9 files, 0 outside the unit, "0 missing"); the description in full; the closing reference (`gh pr view 110 --json closingIssuesReferences`); the agent's note `issues/metrics/data-transaction-types-resumed.md` on the branch; the first part of the diff (lock and `pom.xml`).
+- **Found**: the body of pull request #110 is that of #111 (`shared-mq-time-display`), word for word. It says `Closes #108`, GitHub links #110 to #108, and it describes `sharedcore.mq`, `CicsTime`, `Display` and Codate01, none of which is in the diff. The decisions TT1-TT8 the note says are in the pull request are nowhere.
+- **Why the script missed it**: `tools/queue.py` checks only that `Closes #` appears, not the number (`tools/queue.py:26`).
+- **Not read**: the Java of `TransactionTypeTable`, `DclTransactionType` and `TransactionTypeTableIT`, nor the tests' failing proofs; left for the next review, once the description says what to read.
+- **Done**: comment on #110 with what is owed; issue #11 relabelled `needs-attention` and pointed to it. Not merged.
+- **Decisions**: TTR2 (send back), TTR3 (method correction owed: body file inside the agent's clone; `queue.py review` checks the issue closed).
+- **Agent's run**: 1104.9 s for the resumed run (`issues/metrics/data-transaction-types-resumed.md.metrics.json` on the branch: reading 236 s, implementation 304 s, proof 542 s); cost attached later from the transcript. Only the "Duration and cost" section of the body is #11's own, the rest is #111's: one file written by two agents, which supports the cause given in TTR3.
+- **Owed**: by the agent of #11, the unit's own description (`Closes #11`, TT1-TT8, the lock change explained), then relabel `in-review`; by the method, a pull request labelled `method` (TTR3).

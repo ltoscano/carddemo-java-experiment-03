@@ -43,7 +43,7 @@ class LegacySqlRowsIT {
     /** {@code loader load}, as the loader service of compose.yaml runs it (the command line, through the same code). */
     void loaderLoad() throws Exception {
         LoaderApplication.run(new DefaultApplicationArguments("load"), new KeyedFileLoader(jdbc), TableMap.fromResource(),
-                new Db2InsertCards(jdbc));
+                new Db2InsertCards(jdbc), new ImsDatabaseLoader(jdbc, ImsDatabaseLoader.segmentMap()));
     }
 
     @BeforeEach

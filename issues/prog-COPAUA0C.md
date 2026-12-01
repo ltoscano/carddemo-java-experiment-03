@@ -21,6 +21,7 @@ Translate the legacy program **COPAUA0C** (`legacy/app/app-authorization-ims-db2
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
+- `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
@@ -44,7 +45,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2
+- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2, CD1, CD6, CDR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

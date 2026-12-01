@@ -1920,3 +1920,8 @@ Answers recorded as given, with their limits:
   at most four units), which begins by reviewing #107 (CODATE01) and resuming #11; meanwhile this session
   prepares two agents per context (one registration per program instead of one file per module), to be
   tried on wave 6 with six units.
+- **Two programs per context, prepared (M72)** while wave 5 runs (run `wf_4bdd9057-6e0`, launched 14:55
+  UTC): one registration file per program in the shared core, with tests; `tools/queue.py --per-context`;
+  the loop's `perContext`; the two skills. On branch `method-program-registration`, pushed, not merged: the
+  agents of wave 5 are registering their programs the old way, and merging now would change the rule under
+  them. With two per context the queue offers nine units today instead of five.

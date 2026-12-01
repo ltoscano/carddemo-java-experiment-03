@@ -19,6 +19,7 @@ Translate the legacy program **COUSR02C** (`legacy/app/cbl/COUSR02C.cbl`, 414 li
 ## Depends on
 
 - `data-users`: users: data access and the interfaces offered to other contexts
+- `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
 Do not start before these are merged.

@@ -1,0 +1,61 @@
+{
+ "step": "implement-issue-10",
+ "output": ".agents/prog-CODATE01/issues/metrics/prog-CODATE01.md",
+ "duration": {
+  "started_at": "2026-12-01T13:02:51+00:00",
+  "finished_at": "2026-12-01T13:13:00+00:00",
+  "seconds": 609.4
+ },
+ "phases": [
+  {
+   "phase": "1/6 check that I can start",
+   "started_at": "2026-12-01T13:02:55+00:00",
+   "seconds": 16.0
+  },
+  {
+   "phase": "2/6 read before writing",
+   "started_at": "2026-12-01T13:03:11+00:00",
+   "seconds": 290.0
+  },
+  {
+   "phase": "3/6 translate",
+   "started_at": "2026-12-01T13:08:01+00:00",
+   "seconds": 287.0
+  },
+  {
+   "phase": "4/6 prove it from a clean state",
+   "started_at": "2026-12-01T13:12:48+00:00",
+   "seconds": 12.0,
+   "skipped": "stopped: the source contradicts scenario CODATE01/error-put-failure-displays-replacement-error"
+  },
+  {
+   "phase": "5/6 open the pull request",
+   "started_at": "2026-12-01T13:13:00+00:00",
+   "seconds": 0.0,
+   "skipped": "stopped before the pull request (needs-attention)"
+  },
+  {
+   "phase": "6/6 hand over: comment, label, push",
+   "started_at": "2026-12-01T13:13:00+00:00",
+   "seconds": 0.4,
+   "duration_unreliable": true
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
+}

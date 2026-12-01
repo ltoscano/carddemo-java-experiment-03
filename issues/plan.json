@@ -95,6 +95,25 @@
    "order": 4
   },
   {
+   "id": "shared-mq-time-display",
+   "kind": "added",
+   "title": "shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [
+    "no-shared-data"
+   ],
+   "covers": [],
+   "body": "The pathfinder CODATE01 (#10, pull request #107) wrote, in a package of its own beside the program, the MQ side of a program started by a message: `destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq/` (`MqConstants`, `Mqmd`, `Mqod`, `Mqgmo`, `Mqpmo`, `Mqtm` with EXEC CICS RETRIEVE of the trigger, `MqCalls` with MQOPEN, MQGET, MQPUT, MQCLOSE; 389 lines). It also wrote, inside `Codate01.java`, two things that are not specific to it: EXEC CICS ASKTIME / FORMATTIME (`Codate01.Run.processRequestReply4000`, decision CD6) and DISPLAY in an online task (`Codate01.display`, decision CD5). Move all three into the shared core, make `Codate01` use them, delete the local package and the local `display`. Nothing else.\n\n**(1) The MQ side**, in a new package `org.carddemo.sharedcore.mq`. Keep the behaviour of the pathfinder and its decisions (CD3: one task, one message; CD4: an unforced MQOPEN / MQCLOSE answers OK; M64: `Task.MessageArrived`, `Reply.Message` with its descriptor; CD1: a failed put is not a message put). Make it fit the two other programs that copy the six copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` and RETRIEVE their trigger (`issues/common.json`): `legacy/app/app-vsam-mq/cbl/COACCT01.cbl` (MQOPEN :233, :267, :302; MQGET :352; MQPUT :479, :516; MQCLOSE :557, :579, :602; RETRIEVE :191) and `legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl` (RETRIEVE :233, MQOPEN :262, MQGET :400, **MQPUT1** :758, MQCLOSE :956). Add MQPUT1 (open, put one message, close, in one call). Hold every field of the structures that one of the three programs reads or sets, not only CODATE01's; the values of CMQV come from the IBM MQ constants reference (the copybooks are not under `legacy/`): cite the page for each value used. The reason parameter is named by the caller (`MQ-REASON-CODE` in CODATE01 and COACCT01, `WS-REASON` in COPAUA0C), as `MqCalls` already allows. **The scenarios force MQ calls in two spellings, and they are frozen**: CODATE01 and COACCT01 give `command: MQOPEN` (MQGET, MQPUT, MQCLOSE) on the queue name; COPAUA0C gives `command: CALL` on the program name (`MQOPEN`, `MQGET`, `MQPUT1`, `MQCLOSE`), 102 items in `tests/scenarios/COPAUA0C/scenarios.json`. A forced answer must be found under either spelling; say in the pull request which one wins if both are given.\n\n**(2) ASKTIME and FORMATTIME**, beside `WsDateTime` in `org.carddemo.sharedcore.online` (or where it fits better: say why). ASKTIME ABSTIME from the task clock (`Task.clock`), FORMATTIME with every option the four programs that use them pass (`issues/common.json`: COBIL00C, CODATE01, COPAUA0C, COPAUS2C): `MMDDYYYY` with `DATESEP('-')` and `TIME` with `TIMESEP` (`CODATE01.cbl:343-353`), `YYYYMMDD` with `DATESEP('-')`, `TIME` with `TIMESEP(':')` (`COBIL00C.cbl:251-260`), `YYMMDD` and `TIME` without separators (`COPAUA0C.cbl:857-864, 986-993`, NOHANDLE), `MMDDYY` with `DATESEP` and no value (`COPAUS2C.cbl:91-98`; read the rest of that command in the source). Read the CICS Application Programming Reference for FORMATTIME (default separators, field lengths) and cite the passage in the pull request; those tests are labelled `not verified by execution`.\n\n**(3) DISPLAY in an online task**: one method that DISPLAYs a list of items the way COBOL does (alphanumeric as is; a numeric item as COBOL shows it, a signed binary such as `WS-RESP-CD` included) and writes the line where CD5 chose (standard output, playing the region's CEEOUT). Eleven online programs DISPLAY: CODATE01, COACCT01 (:320, :534), COBIL00C, CORPT00C, COTRN00C, COTRN01C (:290), COTRN02C, COUSR00C, COUSR02C, COUSR03C (:294), COPAUS1C (:523); most display `'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD`. **Expected values of the numeric forms come from executing COBOL**, not from the Java: a small COBOL program under `destination/shared-core/src/test/resources/display/`, run in the reference image with the options of `destination/tools/cobol-reference/vectors.sh`, its output kept beside it and read by the tests, the command in the pull request (as NW1-3). z/OS is not executed: say so.\n\nOther agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources or the references cited, each shown failing once. Do not change behaviour: CODATE01 is translated and green on `main` (10 of 10 runnable scenarios) and must stay green with no change to any test or scenario. When you are done the local copies are gone: `grep` must find each of these pieces in one place only.",
+   "acceptance": "tools/ci.sh CODATE01 && test -z \"$(ls destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq 2>/dev/null)\" && ! grep -q 'static void display(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.' .ci-test.log",
+   "depends_on": [],
+   "reason": "the pathfinder CODATE01 (#10, pull request #107) wrote locally the MQ side that COACCT01 and COPAUA0C copy, ASKTIME/FORMATTIME that three more online programs use, and DISPLAY in an online task that ten more online programs use (decision-log.md, rows CD5, CD6, CDR1; NW5-1)",
+   "place": 5,
+   "order": 5
+  },
+  {
    "id": "shared-online-abend-keys",
    "kind": "added",
    "title": "shared core: the abend routine, the key handling and the text and number functions of the online programs",
@@ -110,8 +129,8 @@
    "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
-   "place": 5,
-   "order": 5
+   "place": 6,
+   "order": 6
   },
   {
    "id": "shared-online-pieces",
@@ -138,8 +157,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
-   "place": 6,
-   "order": 6
+   "place": 7,
+   "order": 7
   },
   {
    "id": "shared-sql-statement",
@@ -155,8 +174,8 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C COUSR01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.sql\\.' .ci-test.log",
    "depends_on": [],
    "reason": "the agent of #11 stopped before writing code: nothing in the shared core runs an SQL statement that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; two data units and four programs of two contexts need it (decision-log.md, row TTR1; NW4-1)",
-   "place": 7,
-   "order": 7
+   "place": 8,
+   "order": 8
   },
   {
    "id": "shared-test-database",
@@ -181,8 +200,8 @@
     "shared-keyed-table"
    ],
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
-   "place": 8,
-   "order": 8
+   "place": 9,
+   "order": 9
   },
   {
    "id": "data-cards",
@@ -299,7 +318,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 9
+   "order": 10
   },
   {
    "id": "prog-CBACT02C",
@@ -350,7 +369,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 10
+   "order": 11
   },
   {
    "id": "prog-CBACT03C",
@@ -394,7 +413,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 11
+   "order": 12
   },
   {
    "id": "prog-COCRDSLC",
@@ -459,7 +478,9 @@
     "LR2",
     "LC1",
     "LR3",
-    "CN5"
+    "CN5",
+    "UP6",
+    "UPR1"
    ],
    "depends_on": [
     "data-cards",
@@ -468,7 +489,7 @@
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
    "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
-   "order": 12
+   "order": 13
   },
   {
    "id": "prog-COCRDLIC",
@@ -529,7 +550,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "order": 13
+   "order": 14
   },
   {
    "id": "prog-COCRDUPC",
@@ -575,7 +596,14 @@
     "M62",
     "P8",
     "K4",
-    "SA6"
+    "SA6",
+    "UP1",
+    "UP2",
+    "UP3",
+    "UP4",
+    "UP5",
+    "UP6",
+    "UPR1"
    ],
    "depends_on": [
     "data-cards",
@@ -585,7 +613,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "order": 14
+   "order": 15
   },
   {
    "id": "prog-COBSWAIT",
@@ -631,7 +659,7 @@
    ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 15
+   "order": 16
   },
   {
    "id": "prog-COADM01C",
@@ -685,7 +713,7 @@
    ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 16
+   "order": 17
   },
   {
    "id": "prog-COMEN01C",
@@ -742,7 +770,7 @@
    ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 17
+   "order": 18
   },
   {
    "id": "prog-CODATE01",
@@ -781,7 +809,16 @@
     "PC10",
     "I7",
     "I14",
-    "G14"
+    "G14",
+    "CD1",
+    "CD2",
+    "M71",
+    "CD3",
+    "CD4",
+    "CD5",
+    "CD6",
+    "CD7",
+    "CDR1"
    ],
    "depends_on": [
     "shared-online-pieces"
@@ -789,7 +826,7 @@
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
    "pathfinder": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)",
-   "order": 18
+   "order": 19
   },
   {
    "id": "data-transaction-types",
@@ -813,7 +850,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 19
+   "order": 20
   },
   {
    "id": "prog-COBTUPDT",
@@ -848,7 +885,10 @@
     "D8",
     "PC5",
     "I13",
-    "TTR1"
+    "TTR1",
+    "SQ1",
+    "SQ6",
+    "SQ9"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -856,7 +896,7 @@
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 20
+   "order": 21
   },
   {
    "id": "prog-COTRTUPC",
@@ -904,7 +944,9 @@
     "I13",
     "SA4",
     "SA6",
-    "TTR1"
+    "TTR1",
+    "SQ2",
+    "SQ9"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -914,7 +956,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "order": 21
+   "order": 22
   },
   {
    "id": "prog-COTRTLIC",
@@ -963,7 +1005,9 @@
     "UR1",
     "LR1",
     "M66",
-    "TTR1"
+    "TTR1",
+    "SQ5",
+    "SQ9"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -973,7 +1017,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "order": 22
+   "order": 23
   },
   {
    "id": "data-users",
@@ -994,7 +1038,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 23
+   "order": 24
   },
   {
    "id": "prog-COSGN00C",
@@ -1059,7 +1103,7 @@
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 24
+   "order": 25
   },
   {
    "id": "prog-COUSR01C",
@@ -1111,7 +1155,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 25
+   "order": 26
   },
   {
    "id": "prog-COUSR03C",
@@ -1153,11 +1197,12 @@
    ],
    "depends_on": [
     "data-users",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 26
+   "order": 27
   },
   {
    "id": "prog-COUSR02C",
@@ -1202,11 +1247,12 @@
    ],
    "depends_on": [
     "data-users",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 27
+   "order": 28
   },
   {
    "id": "prog-COUSR00C",
@@ -1257,16 +1303,18 @@
     "UT6",
     "UR2",
     "KR1",
-    "KG1"
+    "KG1",
+    "CD5"
    ],
    "depends_on": [
     "data-users",
     "shared-keyed-table-gaps",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 28
+   "order": 29
   },
   {
    "id": "data-accounts",
@@ -1397,7 +1445,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 29
+   "order": 30
   },
   {
    "id": "prog-CBCUS01C",
@@ -1439,7 +1487,7 @@
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 30
+   "order": 31
   },
   {
    "id": "prog-CBSTM03B",
@@ -1488,7 +1536,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 31
+   "order": 32
   },
   {
    "id": "prog-CBACT01C",
@@ -1536,7 +1584,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 32
+   "order": 33
   },
   {
    "id": "prog-COACCT01",
@@ -1572,15 +1620,19 @@
     "PC9",
     "I7",
     "I14",
-    "G14"
+    "G14",
+    "CD1",
+    "CD5",
+    "CDR1"
    ],
    "depends_on": [
     "data-accounts",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
-   "order": 33
+   "order": 34
   },
   {
    "id": "prog-CBSTM03A",
@@ -1641,7 +1693,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 34
+   "order": 35
   },
   {
    "id": "prog-COACTVWC",
@@ -1712,7 +1764,7 @@
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "order": 35
+   "order": 36
   },
   {
    "id": "prog-COACTUPC",
@@ -1774,7 +1826,8 @@
     "K8",
     "T11",
     "SA4",
-    "SA6"
+    "SA6",
+    "UPR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1785,7 +1838,7 @@
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "order": 36
+   "order": 37
   },
   {
    "id": "data-transactions",
@@ -1831,7 +1884,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 37
+   "order": 38
   },
   {
    "id": "prog-CSUTLDTC",
@@ -1870,7 +1923,7 @@
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 38
+   "order": 39
   },
   {
    "id": "prog-COTRN01C",
@@ -1914,11 +1967,12 @@
    ],
    "depends_on": [
     "data-transactions",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 39
+   "order": 40
   },
   {
    "id": "prog-CBTRN01C",
@@ -1982,7 +2036,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 40
+   "order": 41
   },
   {
    "id": "prog-COBIL00C",
@@ -2036,18 +2090,21 @@
     "TX1",
     "TR1",
     "KG1",
-    "KG3"
+    "KG3",
+    "CD5",
+    "CD6"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "data-transactions",
     "shared-keyed-table-gaps",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 41
+   "order": 42
   },
   {
    "id": "prog-CBTRN03C",
@@ -2114,7 +2171,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 42
+   "order": 43
   },
   {
    "id": "prog-CORPT00C",
@@ -2161,17 +2218,19 @@
     "I9",
     "GR3",
     "SA2",
-    "DC3"
+    "DC3",
+    "CD5"
    ],
    "depends_on": [
     "data-transactions",
     "prog-CSUTLDTC",
+    "shared-mq-time-display",
     "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 43
+   "order": 44
   },
   {
    "id": "prog-CBACT04C",
@@ -2237,7 +2296,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 44
+   "order": 45
   },
   {
    "id": "prog-COTRN00C",
@@ -2284,16 +2343,18 @@
     "GR1",
     "TR1",
     "LR1",
-    "KG1"
+    "KG1",
+    "CD5"
    ],
    "depends_on": [
     "data-transactions",
     "shared-keyed-table-gaps",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 45
+   "order": 46
   },
   {
    "id": "prog-CBTRN02C",
@@ -2368,7 +2429,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 46
+   "order": 47
   },
   {
    "id": "prog-COTRN02C",
@@ -2424,12 +2485,13 @@
     "data-transactions",
     "prog-CSUTLDTC",
     "shared-keyed-table-gaps",
+    "shared-mq-time-display",
     "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 47
+   "order": 48
   },
   {
    "id": "data-export-import",
@@ -2457,7 +2519,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 48
+   "order": 49
   },
   {
    "id": "prog-CBIMPORT",
@@ -2514,7 +2576,7 @@
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 49
+   "order": 50
   },
   {
    "id": "prog-CBEXPORT",
@@ -2577,7 +2639,7 @@
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 50
+   "order": 51
   },
   {
    "id": "loader-batch-metadata",
@@ -2594,7 +2656,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 51
+   "order": 52
   },
   {
    "id": "batch-job-runner",
@@ -2633,7 +2695,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 52
+   "order": 53
   },
   {
    "id": "batch-external-edges",
@@ -2655,7 +2717,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 53
+   "order": 54
   },
   {
    "id": "loader-db2-sample-rows",
@@ -2677,7 +2739,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 54
+   "order": 55
   },
   {
    "id": "loader-ims-database",
@@ -2700,7 +2762,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 55
+   "order": 56
   },
   {
    "id": "data-authorizations",
@@ -2727,7 +2789,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 56
+   "order": 57
   },
   {
    "id": "prog-COPAUS2C",
@@ -2763,15 +2825,18 @@
     "PC7",
     "PC10",
     "I13",
-    "TTR1"
+    "TTR1",
+    "SQ9",
+    "CD6"
    ],
    "depends_on": [
     "data-authorizations",
+    "shared-mq-time-display",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
    "place": 2,
-   "order": 57
+   "order": 58
   },
   {
    "id": "prog-PAUDBUNL",
@@ -2820,7 +2885,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
    "place": 3,
-   "order": 58
+   "order": 59
   },
   {
    "id": "prog-DBUNLDGS",
@@ -2872,7 +2937,7 @@
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
    "place": 4,
-   "order": 59
+   "order": 60
   },
   {
    "id": "prog-PAUDBLOD",
@@ -2923,7 +2988,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
    "place": 5,
-   "order": 60
+   "order": 61
   },
   {
    "id": "prog-CBPAUP0C",
@@ -2969,7 +3034,7 @@
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
    "place": 6,
-   "order": 61
+   "order": 62
   },
   {
    "id": "prog-COPAUS1C",
@@ -3017,18 +3082,20 @@
    "decisions": [
     "P13",
     "I5",
-    "LR1"
+    "LR1",
+    "CD5"
    ],
    "depends_on": [
     "data-authorizations",
     "prog-COPAUS2C",
     "shared-commarea-numeric",
+    "shared-mq-time-display",
     "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 7,
-   "order": 62
+   "order": 63
   },
   {
    "id": "prog-COPAUA0C",
@@ -3084,18 +3151,22 @@
     "I7",
     "I14",
     "G14",
-    "SA2"
+    "SA2",
+    "CD1",
+    "CD6",
+    "CDR1"
    ],
    "depends_on": [
     "data-accounts",
     "data-authorizations",
     "data-cards",
+    "shared-mq-time-display",
     "shared-online-abend-keys",
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 8,
-   "order": 63
+   "order": 64
   },
   {
    "id": "prog-COPAUS0C",
@@ -3162,7 +3233,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 9,
-   "order": 64
+   "order": 65
   },
   {
    "id": "online-gateway",
@@ -3189,7 +3260,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 65
+   "order": 66
   },
   {
    "id": "batch-dataset-jobs",
@@ -3225,7 +3296,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 66
+   "order": 67
   },
   {
    "id": "batch-internal-reader",
@@ -3249,7 +3320,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 67
+   "order": 68
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -3281,7 +3352,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 68
+   "order": 69
   },
   {
    "id": "batch-schedule",
@@ -3311,7 +3382,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 69
+   "order": 70
   },
   {
    "id": "online-queue-edges",
@@ -3335,7 +3406,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 2,
-   "order": 70
+   "order": 71
   },
   {
    "id": "ui-terminal",
@@ -3354,7 +3425,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 71
+   "order": 72
   },
   {
    "id": "end-to-end",
@@ -3435,7 +3506,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 72
+   "order": 73
   }
  ],
  "decisions_applied": {
@@ -3900,6 +3971,21 @@
     "acceptance": "tools/ci.sh CBACT02C COSGN00C COUSR01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.sql\\.' .ci-test.log",
     "reason": "the agent of #11 stopped before writing code: nothing in the shared core runs an SQL statement that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; two data units and four programs of two contexts need it (decision-log.md, row TTR1; NW4-1)",
     "body": "The agent of #11 (`data-transaction-types`) stopped before writing code, and the review confirmed the stop (decision TTR1 in `decision-log.md`; the agent's comment on #11 holds its PostgreSQL runs): the shared core has no way to run one SQL statement on a legacy DB2 table the way DB2 runs it. Provide it once, in the shared core, and nothing else.\n\n**What is known.** DB2 undoes only the statement that failed; the unit of work goes on and the program reads SQLCODE. The programs rely on it: `COBTUPDT.cbl:149-160, 176-191, 230-233` (message, RETURN-CODE 4, next card, no commit until the end of the step); `COTRTUPC.cbl:1597-1614` (INSERT failure reported, task goes on); `COTRTUPC.cbl:1627-1645` and `COTRTLIC.cbl:1900-1914` (DELETE answered -532 by the `ON DELETE RESTRICT` of D14, message with SQLERRM); `legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204` (an INSERT answered -803 is followed by an UPDATE in the same task, which then shows SQLCODE and SQLSTATE, `:209, :237`). They test SQLCODE 0, +100, -532, -803, -911 and `< 0` (`COTRTUPC.cbl:1561`, `COTRTLIC.cbl:1865-1874`). PostgreSQL, once a statement fails, refuses every later statement of the transaction and turns the COMMIT into a ROLLBACK, while an online task is one transaction (S13, `TaskUnitOfWork`) and a batch step on DB2 data is one up to its checkpoint or end (F9, `destination/shared-core/src/main/java/org/carddemo/sharedcore/uow/UnitOfWorkPolicy.java:33`). A savepoint before the statement and `ROLLBACK TO SAVEPOINT` after a failure leave the transaction usable (the agent's third run on #11). U5's `ON CONFLICT DO NOTHING` in `KeyedTable` is for the VSAM files and does not cover this. The tables are in `destination/loader/src/main/resources/db/migration/V3__legacy_sql_tables.sql`.\n\n**What to provide, in a new package `org.carddemo.sharedcore.sql`.** (1) A way for a translated program to run one statement on a legacy SQL table (SELECT INTO, INSERT, UPDATE, DELETE, and the FETCH of a cursor the program declares) inside the unit of work the runtime gave it, through Spring's transaction as `KeyedTable` does, so that a failed statement undoes only itself and the unit of work stays usable under both policies S13 and F9, which do not change. Mind that rolling back to a savepoint closes a cursor opened after it: a cursor opened before stays usable. (2) The SQLCA the programs read (`EXEC SQL INCLUDE SQLCA`, no copybook in `legacy/`): SQLCODE, SQLERRM, SQLSTATE, as a small type whose names follow the DB2 SQLCA. SQLCODE: 0; +100 when SELECT INTO or FETCH finds no row and when a searched UPDATE or DELETE touches none; -803 duplicate key; -532 delete refused by a foreign key; -911 deadlock or lock timeout; a negative code for any other failure, by a mapping from PostgreSQL's SQLSTATE written in one table. SQLSTATE: DB2's value for each code above, not PostgreSQL's where they differ (a foreign key refusal is 23504 in DB2, 23503 in PostgreSQL). SQLERRM: DB2 puts there message tokens, not a sentence; state in one paragraph the rule you choose for its text and length here, since three messages of COTRTUPC show it, and record it as a decision. (3) **-911.** In DB2 -911 means the whole unit of work was rolled back, not only the statement. Read the DB2 for z/OS codes reference for -911 (and -913, which is the statement-only variant), cite the passage and its address in the pull request, and implement what it says: when PostgreSQL reports a deadlock or a lock timeout, the work since the last commit is undone through the unit of work of the policy in force, and the program receives -911 and goes on in a unit of work that is usable. Do not answer it like a statement failure inside a transaction that still holds the earlier work.\n\n**Tests.** Integration tests in the shared core on the real database (`org.carddemo.sharedcore.testing.ProductDatabase`, which applies the loader's migrations): each SQLCODE and SQLSTATE above produced by a real statement on the tables of V3 (a duplicate INSERT, a DELETE of a type that has a category row, an UPDATE of a missing row, a deadlock between two connections), and, in one unit of work, a failed statement followed by a successful one that is still there after the commit, for each of the two policies. The expected codes come from the DB2 reference (passage cited), not from what the Java answers; each test shown failing once. Expected values that cannot be verified by execution (there is no DB2 here) are labelled `not verified by execution`.\n\n**Where you may write.** In the shared core only. Do not change the policies of `UnitOfWorkPolicy`, `KeyedTable` or the tests of any context. The units that need this (`data-transaction-types` #11 and `data-authorizations` #48, then prog-COBTUPDT, prog-COTRTUPC, prog-COTRTLIC, prog-COPAUS2C) are not opened until it is merged (decision NW4-1): its names and behaviour are a contract for them. Other agents will build on this without seeing you: keep names close to the DB2 vocabulary, document each public type in one paragraph with the source lines it mirrors, and say in one paragraph of the package documentation how a data unit runs a statement and reads its SQLCODE. The acceptance command fails before the work: it requires tests of the package `org.carddemo.sharedcore.sql` to have run green."
+   },
+   {
+    "id": "shared-mq-time-display",
+    "title": "shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "no-shared-data"
+    ],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh CODATE01 && test -z \"$(ls destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq 2>/dev/null)\" && ! grep -q 'static void display(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.' .ci-test.log",
+    "reason": "the pathfinder CODATE01 (#10, pull request #107) wrote locally the MQ side that COACCT01 and COPAUA0C copy, ASKTIME/FORMATTIME that three more online programs use, and DISPLAY in an online task that ten more online programs use (decision-log.md, rows CD5, CD6, CDR1; NW5-1)",
+    "body": "The pathfinder CODATE01 (#10, pull request #107) wrote, in a package of its own beside the program, the MQ side of a program started by a message: `destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq/` (`MqConstants`, `Mqmd`, `Mqod`, `Mqgmo`, `Mqpmo`, `Mqtm` with EXEC CICS RETRIEVE of the trigger, `MqCalls` with MQOPEN, MQGET, MQPUT, MQCLOSE; 389 lines). It also wrote, inside `Codate01.java`, two things that are not specific to it: EXEC CICS ASKTIME / FORMATTIME (`Codate01.Run.processRequestReply4000`, decision CD6) and DISPLAY in an online task (`Codate01.display`, decision CD5). Move all three into the shared core, make `Codate01` use them, delete the local package and the local `display`. Nothing else.\n\n**(1) The MQ side**, in a new package `org.carddemo.sharedcore.mq`. Keep the behaviour of the pathfinder and its decisions (CD3: one task, one message; CD4: an unforced MQOPEN / MQCLOSE answers OK; M64: `Task.MessageArrived`, `Reply.Message` with its descriptor; CD1: a failed put is not a message put). Make it fit the two other programs that copy the six copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` and RETRIEVE their trigger (`issues/common.json`): `legacy/app/app-vsam-mq/cbl/COACCT01.cbl` (MQOPEN :233, :267, :302; MQGET :352; MQPUT :479, :516; MQCLOSE :557, :579, :602; RETRIEVE :191) and `legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl` (RETRIEVE :233, MQOPEN :262, MQGET :400, **MQPUT1** :758, MQCLOSE :956). Add MQPUT1 (open, put one message, close, in one call). Hold every field of the structures that one of the three programs reads or sets, not only CODATE01's; the values of CMQV come from the IBM MQ constants reference (the copybooks are not under `legacy/`): cite the page for each value used. The reason parameter is named by the caller (`MQ-REASON-CODE` in CODATE01 and COACCT01, `WS-REASON` in COPAUA0C), as `MqCalls` already allows. **The scenarios force MQ calls in two spellings, and they are frozen**: CODATE01 and COACCT01 give `command: MQOPEN` (MQGET, MQPUT, MQCLOSE) on the queue name; COPAUA0C gives `command: CALL` on the program name (`MQOPEN`, `MQGET`, `MQPUT1`, `MQCLOSE`), 102 items in `tests/scenarios/COPAUA0C/scenarios.json`. A forced answer must be found under either spelling; say in the pull request which one wins if both are given.\n\n**(2) ASKTIME and FORMATTIME**, beside `WsDateTime` in `org.carddemo.sharedcore.online` (or where it fits better: say why). ASKTIME ABSTIME from the task clock (`Task.clock`), FORMATTIME with every option the four programs that use them pass (`issues/common.json`: COBIL00C, CODATE01, COPAUA0C, COPAUS2C): `MMDDYYYY` with `DATESEP('-')` and `TIME` with `TIMESEP` (`CODATE01.cbl:343-353`), `YYYYMMDD` with `DATESEP('-')`, `TIME` with `TIMESEP(':')` (`COBIL00C.cbl:251-260`), `YYMMDD` and `TIME` without separators (`COPAUA0C.cbl:857-864, 986-993`, NOHANDLE), `MMDDYY` with `DATESEP` and no value (`COPAUS2C.cbl:91-98`; read the rest of that command in the source). Read the CICS Application Programming Reference for FORMATTIME (default separators, field lengths) and cite the passage in the pull request; those tests are labelled `not verified by execution`.\n\n**(3) DISPLAY in an online task**: one method that DISPLAYs a list of items the way COBOL does (alphanumeric as is; a numeric item as COBOL shows it, a signed binary such as `WS-RESP-CD` included) and writes the line where CD5 chose (standard output, playing the region's CEEOUT). Eleven online programs DISPLAY: CODATE01, COACCT01 (:320, :534), COBIL00C, CORPT00C, COTRN00C, COTRN01C (:290), COTRN02C, COUSR00C, COUSR02C, COUSR03C (:294), COPAUS1C (:523); most display `'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD`. **Expected values of the numeric forms come from executing COBOL**, not from the Java: a small COBOL program under `destination/shared-core/src/test/resources/display/`, run in the reference image with the options of `destination/tools/cobol-reference/vectors.sh`, its output kept beside it and read by the tests, the command in the pull request (as NW1-3). z/OS is not executed: say so.\n\nOther agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources or the references cited, each shown failing once. Do not change behaviour: CODATE01 is translated and green on `main` (10 of 10 runnable scenarios) and must stay green with no change to any test or scenario. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
    }
   ],
   "exclusions": [
@@ -4188,6 +4274,66 @@
     "unit": "data-authorizations",
     "on": "shared-sql-statement",
     "reason": "its programs go on after a failed SQL statement and read SQLCODE, SQLERRM and SQLSTATE; one way to run a statement with DB2's statement atomicity is put once in the shared core by that unit, so that neither data unit writes its own (TTR1, NW4-1)"
+   },
+   {
+    "unit": "prog-COACCT01",
+    "on": "shared-mq-time-display",
+    "reason": "it copies the six MQ copybooks, calls MQOPEN, MQGET, MQPUT, MQCLOSE, RETRIEVEs its trigger (COACCT01.cbl:191-602) and DISPLAYs (:320, :534); the pathfinder CODATE01 wrote these locally and that unit puts them once in the shared core, so that it does not write a second copy (NW4-2, CDR1, NW5-1)"
+   },
+   {
+    "unit": "prog-COPAUA0C",
+    "on": "shared-mq-time-display",
+    "reason": "it copies the six MQ copybooks, calls MQOPEN, MQGET, MQPUT1, MQCLOSE, RETRIEVEs its trigger (COPAUA0C.cbl:233-956) and uses ASKTIME/FORMATTIME (:857-864, :986-993); that unit puts them once in the shared core (NW4-2, CDR1, NW5-1)"
+   },
+   {
+    "unit": "prog-COBIL00C",
+    "on": "shared-mq-time-display",
+    "reason": "it uses ASKTIME/FORMATTIME (COBIL00C.cbl:251-260) and DISPLAYs (:366 and five more); that unit puts them once in the shared core (CD5, CD6, NW5-1)"
+   },
+   {
+    "unit": "prog-COPAUS2C",
+    "on": "shared-mq-time-display",
+    "reason": "it uses ASKTIME/FORMATTIME (COPAUS2C.cbl:91-98); that unit puts them once in the shared core (CD6, NW5-1)"
+   },
+   {
+    "unit": "prog-COUSR00C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (COUSR00C.cbl:608, :642, :676); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-COTRN00C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (COTRN00C.cbl:613, :647, :681); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-CORPT00C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (CORPT00C.cbl:210, :529); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-COTRN01C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (COTRN01C.cbl:290); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-COTRN02C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (COTRN02C.cbl:598 and four more); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-COUSR02C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (COUSR02C.cbl:347, :384); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-COUSR03C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (COUSR03C.cbl:294, :330); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+   },
+   {
+    "unit": "prog-COPAUS1C",
+    "on": "shared-mq-time-display",
+    "reason": "it DISPLAYs in an online task (COPAUS1C.cbl:523); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
    }
   ],
   "pathfinders": [
