@@ -681,6 +681,9 @@ final class ScenarioHarness {
      * it is text; an item with {@code text} is a job log line (batch) or text sent (online). Anything else: not compared.
      */
     static Optional<Said> said(Scenario s, JsonNode m) {
+        if (failedCall(m)) {
+            return Optional.empty();
+        }
         if (m.isString()) {
             return Optional.of(s.batch() ? new JobLine(m.asString()) : new Put(null, m.asString()));
         }
@@ -697,6 +700,25 @@ final class ScenarioHarness {
             return Optional.of(s.batch() ? new JobLine(m.get("text").asString()) : new Sent(m.get("text").asString()));
         }
         return Optional.empty();
+    }
+
+    /**
+     * An item that records a call that failed, in one of the three spellings the scenarios use: a condition code other
+     * than 0 ({@code result.MQ-CONDITION-CODE} or {@code MQ-CONDITION-CODE}), {@code accepted: false},
+     * {@code delivered: false}. The program issued the call and nothing was put: such an item is not a message
+     * (decision CD1, found by the agent of CODATE01; {@code legacy/app/app-vsam-mq/cbl/CODATE01.cbl:420-440}).
+     */
+    static boolean failedCall(JsonNode m) {
+        if (m == null || !m.isObject()) {
+            return false;
+        }
+        for (JsonNode code : new JsonNode[] {m.path("result").path("MQ-CONDITION-CODE"), m.path("MQ-CONDITION-CODE")}) {
+            if (code.isNumber() ? code.asInt() != 0 : code.isString() && !code.asString().strip().matches("0*")) {
+                return true;
+            }
+        }
+        return (m.path("accepted").isBoolean() && !m.get("accepted").asBoolean())
+                || (m.path("delivered").isBoolean() && !m.get("delivered").asBoolean());
     }
 
     /** messages: lines of the job log, messages put on queues, text sent to the terminal (see {@link #said}). */
@@ -749,7 +771,7 @@ final class ScenarioHarness {
         List<Reply.Message> put = o.reply() == null ? List.of() : o.reply().messages();
         for (JsonNode m : Json.items(t.get("messages"))) {
             // only for an item compared as a message put (it has a body, see said): the others state too little to be matched
-            Map<String, String> want = m.isObject() && m.has("body") ? descriptor(m) : Map.of();
+            Map<String, String> want = m.isObject() && m.has("body") && !failedCall(m) ? descriptor(m) : Map.of();
             String queue = m.isObject() ? Json.text(m.get("queue")) : null;
             if (!want.isEmpty() && put.stream().filter(g -> queue == null || queue.equals(g.queue())).noneMatch(g -> carries(g.descriptor(), want))) {
                 d.add("message put" + (queue == null ? "" : " on " + queue) + ": descriptor " + want + " expected, got "

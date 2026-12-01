@@ -447,6 +447,34 @@
    "acceptance": "tools/ci.sh COCRDLIC COCRDSLC COADM01C COMEN01C COUSR01C COSGN00C && ! grep -rqE 'static long numericValue\\(|boolean numericZero\\(' destination/cards/src/main",
    "reason": "the review of #5 settled by execution how a PIC 9 commarea field holding LOW-VALUES or spaces compares, and found two different readings in two programs of cards and a third, as text, in Commarea.is; seven waiting online programs compare or move such fields (decision-log.md, rows LR2, LR3; NW3-1, NW3-2)",
    "body": "The review of #5 (COCRDLIC) found two translations of `cards` reading a PIC 9 field of the commarea that holds non-digits in two different ways, and settled which one is right by running it (decision-log.md, rows LR2 and LR3). Put that reading once in the shared core, beside `Commarea`, and make both programs use it. Nothing else.\n\n**What is known.** In the reference image (`carddemo-cobol-reference:local`, GnuCOBOL 3.2.0, the options of `destination/tools/cobol-reference/vectors.sh` without `-free`), `issues/reviews/prog-COCRDLIC-pic9.cbl` prints: LOW-VALUES in a 9(11) `= 0` TRUE; SPACES in a 9(11) `= 0` TRUE; LOW-VALUES in a 9(1) `= 0` TRUE; LOW-VALUES in a 9(1) `NUMERIC` FALSE (command in `issues/reviews/prog-COCRDLIC-merged.md`). It is also what PACK gives under NUMPROC(NOPFD) of the compiler profile (S12). z/OS is not executed. Today: `COCRDLIC.numericValue` (`destination/cards/src/main/java/org/carddemo/cards/online/COCRDLIC.java:1026`) reads each byte's low half, so LOW-VALUES and spaces are 0, which is right; `COCRDSLC.numericZero` (`destination/cards/src/main/java/org/carddemo/cards/online/COCRDSLC.java:574`) answers \"not numeric, so not zero\", a latent defect that no scenario reaches; `Commarea.is` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/online/Commarea.java:121`) compares a condition name (88) of a numeric field as text, so `CDEMO-PGM-ENTER` (VALUE 0 of `CDEMO-PGM-CONTEXT` 9(01), `legacy/app/cpy/COCOM01Y.cpy`) is FALSE on LOW-VALUES where COBOL says TRUE.\n\n**What to provide, in `org.carddemo.sharedcore.online`.** (1) The value of a numeric DISPLAY field of a commarea as a comparison (`IF field = 0`, `WHEN field = 0`) reads it when it holds non-digits. (2) A condition name of a numeric field (an 88 with a numeric VALUE) tested through that value, so that `Commarea.is` on `CDEMO-PGM-CONTEXT` agrees with COBOL; a PIC X field keeps its comparison as text. (3) What a numeric MOVE of such a field gives a PIC 9(n) DISPLAY field, an S9(n) COMP-3 field and a PIC X(n) field (`COCRDSLC.displayDigits`, `COCRDSLC.java:582`, is the one copy today; the waiting programs move `CDEMO-ACCT-ID`, `CDEMO-CARD-NUM`, `CDEMO-CUST-ID` to such fields, e.g. `legacy/app/cbl/COCRDUPC.cbl:490`, `legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:971`, `COPAUS1C.cbl:231`). Expected values come from execution, not from reading: extend the program of the review into a small COBOL program under `destination/shared-core/src/test/resources/commarea/`, covering digits, LOW-VALUES, spaces and a mix of digits and spaces, for (1) to (3), run it in the reference image with the options of `vectors.sh`, keep its output beside it, write the command in the pull request (decision NW1-3), and make the tests of the shared core read their expected values from that output. Each test shown failing once. If a result of the run contradicts LR3, stop and comment with `needs-attention`.\n\n**Then use it.** COCRDLIC and COCRDSLC use (1) to (3) and lose their local copies (`numericValue`, `numericZero`, and `displayDigits` if (3) replaces it); COCRDSLC's reading changes only where the field holds non-digits, which no scenario of its 28 reaches. The other translated programs that call `Commarea.is` (COADM01C, COMEN01C, COUSR01C) test only `CDEMO-PGM-REENTER` (VALUE 1): their result does not change, and they stay green with no change to any test.\n\n**Where you may write.** In the shared core, anything (1) to (3) need. In `cards`, only `COCRDLIC.java` and `COCRDSLC.java` and their tests where a call changes: other agents may be translating programs of other contexts at the same time, and the program of `cards` that waits for this unit (COCRDUPC) is not opened until it is merged (decision NW3-2).\n\nOther agents will build on this without seeing you: seven programs wait for it (prog-COACTUPC, prog-COACTVWC, prog-COCRDUPC, prog-COTRTLIC, prog-COTRTUPC, prog-COPAUS0C, prog-COPAUS1C, decision NW3-2). Keep names close to the legacy vocabulary and document each public method in one paragraph with the source lines it mirrors and the line of the run that gives its value. When you are done the local copies are gone: the acceptance command fails while `cards` still defines `numericValue` or `numericZero`."
+  },
+  {
+   "id": "shared-sql-statement",
+   "title": "shared core: one SQL statement on a legacy DB2 table, with DB2's statement atomicity and the SQLCA the programs read",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [],
+   "after": [],
+   "covers": [],
+   "acceptance": "tools/ci.sh CBACT02C COSGN00C COUSR01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.sql\\.' .ci-test.log",
+   "reason": "the agent of #11 stopped before writing code: nothing in the shared core runs an SQL statement that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; two data units and four programs of two contexts need it (decision-log.md, row TTR1; NW4-1)",
+   "body": "The agent of #11 (`data-transaction-types`) stopped before writing code, and the review confirmed the stop (decision TTR1 in `decision-log.md`; the agent's comment on #11 holds its PostgreSQL runs): the shared core has no way to run one SQL statement on a legacy DB2 table the way DB2 runs it. Provide it once, in the shared core, and nothing else.\n\n**What is known.** DB2 undoes only the statement that failed; the unit of work goes on and the program reads SQLCODE. The programs rely on it: `COBTUPDT.cbl:149-160, 176-191, 230-233` (message, RETURN-CODE 4, next card, no commit until the end of the step); `COTRTUPC.cbl:1597-1614` (INSERT failure reported, task goes on); `COTRTUPC.cbl:1627-1645` and `COTRTLIC.cbl:1900-1914` (DELETE answered -532 by the `ON DELETE RESTRICT` of D14, message with SQLERRM); `legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:199-204` (an INSERT answered -803 is followed by an UPDATE in the same task, which then shows SQLCODE and SQLSTATE, `:209, :237`). They test SQLCODE 0, +100, -532, -803, -911 and `< 0` (`COTRTUPC.cbl:1561`, `COTRTLIC.cbl:1865-1874`). PostgreSQL, once a statement fails, refuses every later statement of the transaction and turns the COMMIT into a ROLLBACK, while an online task is one transaction (S13, `TaskUnitOfWork`) and a batch step on DB2 data is one up to its checkpoint or end (F9, `destination/shared-core/src/main/java/org/carddemo/sharedcore/uow/UnitOfWorkPolicy.java:33`). A savepoint before the statement and `ROLLBACK TO SAVEPOINT` after a failure leave the transaction usable (the agent's third run on #11). U5's `ON CONFLICT DO NOTHING` in `KeyedTable` is for the VSAM files and does not cover this. The tables are in `destination/loader/src/main/resources/db/migration/V3__legacy_sql_tables.sql`.\n\n**What to provide, in a new package `org.carddemo.sharedcore.sql`.** (1) A way for a translated program to run one statement on a legacy SQL table (SELECT INTO, INSERT, UPDATE, DELETE, and the FETCH of a cursor the program declares) inside the unit of work the runtime gave it, through Spring's transaction as `KeyedTable` does, so that a failed statement undoes only itself and the unit of work stays usable under both policies S13 and F9, which do not change. Mind that rolling back to a savepoint closes a cursor opened after it: a cursor opened before stays usable. (2) The SQLCA the programs read (`EXEC SQL INCLUDE SQLCA`, no copybook in `legacy/`): SQLCODE, SQLERRM, SQLSTATE, as a small type whose names follow the DB2 SQLCA. SQLCODE: 0; +100 when SELECT INTO or FETCH finds no row and when a searched UPDATE or DELETE touches none; -803 duplicate key; -532 delete refused by a foreign key; -911 deadlock or lock timeout; a negative code for any other failure, by a mapping from PostgreSQL's SQLSTATE written in one table. SQLSTATE: DB2's value for each code above, not PostgreSQL's where they differ (a foreign key refusal is 23504 in DB2, 23503 in PostgreSQL). SQLERRM: DB2 puts there message tokens, not a sentence; state in one paragraph the rule you choose for its text and length here, since three messages of COTRTUPC show it, and record it as a decision. (3) **-911.** In DB2 -911 means the whole unit of work was rolled back, not only the statement. Read the DB2 for z/OS codes reference for -911 (and -913, which is the statement-only variant), cite the passage and its address in the pull request, and implement what it says: when PostgreSQL reports a deadlock or a lock timeout, the work since the last commit is undone through the unit of work of the policy in force, and the program receives -911 and goes on in a unit of work that is usable. Do not answer it like a statement failure inside a transaction that still holds the earlier work.\n\n**Tests.** Integration tests in the shared core on the real database (`org.carddemo.sharedcore.testing.ProductDatabase`, which applies the loader's migrations): each SQLCODE and SQLSTATE above produced by a real statement on the tables of V3 (a duplicate INSERT, a DELETE of a type that has a category row, an UPDATE of a missing row, a deadlock between two connections), and, in one unit of work, a failed statement followed by a successful one that is still there after the commit, for each of the two policies. The expected codes come from the DB2 reference (passage cited), not from what the Java answers; each test shown failing once. Expected values that cannot be verified by execution (there is no DB2 here) are labelled `not verified by execution`.\n\n**Where you may write.** In the shared core only. Do not change the policies of `UnitOfWorkPolicy`, `KeyedTable` or the tests of any context. The units that need this (`data-transaction-types` #11 and `data-authorizations` #48, then prog-COBTUPDT, prog-COTRTUPC, prog-COTRTLIC, prog-COPAUS2C) are not opened until it is merged (decision NW4-1): its names and behaviour are a contract for them. Other agents will build on this without seeing you: keep names close to the DB2 vocabulary, document each public type in one paragraph with the source lines it mirrors, and say in one paragraph of the package documentation how a data unit runs a statement and reads its SQLCODE. The acceptance command fails before the work: it requires tests of the package `org.carddemo.sharedcore.sql` to have run green."
+  },
+  {
+   "id": "shared-mq-time-display",
+   "title": "shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "also": [
+    "no-shared-data"
+   ],
+   "after": [],
+   "covers": [],
+   "acceptance": "tools/ci.sh CODATE01 && test -z \"$(ls destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq 2>/dev/null)\" && ! grep -q 'static void display(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.' .ci-test.log",
+   "reason": "the pathfinder CODATE01 (#10, pull request #107) wrote locally the MQ side that COACCT01 and COPAUA0C copy, ASKTIME/FORMATTIME that three more online programs use, and DISPLAY in an online task that ten more online programs use (decision-log.md, rows CD5, CD6, CDR1; NW5-1)",
+   "body": "The pathfinder CODATE01 (#10, pull request #107) wrote, in a package of its own beside the program, the MQ side of a program started by a message: `destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq/` (`MqConstants`, `Mqmd`, `Mqod`, `Mqgmo`, `Mqpmo`, `Mqtm` with EXEC CICS RETRIEVE of the trigger, `MqCalls` with MQOPEN, MQGET, MQPUT, MQCLOSE; 389 lines). It also wrote, inside `Codate01.java`, two things that are not specific to it: EXEC CICS ASKTIME / FORMATTIME (`Codate01.Run.processRequestReply4000`, decision CD6) and DISPLAY in an online task (`Codate01.display`, decision CD5). Move all three into the shared core, make `Codate01` use them, delete the local package and the local `display`. Nothing else.\n\n**(1) The MQ side**, in a new package `org.carddemo.sharedcore.mq`. Keep the behaviour of the pathfinder and its decisions (CD3: one task, one message; CD4: an unforced MQOPEN / MQCLOSE answers OK; M64: `Task.MessageArrived`, `Reply.Message` with its descriptor; CD1: a failed put is not a message put). Make it fit the two other programs that copy the six copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` and RETRIEVE their trigger (`issues/common.json`): `legacy/app/app-vsam-mq/cbl/COACCT01.cbl` (MQOPEN :233, :267, :302; MQGET :352; MQPUT :479, :516; MQCLOSE :557, :579, :602; RETRIEVE :191) and `legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl` (RETRIEVE :233, MQOPEN :262, MQGET :400, **MQPUT1** :758, MQCLOSE :956). Add MQPUT1 (open, put one message, close, in one call). Hold every field of the structures that one of the three programs reads or sets, not only CODATE01's; the values of CMQV come from the IBM MQ constants reference (the copybooks are not under `legacy/`): cite the page for each value used. The reason parameter is named by the caller (`MQ-REASON-CODE` in CODATE01 and COACCT01, `WS-REASON` in COPAUA0C), as `MqCalls` already allows. **The scenarios force MQ calls in two spellings, and they are frozen**: CODATE01 and COACCT01 give `command: MQOPEN` (MQGET, MQPUT, MQCLOSE) on the queue name; COPAUA0C gives `command: CALL` on the program name (`MQOPEN`, `MQGET`, `MQPUT1`, `MQCLOSE`), 102 items in `tests/scenarios/COPAUA0C/scenarios.json`. A forced answer must be found under either spelling; say in the pull request which one wins if both are given.\n\n**(2) ASKTIME and FORMATTIME**, beside `WsDateTime` in `org.carddemo.sharedcore.online` (or where it fits better: say why). ASKTIME ABSTIME from the task clock (`Task.clock`), FORMATTIME with every option the four programs that use them pass (`issues/common.json`: COBIL00C, CODATE01, COPAUA0C, COPAUS2C): `MMDDYYYY` with `DATESEP('-')` and `TIME` with `TIMESEP` (`CODATE01.cbl:343-353`), `YYYYMMDD` with `DATESEP('-')`, `TIME` with `TIMESEP(':')` (`COBIL00C.cbl:251-260`), `YYMMDD` and `TIME` without separators (`COPAUA0C.cbl:857-864, 986-993`, NOHANDLE), `MMDDYY` with `DATESEP` and no value (`COPAUS2C.cbl:91-98`; read the rest of that command in the source). Read the CICS Application Programming Reference for FORMATTIME (default separators, field lengths) and cite the passage in the pull request; those tests are labelled `not verified by execution`.\n\n**(3) DISPLAY in an online task**: one method that DISPLAYs a list of items the way COBOL does (alphanumeric as is; a numeric item as COBOL shows it, a signed binary such as `WS-RESP-CD` included) and writes the line where CD5 chose (standard output, playing the region's CEEOUT). Eleven online programs DISPLAY: CODATE01, COACCT01 (:320, :534), COBIL00C, CORPT00C, COTRN00C, COTRN01C (:290), COTRN02C, COUSR00C, COUSR02C, COUSR03C (:294), COPAUS1C (:523); most display `'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD`. **Expected values of the numeric forms come from executing COBOL**, not from the Java: a small COBOL program under `destination/shared-core/src/test/resources/display/`, run in the reference image with the options of `destination/tools/cobol-reference/vectors.sh`, its output kept beside it and read by the tests, the command in the pull request (as NW1-3). z/OS is not executed: say so.\n\nOther agents will build on this without seeing you: keep names close to the legacy vocabulary, document each public type in one paragraph with the source lines it mirrors, and add unit tests in the shared core whose expected values come from the legacy sources or the references cited, each shown failing once. Do not change behaviour: CODATE01 is translated and green on `main` (10 of 10 runnable scenarios) and must stay green with no change to any test or scenario. When you are done the local copies are gone: `grep` must find each of these pieces in one place only."
   }
  ],
  "exclusions": [
@@ -725,12 +753,86 @@
    "unit": "prog-COPAUS1C",
    "on": "shared-commarea-numeric",
    "reason": "it compares, tests a condition name of, or moves numerically a PIC 9 field of the commarea that may hold non-digits (`MOVE CDEMO-ACCT-ID` to a 9(11) at COPAUS1C.cbl:231, 270); the reading is put once in the shared core by that unit, so that it does not write a third local copy (LR2, LR3, NW3-2)"
+  },
+  {
+   "unit": "data-transaction-types",
+   "on": "shared-sql-statement",
+   "reason": "its programs go on after a failed SQL statement and read SQLCODE, SQLERRM and SQLSTATE; one way to run a statement with DB2's statement atomicity is put once in the shared core by that unit, so that neither data unit writes its own (TTR1, NW4-1)"
+  },
+  {
+   "unit": "data-authorizations",
+   "on": "shared-sql-statement",
+   "reason": "its programs go on after a failed SQL statement and read SQLCODE, SQLERRM and SQLSTATE; one way to run a statement with DB2's statement atomicity is put once in the shared core by that unit, so that neither data unit writes its own (TTR1, NW4-1)"
+  },
+  {
+   "unit": "prog-COACCT01",
+   "on": "shared-mq-time-display",
+   "reason": "it copies the six MQ copybooks, calls MQOPEN, MQGET, MQPUT, MQCLOSE, RETRIEVEs its trigger (COACCT01.cbl:191-602) and DISPLAYs (:320, :534); the pathfinder CODATE01 wrote these locally and that unit puts them once in the shared core, so that it does not write a second copy (NW4-2, CDR1, NW5-1)"
+  },
+  {
+   "unit": "prog-COPAUA0C",
+   "on": "shared-mq-time-display",
+   "reason": "it copies the six MQ copybooks, calls MQOPEN, MQGET, MQPUT1, MQCLOSE, RETRIEVEs its trigger (COPAUA0C.cbl:233-956) and uses ASKTIME/FORMATTIME (:857-864, :986-993); that unit puts them once in the shared core (NW4-2, CDR1, NW5-1)"
+  },
+  {
+   "unit": "prog-COBIL00C",
+   "on": "shared-mq-time-display",
+   "reason": "it uses ASKTIME/FORMATTIME (COBIL00C.cbl:251-260) and DISPLAYs (:366 and five more); that unit puts them once in the shared core (CD5, CD6, NW5-1)"
+  },
+  {
+   "unit": "prog-COPAUS2C",
+   "on": "shared-mq-time-display",
+   "reason": "it uses ASKTIME/FORMATTIME (COPAUS2C.cbl:91-98); that unit puts them once in the shared core (CD6, NW5-1)"
+  },
+  {
+   "unit": "prog-COUSR00C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (COUSR00C.cbl:608, :642, :676); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+  },
+  {
+   "unit": "prog-COTRN00C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (COTRN00C.cbl:613, :647, :681); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+  },
+  {
+   "unit": "prog-CORPT00C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (CORPT00C.cbl:210, :529); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+  },
+  {
+   "unit": "prog-COTRN01C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (COTRN01C.cbl:290); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+  },
+  {
+   "unit": "prog-COTRN02C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (COTRN02C.cbl:598 and four more); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+  },
+  {
+   "unit": "prog-COUSR02C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (COUSR02C.cbl:347, :384); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+  },
+  {
+   "unit": "prog-COUSR03C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (COUSR03C.cbl:294, :330); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
+  },
+  {
+   "unit": "prog-COPAUS1C",
+   "on": "shared-mq-time-display",
+   "reason": "it DISPLAYs in an online task (COPAUS1C.cbl:523); how a DISPLAY line is formed and where it goes is put once in the shared core by that unit, so that it does not write its own (CD5, NW5-1)"
   }
  ],
  "pathfinders": [
   {
    "unit": "prog-COCRDSLC",
    "for": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)"
+  },
+  {
+   "unit": "prog-CODATE01",
+   "for": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)"
   }
  ],
  "hold": []

@@ -40,7 +40,8 @@ decide; while working use the quick run, `tools/ci.sh --quick no-shared-data <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M64, S1, S14, PC9, PC10, I7, I14, G14
+- Decisions that name this program (`decision-log.md`): M64, S1, S14, PC9, PC10, I7, I14, G14, CD1, CD2, M71, CD3, CD4, CD5, CD6, CD7, CDR1
+- **This unit is a pathfinder**: the first program translated that needs the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2). Nothing in the shared core provides those yet, and for them alone rule 4 does not ask you to stop: write them in your module, as simply as this program needs, keep them apart from the program's own code (classes of their own), and list them in the pull request with the other programs that will need each (`issues/common.json`). A shared unit will move them to the shared core, with this program as its test. For anything else that is general and missing, rule 4 holds.
 
 - Before writing, read `destination/no-shared-data/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

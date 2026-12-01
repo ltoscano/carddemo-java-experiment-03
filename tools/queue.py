@@ -24,7 +24,7 @@ import time
 
 WORKING = ('ready', 'in-progress', 'in-review')
 MUST_SAY = (('Closes #', 'the line that closes the issue'), ('not specific', 'what was written that is not specific to the unit'),
-            ('ecision', 'the decisions taken'), ('USD', 'duration and cost'))
+            ('ecision', 'the decisions taken'), (('USD', 'attached'), 'duration and cost (or that the cost is attached later, for an agent of the loop: M68)'))
 
 
 def gh(*args):
@@ -165,7 +165,7 @@ def review(a):
     if u['kind'] == 'program' and f"destination/translated/{u['program']}" not in files:
         missing.append(f"destination/translated/{u['program']} is not added: the program is not listed as translated")
     for needle, what in MUST_SAY:
-        if needle not in p['body']:
+        if not any(n in p['body'] for n in ((needle,) if isinstance(needle, str) else needle)):
             missing.append('the description does not say ' + what)
     if f"issues/metrics/{u['id']}.md.metrics.json" not in files:
         missing.append('no metrics file of the run')

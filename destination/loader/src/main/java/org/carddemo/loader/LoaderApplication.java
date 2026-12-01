@@ -19,7 +19,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   (no argument)                  nothing else
  *   load                           every table of tables.json that has sample data and is empty is loaded from the
  *                                  legacy file under $LEGACY_DIR (default /legacy, mounted read-only); a table that
- *                                  already holds rows is reported and left as it is
+ *                                  already holds rows is reported and left as it is; then, under the same rule, the
+ *                                  rows the DB2 control cards insert ({@link Db2InsertCards})
  *   unload &lt;schema.table&gt; &lt;file&gt;   the rows of the table written as records, in key order
  * </pre>
  */
@@ -32,10 +33,10 @@ public class LoaderApplication {
 
     @Bean
     ApplicationRunner commands(JdbcTemplate jdbc) {
-        return args -> run(args, new KeyedFileLoader(jdbc), TableMap.fromResource());
+        return args -> run(args, new KeyedFileLoader(jdbc), TableMap.fromResource(), new Db2InsertCards(jdbc));
     }
 
-    static void run(ApplicationArguments args, KeyedFileLoader loader, TableMap map) throws Exception {
+    static void run(ApplicationArguments args, KeyedFileLoader loader, TableMap map, Db2InsertCards cards) throws Exception {
         List<String> words = args.getNonOptionArgs();
         if (words.isEmpty()) {
             return;
@@ -53,6 +54,7 @@ public class LoaderApplication {
                         System.out.println("loader: " + t.qualifiedName() + ": " + n + " rows from " + t.sample());
                     }
                 }
+                cards.load(legacy);
             }
             case "unload" -> {
                 if (words.size() != 3) {

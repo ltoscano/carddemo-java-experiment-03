@@ -1,7 +1,7 @@
 export const meta = {
   name: 'migration-loop',
   description: 'Run waves of the migration queue: open a wave, one agent per unit, review and merge, then the next wave, until a stop condition',
-  whenToUse: 'After the skills next-wave, implement-issue-2-java and review-unit have been run by hand: to run one or more waves of the migration without a person starting each session. Args: {maxWaves, maxUnits, maxCostUsd, units}.',
+  whenToUse: 'After the skills next-wave, implement-issue-2-java and review-unit have been run by hand: to run one or more waves of the migration without a person starting each session. Args: {maxWaves, maxUnits, units, startedAt, model}.',
   phases: [
     { title: 'Open the wave', detail: 'the skill next-wave, unless the units are given' },
     { title: 'Implement', detail: 'one agent per unit, each in its own clone' },
@@ -13,15 +13,16 @@ export const meta = {
 // the skill's file and follows it. What the script adds is the order, and the conditions that stop it:
 //   - a review says the method must change (what judges the agents is never corrected by the loop);
 //   - main is not green; a unit stopped that had already stopped once; nothing can be opened;
-//   - the spending limit (the costs the agents measure with tools/run_metrics.py) or the number of waves is reached.
-// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), maxCostUsd (default 150), startedAt (ISO time of the launch: agents started before it are not counted in the cost),
+//   - the number of waves asked for is reached.
+// There is no spending limit (removed by the user, decision M70): what a run spent is measured after each wave
+// from the transcripts of its agents and reported, and stops nothing.
+// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), startedAt (ISO time of the launch: agents started before it are not counted in the cost),
 // model (default 'opus'),
 // units: [{number, id}] to work as the first wave without running next-wave (issues already labelled ready).
 
 const A = args || {}
 const MAX_WAVES = A.maxWaves || 1
 const MAX_UNITS = A.maxUnits || 4
-const MAX_COST = A.maxCostUsd || 150
 // The agents run on the model the steps were measured with when a person started them (Claude Opus), not on the
 // model of the session that launches the loop, so that their durations and costs compare with the waves done by hand.
 const MODEL = A.model || 'opus'
@@ -71,7 +72,9 @@ const HOUSE = `You are one step of the migration loop (tools/workflows/migration
 const openWave = (n) => agent(
   HOUSE + `Skill: .claude/skills/next-wave/SKILL.md. Open wave ${n}, of at most ${MAX_UNITS} units. `
   + `First run "gh run list --branch main --limit 1": if main is not green, open nothing and say so. `
-  + `Return the units you labelled ready (issue number and unit id), whether main is green, and in "stop" why nothing could be opened, if so.`,
+  + `A pull request waiting for review that no agent of this run opened is reviewed by you first, as the skill says (skill review-unit). `
+  + `Return every unit that is labelled ready when you end (issue number and unit id): those you opened, those you released with "May go on", and those that were ready already; `
+  + `whether main is green; and in "stop" why nothing could be opened, if so.`,
   { label: `next-wave ${n}`, phase: 'Open the wave', schema: WAVE, model: MODEL })
 
 const implement = (u) => agent(
@@ -84,15 +87,24 @@ const implement = (u) => agent(
 const review = (u) => agent(
   HOUSE + `Skill: .claude/skills/review-unit/SKILL.md, for issue ${u.number} (unit ${u.id}). `
   + `You did not write this unit: read it as a reviewer. If the skill says a change of the method is owed, describe it on the issue and in decision-log.md as the skill says, `
-  + `do NOT make it, and return result "stop_method_change". If you merged, check main afterwards ("gh run list --branch main --limit 1", wait for it) and say whether it is green.`,
+  + `do NOT make it, and return result "stop_method_change". Do not wait for the run of main after your merge: the loop checks main once, after the last review of the wave.`,
   { label: `review #${u.number} ${u.id}`, phase: 'Review', schema: VERDICT, model: MODEL })
 
-const COST = { type: 'object', required: ['total_cost_usd'], properties: { total_cost_usd: { type: 'number' }, agents: { type: 'integer' }, complete: { type: 'boolean' } } }
+const COST = { type: 'object', required: ['total_cost_usd', 'agents', 'complete'], properties: { total_cost_usd: { type: 'number' }, agents: { type: 'integer' }, complete: { type: 'boolean' } } }
 // what the run has spent so far, measured from the transcripts of its agents (the agents cannot measure themselves)
 const spent = (n) => agent(
-  `Run exactly this command in the folder where you start and return the numbers it prints, nothing else: `
-  + `python3 tools/run_metrics.py session-agents --json${A.startedAt ? ' --since ' + A.startedAt : ''} | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['total_cost_usd'], len(d['agents']), d['complete'])"`,
-  { label: `cost after wave ${n}`, phase: 'Review', schema: COST, model: 'haiku', effort: 'low' })
+  `Two steps, in this order. FIRST run this one command in the folder where you start and WAIT for its output; do not answer before you have read it. `
+  + `python3 tools/run_metrics.py session-agents --json${A.startedAt ? ' --since ' + A.startedAt : ''} | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['total_cost_usd'], len(d['agents']), d['complete'])"`
+  + ` It prints three values: the total cost in USD, the number of agents, and True or False. THEN return exactly those three as total_cost_usd, agents, complete.`,
+  { label: `cost after wave ${n}`, phase: 'Review', schema: COST, model: MODEL, effort: 'low' })
+
+const MAIN = { type: 'object', required: ['green', 'run'], properties: { green: { type: 'boolean' }, run: { type: 'string' } } }
+// main is checked once per wave, after the last merge: each merge used to wait twelve minutes for a run the next merge cancels
+const mainGreen = (n) => agent(
+  `Two steps, in this order. FIRST run "gh run list --branch main --limit 1 --json databaseId,status,conclusion,headSha"; if its status is not "completed", `
+  + `run "gh run watch <databaseId> --exit-status" and wait for it to end, then run the first command again. `
+  + `THEN return green (true only if conclusion is "success") and run (the databaseId and the first seven characters of headSha).`,
+  { label: `main after wave ${n}`, phase: 'Review', schema: MAIN, model: MODEL, effort: 'low' })
 
 const report = { waves: [], cost_usd: 0, stopped_because: '' }
 const stoppedBefore = new Set()
@@ -128,18 +140,23 @@ for (let n = 1; n <= MAX_WAVES; n++) {
     wave.units.push(row)
     if (!v) { halt = halt || `#${u.number} ${u.id}: its review did not answer`; continue }
     if (v.result === 'stop_method_change') halt = halt || `#${u.number} ${u.id}: a change of the method is owed: ${v.owed}`
-    if (v.result === 'merged' && v.main_green === false) halt = halt || `main is not green after the merge of #${u.number}`
     if (v.result !== 'merged') {
       if (stoppedBefore.has(u.id)) halt = halt || `#${u.number} ${u.id} stopped twice`
       stoppedBefore.add(u.id)
     }
   }
   report.waves.push(wave)
+  if (wave.units.some(r => r.review === 'merged')) {
+    const g = await mainGreen(n)
+    wave.main = g ? g.run + (g.green ? ' green' : ' NOT green') : 'not checked'
+    if (!g || !g.green) halt = halt || `main is not green after wave ${n} (${wave.main})`
+  }
   const c = await spent(n)
-  if (c) { report.cost_usd = c.total_cost_usd; report.cost_complete = c.complete } else log('the cost of the run could not be measured after this wave')
+  // an answer with no agents counted is not a measure (seen in the first run: the agent answered before reading the output)
+  if (c && c.agents > 0 && c.total_cost_usd > 0) { report.cost_usd = c.total_cost_usd; report.cost_complete = c.complete }
+  else log('the cost of the run could not be measured after this wave: measure it afterwards with tools/run_metrics.py session-agents')
   log(`wave ${n}: ${wave.units.filter(r => r.review === 'merged').length} of ${units.length} merged; cost so far ${report.cost_usd.toFixed(2)} USD`)
   if (halt) { report.stopped_because = halt; break }
-  if (report.cost_usd >= MAX_COST) { report.stopped_because = `the spending limit of ${MAX_COST} USD is reached (${report.cost_usd.toFixed(2)} measured)`; break }
   if (n === MAX_WAVES) report.stopped_because = `${MAX_WAVES} wave(s) done, as asked`
 }
 return report

@@ -20,6 +20,7 @@ Translate the legacy program **COTRN00C** (`legacy/app/cbl/COTRN00C.cbl`, 699 li
 
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
 - `shared-keyed-table-gaps`: shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
+- `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
 Do not start before these are merged.
@@ -42,7 +43,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transactions <PROG
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, PC3, PC10, GR1, TR1, LR1, KG1
+- Decisions that name this program (`decision-log.md`): M37, PC3, PC10, GR1, TR1, LR1, KG1, CD5
 
 - Before writing, read `destination/transactions/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

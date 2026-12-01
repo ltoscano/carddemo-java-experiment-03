@@ -40,7 +40,7 @@ decide; while working use the quick run, `tools/ci.sh --quick no-shared-data <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): R3, R10, R14, I13
+- Decisions that name this program (`decision-log.md`): R3, R10, R14, I13, M69, CW1, CW2, CW3, CW4
 
 - Before writing, read `destination/no-shared-data/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

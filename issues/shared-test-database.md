@@ -1,6 +1,6 @@
 # shared core: one test database for the integration tests of every context
 
-*Unit `shared-test-database` · context `shared-core` · module `destination/shared-core` · stage 0, place 7 in its context*
+*Unit `shared-test-database` · context `shared-core` · module `destination/shared-core` · stage 0, place 9 in its context*
 
 ## What to do
 

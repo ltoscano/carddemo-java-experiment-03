@@ -4,6 +4,14 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
+    # A push that changes only the record of the work (the diary, the log, the issue texts, reviews and measures)
+    # cannot change the result of the checks: running them for it costs twelve minutes and makes every agent that
+    # is about to start wait for a colour it already knows (seen in the first run of the loop, M69).
+    paths-ignore:
+      - 'diary-experiment-03.md'
+      - 'decision-log.md'
+      - 'README.md'
+      - 'issues/**'
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true

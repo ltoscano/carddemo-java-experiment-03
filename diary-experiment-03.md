@@ -1851,3 +1851,77 @@ Answers recorded as given, with their limits:
 - **The loop is launched** at 10:24 UTC: run `wf_74c71f7a-74f`, one wave, at most four units, limit 150 USD,
   agents on `opus`. Its transcripts are under the session's `subagents/workflows/` folder, which
   `run_metrics.py session-agents` reads. While it runs this session writes only this diary.
+
+### Wave 3 by the loop: result (1 December)
+
+- **Run `wf_74c71f7a-74f`**, 10:24 to 12:09 UTC (105 minutes), ten agents, none failed, **no action of the
+  user**. `main` green at the end: 10 programs translated, 25 units done of 71.
+- `next-wave` (2.38 USD) opened #98 `shared-commarea-numeric` (the shared unit owed by LR3; it found a third
+  reading of the same thing in the shared core itself), #11 `data-transaction-types`, #40
+  `data-export-import`, #7 COBSWAIT. It waited for the run of `main` before opening, as corrected after wave 2.
+- Implemented at once: #98 (4.24 USD, pull request #100), #40 (4.79, #101), #7 (2.77, #99), and #11, which
+  stopped after 4 minutes (2.19) before writing code: the shared core has no way to run an SQL statement
+  that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; it proved it with a probe
+  on the PostgreSQL image. Four programs need it.
+- Reviewed in turn (6.08 USD): #100, #101, #99 merged; the stop of #11 confirmed as a missing shared part
+  (TTR1), to be cut by the next `next-wave`. The reviews recorded their decisions and three things owed
+  (ACCEPT from SYSIN read once for the batch programs; VSAM status 21 for CBEXPORT; a gap in the sample).
+- **Measure** (M68, first use): tokens and cost attached from each agent's transcript to the nine metrics
+  files of the run; total 22.44 USD, against 23.35 USD for wave 2 by hand. The stopped agent of #11 left no
+  metrics file of its own on `main` (its note is on its branch): its 2.19 USD are in the total, not in a file.
+- **What did not work** (M69): the spending limit was not applied (the agent reading the cost answered 0
+  before reading the output); reviews spent most of their time waiting for runs of `main`; record-only
+  pushes started full checks that agents waited for. All three corrected; the corrections are not tried.
+- Compared with the waves by hand: same outcomes and about the same cost; elapsed time not better yet (105
+  minutes for four units) because of the waits just described; the person's work went from about twelve
+  commands and waits to none.
+- Open for the user: whether to go on with the loop for several waves in one run.
+- **Decision of the user (M70)**: no spending limit in the loop; and another single wave, to try the
+  corrections of M69. The limit is removed from `tools/workflows/migration-loop.js`; the cost is still
+  measured and reported. Launched next: one wave, at most four units.
+- **Wave 4 launched by the loop** at 12:40 UTC: run `wf_baf9d0e3-855`, one wave, at most four units, no
+  spending limit, agents on `opus`. It is the first trial of the corrections of M69 (cost read after the
+  command, `main` checked once per wave, no checks for record-only pushes).
+
+### Wave 4 by the loop: result (1 December)
+
+- **Run `wf_baf9d0e3-855`**, 12:40 to 14:03 UTC (82 minutes, 105 for wave 3), eleven agents, none failed,
+  no action of the user. `main` green: **11 programs translated, 28 units done of 72**.
+- `next-wave` (2.73 USD) cut the shared unit asked by the stop of #11, `shared-sql-statement` (#102), and
+  opened with it #46 `loader-db2-sample-rows`, #10 CODATE01 (first program of the MQ side, released by M64)
+  and #6 COCRDUPC (1560 lines).
+- Implemented at once: #102 (8.81 USD, pull request #105: statement atomicity by savepoint, SQLCODE mapping,
+  found by running that PostgreSQL answers ON DELETE RESTRICT with 23001); #46 (3.77, #103); #6 COCRDUPC
+  (7.63, #104: 47 of 47 scenarios); #10 CODATE01, which stopped at 9 of 10 scenarios (3.78).
+- Reviewed in turn: three merged (1.31, 0.82, 0.94 USD); the stop of #10 confirmed as a defect of the
+  harness (0.95): a scenario lists a failed MQPUT among the messages, and the harness counts it as a message
+  put (CD1); four runnable scenarios of two programs concerned. The loop stopped on it, as it must:
+  `stopped_because: a change of the method is owed`.
+- **The corrections of M69 held**: the cost was read (31.52 USD reported by the loop, 31.55 by this session
+  afterwards); each review took 100 to 155 s (14 to 25 minutes in wave 3); `main` was checked once (10
+  minutes); record-only pushes started no checks. Measures attached to the ten metrics files; the stopped
+  agent of #10 again left its note only on its branch.
+- Where the 82 minutes went: opening the wave 22 (of which waiting for a run of `main` started by this
+  session's own change of the tools), implementing 41, reviewing 9, checking `main` 10.
+- Total of wave 4: 31.55 USD for four units, one of 1560 lines and one shared unit of 8.81.
+- After the run, by this session: #11 relabelled `ready` with "May go on" (what it lacked, #102, is merged);
+  `next-wave` now does this itself for stopped units whose blocker is merged; the change of the method for
+  CD1 and CD2 written (an item that records a failed call is not a message put; the RESP2 text of three
+  scenarios as the source writes it, `CODATE01.cbl:151` moves a field to itself), with its proof, being tried
+  with the translation of CODATE01 on top.
+- **CD1 and CD2 merged** (pull request #106, `method`; M71). CODATE01 opened as pull request #107 by this
+  session; #10 relabelled `in-review`. The queue is ready for the next wave: #107 to review, #11 to resume,
+  and whatever `next-wave` opens.
+- The user asked for a summary of the situation; given in the reply, with the totals measured so far.
+- The user asked how many waves are left. Simulated on the plan (dependencies, one unit per context at a
+  time): the numbers are in the reply; they are a lower bound, since units that will be added (shared units)
+  and stops are not in the plan.
+- **The user approved the proposal and asked to start**: wave 5 by the loop as it is (one agent per context,
+  at most four units), which begins by reviewing #107 (CODATE01) and resuming #11; meanwhile this session
+  prepares two agents per context (one registration per program instead of one file per module), to be
+  tried on wave 6 with six units.
+- **Two programs per context, prepared (M72)** while wave 5 runs (run `wf_4bdd9057-6e0`, launched 14:55
+  UTC): one registration file per program in the shared core, with tests; `tools/queue.py --per-context`;
+  the loop's `perContext`; the two skills. On branch `method-program-registration`, pushed, not merged: the
+  agents of wave 5 are registering their programs the old way, and merging now would change the rule under
+  them. With two per context the queue offers nine units today instead of five.
