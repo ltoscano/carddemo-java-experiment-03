@@ -10,6 +10,7 @@ import org.carddemo.sharedcore.program.OnlineProgram;
 import org.carddemo.sharedcore.program.Programs;
 import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Task;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -212,6 +213,31 @@ class ScenarioHarnessProofIT {
         } catch (Received r) {
             return r.commarea;
         }
+    }
+
+    /** A call the scenario records as failed is not a message put: a program that puts it anyway is red (CD1). */
+    @Test
+    void a_failed_put_is_not_a_message() {
+        Scenario s = first(x -> !x.batch() && Json.items(x.then().get("messages")).stream()
+                .anyMatch(m -> ScenarioHarness.failedCall(m) && m.has("body") && m.has("queue")));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as("the stated answer leaves the failed put out: " + s).isEmpty();
+        JsonNode failed = Json.items(s.then().get("messages")).stream().filter(ScenarioHarness::failedCall).findFirst().orElseThrow();
+        OnlineProgram putsItAnyway = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                Reply r = new StatedAnswer(s, Change.NONE).handle(task);
+                java.util.List<Reply.Message> more = new java.util.ArrayList<>(r.messages());
+                more.add(new Reply.Message(Json.text(failed.get("queue")), "x"));
+                return new Reply(r.sends(), r.transfer(), r.commarea(), more, r.returnCode());
+            }
+        };
+        assertThat(ScenarioHarness.check(s, x -> x == s ? putsItAnyway : new StatedAnswer(x, Change.NONE), Setup.FULL)).as(s.toString())
+                .anyMatch(l -> l.startsWith("messages put"));
     }
 
     /** The identity a scenario states for a message is compared, and only it; a message without it fails (M64). */
