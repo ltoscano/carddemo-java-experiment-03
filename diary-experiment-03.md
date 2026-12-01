@@ -2051,3 +2051,8 @@ Answers recorded as given, with their limits:
 - Checked on the sources: every figure of section 3 against the report of its step and its metrics file. Not
   verified: the rendered pages (text only, `pandoc -t plain`). No decision taken.
 - Not done: sections 4 to 9, the abstract.
+
+- The user asked to remember and note the purpose of the paper: to give, through it, a replicable, scalable and
+  proven method for migrating legacy COBOL. Written in `paper/INSTRUCTIONS.md` ("What the paper is") for every
+  session that continues it. No text of the chapters changed; sections 1 to 3 are to be reread against it when the
+  user reviews them.

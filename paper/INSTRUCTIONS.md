@@ -13,6 +13,13 @@ The position of the paper, as the author stated it on 1 December 2026: other app
 some pieces; this work is a total migration, actually carried out and replicable. The focus is on COBOL and its
 ecosystem.
 
+**The purpose, as the author restated it on 2 December 2026**: through this paper, to give a method that is
+**replicable, scalable and proven** for migrating legacy COBOL. The method is what the reader takes away; the
+migration of CardDemo is its proof. Write every section for a reader who will apply the method to another system:
+what to do, why, and how to know it worked, with what happened here as the evidence. The three adjectives are
+claims and each needs its evidence: where one is not shown yet (a replay from zero, a size beyond 44 programs), say
+so in the text.
+
 ## Language
 
 The paper is written **in Italian first** (decision M76 in `../decision-log.md`). This is the one exception to
