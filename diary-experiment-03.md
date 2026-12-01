@@ -2079,3 +2079,4 @@ Answers recorded as given, with their limits:
   checkpoint with nothing deleted reads the same roots again and never ends, so three scenarios could not state an
   end at all. Two web searches on IBM's documentation agree with AU2 and AU3 in substance (status table: DJ, "no
   preceding successful GHU or GHN call"); the exact sentences are left to the council.
+- The user asked whether waves run one or two at a time. Answer: one wave at a time (six agents fill the 8 GB of the Docker VM, and two waves would start from the same `main` and want the same units), but the loop is launched with `maxWaves: 3` from wave 8 on, so that a wave with no stop that needs a `method` change is followed by the next without waiting for this session.
