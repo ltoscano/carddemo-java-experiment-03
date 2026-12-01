@@ -2097,3 +2097,8 @@ Answers recorded as given, with their limits:
 - Wave 8 launched on the user's standing word (M77): `{"maxWaves":3,"maxUnits":6,"perContext":2,"model":"opus"}`.
   Pull request #125 (TLR1) still waits for its checks in GitHub's queue; when green it is merged and COTRN00C is
   opened as a pull request by this session.
+
+- The user gave notes to keep in `paper/INSTRUCTIONS.md` for section 5: why two waves are not run together (memory
+  of the Docker machine; the same base and the shared parts), and the change from wave 8 (up to three waves in a
+  row, the loop stops only when a correction is needed; six units per wave, two programs per context). Recorded as
+  given, to be checked on the sources when the section is written.

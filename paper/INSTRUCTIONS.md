@@ -128,6 +128,22 @@ Boot and Batch, PostgreSQL, Artemis, Angular, Compose). Section 4 starts from th
 2 subprograms) is `program-cards/evidence/inventory.json`, identical to a rerun of `tools/inventory.py legacy`.
 Section 1 was first written from the old file and was corrected on 2 December: use the second file.
 
+## Notes for section 5 (given by the author on 2 December 2026, from the orchestration session)
+
+Why two waves are not run at the same time, and what was changed instead. To be told in section 5, after checking
+each fact on its source (`decision-log.md` rows M72 and M74 for the six units and the 8 GB, the diary for wave 8
+onwards, `tools/workflows/migration-loop.js` for the stop condition).
+
+- **Two waves together do not pay, for two reasons.**
+  - *Memory*: six agents that build and test at the same time already fill the 8 GB of the Docker machine. Twelve
+    would make it fail.
+  - *Same base*: two parallel waves would start from the same `main` and would want the same units. The second
+    would not see the shared parts the first is creating.
+- **What changed, so that the night is not lost**: from wave 8 the loop is launched with up to three waves in a
+  row. If a wave ends without a stop that needs a correction by the orchestration session, the next one starts by
+  itself. If a correction is needed the loop stops, the orchestration session makes it and launches again.
+- **Each wave stays at six units, two programs per context.**
+
 ## Working rules for the session
 
 - Work one section at a time and stop for the author's review.
