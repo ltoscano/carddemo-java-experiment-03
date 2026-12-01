@@ -1780,3 +1780,10 @@ Answers recorded as given, with their limits:
   open; LR2 is to be settled there).
 - Seen: the checks on GitHub took 12 minutes for #95, against 7 a day ago. Each agent runs them at least
   twice. To watch: the fixed cost per unit grows with every program translated.
+- **Decision of the user (M67)**: agents run only the tests of their module; the full checks are left to the
+  final control. Made: `tools/ci.sh --quick <module> [PROGRAM...]` (74 s measured on `cards` with COCRDSLC;
+  the full run takes about 8 minutes locally and 12 on GitHub); `implement-issue-2-java` uses it while
+  working and before the pull request, no longer re-runs the base (it reads the last run of `main`), and
+  treats the checks of the pull request as the run that decides; the issue template says the same;
+  `review-unit` is told that those checks are the only full run. Expected effect: about 15 minutes less per
+  program unit. Not tried yet with an agent: the next wave is the first use.

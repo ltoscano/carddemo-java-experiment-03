@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
 # What must hold on every change, the same on a developer's machine and in the continuous integration.
-# Host needs Docker and Python 3. Run from anywhere:  tools/ci.sh [<PROGRAM> ...]
+# Host needs Docker and Python 3. Run from anywhere:  tools/ci.sh [--quick <module>] [<PROGRAM> ...]
 #   1. unit and integration tests of every module, with the proofs of the parity harnesses   (must be green)
 #   2. the conformance checks of the stack                                                    (must be green)
 #   3. the parity tests (red for every program not translated yet), then the gate that judges them:
 #      tools/parity_gate.py. With program names, the gate also requires those programs translated and green:
 #      that is the acceptance command of their issue.
+# --quick <module> is for whoever works on one unit, while working: step 1 runs only the tests of that module and
+# of the modules it depends on, step 2 is skipped, step 3 is the same. It proves less: the full run is the one
+# without --quick, which the continuous integration makes on every pull request and which decides (decision M67).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+quick=""
+if [ "${1:-}" = "--quick" ]; then
+    quick="${2:-}"; shift 2 2>/dev/null || true
+    [ -d "$ROOT/destination/$quick" ] && [ -n "$quick" ] || { echo "ci: --quick needs a module of destination/ (got '$quick')"; exit 2; }
+fi
 cd "$ROOT/destination"
 export LEGACY_HOST_DIR="$ROOT/legacy"
 # One Compose project per working copy, so that agents working at the same time in different copies do not
@@ -29,13 +37,22 @@ elif [ "$used" -ge "${CI_MAX_DISK_USED:-85}" ]; then
 else
     echo "ci: Docker's disk is ${used}% used"
 fi
-step "1/3 tests of every module (docker compose --profile test run --rm -T test)"
-docker compose --profile test run --rm -T test > "$ROOT/.ci-test.log" 2>&1 || fail=1
+if [ -n "$quick" ]; then
+    step "1/3 QUICK: tests of module $quick and of what it depends on (mvn verify -pl $quick -am)"
+    docker compose --profile test run --rm -T test mvn -B -ntp verify -pl "$quick" -am > "$ROOT/.ci-test.log" 2>&1 || fail=1
+else
+    step "1/3 tests of every module (docker compose --profile test run --rm -T test)"
+    docker compose --profile test run --rm -T test > "$ROOT/.ci-test.log" 2>&1 || fail=1
+fi
 grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$|BUILD|FAILURE \[" "$ROOT/.ci-test.log" | tail -12
 [ $fail = 1 ] && { echo "ci: the tests failed (log: .ci-test.log)"; tail -40 "$ROOT/.ci-test.log"; }
-step "2/3 conformance checks (./conformance/check.sh)"
-./conformance/check.sh > "$ROOT/.ci-conformance.log" 2>&1 || { fail=1; echo "ci: the conformance checks failed"; }
-tail -6 "$ROOT/.ci-conformance.log"
+if [ -n "$quick" ]; then
+    step "2/3 QUICK: conformance checks skipped (the checks of the pull request run them)"
+else
+    step "2/3 conformance checks (./conformance/check.sh)"
+    ./conformance/check.sh > "$ROOT/.ci-conformance.log" 2>&1 || { fail=1; echo "ci: the conformance checks failed"; }
+    tail -6 "$ROOT/.ci-conformance.log"
+fi
 step "3/3 parity tests, then the gate"
 docker compose --profile test run --rm -T test mvn -B -ntp verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false \
     -Dit.test='*Parity' -Dfailsafe.failIfNoSpecifiedTests=false > "$ROOT/.ci-parity.log" 2>&1
@@ -44,5 +61,10 @@ args=(); for p in "$@"; do args+=(--program "$p"); done
 python3 "$ROOT/tools/parity_gate.py" --reports parity-tests/target/failsafe-reports \
     --cannot-set-up "$ROOT/tests/cannot-set-up.json" --translated translated ${args[@]+"${args[@]}"} || fail=1
 docker compose --profile '*' down -v > /dev/null 2>&1
-echo; [ $fail = 0 ] && echo "ci: OK" || echo "ci: FAILED"
+echo
+if [ -n "$quick" ]; then
+    [ $fail = 0 ] && echo "ci: QUICK OK (module $quick only: not the acceptance; the full run decides)" || echo "ci: QUICK FAILED"
+else
+    [ $fail = 0 ] && echo "ci: OK" || echo "ci: FAILED"
+fi
 exit $fail
