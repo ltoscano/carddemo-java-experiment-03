@@ -1,9 +1,10 @@
-package org.carddemo.noshareddata.mq;
+package org.carddemo.sharedcore.mq;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -12,12 +13,14 @@ import org.carddemo.sharedcore.program.Responses;
 import org.carddemo.sharedcore.program.Task;
 
 /**
- * The MQ calls of a task started by a message: {@code CALL 'MQOPEN'}, {@code 'MQGET'}, {@code 'MQPUT'},
- * {@code 'MQCLOSE'} ({@code legacy/app/app-vsam-mq/cbl/CODATE01.cbl:182,301,383,461}), over the interaction contract of
- * the shared core (decision M64): the message got is the one that started the task ({@link Task.MessageArrived}), the
+ * The MQ calls of a task started by a message: {@code CALL 'MQOPEN'}, {@code 'MQGET'}, {@code 'MQPUT'}, {@code 'MQPUT1'},
+ * {@code 'MQCLOSE'}, for the three programs that make them (CODATE01, COACCT01, COPAUA0C: {@code issues/common.json};
+ * {@code legacy/app/app-vsam-mq/cbl/COACCT01.cbl:233, 352, 479, 557}, {@code
+ * legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:262, 400, 758, 956}), over the interaction contract of the
+ * shared core (decision M64): the message got is the one that started the task ({@link Task.MessageArrived}), the
  * messages put are given back in the {@link Reply} ({@link #messages()}). No queue manager runs inside the task: the
  * queues, their syncpoint, wait and conversion belong to whoever delivers the messages (unit {@code online-queue-edges},
- * decision I7). Pathfinder piece of issue #10.
+ * decision I7). Written by the pathfinder CODATE01 (#10, decisions CD1, CD3, CD4) and moved here by issue #108.
  *
  * <p>What a call answers when no test forces it:
  * <ul>
@@ -25,19 +28,27 @@ import org.carddemo.sharedcore.program.Task;
  *   <li>MQGET on the queue of the message that started the task: that message, once (its body, and the descriptor it
  *       carries; a field it does not carry is left as CMQMDV leaves it), or MQRC-TRUNCATED-MSG-FAILED if it is longer
  *       than the buffer (the message stays); after it, or on another queue, or with no message (a trigger on an empty
- *       queue): MQRC-NO-MSG-AVAILABLE. One task, one message: whoever delivers starts one task per message.</li>
+ *       queue): MQRC-NO-MSG-AVAILABLE. One task, one message (CD3): whoever delivers starts one task per message.</li>
  *   <li>MQPUT: OK; the message (the first buffer-length characters of the buffer, on the queue of the handle without its
  *       trailing blanks, with the descriptor as it stands) joins {@link #messages()}. A handle never opened: MQCC-FAILED,
  *       MQRC-HOBJ-ERROR.</li>
+ *   <li>MQPUT1: open, put one message, close, in one call: OK, the message joins {@link #messages()} on the queue named
+ *       in MQOD-OBJECTNAME. No handle is left.</li>
  *   <li>MQCLOSE: OK, the handle becomes unusable. With no queue manager behind a handle there is nothing that can fail:
- *       closing a handle already closed answers OK too (IBM MQ would answer MQRC-HOBJ-ERROR).</li>
+ *       closing a handle already closed answers OK too (IBM MQ would answer MQRC-HOBJ-ERROR; CD4).</li>
  * </ul>
+ * A message the queue manager would give a new message id (MQMD-MSGID left at MQMI-NONE) keeps it: the id is assigned
+ * by whoever delivers, as the rest of the queue's work.
  *
- * <p>Every call is announced to {@link Task#responses()} as its verb on the queue of its handle (or of MQOD for MQOPEN),
- * so that a test may force its completion code: {@code 0} is performed, with its effects, any other code is not
- * (decision PC1). The reason code a test forces is read under the name the program gives its reason parameter
- * ({@code reasonField}); the fields of the message descriptor ({@code MQMD-...}) a test gives are what the call leaves in
- * the descriptor; other names of the detail are left to the program ({@link Answer#detail()}).
+ * <p><b>How a test forces a call.</b> Every call is announced to {@link Task#responses()} in the two spellings the frozen
+ * scenarios use: its verb on the queue ({@code MQOPEN} on {@code CARD.DEMO.ERROR}, as in CODATE01 and COACCT01; the
+ * queue of the handle, or of MQOD for MQOPEN and MQPUT1), and {@code CALL} on the verb ({@code CALL} on {@code MQOPEN},
+ * as in COPAUA0C). Both are asked at every call, so that the occurrences of each spelling count every call; if a test
+ * forces both for the same call, the verb on the queue wins (it names more). A forced completion code {@code 0} is
+ * performed, with its effects; any other is not, and a failed put is not a message put (decisions PC1, CD1). The reason
+ * code a test forces is read under the name the program gives its reason parameter ({@code reasonField}); the fields of
+ * the message descriptor ({@code MQMD-...}) a test gives are what the call leaves in the descriptor; other names of the
+ * detail (the buffer, the data length, under the program's names) are left to the program ({@link Answer#detail()}).
  */
 public final class MqCalls {
 
@@ -78,7 +89,7 @@ public final class MqCalls {
     /** CALL 'MQOPEN' USING hconn, MQOD, options, hobj, compcode, reason. */
     public Handled mqopen(int hconn, Mqod od, int options) {
         String queue = od.objectName.stripTrailing();
-        Optional<Responses.Forced> forced = task.responses().at("MQOPEN", queue);
+        Optional<Responses.Forced> forced = forced("MQOPEN", queue);
         Answer a = answer(forced, MqConstants.MQCC_OK, MqConstants.MQRC_NONE);
         if (a.compCode() != MqConstants.MQCC_OK) {
             return new Handled(a, MqConstants.MQHO_UNUSABLE_HOBJ);
@@ -92,9 +103,9 @@ public final class MqCalls {
     /** CALL 'MQGET' USING hconn, hobj, MQMD, MQGMO, buffer-length, buffer, data-length, compcode, reason. */
     public Got mqget(int hconn, int hobj, Mqmd md, Mqgmo gmo, int bufferLength) {
         String queue = queues.getOrDefault(hobj, "");
-        Optional<Responses.Forced> forced = task.responses().at("MQGET", queue);
-        Task.MessageArrived m = task.stimulus() instanceof Task.MessageArrived x && x.body() != null && !messageGot
-                && x.queue().stripTrailing().equals(queue) && open.contains(hobj) ? x : null;
+        Optional<Responses.Forced> forced = forced("MQGET", queue);
+        Task.MessageArrived m = task.stimulus() instanceof Task.MessageArrived x && x.body() != null && x.queue() != null
+                && !messageGot && x.queue().stripTrailing().equals(queue) && open.contains(hobj) ? x : null;
         int cc = m == null ? MqConstants.MQCC_FAILED : m.body().length() > bufferLength ? MqConstants.MQCC_WARNING : MqConstants.MQCC_OK;
         int rc = m == null ? MqConstants.MQRC_NO_MSG_AVAILABLE : cc == MqConstants.MQCC_WARNING ? MqConstants.MQRC_TRUNCATED_MSG_FAILED
                 : MqConstants.MQRC_NONE;
@@ -115,7 +126,7 @@ public final class MqCalls {
     /** CALL 'MQPUT' USING hconn, hobj, MQMD, MQPMO, buffer-length, buffer, compcode, reason. */
     public Answer mqput(int hconn, int hobj, Mqmd md, Mqpmo pmo, int bufferLength, String buffer) {
         String queue = queues.get(hobj);
-        Optional<Responses.Forced> forced = task.responses().at("MQPUT", queue == null ? "" : queue);
+        Optional<Responses.Forced> forced = forced("MQPUT", queue == null ? "" : queue);
         Answer a = answer(forced, queue == null ? MqConstants.MQCC_FAILED : MqConstants.MQCC_OK,
                 queue == null ? MqConstants.MQRC_HOBJ_ERROR : MqConstants.MQRC_NONE);
         if (a.compCode() == MqConstants.MQCC_OK && queue != null) {
@@ -125,15 +136,40 @@ public final class MqCalls {
         return a;
     }
 
+    /**
+     * CALL 'MQPUT1' USING hconn, MQOD, MQMD, MQPMO, buffer-length, buffer, compcode, reason
+     * ({@code COPAUA0C.cbl:758-766}): open the queue named in MQOD-OBJECTNAME, put one message, close it, in one call.
+     */
+    public Answer mqput1(int hconn, Mqod od, Mqmd md, Mqpmo pmo, int bufferLength, String buffer) {
+        String queue = od.objectName.stripTrailing();
+        Optional<Responses.Forced> forced = forced("MQPUT1", queue);
+        Answer a = answer(forced, MqConstants.MQCC_OK, MqConstants.MQRC_NONE);
+        if (a.compCode() == MqConstants.MQCC_OK) {
+            put.add(new Reply.Message(queue, buffer.substring(0, Math.min(bufferLength, buffer.length())), md.descriptor()));
+        }
+        md.set(a.detail());
+        return a;
+    }
+
     /** CALL 'MQCLOSE' USING hconn, hobj, options, compcode, reason. */
     public Handled mqclose(int hconn, int hobj, int options) {
-        Optional<Responses.Forced> forced = task.responses().at("MQCLOSE", queues.getOrDefault(hobj, ""));
+        Optional<Responses.Forced> forced = forced("MQCLOSE", queues.getOrDefault(hobj, ""));
         Answer a = answer(forced, MqConstants.MQCC_OK, MqConstants.MQRC_NONE);
         if (a.compCode() != MqConstants.MQCC_OK) {
             return new Handled(a, hobj);
         }
         open.remove(hobj);
         return new Handled(a, MqConstants.MQHO_UNUSABLE_HOBJ);
+    }
+
+    /**
+     * Announces one call in both spellings and returns what a test forces for it: the verb on the queue first, else
+     * {@code CALL} on the verb. Both are always asked, so that each spelling counts the occurrences of every call.
+     */
+    private Optional<Responses.Forced> forced(String verb, String queue) {
+        Optional<Responses.Forced> onQueue = task.responses().at(verb, queue);
+        Optional<Responses.Forced> onCall = task.responses().at("CALL", verb);
+        return onQueue.isPresent() ? onQueue : onCall;
     }
 
     /** The descriptor of a message received: the fields it carries; the identity fields it does not carry, as CMQMDV leaves them. */
@@ -160,7 +196,7 @@ public final class MqCalls {
 
     /** A completion code as a test gives it: a number, or MQCC-OK, MQCC-WARNING, MQCC-FAILED. */
     private static int compCode(String response) {
-        String r = response.strip().toUpperCase(java.util.Locale.ROOT).replace('_', '-');
+        String r = response.strip().toUpperCase(Locale.ROOT).replace('_', '-');
         return switch (r) {
             case "MQCC-OK" -> MqConstants.MQCC_OK;
             case "MQCC-WARNING" -> MqConstants.MQCC_WARNING;
