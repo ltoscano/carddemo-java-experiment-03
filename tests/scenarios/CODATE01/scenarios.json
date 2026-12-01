@@ -409,7 +409,7 @@
       "MQ-BUFFER-LENGTH": 1000,
       "body": {
        "length": 1000,
-       "prefix": "CICS RETRIEVE              RESP: 0000001600000007END  00  00000                                                  ",
+       "prefix": "CICS RETRIEVE              RESP: 0000001600000000END  00  00000                                                  ",
        "trailing_spaces": 887
       },
       "result": {
@@ -1109,7 +1109,7 @@
       "MQ-BUFFER-LENGTH": 1000,
       "body": {
        "length": 1000,
-       "prefix": "CICS RETRIEVE              RESP: 0000001600000007END  00  00000                                                  ",
+       "prefix": "CICS RETRIEVE              RESP: 0000001600000000END  00  00000                                                  ",
        "trailing_spaces": 887
       },
       "result": {
@@ -1376,7 +1376,7 @@
       "MQ-BUFFER-LENGTH": 1000,
       "body": {
        "length": 1000,
-       "prefix": "CICS RETRIEVE              RESP: 0000001600000007END  00  00000                                                  ",
+       "prefix": "CICS RETRIEVE              RESP: 0000001600000000END  00  00000                                                  ",
        "trailing_spaces": 887
       },
       "result": {
