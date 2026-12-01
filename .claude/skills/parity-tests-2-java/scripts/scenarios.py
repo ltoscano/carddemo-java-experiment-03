@@ -272,6 +272,52 @@ def normalize(a):
     return 1 if bad else 0
 
 
+def defaults(a):
+    """What a program's scenarios take for granted, written into them. The author of the scenarios sometimes states
+    in prose what a field holds when a scenario does not give it (codex-answer.md: "omitted commarea fields have
+    INITIALIZE values, except ..."). Nothing reads prose: this command reads tests/scenarios/<PROGRAM>/given-defaults.json
+    (written from that prose, with its line as `source`) and adds to the `given.commarea` of every scenario that has
+    one each field it does not give: the INITIALIZE value of every elementary field of the layouts named under
+    `initialize` (spaces, zeros; fields inside an OCCURS, redefinitions, FILLER and the names under `leave` are not
+    touched), then the `values` stated. A field a scenario gives is never changed. --verify changes nothing and fails
+    if a scenario lacks a field."""
+    lay = json.load(open(a.layouts))['records']
+    changed = lacking = programs = 0
+    for f in sorted(glob.glob(os.path.join(a.out, 'scenarios', '*', 'given-defaults.json'))):
+        d = json.load(open(f)); prog = f.split(os.sep)[-2]; c = d.get('commarea') or {}
+        extra = set(d) - {'source', 'commarea'} | set(c) - {'initialize', 'leave', 'values'}
+        if extra or not d.get('source'):
+            sys.exit(f"defaults: {f}: keys are source and commarea {{initialize, leave, values}}; found {sorted(extra) or 'no source'}")
+        want = {}
+        for rec in c.get('initialize', []):
+            if rec not in lay:
+                sys.exit(f'defaults: {f}: {rec} is not a record of {a.layouts}')
+            for x in lay[rec]['fields']:
+                if x['kind'] == 'group' or x['name'] == 'FILLER' or x.get('redefines') or x['occurs'] != 1 or x['in_occurs'] != 1 or x['name'] in c.get('leave', []):
+                    continue
+                want[x['name']] = ' ' * x['length'] if x['kind'] == 'alnum' else '0' * x['digits'] if x['kind'] == 'zoned' else '0'
+        want.update(c.get('values', {}))
+        path = os.path.join(os.path.dirname(f), 'scenarios.json'); doc = json.load(open(path)); n = 0
+        for sc in doc.get('scenarios', []):
+            g = (sc.get('given') or {}).get('commarea')
+            if isinstance(g, dict):
+                for k, v in want.items():
+                    if k not in g:
+                        n += 1
+                        if not a.verify:
+                            g[k] = v
+        programs += 1
+        if a.verify:
+            lacking += n
+        elif n:
+            changed += n
+            with open(path, 'w') as fh:
+                fh.write(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
+        print(f"defaults: {prog}: {len(want)} fields taken for granted ({d['source']}); {n} values {'missing' if a.verify else 'added'}")
+    print(f"defaults: {programs} programs state a convention; " + (f'{lacking} values missing' if a.verify else f'{changed} values added'))
+    return 1 if a.verify and lacking else 0
+
+
 def ask_one(d, model):
     prog = os.path.basename(d)
     if os.path.exists(os.path.join(d, 'scenarios.json')):
@@ -490,15 +536,17 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
     for name, opts in (('prompts', ('--legacy', '--cards', '--screens', '--references', '--template', '--out')), ('ask', ('--out',)),
                        ('check', ('--legacy', '--cards', '--screens-json', '--stores', '--out')), ('coverage', ('--legacy', '--cards', '--out')),
-                       ('normalize', ('--template', '--out'))):
+                       ('normalize', ('--template', '--out')), ('defaults', ('--out', '--layouts'))):
         s = sub.add_parser(name)
         for o in opts:
             s.add_argument(o, required=True)
         if name in ('ask', 'normalize'):
             s.add_argument('--program', action='append'); s.add_argument('--all', action='store_true')
             s.add_argument('--parallel', type=int, default=8); s.add_argument('--model')
+        if name == 'defaults':
+            s.add_argument('--verify', action='store_true')
     a = ap.parse_args()
-    return {'prompts': prompts, 'ask': ask, 'check': check, 'coverage': coverage, 'normalize': normalize}[a.cmd](a)
+    return {'defaults': defaults, 'prompts': prompts, 'ask': ask, 'check': check, 'coverage': coverage, 'normalize': normalize}[a.cmd](a)
 
 
 if __name__ == '__main__':
