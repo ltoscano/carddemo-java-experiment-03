@@ -105,7 +105,8 @@ const MAIN = { type: 'object', required: ['green', 'run'], properties: { green: 
 // main is checked once per wave, after the last merge: each merge used to wait twelve minutes for a run the next merge cancels
 const mainGreen = (n) => agent(
   `Two steps, in this order. FIRST run "gh run list --branch main --limit 1 --json databaseId,status,conclusion,headSha"; if its status is not "completed", `
-  + `run "gh run watch <databaseId> --exit-status" and wait for it to end, then run the first command again. `
+  + `run "gh run watch <databaseId> --exit-status" and wait for it to end, however long it takes (with several pull requests in the queue it can take half an hour: `
+  + `if the command returns before the run has ended, run it again; never answer while the status is not "completed"), then run the first command again. `
   + `THEN return green (true only if conclusion is "success") and run (the databaseId and the first seven characters of headSha).`,
   { label: `main after wave ${n}`, phase: 'Review', schema: MAIN, model: MODEL, effort: 'low' })
 

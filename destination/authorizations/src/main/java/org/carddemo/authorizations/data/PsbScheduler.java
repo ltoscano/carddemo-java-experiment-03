@@ -1,0 +1,74 @@
+package org.carddemo.authorizations.data;
+
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.carddemo.sharedcore.uow.UnitOfWork;
+
+/**
+ * EXEC DLI SCHD and TERM of one online task on DBPAUTP0 ({@link Dbpautp0#online}). The three online programs that
+ * call DL/I schedule PSBPAUTB, and if it is scheduled already (TC) terminate and schedule again
+ * ({@code cbl/COPAUS0C.cbl:1002-1014}, {@code COPAUS1C.cbl:575-587}, {@code COPAUA0C.cbl:293-305}).
+ *
+ * <p>From IBM's documentation of DL/I under CICS, not verified by execution (decision A4 of the pull request): a PSB
+ * stays scheduled until TERM or a syncpoint of the task; TERM is itself a syncpoint, so it commits the unit of work
+ * of the task; a syncpoint (EXEC CICS SYNCPOINT, with or without ROLLBACK) releases the PSB and its position, and a
+ * DL/I call made then answers {@link DliStatus#NOT_SCHEDULED}. The program tells this class of its syncpoints with
+ * {@link #syncpointTaken()}, right after it commits or rolls back the task's unit of work. One instance per task, as
+ * the task has one scheduled PSB at most.
+ */
+public final class PsbScheduler {
+
+    private final DataSource database;
+    private final UnitOfWork unitOfWork;
+    private DliPcb pcb;
+
+    PsbScheduler(DataSource database, UnitOfWork unitOfWork) {
+        this.database = database;
+        this.unitOfWork = unitOfWork;
+        this.pcb = DliPcb.unscheduled(database);
+    }
+
+    /**
+     * {@code EXEC DLI SCHD PSB(name) NODHABEND}: {@link DliStatus#OK} and a new PCB with no position;
+     * {@link DliStatus#ALREADY_SCHEDULED} if a PSB is scheduled in the task (it stays scheduled, with its position);
+     * {@link DliStatus#CANNOT_SCHEDULE} for a name that is not a PSB of DBPAUTP0.
+     */
+    public String schedule(String psbName) {
+        if (pcb.scheduled()) {
+            return DliStatus.ALREADY_SCHEDULED;
+        }
+        Optional<Dbpautp0.Psb> psb = Dbpautp0.Psb.named(psbName);
+        if (psb.isEmpty()) {
+            return DliStatus.CANNOT_SCHEDULE;
+        }
+        pcb = new DliPcb(database, psb.get());
+        return DliStatus.OK;
+    }
+
+    /** {@code EXEC DLI TERM}: a syncpoint (the unit of work of the task is committed) that releases the PSB. */
+    public String terminate() {
+        if (pcb.scheduled()) {
+            unitOfWork.commit();
+            pcb.release();
+        }
+        return DliStatus.OK;
+    }
+
+    /** The program took a syncpoint (EXEC CICS SYNCPOINT [ROLLBACK]): the PSB is released, its position lost. */
+    public void syncpointTaken() {
+        pcb.release();
+    }
+
+    /** Whether a PSB is scheduled now. */
+    public boolean scheduled() {
+        return pcb.scheduled();
+    }
+
+    /**
+     * The database PCB of the PSB scheduled ({@code USING PCB(PAUT-PCB-NUM)}, PCB 1), or, when none is, a PCB whose
+     * calls answer {@link DliStatus#NOT_SCHEDULED}.
+     */
+    public DliPcb pcb() {
+        return pcb;
+    }
+}
