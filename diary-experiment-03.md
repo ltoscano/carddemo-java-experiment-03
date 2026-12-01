@@ -1955,3 +1955,24 @@ Answers recorded as given, with their limits:
 - **M72 merged** (pull request #113, `method`, checks green). **Wave 6 launched by the loop**: one wave, at
   most six units, two programs per context. First trial of several programs of one context at once and of
   six agents building together on the 8 GB of the Docker VM.
+
+### Wave 6 by the loop: six units, two programs per context (1 December)
+
+- **Run `wf_a55a20e8-1b7`**, 16:40 to 17:57 UTC (77 minutes), fifteen agents, none failed, no action of the
+  user. **15 programs translated, 36 units done of 73.** Measured: **33.72 USD** (the loop read 33.70).
+- `next-wave` (1.35 USD) opened six: #11 (description to rewrite), #48 `data-authorizations`, #18 COUSR03C
+  and #19 COUSR02C (both `users`), #23 CBSTM03B and #24 CBACT01C (both `accounts`).
+- Implemented at once: #48 (11.40 USD, 40 minutes: DL/I access to the IMS segments and two SQL statements,
+  19 integration tests), #24 CBACT01C with the assembler routine COBDATFT (3.64), #19 COUSR02C (3.52, 33 of
+  33 scenarios), #11 (2.53); #23 stopped after 3 minutes (2.03), #18 stopped at 20 of 21 scenarios (2.37).
+- Reviewed in turn (6.01 USD for six): four merged; two stops confirmed (M74).
+- **Two programs per context**: no conflict at merge. **Six agents at once**: no failure; the units took
+  about as long as with four.
+- Measures attached to eleven files; the two stopped agents left none on `main` (4.40 USD in the total).
+- **By this session after the run**: DU1 made (pull request #117). The loop said `main` was not green; it
+  was still running after ten minutes of watching (queue of GitHub with six pull requests): to correct in
+  the loop, "not ended" is not "red".
+- **Four waves by the loop**: 105, 82, 92, 77 minutes; 22.44, 31.55, 41.09, 33.72 USD; 13 units merged of
+  18; every stop justified. Since the loop started: from 10 to 15 programs, from 25 to 36 units.
+- Owed: AUR2 (six scenarios of CBPAUP0C, with a council); the shared unit of SBR1 (next wave); the metrics
+  files of agents that stopped; the loop's reading of a run still in progress.
