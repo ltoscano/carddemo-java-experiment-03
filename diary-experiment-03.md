@@ -2102,3 +2102,22 @@ Answers recorded as given, with their limits:
   of the Docker machine; the same base and the shared parts), and the change from wave 8 (up to three waves in a
   row, the loop stops only when a correction is needed; six units per wave, two programs per context). Recorded as
   given, to be checked on the sources when the section is written.
+
+### The council on IMS in CBPAUP0C, and a limit it uncovered (2 Dec, about 00:50 local)
+
+- Codex answered in 333 s (205,961 tokens), with IBM's sentences quoted. It confirmed AU3 (position lost after
+  CHKP), amended AU2 (the refused delete does not come back to an EXEC DLI program as DJ: abend U1041 and backout),
+  and found two more scenarios concerned (eight, not six). Record: `tests/scenarios/CBPAUP0C/council-aur2/`, pull
+  request #126 (`method`, record only). Decision AUR3.
+- **What I found while preparing the correction, and had not seen before**: none of the eight scenarios runs
+  today. The harness cannot set up scenarios whose data are segments of the hierarchical database
+  (`tests/cannot-set-up.json`, written at step 6 when that store had no tables): CBPAUP0C 23 of 26, PAUDBUNL 15 of
+  15, PAUDBLOD 16 of 18, DBUNLDGS 6 of 8, and a third to a half of the online authorization programs. The issues
+  say it honestly ("26, of which 3 can be run") and the reviews repeated it, but nobody had drawn the consequence:
+  the authorizations module is the least judged part of the migration. For the paper: a number to show next to
+  "translated", and the reason (the store came late, the harness was not extended when it came).
+- Decided (AUR3): rewrite nothing now; drop the hold on #53; a shared unit for the command-level rule (U1041) to
+  be cut by `next-wave`; the harness for the hierarchical store, then the eight scenarios, owed by this session
+  before the migration is called finished. My earlier plan (rewrite six scenarios tonight) was wrong on the facts:
+  the proof it needed could not exist.
+- Wave 8 is running (launched 23:28Z). Pull request #125 still in GitHub's queue.
