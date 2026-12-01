@@ -2080,3 +2080,20 @@ Answers recorded as given, with their limits:
   end at all. Two web searches on IBM's documentation agree with AU2 and AU3 in substance (status table: DJ, "no
   preceding successful GHU or GHN call"); the exact sentences are left to the council.
 - The user asked whether waves run one or two at a time. Answer: one wave at a time (six agents fill the 8 GB of the Docker VM, and two waves would start from the same `main` and want the same units), but the loop is launched with `maxWaves: 3` from wave 8 on, so that a wave with no stop that needs a `method` change is followed by the next without waiting for this session.
+
+### Wave 7 closed, wave 8 launched (2 Dec, about 00:45 local)
+
+- Wave 7 (run `wf_094e2ccb-d53`): 85 minutes, 15 agents, 32.54 USD (`run_metrics.py session-agents`). Six units
+  opened by `next-wave` (20 minutes, of which most waiting for the run of `main` after the merge of #118): the
+  shared unit #119 `shared-batch-api-input` (SBR1, cut by the wave itself) and five programs. Four merged (#119,
+  #51 DBUNLDGS, #20 COUSR00C, #31 COTRN01C), two stopped with a stop the review confirmed: #50 PAUDBUNL (a shared
+  part is missing: DL/I calls are not announced to the forced answers; PDR1, seven programs need it) and #37
+  COTRN00C (defect of the scenarios, TLR1). 19 of 44 programs translated. `main` green after the wave (the loop
+  waited 17 minutes for it and read it right this time).
+- New tool `tools/attach_wave.py`: maps each agent of a run to its metrics file and attaches tokens and cost from
+  the transcript; written because this is now done after every wave. Wave 7: 11 files attached (25.60 USD), 4
+  agents without a file (6.94 USD: the two stopped agents, whose files are on their branches, and the two service
+  steps of the loop).
+- Wave 8 launched on the user's standing word (M77): `{"maxWaves":3,"maxUnits":6,"perContext":2,"model":"opus"}`.
+  Pull request #125 (TLR1) still waits for its checks in GitHub's queue; when green it is merged and COTRN00C is
+  opened as a pull request by this session.
