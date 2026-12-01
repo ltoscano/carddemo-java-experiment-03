@@ -1976,3 +1976,5 @@ Answers recorded as given, with their limits:
   18; every stop justified. Since the loop started: from 10 to 15 programs, from 25 to 36 units.
 - Owed: AUR2 (six scenarios of CBPAUP0C, with a council); the shared unit of SBR1 (next wave); the metrics
   files of agents that stopped; the loop's reading of a run still in progress.
+- The user asked where things stand; summary given in the reply (15 of 44 programs, 36 of 73 units, ten can
+  be opened, pull request #117 and the run of `main` still in progress on GitHub).
