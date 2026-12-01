@@ -1882,3 +1882,30 @@ Answers recorded as given, with their limits:
 - **Wave 4 launched by the loop** at 12:40 UTC: run `wf_baf9d0e3-855`, one wave, at most four units, no
   spending limit, agents on `opus`. It is the first trial of the corrections of M69 (cost read after the
   command, `main` checked once per wave, no checks for record-only pushes).
+
+### Wave 4 by the loop: result (1 December)
+
+- **Run `wf_baf9d0e3-855`**, 12:40 to 14:03 UTC (82 minutes, 105 for wave 3), eleven agents, none failed,
+  no action of the user. `main` green: **11 programs translated, 28 units done of 72**.
+- `next-wave` (2.73 USD) cut the shared unit asked by the stop of #11, `shared-sql-statement` (#102), and
+  opened with it #46 `loader-db2-sample-rows`, #10 CODATE01 (first program of the MQ side, released by M64)
+  and #6 COCRDUPC (1560 lines).
+- Implemented at once: #102 (8.81 USD, pull request #105: statement atomicity by savepoint, SQLCODE mapping,
+  found by running that PostgreSQL answers ON DELETE RESTRICT with 23001); #46 (3.77, #103); #6 COCRDUPC
+  (7.63, #104: 47 of 47 scenarios); #10 CODATE01, which stopped at 9 of 10 scenarios (3.78).
+- Reviewed in turn: three merged (1.31, 0.82, 0.94 USD); the stop of #10 confirmed as a defect of the
+  harness (0.95): a scenario lists a failed MQPUT among the messages, and the harness counts it as a message
+  put (CD1); four runnable scenarios of two programs concerned. The loop stopped on it, as it must:
+  `stopped_because: a change of the method is owed`.
+- **The corrections of M69 held**: the cost was read (31.52 USD reported by the loop, 31.55 by this session
+  afterwards); each review took 100 to 155 s (14 to 25 minutes in wave 3); `main` was checked once (10
+  minutes); record-only pushes started no checks. Measures attached to the ten metrics files; the stopped
+  agent of #10 again left its note only on its branch.
+- Where the 82 minutes went: opening the wave 22 (of which waiting for a run of `main` started by this
+  session's own change of the tools), implementing 41, reviewing 9, checking `main` 10.
+- Total of wave 4: 31.55 USD for four units, one of 1560 lines and one shared unit of 8.81.
+- After the run, by this session: #11 relabelled `ready` with "May go on" (what it lacked, #102, is merged);
+  `next-wave` now does this itself for stopped units whose blocker is merged; the change of the method for
+  CD1 and CD2 written (an item that records a failed call is not a message put; the RESP2 text of three
+  scenarios as the source writes it, `CODATE01.cbl:151` moves a field to itself), with its proof, being tried
+  with the translation of CODATE01 on top.
