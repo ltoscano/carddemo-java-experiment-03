@@ -1760,3 +1760,7 @@ Answers recorded as given, with their limits:
   the run of `main` to end before opening.
 - The user started `/implement-issue-2-java 92` again (the unit resumes on its branch). Next for him:
   `/review-unit` when it ends; then, once LR1 is merged and COCRDLIC is in, wave 3 is the trial of the loop.
+- The user asked why the loop might stop. Answer given, with what the two waves by hand show: of 16 units
+  worked since the pilot closed, 4 stopped at least once, and 3 of those stops needed a change of what
+  judges the agents (the task contract, the scenario defaults) or of a test; the loop is built to stop on
+  exactly those, so at first it is expected to stop about once a wave.
