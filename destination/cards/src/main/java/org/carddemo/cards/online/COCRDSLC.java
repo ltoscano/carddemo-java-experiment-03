@@ -190,8 +190,8 @@ public final class COCRDSLC implements OnlineProgram {
             } else if (pgmEnter() && carddemoCommarea.is(CardDemoCommarea.CDEMO_FROM_PROGRAM, LIT_CCLISTPGM)) {
                 // COMING FROM CREDIT CARD LIST SCREEN, SELECTION CRITERIA ALREADY VALIDATED
                 wsInputFlag = "0";
-                ccWorkArea.moveToCcAcctIdN(displayDigits(CardDemoCommarea.CDEMO_ACCT_ID, CcWorkArea.CC_ACCT_ID_LENGTH));
-                ccWorkArea.moveToCcCardNumN(displayDigits(CardDemoCommarea.CDEMO_CARD_NUM, CcWorkArea.CC_CARD_NUM_LENGTH));
+                ccWorkArea.moveToCcAcctIdN(carddemoCommarea.moveToDisplay(CardDemoCommarea.CDEMO_ACCT_ID, CcWorkArea.CC_ACCT_ID_LENGTH));
+                ccWorkArea.moveToCcCardNumN(carddemoCommarea.moveToDisplay(CardDemoCommarea.CDEMO_CARD_NUM, CcWorkArea.CC_CARD_NUM_LENGTH));
                 readData();
                 sendMap();
                 commonReturn();
@@ -275,13 +275,13 @@ public final class COCRDSLC implements OnlineProgram {
             if (eibcalenZero) {
                 wsInfoMsg = WS_PROMPT_FOR_INPUT;
             } else {
-                if (numericZero(CardDemoCommarea.CDEMO_ACCT_ID)) {
+                if (carddemoCommarea.equalsNumber(CardDemoCommarea.CDEMO_ACCT_ID, 0)) {
                     ccrdsla.move("ACCTSID", Text.lowValues(11));
                 } else {
                     ccrdsla.move("ACCTSID", ccWorkArea.ccAcctId);
                 }
 
-                if (numericZero(CardDemoCommarea.CDEMO_CARD_NUM)) {
+                if (carddemoCommarea.equalsNumber(CardDemoCommarea.CDEMO_CARD_NUM, 0)) {
                     ccrdsla.move("CARDSID", Text.lowValues(16));
                 } else {
                     ccrdsla.move("CARDSID", ccWorkArea.ccCardNum);
@@ -568,23 +568,6 @@ public final class COCRDSLC implements OnlineProgram {
         boolean fromTheList() {
             return carddemoCommarea.is(CardDemoCommarea.CDEMO_LAST_MAPSET, LIT_CCLISTMAPSET)
                     && carddemoCommarea.is(CardDemoCommarea.CDEMO_FROM_PROGRAM, LIT_CCLISTPGM);
-        }
-
-        /** {@code field = 0} on a PIC 9 field of the commarea: it holds a number, and that number is zero. */
-        boolean numericZero(String field) {
-            return carddemoCommarea.isNumeric(field) && carddemoCommarea.number(field).signum() == 0;
-        }
-
-        /**
-         * The text a numeric MOVE from a PIC 9(n) field of the commarea gives a PIC 9(n) field: its digits with leading
-         * zeros; what the field holds unchanged when it is not a number.
-         */
-        String displayDigits(String field, int length) {
-            if (!carddemoCommarea.isNumeric(field)) {
-                return carddemoCommarea.get(field);
-            }
-            String digits = carddemoCommarea.number(field).toBigInteger().abs().toString();
-            return digits.length() >= length ? digits.substring(digits.length() - length) : "0".repeat(length - digits.length()) + digits;
         }
 
         /** {@code field = SPACES OR LOW-VALUES}. */
