@@ -1,8 +1,14 @@
 package org.carddemo.sharedcore.file.table;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import javax.sql.DataSource;
 import org.carddemo.sharedcore.codec.ColumnText;
@@ -34,6 +40,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * <p>READ UPDATE holds one record: a second READ UPDATE replaces the hold, and REWRITE or DELETE of another key than
  * the one held is INVALID_REQUEST (decision U6). Through an alternate path a program reads and browses only: no
  * program of the legacy updates through one (decision K8), and such an update is refused.
+ *
+ * <p>WRITE and REWRITE store a null value as NULL: the loader keeps a numeric field that is LOW-VALUES as NULL
+ * (decision D15; TRAN-AMT, TRAN-CAT-CD, TRAN-MERCHANT-ID of the low-values record of the transaction master, read as
+ * null by {@code api.Transaction}, decision TX3), and a READ gives the same record back. They refuse a number its
+ * column would change: more decimals than the scale of a {@code numeric(p,s)} column, or more integer digits than
+ * {@code p - s}. PostgreSQL would round the decimals half-up where a COBOL MOVE truncates them
+ * ({@code legacy/app/cbl/COBIL00C.cbl:224} moves ACCT-CURR-BAL, S9(10)V99, to TRAN-AMT, S9(9)V99, and loses the
+ * leading digit), so a translation that did not store its value through {@link org.carddemo.sharedcore.codec.Store}
+ * would drift silently (decision AR3). Precision and scale are read from the catalog of the database, that is from
+ * the migrations of the loader that made the table ({@code data/tables.json}), once per table.
  */
 public final class KeyedTable<K, R> implements KeyedFile<K, R> {
 
@@ -42,6 +58,13 @@ public final class KeyedTable<K, R> implements KeyedFile<K, R> {
     private final String name;
     private final FileBarrier barrier;
     private List<Object> held;
+
+    /** Precision and scale of a {@code numeric(p,s)} column. */
+    private record Numeric(int precision, int scale) {
+    }
+
+    /** The numeric columns of each table, by {@code schema.table}: the schema is the product's, made once by the loader. */
+    private static final Map<String, Map<String, Numeric>> NUMERIC_COLUMNS = new ConcurrentHashMap<>();
 
     /**
      * @param name    the name the program uses for the file: the DD name of a batch step (CARDFILE), the CICS file
@@ -178,7 +201,7 @@ public final class KeyedTable<K, R> implements KeyedFile<K, R> {
         }
         t.key().normalize(t.keyOf().apply(record));
         List<String> columns = new ArrayList<>(t.columns());
-        List<Object> args = new ArrayList<>(List.of(values(record)));
+        List<Object> args = new ArrayList<>(Arrays.asList(values(record)));
         if (t.fillerOnWrite() != null) {
             columns.add(TableLayout.FILLER);
             args.add(t.fillerOnWrite());
@@ -189,32 +212,82 @@ public final class KeyedTable<K, R> implements KeyedFile<K, R> {
         return n == 1 ? FileCondition.NORMAL : FileCondition.DUPLICATE_KEY;
     }
 
+    /**
+     * The values of a record for its columns, as WRITE and REWRITE store them: text through {@link ColumnText}, null
+     * as it is (NULL), a number checked against its column and passed untouched.
+     */
     private Object[] values(R record) {
         Object[] v = t.values().apply(record).clone();
         if (v.length != t.columns().size()) {
             throw new IllegalArgumentException(t.table() + ": " + v.length + " values for " + t.columns().size() + " columns");
         }
+        Map<String, Numeric> numeric = numericColumns();
         for (int i = 0; i < v.length; i++) {
             if (v[i] instanceof String s) {
                 v[i] = ColumnText.toColumn(s);
+            } else if (v[i] != null && numeric.containsKey(t.columns().get(i))) {
+                fits(t.columns().get(i), numeric.get(t.columns().get(i)), v[i]);
             }
         }
         return v;
     }
 
-    /** STARTBR / START on the primary key; the answer of STARTBR is {@link TableBrowse#started()}. */
+    private Map<String, Numeric> numericColumns() {
+        return NUMERIC_COLUMNS.computeIfAbsent(t.table(), table -> {
+            String[] name = table.split("\\.", 2);
+            Map<String, Numeric> out = new HashMap<>();
+            jdbc.query("SELECT column_name, numeric_precision, numeric_scale FROM information_schema.columns"
+                    + " WHERE table_schema = ? AND table_name = ? AND data_type = 'numeric' AND numeric_precision IS NOT NULL",
+                    rs -> {
+                        out.put(rs.getString(1), new Numeric(rs.getInt(2), rs.getInt(3)));
+                    }, name[0], name[1]);
+            return Map.copyOf(out);
+        });
+    }
+
+    /** Refuses a number that {@code numeric(precision, scale)} would round or could not hold (decision AR3). */
+    private void fits(String column, Numeric type, Object value) {
+        BigDecimal n = switch (value) {
+            case BigDecimal d -> d;
+            case BigInteger b -> new BigDecimal(b);
+            case Long l -> BigDecimal.valueOf(l);
+            case Integer i -> BigDecimal.valueOf(i);
+            case Short s -> BigDecimal.valueOf(s);
+            default -> throw new IllegalArgumentException(t.table() + "." + column + " is numeric(" + type.precision() + ","
+                    + type.scale() + "), not " + value.getClass().getName());
+        };
+        String what = t.table() + "." + column + " is numeric(" + type.precision() + "," + type.scale() + "): " + n.toPlainString();
+        if (n.signum() != 0 && n.stripTrailingZeros().scale() > type.scale()) {
+            throw new IllegalArgumentException(what + " has more decimals than the column, which would round them where a"
+                    + " COBOL MOVE truncates: store it through Store first (decision AR3)");
+        }
+        if (n.precision() - n.scale() > type.precision() - type.scale()) {
+            throw new IllegalArgumentException(what + " has more integer digits than the column holds: store it through"
+                    + " Store first (decision AR3)");
+        }
+    }
+
+    /**
+     * STARTBR / START on the primary key; the answer of STARTBR is {@link TableBrowse#started()}. A key of HIGH-VALUES
+     * in every byte ({@link org.carddemo.sharedcore.codec.Text#highValues}) positions the browse at the end of the
+     * file, whatever the mode, for READPREV to return the last record ({@link TableBrowse}: the CICS reference cited
+     * there; {@code legacy/app/cbl/COTRN02C.cbl:444-447} reads the last transaction so).
+     */
     @Override
     public TableBrowse<R> startBrowse(K key, StartMode mode) {
+        if (t.key().isHighValues(key)) {
+            return new TableBrowse<>(jdbc, t, openness(name), primaryOrder(), "TRUE", new Object[0], TableBrowse.Origin.END);
+        }
         List<Object> values = t.key().toColumns(key);
         String start = mode == StartMode.EQUAL ? t.key().equalToParameters()
                 : "(" + String.join(", ", t.key().orderOfColumns()) + ") >= (" + String.join(", ", t.key().orderOfParameters()) + ")";
-        return new TableBrowse<>(jdbc, t, openness(name), primaryOrder(), start, values.toArray(), false);
+        return new TableBrowse<>(jdbc, t, openness(name), primaryOrder(), start, values.toArray(), TableBrowse.Origin.KEY);
     }
 
     /** Every record in key order from the first; nothing qualifying is END_OF_FILE, as a sequential READ of an empty file. */
     @Override
     public TableBrowse<R> browseFromTheFirst() {
-        return new TableBrowse<>(jdbc, t, openness(name), primaryOrder(), "TRUE", new Object[0], true);
+        return new TableBrowse<>(jdbc, t, openness(name), primaryOrder(), "TRUE", new Object[0], TableBrowse.Origin.FIRST);
     }
 
     private TableBrowse.Order primaryOrder() {
@@ -275,10 +348,12 @@ public final class KeyedTable<K, R> implements KeyedFile<K, R> {
             return FileResult.of(rows.size() > 1 ? FileCondition.DUPLICATE_ALTERNATE_KEY : FileCondition.NORMAL, rows.get(0));
         }
 
+        /** STARTBR on the alternate key; a key of HIGH-VALUES positions at the end, as on the primary key. */
         @Override
         public TableBrowse<R> startBrowse(A key, StartMode mode) {
-            List<Object> values = index.key().toColumns(key);
-            String start = mode == StartMode.EQUAL ? index.key().equalToParameters()
+            boolean atTheEnd = index.key().isHighValues(key);
+            List<Object> values = atTheEnd ? List.of() : index.key().toColumns(key);
+            String start = atTheEnd ? "TRUE" : mode == StartMode.EQUAL ? index.key().equalToParameters()
                     : "(" + String.join(", ", index.key().orderOfColumns()) + ") >= (" + String.join(", ", index.key().orderOfParameters()) + ")";
             List<String> ofColumns = new ArrayList<>(index.key().orderOfColumns());
             ofColumns.add(TableLayout.SEQUENCE);
@@ -289,7 +364,8 @@ public final class KeyedTable<K, R> implements KeyedFile<K, R> {
                 position.add(rs.getLong(TableLayout.SEQUENCE));
                 return position;
             }, index.key()::fromRow);
-            return new TableBrowse<>(jdbc, t, openness(pathName), order, start, values.toArray(), false);
+            return new TableBrowse<>(jdbc, t, openness(pathName), order, start, values.toArray(),
+                    atTheEnd ? TableBrowse.Origin.END : TableBrowse.Origin.KEY);
         }
 
         private UnsupportedOperationException notUsed() {

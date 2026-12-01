@@ -6,13 +6,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import javax.sql.DataSource;
 import org.carddemo.sharedcore.codec.ColumnText;
 import org.carddemo.sharedcore.compare.Comparators;
-import org.carddemo.sharedcore.file.FileBarrier;
+import org.carddemo.sharedcore.testing.InMemoryFileBarrier;
 import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -81,23 +79,7 @@ final class TestDatabase {
         }
     }
 
-    /** CEMT SET FIL(...) CLO / OPE, in memory: the barrier of decision S5 as the programs see it. */
-    static final class Barrier implements FileBarrier {
-        private final Set<String> closed = new HashSet<>();
-
-        @Override
-        public boolean isOpenForOnline(String fileName) {
-            return !closed.contains(fileName);
-        }
-
-        @Override
-        public void close(String fileName) {
-            closed.add(fileName);
-        }
-
-        @Override
-        public void open(String fileName) {
-            closed.remove(fileName);
-        }
+    /** CEMT SET FIL(...) CLO / OPE, in memory: the one of the shared core, under the name the tests of this module use. */
+    static final class Barrier extends InMemoryFileBarrier {
     }
 }

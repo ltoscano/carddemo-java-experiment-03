@@ -11,15 +11,13 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import javax.sql.DataSource;
 import org.carddemo.sharedcore.codec.CodePage;
-import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.FileCondition;
 import org.carddemo.sharedcore.file.FileResult;
 import org.carddemo.sharedcore.file.StartMode;
+import org.carddemo.sharedcore.testing.InMemoryFileBarrier;
 import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,23 +41,7 @@ class UserSecurityFileIT {
     static DataSource database;
     static JdbcClient sql;
 
-    final Set<String> closed = new HashSet<>();
-    final FileBarrier barrier = new FileBarrier() {
-        @Override
-        public boolean isOpenForOnline(String fileName) {
-            return !closed.contains(fileName);
-        }
-
-        @Override
-        public void close(String fileName) {
-            closed.add(fileName);
-        }
-
-        @Override
-        public void open(String fileName) {
-            closed.remove(fileName);
-        }
-    };
+    final InMemoryFileBarrier barrier = new InMemoryFileBarrier();
     UserSecurityFile usrsec;
 
     @BeforeAll

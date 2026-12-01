@@ -13,18 +13,17 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import org.carddemo.sharedcore.codec.ColumnText;
+import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.compare.Comparators;
 import org.carddemo.sharedcore.file.Browse;
-import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.FileCondition;
 import org.carddemo.sharedcore.file.FileResult;
 import org.carddemo.sharedcore.file.KeyedFile;
 import org.carddemo.sharedcore.file.StartMode;
 import org.carddemo.sharedcore.file.table.TableLayout.AlternateIndex;
+import org.carddemo.sharedcore.testing.InMemoryFileBarrier;
 import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,29 +77,30 @@ class KeyedTableIT {
             (rs, i) -> new Tran(text(rs.getString(1)), text(rs.getString(13))),
             t -> new Object[] {t.id(), "01", 1, "", "", BigDecimal.ZERO, 0, "", "", "", "", "", t.processedAt()}, spaces(20));
 
+    /**
+     * TRAN-RECORD with its three numeric fields ({@code legacy/app/cpy/CVTRA05Y.cpy:7,10,11}: TRAN-CAT-CD 9(04),
+     * TRAN-AMT S9(09)V99, TRAN-MERCHANT-ID 9(09)), null where the field is LOW-VALUES (decisions D15, TX3).
+     */
+    record TranNumbers(String id, Integer category, BigDecimal amount, Long merchant, String processedAt) {
+    }
+
+    static final TableLayout<String, TranNumbers> TRANSACT_NUMBERS = new TableLayout<>("transactions.transact",
+            TableKey.character("tran_id", 16), TranNumbers::id, null,
+            List.of("tran_id", "tran_type_cd", "tran_cat_cd", "tran_source", "tran_desc", "tran_amt", "tran_merchant_id",
+                    "tran_merchant_name", "tran_merchant_city", "tran_merchant_zip", "tran_card_num", "tran_orig_ts", "tran_proc_ts"),
+            (rs, i) -> new TranNumbers(text(rs.getString(1)), rs.getObject(3) == null ? null : rs.getInt(3), rs.getBigDecimal(6),
+                    rs.getObject(7) == null ? null : rs.getLong(7), text(rs.getString(13))),
+            t -> new Object[] {t.id(), "01", t.category(), "", "", t.amount(), t.merchant(), "", "", "", "", "", t.processedAt()},
+            spaces(20));
+
     static final String LOW_VALUES_8 = "\u0000".repeat(8);
 
-    final Set<String> closed = new HashSet<>();
-    final FileBarrier barrier = new FileBarrier() {
-        @Override
-        public boolean isOpenForOnline(String fileName) {
-            return !closed.contains(fileName);
-        }
-
-        @Override
-        public void close(String fileName) {
-            closed.add(fileName);
-        }
-
-        @Override
-        public void open(String fileName) {
-            closed.remove(fileName);
-        }
-    };
+    final InMemoryFileBarrier barrier = new InMemoryFileBarrier();
 
     KeyedTable<String, User> users;
     KeyedTable<CatKey, CatBalance> balances;
     KeyedTable<String, Tran> transactions;
+    KeyedTable<String, TranNumbers> numbers;
 
     @BeforeEach
     void empty() {
@@ -108,6 +108,7 @@ class KeyedTableIT {
         users = new KeyedTable<>(ProductDatabase.dataSource(), USRSEC, "USRSEC", barrier);
         balances = new KeyedTable<>(ProductDatabase.dataSource(), TCATBALF, "TCATBALF", null);
         transactions = new KeyedTable<>(ProductDatabase.dataSource(), TRANSACT, "TRANSACT", barrier);
+        numbers = new KeyedTable<>(ProductDatabase.dataSource(), TRANSACT_NUMBERS, "TRANSACT", null);
     }
 
     // ---- order of a character key
@@ -288,10 +289,10 @@ class KeyedTableIT {
         assertThat(equal.started()).isEqualTo(FileCondition.NOT_FOUND);
         users.write(new User("ADMIN002", ""));
         assertThat(equal.next()).as("a failed STARTBR is no browse").isEqualTo(FileResult.none(FileCondition.NOT_FOUND));
-        closed.add("USRSEC");
+        barrier.close("USRSEC");
         TableBrowse<User> whileClosed = users.startBrowse("ADMIN001", StartMode.EQUAL);
         assertThat(whileClosed.started()).isEqualTo(FileCondition.NOT_OPEN);
-        closed.clear();
+        barrier.open("USRSEC");
         assertThat(whileClosed.next()).isEqualTo(FileResult.none(FileCondition.NOT_OPEN));
     }
 
@@ -326,6 +327,147 @@ class KeyedTableIT {
             assertThat(id(b.next())).isEqualTo("USER0002");
             assertThat(id(b.next())).isEqualTo("USER0003");
         }
+    }
+
+    // ---- STARTBR with a key of HIGH-VALUES: at the end of the file (CICS TS 6.x API reference, STARTBR, RIDFLD)
+
+    /**
+     * {@code MOVE HIGH-VALUES TO SEC-USR-ID} then STARTBR ({@code legacy/app/cbl/COUSR00C.cbl:263}, :588-595): STARTBR
+     * is NORMAL and READPREV gives the last record, then the one before ("For VSAM, a full record id of X'FF's
+     * indicates that the browse is to be positioned at the end of the data set in preparation for a backwards browse
+     * using READPREV commands", https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-startbr). A change of direction
+     * returns the record last returned again, as from any other start.
+     */
+    @Test
+    void startbr_at_high_values_positions_at_the_end_and_readprev_gives_the_last_record_not_verified_by_execution() {
+        for (String id : List.of("USER0002", "USER0001", "USER0003")) {
+            users.write(new User(id, ""));
+        }
+        try (TableBrowse<User> b = users.startBrowse(Text.highValues(8), StartMode.GREATER_OR_EQUAL)) {
+            assertThat(b.started()).isEqualTo(FileCondition.NORMAL);
+            assertThat(id(b.previous())).isEqualTo("USER0003");
+            assertThat(id(b.previous())).isEqualTo("USER0002");
+            assertThat(id(b.next())).isEqualTo("USER0002");
+            assertThat(id(b.next())).isEqualTo("USER0003");
+            assertThat(b.next()).isEqualTo(FileResult.none(FileCondition.END_OF_FILE));
+        }
+    }
+
+    /**
+     * READNEXT right after STARTBR at HIGH-VALUES is NOTFND ("This may occur if the READNEXT command immediately
+     * follows a STARTBR command that specified the key of the last record in the data set (a complete key of
+     * X'FF's)", READNEXT, NOTFND, RESP2 80, https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-readnext); the
+     * browse stays at the end, and a READPREV after it still gives the last record.
+     */
+    @Test
+    void readnext_right_after_startbr_at_high_values_is_notfnd_and_the_browse_stays_at_the_end_not_verified_by_execution() {
+        users.write(new User("USER0001", ""));
+        users.write(new User("USER0002", ""));
+        try (TableBrowse<User> b = users.startBrowse(Text.highValues(8), StartMode.GREATER_OR_EQUAL)) {
+            assertThat(b.next()).isEqualTo(FileResult.none(FileCondition.NOT_FOUND));
+            assertThat(id(b.previous())).isEqualTo("USER0002");
+        }
+    }
+
+    /**
+     * On an empty file STARTBR at HIGH-VALUES is NORMAL (it positions, it does not search) and READPREV is ENDFILE:
+     * with the special 'last record' key, X'FF....', READPREV "reads the preceding record, or returns the ENDFILE
+     * condition if there is none" (CICS TS 5.5 Shared Data Tables Guide, p. 32, "Delete during browse"). This is what
+     * {@code legacy/app/cbl/COTRN02C.cbl:688-689} and {@code COBIL00C.cbl:487-488} expect of an empty transaction
+     * master (the next transaction is number 1), and what the scenarios add-first-transaction-with-negative-amount
+     * (COTRN02C) and lowercase-confirmation-first-transaction (COBIL00C) give. A key that is HIGH-VALUES only in part
+     * is an ordinary key: on an empty file, NOTFND.
+     */
+    @Test
+    void startbr_at_high_values_on_an_empty_file_is_normal_and_readprev_is_endfile_not_verified_by_execution() {
+        try (TableBrowse<User> b = users.startBrowse(Text.highValues(8), StartMode.GREATER_OR_EQUAL)) {
+            assertThat(b.started()).isEqualTo(FileCondition.NORMAL);
+            assertThat(b.previous()).isEqualTo(FileResult.none(FileCondition.END_OF_FILE));
+            assertThat(b.next()).isEqualTo(FileResult.none(FileCondition.NOT_FOUND));
+        }
+        try (TableBrowse<User> b = users.startBrowse(Text.highValues(4), StartMode.GREATER_OR_EQUAL)) {
+            assertThat(b.started()).as("padded with spaces: not HIGH-VALUES").isEqualTo(FileCondition.NOT_FOUND);
+        }
+        barrier.close("USRSEC");
+        assertThat(users.startBrowse(Text.highValues(8), StartMode.GREATER_OR_EQUAL).started()).isEqualTo(FileCondition.NOT_OPEN);
+    }
+
+    /**
+     * The same through an alternate index (the path of TRANSACT over TRAN-PROC-TS, X(26)): READPREV from the end gives
+     * the records in the reverse order of the path, the duplicates of a key last inserted first, with DUPKEY while
+     * the record after this one, in the direction of reading, has the same key (decisions S11, K7); on an empty file
+     * STARTBR is NORMAL and READPREV is ENDFILE.
+     */
+    @Test
+    void startbr_at_high_values_on_an_alternate_index_not_verified_by_execution() {
+        KeyedFile<String, Tran> byTime = transactions.alternatePath("TRANAIX", String.class);
+        try (Browse<Tran> b = byTime.startBrowse(Text.highValues(26), StartMode.GREATER_OR_EQUAL)) {
+            assertThat(((TableBrowse<Tran>) b).started()).isEqualTo(FileCondition.NORMAL);
+            assertThat(b.previous()).isEqualTo(FileResult.none(FileCondition.END_OF_FILE));
+        }
+        transactions.write(new Tran("1000000000000000", "T1"));
+        transactions.write(new Tran("3000000000000000", "T2"));
+        transactions.write(new Tran("2000000000000000", "T2"));
+        List<String> seen = new ArrayList<>();
+        try (Browse<Tran> b = byTime.startBrowse(Text.highValues(26), StartMode.GREATER_OR_EQUAL)) {
+            assertThat(b.next()).isEqualTo(FileResult.none(FileCondition.NOT_FOUND));
+            for (FileResult<Tran> r = b.previous(); r.record().isPresent(); r = b.previous()) {
+                seen.add(r.condition() + " " + r.record().get().id());
+            }
+        }
+        assertThat(seen).containsExactly("DUPLICATE_ALTERNATE_KEY 2000000000000000", "NORMAL 3000000000000000",
+                "NORMAL 1000000000000000");
+    }
+
+    // ---- WRITE and REWRITE: NULL for LOW-VALUES numerics, and the scale guard
+
+    /**
+     * The low-values record of the transaction master (decision D15: TRAN-CAT-CD, TRAN-AMT, TRAN-MERCHANT-ID are
+     * NULL, migration V4) written and rewritten through the table: NULL is stored and a READ gives the same record.
+     */
+    @Test
+    void write_and_rewrite_store_null_for_a_low_values_numeric_and_read_gives_it_back() {
+        TranNumbers lowValues = new TranNumbers("0000000000000000", null, null, null, "T0");
+        assertThat(numbers.write(lowValues)).isEqualTo(FileCondition.NORMAL);
+        assertThat(numbers.read("0000000000000000").record().orElseThrow()).isEqualTo(new TranNumbers("0000000000000000", null, null,
+                null, pad("T0", 26)));
+        assertThat(ProductDatabase.jdbc().queryForObject("SELECT count(*) FROM transactions.transact WHERE tran_cat_cd IS NULL"
+                + " AND tran_amt IS NULL AND tran_merchant_id IS NULL", Integer.class)).isEqualTo(1);
+        numbers.write(new TranNumbers("0000000000000001", 1, new BigDecimal("1.00"), 2L, "T1"));
+        assertThat(numbers.readForUpdate("0000000000000001").condition()).isEqualTo(FileCondition.NORMAL);
+        assertThat(numbers.rewrite(new TranNumbers("0000000000000001", null, null, null, "T1"))).isEqualTo(FileCondition.NORMAL);
+        assertThat(numbers.read("0000000000000001").record().orElseThrow()).isEqualTo(new TranNumbers("0000000000000001", null, null,
+                null, pad("T1", 26)));
+    }
+
+    /**
+     * Decision AR3. TRAN-AMT is S9(09)V99 ({@code CVTRA05Y.cpy:10}, {@code numeric(11,2)}): a third decimal would be
+     * rounded by PostgreSQL where a COBOL MOVE truncates, and ACCT-CURR-BAL, S9(10)V99 ({@code CVACT01Y.cpy:7}),
+     * moved to it loses its leading digit ({@code COBIL00C.cbl:224}): both are refused, naming the column, and nothing
+     * is written. TRAN-CAT-CD 9(04) and TRAN-MERCHANT-ID 9(09) hold no more digits. A value that fits is stored as
+     * it is, trailing zeros of a longer scale included (they change nothing).
+     */
+    @Test
+    void write_and_rewrite_refuse_a_number_its_column_would_change() {
+        String id = "0000000000000007";
+        assertThatThrownBy(() -> numbers.write(new TranNumbers(id, 1, new BigDecimal("12.345"), 1L, "T")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tran_amt");
+        assertThatThrownBy(() -> numbers.write(new TranNumbers(id, 1, new BigDecimal("1234567890.12"), 1L, "T")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tran_amt");
+        assertThatThrownBy(() -> numbers.write(new TranNumbers(id, 12345, BigDecimal.ONE, 1L, "T")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tran_cat_cd");
+        assertThatThrownBy(() -> numbers.write(new TranNumbers(id, 1, BigDecimal.ONE, 1234567890L, "T")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tran_merchant_id");
+        assertThat(numbers.read(id).condition()).as("nothing written").isEqualTo(FileCondition.NOT_FOUND);
+
+        assertThat(numbers.write(new TranNumbers(id, 9999, new BigDecimal("-999999999.99"), 999999999L, "T"))).isEqualTo(FileCondition.NORMAL);
+        assertThat(numbers.read(id).record().orElseThrow().amount()).isEqualTo(new BigDecimal("-999999999.99"));
+        numbers.readForUpdate(id);
+        assertThatThrownBy(() -> numbers.rewrite(new TranNumbers(id, 1, new BigDecimal("0.005"), 1L, "T")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tran_amt");
+        assertThat(numbers.read(id).record().orElseThrow().amount()).as("REWRITE refused, record unchanged").isEqualTo(new BigDecimal("-999999999.99"));
+        assertThat(numbers.rewrite(new TranNumbers(id, 1, new BigDecimal("0.500"), 1L, "T"))).isEqualTo(FileCondition.NORMAL);
+        assertThat(numbers.read(id).record().orElseThrow().amount()).isEqualTo(new BigDecimal("0.50"));
     }
 
     /** A sequential READ of an empty file is end of file at once (FILE STATUS 10, decision K6). */
@@ -365,12 +507,12 @@ class KeyedTableIT {
     @Test
     void the_barrier_closes_a_file_and_its_path_by_their_own_names() {
         transactions.write(new Tran("1000000000000000", "T1"));
-        closed.add("TRANSACT");
+        barrier.close("TRANSACT");
         assertThat(transactions.read("1000000000000000")).isEqualTo(FileResult.none(FileCondition.NOT_OPEN));
         assertThat(transactions.write(new Tran("2000000000000000", "T1"))).isEqualTo(FileCondition.NOT_OPEN);
         assertThat(transactions.delete("1000000000000000")).isEqualTo(FileCondition.NOT_OPEN);
         assertThat(transactions.alternatePath("TRANAIX", String.class).read("T1").condition()).isEqualTo(FileCondition.NORMAL);
-        closed.add("TRANAIX");
+        barrier.close("TRANAIX");
         assertThat(transactions.alternatePath("TRANAIX", String.class).read("T1").condition()).isEqualTo(FileCondition.NOT_OPEN);
         assertThat(balances.read(new CatKey(1, "01", 1)).condition()).as("a batch file has no barrier").isEqualTo(FileCondition.NOT_FOUND);
     }

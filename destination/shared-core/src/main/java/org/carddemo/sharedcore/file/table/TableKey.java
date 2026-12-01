@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import org.carddemo.sharedcore.codec.ColumnText;
+import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.compare.KeyLayout;
 import org.carddemo.sharedcore.compare.KeyType;
 
@@ -139,6 +140,21 @@ public record TableKey<K>(Class<K> type, List<Part> parts, Function<K, List<?>> 
             out.add(parts.get(i).normalize(values.get(i)));
         }
         return out;
+    }
+
+    /**
+     * Whether a key is HIGH-VALUES in every byte (X'FF' over its whole length: {@link Text#isHighValues} on every
+     * part), the special key with which STARTBR positions a browse at the end of the file ({@link TableBrowse}). Only a
+     * key of character parts can be: a numeric part holds a number, and no number is X'FF' bytes.
+     */
+    boolean isHighValues(K key) {
+        List<Object> n = normalize(key);
+        for (int i = 0; i < parts.size(); i++) {
+            if (parts.get(i).type() != KeyType.CHARACTER || !Text.isHighValues((String) n.get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The parts of a key as the columns hold them, for the parameters of a statement. */
