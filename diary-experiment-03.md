@@ -2135,3 +2135,8 @@ Answers recorded as given, with their limits:
 - A push of the diary was refused: the agent of `next-wave` had uncommitted files in the main copy, so a rebase
   was not possible; the commit stays local and goes up with the next push. Seen for the third time: the
   orchestration session and the loop's agents share one working copy. Not fixed tonight.
+- A mistake of mine, 23:42Z: the commit of M78 added `decision-log.md` by name while the agent of `next-wave` had
+  three rows of its own in it, not yet committed (NW8-1, NW8-2, NW8-3): they went into my commit. Nothing is lost
+  (the rows are the agent's, whole), but the commit says M78 and carries more. "By name" is not enough for the two
+  files every session writes; before adding one of them I now look at `git diff` of it and wait if it holds
+  someone else's lines.
