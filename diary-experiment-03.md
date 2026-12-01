@@ -1876,3 +1876,6 @@ Answers recorded as given, with their limits:
   minutes for four units) because of the waits just described; the person's work went from about twelve
   commands and waits to none.
 - Open for the user: whether to go on with the loop for several waves in one run.
+- **Decision of the user (M70)**: no spending limit in the loop; and another single wave, to try the
+  corrections of M69. The limit is removed from `tools/workflows/migration-loop.js`; the cost is still
+  measured and reported. Launched next: one wave, at most four units.

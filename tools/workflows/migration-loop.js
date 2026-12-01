@@ -1,7 +1,7 @@
 export const meta = {
   name: 'migration-loop',
   description: 'Run waves of the migration queue: open a wave, one agent per unit, review and merge, then the next wave, until a stop condition',
-  whenToUse: 'After the skills next-wave, implement-issue-2-java and review-unit have been run by hand: to run one or more waves of the migration without a person starting each session. Args: {maxWaves, maxUnits, maxCostUsd, units}.',
+  whenToUse: 'After the skills next-wave, implement-issue-2-java and review-unit have been run by hand: to run one or more waves of the migration without a person starting each session. Args: {maxWaves, maxUnits, units, startedAt, model}.',
   phases: [
     { title: 'Open the wave', detail: 'the skill next-wave, unless the units are given' },
     { title: 'Implement', detail: 'one agent per unit, each in its own clone' },
@@ -13,15 +13,16 @@ export const meta = {
 // the skill's file and follows it. What the script adds is the order, and the conditions that stop it:
 //   - a review says the method must change (what judges the agents is never corrected by the loop);
 //   - main is not green; a unit stopped that had already stopped once; nothing can be opened;
-//   - the spending limit (the costs the agents measure with tools/run_metrics.py) or the number of waves is reached.
-// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), maxCostUsd (default 150), startedAt (ISO time of the launch: agents started before it are not counted in the cost),
+//   - the number of waves asked for is reached.
+// There is no spending limit (removed by the user, decision M70): what a run spent is measured after each wave
+// from the transcripts of its agents and reported, and stops nothing.
+// Args (all optional): maxWaves (default 1), maxUnits per wave (default 4), startedAt (ISO time of the launch: agents started before it are not counted in the cost),
 // model (default 'opus'),
 // units: [{number, id}] to work as the first wave without running next-wave (issues already labelled ready).
 
 const A = args || {}
 const MAX_WAVES = A.maxWaves || 1
 const MAX_UNITS = A.maxUnits || 4
-const MAX_COST = A.maxCostUsd || 150
 // The agents run on the model the steps were measured with when a person started them (Claude Opus), not on the
 // model of the session that launches the loop, so that their durations and costs compare with the waves done by hand.
 const MODEL = A.model || 'opus'
@@ -151,10 +152,9 @@ for (let n = 1; n <= MAX_WAVES; n++) {
   const c = await spent(n)
   // an answer with no agents counted is not a measure (seen in the first run: the agent answered before reading the output)
   if (c && c.agents > 0 && c.total_cost_usd > 0) { report.cost_usd = c.total_cost_usd; report.cost_complete = c.complete }
-  else halt = halt || 'the cost of the run could not be measured: the spending limit cannot be applied'
+  else log('the cost of the run could not be measured after this wave: measure it afterwards with tools/run_metrics.py session-agents')
   log(`wave ${n}: ${wave.units.filter(r => r.review === 'merged').length} of ${units.length} merged; cost so far ${report.cost_usd.toFixed(2)} USD`)
   if (halt) { report.stopped_because = halt; break }
-  if (report.cost_usd >= MAX_COST) { report.stopped_because = `the spending limit of ${MAX_COST} USD is reached (${report.cost_usd.toFixed(2)} measured)`; break }
   if (n === MAX_WAVES) report.stopped_because = `${MAX_WAVES} wave(s) done, as asked`
 }
 return report
