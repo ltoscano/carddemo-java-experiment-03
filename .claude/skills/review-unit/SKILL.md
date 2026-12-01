@@ -20,6 +20,9 @@ was done) with its `.metrics.json`.
 
 ## Ground rules, and why
 
+- **The checks of the pull request are the only full run.** An agent works with the quick run of its module
+  (`tools/ci.sh --quick`); nothing else has run the other modules, the proofs of the harnesses and the
+  conformance checks with its change. Never merge on the agent's word or on a quick run.
 - **Green checks are necessary, not sufficient.** The checks cannot see code written twice, a decision that
   gives up parity, or a test bent to pass. Those are what you read for.
 - **Never fix an agent's code in the review.** If the pull request is wrong, say what and send it back

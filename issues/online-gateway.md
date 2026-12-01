@@ -35,7 +35,8 @@ R=destination/online/target/failsafe-reports/TEST-org.carddemo.online.TerminalGa
 R=destination/online/target/failsafe-reports/TEST-org.carddemo.online.TerminalGatewayIT.xml; tools/ci.sh && grep -q 'tests="[1-9]' $R && grep -q 'failures="0"' $R && grep -q 'errors="0"' $R && grep -q 'skipped="0"' $R
 ```
 
-exits 0, on a clean checkout of your branch. For a program, add an empty file
+exits 0, on a clean checkout of your branch. For a program, the checks of your pull request run it in full and
+decide; while working use the quick run, `tools/ci.sh --quick online <PROGRAM>` (your module only). For a program, add an empty file
 `destination/translated/<PROGRAM>` in the same pull request: from then on its tests must stay green.
 
 ## What is known

@@ -27,7 +27,8 @@ tools/ci.sh CBACT02C COSGN00C && test "$(grep -rlE 'PostgreSQLContainer' destina
 tools/ci.sh CBACT02C COSGN00C && test "$(grep -rlE 'PostgreSQLContainer' destination/shared-core/src/test destination/cards/src/test destination/users/src/test | wc -l | tr -d ' ')" -le 1
 ```
 
-exits 0, on a clean checkout of your branch. For a program, add an empty file
+exits 0, on a clean checkout of your branch. For a program, the checks of your pull request run it in full and
+decide; while working use the quick run, `tools/ci.sh --quick shared-core <PROGRAM>` (your module only). For a program, add an empty file
 `destination/translated/<PROGRAM>` in the same pull request: from then on its tests must stay green.
 
 ## What is known

@@ -92,14 +92,15 @@ the session started.
 
 ### 1. Check that you can start
 
-Every issue under "Depends on" must be closed (`gh issue view <m> --json state`). Then, on your branch:
+Every issue under "Depends on" must be closed (`gh issue view <m> --json state`). Then check the base you
+start from, without running it again yourself: the continuous integration ran the full checks on it.
 
 ```bash
-tools/ci.sh
+gh run list --branch main --limit 1 --json status,conclusion,headSha     # completed, success, and the commit you cloned
 ```
 
-It must end with `ci: OK`. If a dependency is open or the checks are broken before you changed anything,
-stop (see "When to stop"): building on a broken base wastes the issue.
+If the last run is still in progress, wait for it (`gh run watch`). If a dependency is open or `main` is not
+green, stop (see "When to stop"): building on a broken base wastes the issue.
 
 ### 2. Read before writing
 
@@ -122,10 +123,12 @@ never through SQL of your own on another context's tables. Where the tests rest 
 by execution`), the source is still the authority: if you find a scenario wrong, see "When to stop"; do not
 bend the code to it.
 
-Build and run the tests of your program often:
+Build and run the tests of your program often, with the quick run: only your module and what it depends on,
+then the parity tests and the gate for your program (about a minute, where the full run takes ten and grows
+with every program translated):
 
 ```bash
-tools/ci.sh <PROGRAM>
+tools/ci.sh --quick <module> <PROGRAM>
 ```
 
 Read each failure as a statement about your translation first: compare with the source line by line before
@@ -137,11 +140,17 @@ Add the empty file `destination/translated/<PROGRAM>`. Commit everything; `git s
 that nothing uncommitted helps you). Then:
 
 ```bash
-tools/ci.sh <PROGRAM>          # for a data unit: tools/ci.sh
+tools/ci.sh --quick <module> <PROGRAM>      # a program; it must end with "ci: QUICK OK"
 python3 tools/protected_paths.py --base origin/main
 ```
 
-Both must exit 0. Keep the last lines of each for the pull request. For a **data unit** the acceptance
+Both must exit 0. Keep the last lines of each for the pull request. **The quick run is not the acceptance**:
+it does not run the other modules, the proofs of the harnesses or the conformance checks. The acceptance
+command of the issue is run in full by the checks of your pull request (step 6), and they decide; say in the
+pull request that what you ran is the quick run. Run the full `tools/ci.sh` yourself only when the issue's
+acceptance command is more than `tools/ci.sh <PROGRAM>` (a data unit, a shared unit, a unit added by
+decision: run that command as written, once, at the end) or when the checks of the pull request fail and you
+need to see why. For a **data unit** the acceptance
 command is green before you start, so it proves nothing by itself: what proves your work is the integration
 tests the issue asks for, against the real database, each expected value taken from the legacy definitions
 or the sample data with the line cited, and each test shown failing once (change the expected value, see it
@@ -166,8 +175,10 @@ you; duration and cost.
 
 ### 6. Hand over
 
-Wait for the checks of the pull request (`gh pr checks --watch`). If they fail, fix on the same branch; if
-they fail for a reason outside your module, say so in the pull request and stop. Tell the user: the issue,
+Wait for the checks of the pull request (`gh pr checks --watch`): they are the full run, the one that
+decides, and the first time everything outside your module is run with your change. If they fail, read the
+log (`gh run view --log-failed`), fix on the same branch and wait again; if they fail for a reason outside
+your module, say so in the pull request and stop. Tell the user: the issue,
 the pull request, the state of the checks, what stays red and why, decisions taken, duration and cost. Do
 not merge, do not take another issue.
 

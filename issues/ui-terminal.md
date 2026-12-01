@@ -32,7 +32,8 @@ destination/ui/check.sh && tools/ci.sh
 destination/ui/check.sh && tools/ci.sh
 ```
 
-exits 0, on a clean checkout of your branch. For a program, add an empty file
+exits 0, on a clean checkout of your branch. For a program, the checks of your pull request run it in full and
+decide; while working use the quick run, `tools/ci.sh --quick ui <PROGRAM>` (your module only). For a program, add an empty file
 `destination/translated/<PROGRAM>` in the same pull request: from then on its tests must stay green.
 
 ## What is known
