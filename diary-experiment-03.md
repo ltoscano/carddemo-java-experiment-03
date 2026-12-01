@@ -2056,3 +2056,4 @@ Answers recorded as given, with their limits:
   proven method for migrating legacy COBOL. Written in `paper/INSTRUCTIONS.md` ("What the paper is") for every
   session that continues it. No text of the chapters changed; sections 1 to 3 are to be reread against it when the
   user reviews them.
+- Wave 7 asked about at 23:17Z, before the loop ended (it was waiting for the run of `main`): opened #119 `shared-batch-api-input`, #50, #51, #20, #31, #37; merged #119 (PR #124), #51 DBUNLDGS (#123), #20 COUSR00C (#122), #31 COTRN01C (#121); stopped #50 PAUDBUNL (missing shared part: DL/I calls not announced to the forced answers, PDR1, for next-wave) and #37 COTRN00C (defect of the scenarios: 254 record values stated only in prose, TLR1, a `method` change owed by this session). 19 of 44 programs. Another session of the user now writes the paper.
