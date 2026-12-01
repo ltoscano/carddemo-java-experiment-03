@@ -1,0 +1,57 @@
+{
+ "step": "implement-issue-19",
+ "output": ".agents/prog-COUSR02C/issues/metrics/prog-COUSR02C.md",
+ "duration": {
+  "started_at": "2026-12-01T16:53:48+00:00",
+  "finished_at": "2026-12-01T16:59:38+00:00",
+  "seconds": 350.7
+ },
+ "phases": [
+  {
+   "phase": "0/6 take the issue",
+   "started_at": "2026-12-01T16:53:56+00:00",
+   "seconds": 9.0
+  },
+  {
+   "phase": "1/6 check dependencies and base",
+   "started_at": "2026-12-01T16:54:05+00:00",
+   "seconds": 7.0
+  },
+  {
+   "phase": "2/6 read before writing",
+   "started_at": "2026-12-01T16:54:12+00:00",
+   "seconds": 117.0
+  },
+  {
+   "phase": "3/6 translate",
+   "started_at": "2026-12-01T16:56:09+00:00",
+   "seconds": 146.0
+  },
+  {
+   "phase": "4/6 prove from a clean state",
+   "started_at": "2026-12-01T16:58:35+00:00",
+   "seconds": 55.0
+  },
+  {
+   "phase": "5/6 open the pull request",
+   "started_at": "2026-12-01T16:59:30+00:00",
+   "seconds": 8.7
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
