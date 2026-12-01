@@ -32,6 +32,21 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   <li>On an alternate index, DUPLICATE_ALTERNATE_KEY says that the record after this one, in the direction of
  *       reading, has the same alternate key (CICS DUPKEY, FILE STATUS 02; decision K7).</li>
  *   <li>After ENDBR ({@link #close()}) every read is INVALID_REQUEST, as CICS answers a READNEXT without a browse.</li>
+ *   <li>A start key of HIGH-VALUES in every byte ({@code MOVE HIGH-VALUES TO TRAN-ID} before STARTBR:
+ *       {@code legacy/app/cbl/COBIL00C.cbl:212}, {@code COTRN00C.cbl:260}, {@code COTRN02C.cbl:444} and {@code :475},
+ *       {@code COUSR00C.cbl:263}) is not a search: CICS positions the browse at the end of the file. The CICS TS 6.x
+ *       API reference, STARTBR, option RIDFLD (https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-startbr): "For
+ *       VSAM, a full record id of X'FF's indicates that the browse is to be positioned at the end of the data set in
+ *       preparation for a backwards browse using READPREV commands". So STARTBR is NORMAL, on an empty file too
+ *       (nothing is searched; the manual says nothing of an empty file); the first READPREV returns the last record
+ *       in the order of the browse, or END_OF_FILE when there is none (CICS TS 5.5 Shared Data Tables Guide, p. 32,
+ *       "Delete during browse": with the special 'last record' key, X'FF....', READPREV "reads the preceding record,
+ *       or returns the ENDFILE condition if there is none"); a READNEXT right after the start is NOT_FOUND, and
+ *       the position stays at the end (READNEXT, NOTFND, RESP2 80,
+ *       https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-readnext: "This may occur if the READNEXT command
+ *       immediately follows a STARTBR command that specified the key of the last record in the data set (a complete
+ *       key of X'FF's)"). The same holds for a path over an alternate index, whose key is then HIGH-VALUES in every
+ *       byte. Not verified by execution (no CICS here).</li>
  * </ul>
  */
 public final class TableBrowse<R> implements Browse<R> {
@@ -62,7 +77,7 @@ public final class TableBrowse<R> implements Browse<R> {
     private final Order order;
     private final String start;
     private final Object[] startArgs;
-    private final boolean fromTheFirst;
+    private final Origin origin;
     private final FileCondition started;
 
     private List<Object> last;
@@ -70,31 +85,49 @@ public final class TableBrowse<R> implements Browse<R> {
     private boolean nothingQualifies;
     private boolean closed;
 
+    /** Where a browse starts. */
+    enum Origin {
+        /** STARTBR / START with a key, GTEQ or EQUAL: the first record that satisfies {@code start}. */
+        KEY,
+        /**
+         * A sequential READ from the first record, with no STARTBR: nothing qualifying is END_OF_FILE, and nothing is
+         * asked of the database before the first read.
+         */
+        FIRST,
+        /** STARTBR with a key of HIGH-VALUES: positioned at the end of the file, for READPREV (see the class). */
+        END
+    }
+
     /**
-     * @param start     the condition of the first record (GTEQ or EQUAL), with {@code startArgs}
-     * @param fromTheFirst a sequential READ from the first record, with no STARTBR: nothing qualifying is
-     *                  END_OF_FILE, and nothing is asked of the database before the first read
+     * @param start     the condition of the first record (GTEQ or EQUAL), with {@code startArgs}; {@code TRUE} for
+     *                  {@link Origin#FIRST} and {@link Origin#END}
+     * @param origin    where the browse starts
      */
     TableBrowse(JdbcTemplate jdbc, TableLayout<?, R> layout, BooleanSupplier open, Order order, String start,
-            Object[] startArgs, boolean fromTheFirst) {
+            Object[] startArgs, Origin origin) {
         this.jdbc = jdbc;
         this.t = layout;
         this.open = open;
         this.order = order;
         this.start = start;
         this.startArgs = startArgs.clone();
-        this.fromTheFirst = fromTheFirst;
-        if (fromTheFirst) {
+        this.origin = origin;
+        if (origin == Origin.FIRST) {
             this.started = FileCondition.NORMAL;
         } else if (!open.getAsBoolean()) {
             this.started = FileCondition.NOT_OPEN;
+        } else if (origin == Origin.END) {
+            this.started = FileCondition.NORMAL;
         } else {
             boolean any = !jdbc.queryForList("SELECT 1 FROM " + t.table() + " WHERE " + start + " LIMIT 1", startArgs).isEmpty();
             this.started = any ? FileCondition.NORMAL : FileCondition.NOT_FOUND;
         }
     }
 
-    /** The answer of STARTBR itself: NORMAL, NOT_FOUND (nothing qualifies), NOT_OPEN. NORMAL for a browse from the first record. */
+    /**
+     * The answer of STARTBR itself: NORMAL, NOT_FOUND (nothing qualifies), NOT_OPEN. NORMAL for a browse from the first
+     * record, and for a start at HIGH-VALUES on an open file, empty or not.
+     */
     public FileCondition started() {
         return started;
     }
@@ -120,14 +153,19 @@ public final class TableBrowse<R> implements Browse<R> {
             return FileResult.none(started);
         }
         if (nothingQualifies) {
-            return FileResult.none(fromTheFirst ? FileCondition.END_OF_FILE : FileCondition.NOT_FOUND);
+            return FileResult.none(origin == Origin.FIRST ? FileCondition.END_OF_FILE : FileCondition.NOT_FOUND);
         }
         List<Row<R>> rows;
-        if (last == null) {
+        if (last == null && origin == Origin.END) {
+            if (next) {
+                return FileResult.none(FileCondition.NOT_FOUND);
+            }
+            rows = query(start, startArgs, false);
+        } else if (last == null) {
             rows = query(start, startArgs, next);
             if (rows.isEmpty()) {
                 nothingQualifies = true;
-                return FileResult.none(fromTheFirst ? FileCondition.END_OF_FILE : FileCondition.NOT_FOUND);
+                return FileResult.none(origin == Origin.FIRST ? FileCondition.END_OF_FILE : FileCondition.NOT_FOUND);
             }
         } else {
             String op = next == forward ? (next ? ">" : "<") : (next ? ">=" : "<=");
@@ -147,10 +185,10 @@ public final class TableBrowse<R> implements Browse<R> {
     /**
      * The first rows (two on an alternate index, to see whether the next one has the same key) that satisfy the
      * condition, in the order of reading. The first read of a browse goes forward from the start even when it is a
-     * READPREV: it returns the record the start found.
+     * READPREV: it returns the record the start found; except from the end of the file, where it goes backward.
      */
     private List<Row<R>> query(String where, Object[] args, boolean next) {
-        boolean ascending = last == null || next;
+        boolean ascending = next || last == null && origin != Origin.END;
         List<String> sort = new ArrayList<>();
         for (String e : order.ofColumns()) {
             sort.add(e + (ascending ? " ASC" : " DESC"));

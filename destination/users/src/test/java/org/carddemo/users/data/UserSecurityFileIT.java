@@ -11,15 +11,13 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import javax.sql.DataSource;
 import org.carddemo.sharedcore.codec.CodePage;
-import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.file.FileCondition;
 import org.carddemo.sharedcore.file.FileResult;
 import org.carddemo.sharedcore.file.StartMode;
+import org.carddemo.sharedcore.testing.InMemoryFileBarrier;
 import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,23 +41,7 @@ class UserSecurityFileIT {
     static DataSource database;
     static JdbcClient sql;
 
-    final Set<String> closed = new HashSet<>();
-    final FileBarrier barrier = new FileBarrier() {
-        @Override
-        public boolean isOpenForOnline(String fileName) {
-            return !closed.contains(fileName);
-        }
-
-        @Override
-        public void close(String fileName) {
-            closed.add(fileName);
-        }
-
-        @Override
-        public void open(String fileName) {
-            closed.remove(fileName);
-        }
-    };
+    final InMemoryFileBarrier barrier = new InMemoryFileBarrier();
     UserSecurityFile usrsec;
 
     @BeforeAll
@@ -177,13 +159,26 @@ class UserSecurityFileIT {
         assertThat(usrsec.startBrowse("ADMIN003", StartMode.EQUAL).next().record().orElseThrow().secUsrId()).isEqualTo("ADMIN003");
     }
 
-    /** STARTBR past the last key: NOTFND (COUSR00C.cbl:600 handles it), on STARTBR and on the first READNEXT. */
+    /**
+     * STARTBR with a key of HIGH-VALUES positions at the end of the file (COUSR00C.cbl:263 moves HIGH-VALUES to the key
+     * before its STARTBR): STARTBR is NORMAL, a READNEXT right after it is NOTFND, a READPREV gives the last record.
+     * Not verified by execution (no CICS runs here); from the IBM CICS TS 6.x API reference:
+     * STARTBR, RIDFLD (https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-startbr): "For VSAM, a full record id of
+     * X'FF's indicates that the browse is to be positioned at the end of the data set in preparation for a backwards
+     * browse using READPREV commands."
+     * READNEXT, NOTFND (https://www.ibm.com/docs/en/cics-ts/6.x?topic=summary-readnext): "This may occur if the
+     * READNEXT command immediately follows a STARTBR command that specified the key of the last record in the data set
+     * (a complete key of X'FF's)."
+     */
     @Test
-    void start_after_the_last_key_is_not_found() {
+    void start_at_high_values_positions_at_the_end_not_verified_by_execution() {
         usrsec.write(user("USER0001"));
         UserSecurityFile.UserBrowse b = usrsec.startBrowse("\u009f".repeat(8), StartMode.GREATER_OR_EQUAL); // HIGH-VALUES in cp037
-        assertThat(b.started()).isEqualTo(FileCondition.NOT_FOUND);
+        assertThat(b.started()).isEqualTo(FileCondition.NORMAL);
         assertThat(b.next().condition()).isEqualTo(FileCondition.NOT_FOUND);
+        UserSecurityFile.UserBrowse back = usrsec.startBrowse("\u009f".repeat(8), StartMode.GREATER_OR_EQUAL);
+        assertThat(back.started()).isEqualTo(FileCondition.NORMAL);
+        assertThat(id(back.previous())).isEqualTo("USER0001");
     }
 
     /** READPREV after READNEXT returns the same record (IBM CICS documentation; KeyedFileSemanticsTest). */

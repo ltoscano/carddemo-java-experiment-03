@@ -41,6 +41,26 @@ public final class Text {
         return "\u0000".repeat(length);
     }
 
+    /**
+     * The character of HIGH-VALUES: what the code page of the data, {@link CodePage#CP037}, decodes X'FF' to (U+009F).
+     * A key moved from HIGH-VALUES ({@code MOVE HIGH-VALUES TO TRAN-ID}, {@code legacy/app/cbl/COBIL00C.cbl:212}) holds
+     * it in every position, and the keyed files of the core recognise such a key by it.
+     */
+    public static final char HIGH_VALUE = CodePage.CP037.decode(new byte[] {(byte) 0xFF}).charAt(0);
+
+    /**
+     * HIGH-VALUES in a field of {@code length} characters: X'FF' in every position, as {@code MOVE HIGH-VALUES TO
+     * SEC-USR-ID} leaves it ({@code legacy/app/cbl/COUSR00C.cbl:263}), decoded as {@link #HIGH_VALUE}.
+     */
+    public static String highValues(int length) {
+        return String.valueOf(HIGH_VALUE).repeat(length);
+    }
+
+    /** {@code field = HIGH-VALUES}: every character X'FF' ({@link #HIGH_VALUE}); false for a field of length 0. */
+    public static boolean isHighValues(String field) {
+        return !field.isEmpty() && field.chars().allMatch(c -> c == HIGH_VALUE);
+    }
+
     /** {@code field = SPACES}: every character a space (a field of length 0 too, as a figurative constant compares). */
     public static boolean isSpaces(String field) {
         return field.chars().allMatch(c -> c == ' ');
