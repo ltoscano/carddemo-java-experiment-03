@@ -1705,3 +1705,27 @@ Answers recorded as given, with their limits:
 - Seen again while pushing: the session running `next-wave` had uncommitted work in this folder, and a
   rebase was refused because of it; pushed without touching it. Two sessions in one working copy keep
   getting in each other's way: in the loop the steps run one after the other, which removes this.
+
+### Review of wave 2 (1 December)
+
+- `/review-unit` without argument: four units, the two pull requests first.
+- **Merged**: #94 (#30 CSUTLDTC; 1869 s, 2.80 USD; CEEDAYS written next to its only caller, limited to the
+  pictures the callers pass, not verified by execution: DC1-DC6) and #93 (#43 Spring Batch metadata as
+  migration V5 in schema `batch_metadata`, tested against the script of the locked jar executed in a scratch
+  schema; 1848.6 s, 2.39 USD: BM1-BM6). The table prefix the batch application must set is written on #44
+  (BR1). 8 of 44 programs translated.
+- **#92 stopped, may go on** (KR1): a test of `users` written by #65 asserts STARTBR at HIGH-VALUES =
+  NOTFND, against the CICS manual the unit implements; the only such assertion in the destination. #92
+  corrects it itself, shows it red on `main`, and runs the full acceptance (the modules after `users` and the
+  parity tests did not run on its branch). Relabelled `ready`: the user restarts `/implement-issue-2-java 92`.
+- **#5 COCRDLIC stopped, a `method` change owed** (LR1): 12 of 40 scenarios rest on commarea defaults stated
+  only in Codex's prose; the harness gives LOW-VALUES (OP4). Same convention in COTRTLIC; not in the other
+  three files the agent named (checked). Chosen: a script writes the stated convention into `given` for the
+  two programs, harness unchanged, and the normalization prompt is told to carry such conventions. Not made
+  in the review: it changes what judges the agents. Also found reading the branch (LR2): two different
+  readings of a non-numeric PIC 9 commarea field in `cards` (COCRDSLC, COCRDLIC), a conversion owed to the
+  shared core, to settle when COCRDLIC's pull request is reviewed.
+- Reviews: 62.6 s / 0.53 USD (#30), 62.4 s / 0.35 USD (#43), 61.6 s / 0.35 USD (#92), 127.2 s / 0.81 USD (#5).
+  The phase marks of #92 and #5 were partly placed late (the tool warned): their phase durations are not
+  reliable, their totals are. `main`: checks of the review commit still running when this was written.
+- Owed: the `method` pull request of LR1; the restart of #92; LR2 at the review of COCRDLIC.
