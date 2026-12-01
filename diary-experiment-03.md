@@ -1912,3 +1912,4 @@ Answers recorded as given, with their limits:
 - **CD1 and CD2 merged** (pull request #106, `method`; M71). CODATE01 opened as pull request #107 by this
   session; #10 relabelled `in-review`. The queue is ready for the next wave: #107 to review, #11 to resume,
   and whatever `next-wave` opens.
+- The user asked for a summary of the situation; given in the reply, with the totals measured so far.
