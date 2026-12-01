@@ -5,8 +5,11 @@ stopped, what can be opened next, and whether a pull request stays inside its un
 
 Usage:
   queue.py status                    every unit by state; the pull requests open and their checks; the stops
-  queue.py next [--max N]            the units that can be opened now: dependencies closed, not on hold, no other
-                                     unit of the same context being worked; one per context, in the order of the plan
+  queue.py next [--max N] [--per-context K]
+                                     the units that can be opened now: dependencies closed, not on hold, in the order of
+                                     the plan. At most K programs of one context at a time (default 1; programs write
+                                     only their own files, decision M72); a unit that is not a program (data, shared,
+                                     added) has its context to itself
   queue.py open <unit id>...         label them `ready` (refused for a unit `next` would not offer, unless --force)
   queue.py review <issue number>     the mechanical part of a review: branch, pull request, checks, mergeable, files
                                      outside the unit, what the description must contain, the metrics file.
@@ -47,9 +50,14 @@ def load():
     return units
 
 
-def candidates(units):
+def candidates(units, per=1):
     by = {u['id']: u for u in units}
-    busy = {u['context'] for u in units if u['state'] in WORKING or u['state'] == 'stopped'}
+    active = [u for u in units if u['state'] in WORKING or u['state'] == 'stopped']
+    programs = {}                                             # programs being worked, by context
+    closed = {u['context'] for u in active if u['kind'] != 'program'}   # a unit that is not a program has its context to itself
+    for u in active:
+        if u['kind'] == 'program':
+            programs[u['context']] = programs.get(u['context'], 0) + 1
     out, why_not = [], []
     for u in sorted(units, key=lambda u: u['order']):
         if u['state'] != 'waiting':
@@ -59,10 +67,13 @@ def candidates(units):
             why_not.append((u, 'on hold: ' + u['hold']))
         elif open_deps:
             why_not.append((u, 'waits for ' + ', '.join(open_deps)))
-        elif u['context'] in busy:
-            why_not.append((u, f"another unit of context {u['context']} is being worked"))
+        elif u['context'] in closed or (u['kind'] != 'program' and programs.get(u['context'])) \
+                or (u['kind'] == 'program' and programs.get(u['context'], 0) >= per):
+            why_not.append((u, f"context {u['context']} is being worked"))
+        elif u['kind'] == 'program':
+            out.append(u); programs[u['context']] = programs.get(u['context'], 0) + 1
         else:
-            out.append(u); busy.add(u['context'])
+            out.append(u); closed.add(u['context'])
     return out, why_not
 
 
@@ -92,7 +103,7 @@ def status(a):
 
 def next_(a):
     units = load()
-    out, why_not = candidates(units)
+    out, why_not = candidates(units, a.per_context)
     print(f"next: {len(out)} units can be opened now" + (f", showing {a.max}" if a.max and len(out) > a.max else '') + ':')
     for u in out[:a.max or len(out)]:
         print(line(u))
@@ -108,7 +119,7 @@ def next_(a):
 def open_(a):
     units = load()
     by = {u['id']: u for u in units}
-    ok = {u['id'] for u in candidates(units)[0]}
+    ok = {u['id'] for u in candidates(units, a.per_context)[0]}
     for i in a.units:
         if i not in by:
             sys.exit(f'queue: {i} is not a unit of the plan')
@@ -187,8 +198,9 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('status')
-    s = sub.add_parser('next'); s.add_argument('--max', type=int)
+    s = sub.add_parser('next'); s.add_argument('--max', type=int); s.add_argument('--per-context', type=int, default=1)
     s = sub.add_parser('open'); s.add_argument('units', nargs='+'); s.add_argument('--force', action='store_true')
+    s.add_argument('--per-context', type=int, default=1)
     s = sub.add_parser('review'); s.add_argument('issue', type=int)
     a = ap.parse_args()
     return {'status': status, 'next': next_, 'open': open_, 'review': review}[a.cmd](a)

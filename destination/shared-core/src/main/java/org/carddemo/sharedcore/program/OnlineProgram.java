@@ -2,8 +2,8 @@ package org.carddemo.sharedcore.program;
 
 /**
  * A translated online program (CICS), or a program started by a message or called by another one: one task, from
- * the stimulus to the reply. Registered for {@link java.util.ServiceLoader} in
- * {@code META-INF/services/org.carddemo.sharedcore.program.OnlineProgram} of its context module, with a public
+ * the stimulus to the reply. Registered by one resource of its own, {@code META-INF/carddemo/programs/<PROGRAM>} (one line: the name of
+ * the class; see {@link Programs}), in the resources of its context module, with a public
  * no-argument constructor. The program keeps nothing between tasks: what it needs next time travels in the
  * commarea of the reply, as in the pseudo-conversation of the legacy. One task is one unit of work (S13): it is
  * committed when the task ends normally, rolled back on SYNCPOINT ROLLBACK and on an abend, and no record stays

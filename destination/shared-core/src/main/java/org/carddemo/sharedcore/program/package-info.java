@@ -12,7 +12,7 @@
  *       message, or a call) and returns a {@link Reply} (every map and text sent, in order, with fields, cursor and
  *       options; the transfer of control and the commarea it carries; the messages put; the RETURN-CODE of a called
  *       program). Changes to data are read from the database.</li>
- *   <li>{@link Programs}: the implementation of a legacy program is found through {@link java.util.ServiceLoader};
+ *   <li>{@link Programs}: the implementation of a legacy program is found through its registration file (see the class) or {@link java.util.ServiceLoader};
  *       a test that finds none fails with {@code <PROGRAM> is not translated yet}.</li>
  * </ul>
  */
