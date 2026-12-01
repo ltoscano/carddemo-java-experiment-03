@@ -1,7 +1,9 @@
 package org.carddemo.sharedcore.batch;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.carddemo.sharedcore.file.Browse;
 import org.carddemo.sharedcore.file.FileCondition;
 import org.carddemo.sharedcore.file.FileResult;
@@ -38,6 +40,28 @@ import org.carddemo.sharedcore.program.JobStep;
  *
  * What a READ returned, for its {@code INTO}, is {@link #recordRead()}.
  *
+ * <p><b>A file of another context.</b> A program declares a file of its own context with {@link #of}, over the
+ * keyed file its context builds on its table. A file that belongs to another context is reachable only through that
+ * context's {@code api} (rule {@code context-api-only}), which offers browses and reads, not a {@link KeyedFile}; every
+ * such file the legacy batch programs declare is opened INPUT. The program declares it from its DD name and what the
+ * {@code api} offers: {@link #sequentialInput} for ACCESS SEQUENTIAL (CBSTM03B XREFFILE, CBEXPORT's five files), {@link
+ * #randomInput(JobStep, String, Function)} for ACCESS RANDOM read by key (CBTRN01C XREFFILE and ACCTFILE, CBTRN02C
+ * XREFFILE, CBACT04C XREFFILE by its alternate key, CBTRN03C CARDXREF), {@link #randomInput(JobStep, String)} for a
+ * RANDOM file the program only opens and closes (CBTRN01C CUSTFILE and CARDFILE). For example:
+ *
+ * <pre>{@code
+ * CardCrossReferences xrefs = CardCrossReferences.inBatch(step.database());
+ * IndexedFile<Void, CardCrossReference> xrefFile = IndexedFile.sequentialInput(step, "XREFFILE", xrefs::browseByCardNumber);
+ * IndexedFile<String, CardCrossReference> xrefByCard = IndexedFile.randomInput(step, "XREFFILE", xrefs::readByCardNumber);
+ * }</pre>
+ *
+ * Such a file answers OPEN INPUT, READ (or READ by key) and CLOSE with the statuses, forced answers and announcements
+ * listed above, from the same code; the DD name must be bound in the step ({@link JobStep#datasets()}), and its dataset
+ * not allocated answers 35 as for any other file. Any other statement (OPEN OUTPUT, I-O or EXTEND, START, WRITE,
+ * REWRITE, DELETE, and READ by key on a file declared without a reader) is a programming error: it throws {@link
+ * IllegalStateException} naming the DD, before it is announced. No legacy program does it on a file of another context:
+ * the updates across contexts (CBTRN02C and CBACT04C on ACCTFILE) go through {@code accounts.api.AccountBalancePostings}.
+ *
  * @param <K> the key of the file (of the path, for an alternate path)
  * @param <R> the record
  */
@@ -46,17 +70,19 @@ public final class IndexedFile<K, R> extends BatchFile {
     private final KeyedFile<K, R> file;
     private final AccessMode access;
     private final Function<R, K> keyOf;
+    private final boolean inputOnly;       // a file of another context, declared from its api: INPUT statements only
     private OpenMode mode;                 // null while closed
     private Browse<R> browse;              // the position of READ NEXT; null when there is none
     private FileResult<R> pending;         // the record START found, returned by the next READ NEXT
     private K lastRead;                    // the key of the record last read (sequential access)
     private R record;                      // what the last READ returned; null if none
 
-    private IndexedFile(JobStep step, KeyedFile<K, R> file, AccessMode access, Function<R, K> keyOf) {
+    private IndexedFile(JobStep step, KeyedFile<K, R> file, AccessMode access, Function<R, K> keyOf, boolean inputOnly) {
         super(step, file.name());
         this.file = file;
         this.access = access;
         this.keyOf = keyOf;
+        this.inputOnly = inputOnly;
     }
 
     /**
@@ -65,7 +91,50 @@ public final class IndexedFile<K, R> extends BatchFile {
      * {@code keyOf} the RECORD KEY of a record (for REWRITE by key).
      */
     public static <K, R> IndexedFile<K, R> of(JobStep step, KeyedFile<K, R> file, AccessMode access, Function<R, K> keyOf) {
-        return new IndexedFile<>(step, file, access, keyOf);
+        return new IndexedFile<>(step, file, access, keyOf, false);
+    }
+
+    /**
+     * A file of another context with {@code ACCESS MODE IS SEQUENTIAL}, opened INPUT and read in key order: the SELECTs
+     * of CBSTM03B XREFFILE ({@code legacy/app/cbl/CBSTM03B.CBL:37-41}, OPEN INPUT / READ / CLOSE at {@code :159-179}) and
+     * of CBEXPORT CUSTFILE, ACCTFILE, XREFFILE, TRANSACT and CARDFILE ({@code CBEXPORT.cbl:35-63}). {@code fromTheFirst}
+     * is the browse the other context's {@code api} offers ({@code CardCrossReferences::browseByCardNumber}); it is
+     * called at each OPEN INPUT that is performed, and the browse is closed at the end of file and at CLOSE. OPEN INPUT
+     * answers 00, or 35 when the dataset of the DD is not there, 41 when the file is open; READ answers 00 with the next
+     * record, 10 at the end (at once on an empty file), 46 after the end ({@code CBACT02C.cbl:93-98}), 47 when the file
+     * is not open; CLOSE 00, or 42 when it is not open. Forced answers and announcements as for every file ({@link
+     * BatchFile}). The file has no key: READ by key, and every statement but OPEN INPUT, READ and CLOSE, is a programming
+     * error.
+     */
+    public static <R> IndexedFile<Void, R> sequentialInput(JobStep step, String ddName, Supplier<Browse<R>> fromTheFirst) {
+        return new IndexedFile<>(step, new ApiInput<>(ddName, Objects.requireNonNull(fromTheFirst, "fromTheFirst"), null),
+                AccessMode.SEQUENTIAL, r -> null, true);
+    }
+
+    /**
+     * A file of another context with {@code ACCESS MODE IS RANDOM}, opened INPUT and read by key: CBTRN01C XREFFILE and
+     * ACCTFILE ({@code legacy/app/cbl/CBTRN01C.cbl:40-44, 52-56}, READ at {@code :229, 243}), CBTRN02C XREFFILE ({@code
+     * CBTRN02C.cbl:383}), CBACT04C XREFFILE read by its alternate key ({@code CBACT04C.cbl:394}, READ ... KEY IS
+     * FD-XREF-ACCT-ID), CBTRN03C CARDXREF. {@code reader} is the read the other context's {@code api} offers ({@code
+     * CardCrossReferences::readByCardNumber}, {@code CardCrossReferences::readFirstByAccountId}). READ by key answers 00
+     * with the record, 23 when the key is not there ({@code CBACT04C.cbl:373-378}), 02 on an alternate path with more
+     * records of the key (the record is returned); 47 when the file is not open. OPEN INPUT and CLOSE answer as for
+     * {@link #sequentialInput}. A READ without a key, and every statement but OPEN INPUT, READ by key and CLOSE, is a
+     * programming error.
+     */
+    public static <K, R> IndexedFile<K, R> randomInput(JobStep step, String ddName, Function<K, FileResult<R>> reader) {
+        return new IndexedFile<>(step, new ApiInput<>(ddName, null, Objects.requireNonNull(reader, "reader")),
+                AccessMode.RANDOM, r -> null, true);
+    }
+
+    /**
+     * A file of another context with {@code ACCESS MODE IS RANDOM} that the program only opens INPUT and closes, never
+     * reads: CBTRN01C CUSTFILE and CARDFILE ({@code legacy/app/cbl/CBTRN01C.cbl:34-38, 46-50}, OPEN at {@code :273,
+     * 309}, CLOSE at {@code :381, 417}). OPEN INPUT and CLOSE answer as for {@link #sequentialInput}, the 35 of a dataset
+     * that is not there included; a READ, and every other statement, is a programming error.
+     */
+    public static <K, R> IndexedFile<K, R> randomInput(JobStep step, String ddName) {
+        return new IndexedFile<>(step, new ApiInput<K, R>(ddName, null, null), AccessMode.RANDOM, r -> null, true);
     }
 
     /**
@@ -82,6 +151,9 @@ public final class IndexedFile<K, R> extends BatchFile {
 
     /** OPEN INPUT, OUTPUT, I-O or EXTEND. */
     public String open(OpenMode openMode) {
+        if (openMode != OpenMode.INPUT) {
+            refuseIfInputOnly("OPEN " + openMode.name().replace('_', '-'));
+        }
         record = null;
         return statement("OPEN", forced -> {
             if (mode != null) {
@@ -128,6 +200,9 @@ public final class IndexedFile<K, R> extends BatchFile {
     /** READ by key (RANDOM or DYNAMIC access): the record whose key is {@code key}. */
     public String read(K key) {
         requireAccess(AccessMode.SEQUENTIAL, "READ by key");
+        if (file instanceof ApiInput<K, R> api && api.reader == null) {
+            refuseIfInputOnly("READ by key");
+        }
         record = null;
         return statement("READ", forced -> {
             if (mode != OpenMode.INPUT && mode != OpenMode.I_O) {
@@ -153,6 +228,7 @@ public final class IndexedFile<K, R> extends BatchFile {
     /** START KEY IS = / >= {@code key} (SEQUENTIAL or DYNAMIC access): positions READ NEXT on the first record that qualifies. */
     public String start(K key, StartMode startMode) {
         requireAccess(AccessMode.RANDOM, "START");
+        refuseIfInputOnly("START");
         record = null;
         return statement("START", forced -> {
             if (mode != OpenMode.INPUT && mode != OpenMode.I_O) {
@@ -173,6 +249,7 @@ public final class IndexedFile<K, R> extends BatchFile {
 
     /** WRITE of a record. */
     public String write(R rec) {
+        refuseIfInputOnly("WRITE");
         record = null;
         return statement("WRITE", forced -> {
             boolean allowed = mode == OpenMode.OUTPUT || mode == OpenMode.EXTEND
@@ -186,6 +263,7 @@ public final class IndexedFile<K, R> extends BatchFile {
 
     /** REWRITE of a record: the one last read (SEQUENTIAL access) or the one of its key (RANDOM, DYNAMIC). */
     public String rewrite(R rec) {
+        refuseIfInputOnly("REWRITE");
         record = null;
         return statement("REWRITE", forced -> {
             if (mode != OpenMode.I_O) {
@@ -217,6 +295,7 @@ public final class IndexedFile<K, R> extends BatchFile {
         if (access != AccessMode.SEQUENTIAL) {
             throw new IllegalStateException(ddName() + ": DELETE without a key is for SEQUENTIAL access; use delete(key)");
         }
+        refuseIfInputOnly("DELETE");
         record = null;
         return statement("DELETE", forced -> {
             if (mode != OpenMode.I_O) {
@@ -234,6 +313,7 @@ public final class IndexedFile<K, R> extends BatchFile {
     /** DELETE by key (RANDOM or DYNAMIC access). */
     public String delete(K key) {
         requireAccess(AccessMode.SEQUENTIAL, "DELETE by key");
+        refuseIfInputOnly("DELETE");
         record = null;
         return statement("DELETE", forced -> {
             if (mode != OpenMode.I_O) {
@@ -274,6 +354,92 @@ public final class IndexedFile<K, R> extends BatchFile {
     private void requireAccess(AccessMode not, String statement) {
         if (access == not) {
             throw new IllegalStateException(ddName() + ": " + statement + " is not a statement of ACCESS MODE " + access);
+        }
+    }
+
+    /** A statement a file of another context does not offer: a programming error, thrown before it is announced. */
+    private void refuseIfInputOnly(String statement) {
+        if (inputOnly) {
+            throw new IllegalStateException(ddName() + ": " + statement + " is not offered on a file of another context,"
+                    + " declared INPUT from its api (IndexedFile.sequentialInput, IndexedFile.randomInput)");
+        }
+    }
+
+    /**
+     * The keyed file under a file of another context: the DD name, and the browse or the read its {@code api} offers.
+     * {@link IndexedFile} refuses every other statement before it reaches this class; what is left here refuses too.
+     */
+    private static final class ApiInput<K, R> implements KeyedFile<K, R> {
+
+        private final String ddName;
+        private final Supplier<Browse<R>> fromTheFirst;    // null for RANDOM access
+        private final Function<K, FileResult<R>> reader;   // null for SEQUENTIAL access, or a file only opened and closed
+
+        ApiInput(String ddName, Supplier<Browse<R>> fromTheFirst, Function<K, FileResult<R>> reader) {
+            this.ddName = Objects.requireNonNull(ddName, "ddName");
+            this.fromTheFirst = fromTheFirst;
+            this.reader = reader;
+        }
+
+        @Override
+        public String name() {
+            return ddName;
+        }
+
+        @Override
+        public FileResult<R> read(K key) {
+            if (reader == null) {
+                throw refused("READ by key");
+            }
+            return reader.apply(key);
+        }
+
+        @Override
+        public Browse<R> browseFromTheFirst() {
+            if (fromTheFirst == null) {
+                throw refused("READ");
+            }
+            return fromTheFirst.get();
+        }
+
+        @Override
+        public FileResult<R> readForUpdate(K key) {
+            throw refused("READ UPDATE");
+        }
+
+        @Override
+        public FileCondition rewrite(R rec) {
+            throw refused("REWRITE");
+        }
+
+        @Override
+        public FileCondition deleteHeld() {
+            throw refused("DELETE");
+        }
+
+        @Override
+        public FileCondition delete(K key) {
+            throw refused("DELETE");
+        }
+
+        @Override
+        public FileCondition write(R rec) {
+            throw refused("WRITE");
+        }
+
+        @Override
+        public Browse<R> startBrowse(K key, StartMode mode) {
+            throw refused("START");
+        }
+
+        @Override
+        public <A> KeyedFile<A, R> alternatePath(String pathName, Class<A> keyType) {
+            throw refused("an alternate path");
+        }
+
+        private IllegalStateException refused(String statement) {
+            return new IllegalStateException(ddName + ": " + statement + " is not offered on a file of another context,"
+                    + " declared INPUT from its api");
         }
     }
 }
