@@ -38,6 +38,10 @@ The scenarios concerned, and what is wrong with each:
 - An answer of a command, a status, a return code, a condition code and reason of a queue call, a DL/I status
   are **never** `platform`: they are entries of `responses`, with the command and the resource of the source.
   What a command returns into the program's fields goes in the `detail` of its entry.
+- **A convention is not a value.** If your answer said in prose what a field holds when a scenario does not
+  give it ("omitted commarea fields have INITIALIZE values", "the page number defaults to 1"), nothing will
+  read that prose: put the value in the `given` of every scenario that relies on it, or say in a line before
+  the JSON which convention you rely on and for which fields, so that it can be written into the scenarios.
 - If you now think an expected value of a scenario is wrong, do not try to change it: say so in a line before
   the JSON.
 
