@@ -487,7 +487,7 @@ public final class COCRDLIC implements OnlineProgram {
                 if (wsEditAcctFlag.equals("1") || wsEditAcctFlag.equals("0")) {
                     ccrdlia.move("ACCTSID", ccWorkArea.ccAcctId);
                     ccrdlia.setAttribute("ACCTSID", SymbolicMap.Attribute.A, Dfhbmsca.DFHBMFSE);
-                } else if (numericValue(carddemoCommarea, CardDemoCommarea.CDEMO_ACCT_ID) == 0) {
+                } else if (carddemoCommarea.equalsNumber(CardDemoCommarea.CDEMO_ACCT_ID, 0)) {
                     ccrdlia.move("ACCTSID", Text.lowValues(11));
                 } else {
                     ccrdlia.move("ACCTSID", carddemoCommarea.get(CardDemoCommarea.CDEMO_ACCT_ID));
@@ -497,7 +497,7 @@ public final class COCRDLIC implements OnlineProgram {
                 if (wsEditCardFlag.equals("1") || wsEditCardFlag.equals("0")) {
                     ccrdlia.move("CARDSID", ccWorkArea.ccCardNum);
                     ccrdlia.setAttribute("CARDSID", SymbolicMap.Attribute.A, Dfhbmsca.DFHBMFSE);
-                } else if (numericValue(carddemoCommarea, CardDemoCommarea.CDEMO_CARD_NUM) == 0) {
+                } else if (carddemoCommarea.equalsNumber(CardDemoCommarea.CDEMO_CARD_NUM, 0)) {
                     ccrdlia.move("CARDSID", Text.lowValues(16));
                 } else {
                     ccrdlia.move("CARDSID", carddemoCommarea.get(CardDemoCommarea.CDEMO_CARD_NUM));
@@ -971,12 +971,12 @@ public final class COCRDLIC implements OnlineProgram {
 
         /** 88 CDEMO-PGM-ENTER VALUE 0 of CDEMO-PGM-CONTEXT 9(01). */
         boolean pgmEnter() {
-            return numericValue(carddemoCommarea, CardDemoCommarea.CDEMO_PGM_CONTEXT) == 0;
+            return carddemoCommarea.is(CardDemoCommarea.CDEMO_PGM_CONTEXT, CardDemoCommarea.CDEMO_PGM_ENTER);
         }
 
         /** 88 CDEMO-PGM-REENTER VALUE 1. */
         boolean pgmReenter() {
-            return numericValue(carddemoCommarea, CardDemoCommarea.CDEMO_PGM_CONTEXT) == 1;
+            return carddemoCommarea.is(CardDemoCommarea.CDEMO_PGM_CONTEXT, CardDemoCommarea.CDEMO_PGM_REENTER);
         }
 
         void setPgmEnter() {
@@ -984,7 +984,7 @@ public final class COCRDLIC implements OnlineProgram {
         }
 
         int screenNum() {
-            return (int) numericValue(wsThisProgcommarea, WS_CA_SCREEN_NUM);
+            return wsThisProgcommarea.comparisonValue(WS_CA_SCREEN_NUM).intValueExact();
         }
 
         /** ADD n TO WS-CA-SCREEN-NUM (9(1)): the result keeps its last digit, without sign (9 + 1 is 0, 0 - 1 is 1). */
@@ -999,12 +999,12 @@ public final class COCRDLIC implements OnlineProgram {
 
         /** 88 CA-LAST-PAGE-SHOWN VALUE 0. */
         boolean caLastPageShown() {
-            return numericValue(wsThisProgcommarea, WS_CA_LAST_PAGE_DISPLAYED) == 0;
+            return wsThisProgcommarea.equalsNumber(WS_CA_LAST_PAGE_DISPLAYED, 0);
         }
 
         /** 88 CA-LAST-PAGE-NOT-SHOWN VALUE 9. */
         boolean caLastPageNotShown() {
-            return numericValue(wsThisProgcommarea, WS_CA_LAST_PAGE_DISPLAYED) == 9;
+            return wsThisProgcommarea.equalsNumber(WS_CA_LAST_PAGE_DISPLAYED, 9);
         }
 
         /** 88 CA-NEXT-PAGE-NOT-EXISTS VALUE LOW-VALUES. */
@@ -1015,31 +1015,6 @@ public final class COCRDLIC implements OnlineProgram {
         /** 88 CA-NEXT-PAGE-EXISTS VALUE 'Y'. */
         boolean caNextPageExists() {
             return wsThisProgcommarea.is(WS_CA_NEXT_PAGE_IND, "Y");
-        }
-
-        /**
-         * The value of an unsigned DISPLAY field of a commarea in a numeric comparison or computation. When the field
-         * holds digits, their value. When it does not (the caller passed bytes that are not digits, such as LOW-VALUES),
-         * each byte gives its low half as the digit, as PACK does under the default NUMPROC(NOPFD), which also repairs the
-         * sign of an unsigned field: X'00' and X'40' (a space) count as 0. Decision recorded in the pull request.
-         */
-        static long numericValue(Commarea area, String field) {
-            if (area.isNumeric(field)) {
-                return area.number(field).longValueExact();
-            }
-            long v = 0;
-            for (char c : area.get(field).toCharArray()) {
-                int digit;
-                if (c >= '0' && c <= '9') {
-                    digit = c - '0';
-                } else if (c == '\u0000' || c == ' ') {
-                    digit = 0;
-                } else {
-                    throw new IllegalStateException(field + " holds \"" + area.get(field) + "\": no digit can be read from it");
-                }
-                v = v * 10 + digit;
-            }
-            return v;
         }
 
         /** MOVE of CARD-ACCT-ID 9(11) from the record: its eleven digits. */
