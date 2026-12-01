@@ -1851,3 +1851,28 @@ Answers recorded as given, with their limits:
 - **The loop is launched** at 10:24 UTC: run `wf_74c71f7a-74f`, one wave, at most four units, limit 150 USD,
   agents on `opus`. Its transcripts are under the session's `subagents/workflows/` folder, which
   `run_metrics.py session-agents` reads. While it runs this session writes only this diary.
+
+### Wave 3 by the loop: result (1 December)
+
+- **Run `wf_74c71f7a-74f`**, 10:24 to 12:09 UTC (105 minutes), ten agents, none failed, **no action of the
+  user**. `main` green at the end: 10 programs translated, 25 units done of 71.
+- `next-wave` (2.38 USD) opened #98 `shared-commarea-numeric` (the shared unit owed by LR3; it found a third
+  reading of the same thing in the shared core itself), #11 `data-transaction-types`, #40
+  `data-export-import`, #7 COBSWAIT. It waited for the run of `main` before opening, as corrected after wave 2.
+- Implemented at once: #98 (4.24 USD, pull request #100), #40 (4.79, #101), #7 (2.77, #99), and #11, which
+  stopped after 4 minutes (2.19) before writing code: the shared core has no way to run an SQL statement
+  that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; it proved it with a probe
+  on the PostgreSQL image. Four programs need it.
+- Reviewed in turn (6.08 USD): #100, #101, #99 merged; the stop of #11 confirmed as a missing shared part
+  (TTR1), to be cut by the next `next-wave`. The reviews recorded their decisions and three things owed
+  (ACCEPT from SYSIN read once for the batch programs; VSAM status 21 for CBEXPORT; a gap in the sample).
+- **Measure** (M68, first use): tokens and cost attached from each agent's transcript to the nine metrics
+  files of the run; total 22.44 USD, against 23.35 USD for wave 2 by hand. The stopped agent of #11 left no
+  metrics file of its own on `main` (its note is on its branch): its 2.19 USD are in the total, not in a file.
+- **What did not work** (M69): the spending limit was not applied (the agent reading the cost answered 0
+  before reading the output); reviews spent most of their time waiting for runs of `main`; record-only
+  pushes started full checks that agents waited for. All three corrected; the corrections are not tried.
+- Compared with the waves by hand: same outcomes and about the same cost; elapsed time not better yet (105
+  minutes for four units) because of the waits just described; the person's work went from about twelve
+  commands and waits to none.
+- Open for the user: whether to go on with the loop for several waves in one run.

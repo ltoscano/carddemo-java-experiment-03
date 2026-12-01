@@ -96,7 +96,7 @@ Every issue under "Depends on" must be closed (`gh issue view <m> --json state`)
 start from, without running it again yourself: the continuous integration ran the full checks on it.
 
 ```bash
-gh run list --branch main --limit 1 --json status,conclusion,headSha     # completed, success, and the commit you cloned
+gh run list --branch main --limit 1 --json status,conclusion,headSha     # completed and success
 ```
 
 If the last run is still in progress, wait for it (`gh run watch`). If a dependency is open or `main` is not
