@@ -20,8 +20,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   load                           every table of tables.json that has sample data and is empty is loaded from the
  *                                  legacy file under $LEGACY_DIR (default /legacy, mounted read-only); a table that
  *                                  already holds rows is reported and left as it is; then, under the same rule, the
- *                                  rows the DB2 control cards insert ({@link Db2InsertCards})
+ *                                  rows the DB2 control cards insert ({@link Db2InsertCards}); then, under the same
+ *                                  rule, the IMS database DBPAUTP0 from its unload file ({@link ImsDatabaseLoader})
  *   unload &lt;schema.table&gt; &lt;file&gt;   the rows of the table written as records, in key order
+ *   unload DBPAUTP0 &lt;file&gt;         the IMS database written as its unload file
  * </pre>
  */
 @SpringBootApplication
@@ -33,10 +35,12 @@ public class LoaderApplication {
 
     @Bean
     ApplicationRunner commands(JdbcTemplate jdbc) {
-        return args -> run(args, new KeyedFileLoader(jdbc), TableMap.fromResource(), new Db2InsertCards(jdbc));
+        return args -> run(args, new KeyedFileLoader(jdbc), TableMap.fromResource(), new Db2InsertCards(jdbc),
+                new ImsDatabaseLoader(jdbc, ImsDatabaseLoader.segmentMap()));
     }
 
-    static void run(ApplicationArguments args, KeyedFileLoader loader, TableMap map, Db2InsertCards cards) throws Exception {
+    static void run(ApplicationArguments args, KeyedFileLoader loader, TableMap map, Db2InsertCards cards,
+            ImsDatabaseLoader ims) throws Exception {
         List<String> words = args.getNonOptionArgs();
         if (words.isEmpty()) {
             return;
@@ -55,10 +59,25 @@ public class LoaderApplication {
                     }
                 }
                 cards.load(legacy);
+                if (ims.count() > 0) {
+                    System.out.println("loader: " + ImsDatabaseLoader.DATABASE + ": already holds " + ims.count() + " roots, left as it is");
+                } else {
+                    ImsDatabaseLoader.Loaded n = ims.load(legacy.resolve(ImsDatabaseLoader.SAMPLE));
+                    System.out.println("loader: " + ImsDatabaseLoader.DATABASE + ": " + n.roots() + " roots and " + n.children()
+                            + " children from " + ImsDatabaseLoader.SAMPLE);
+                }
             }
             case "unload" -> {
                 if (words.size() != 3) {
-                    throw new IllegalArgumentException("usage: unload <schema.table> <file>");
+                    throw new IllegalArgumentException("usage: unload <schema.table>|" + ImsDatabaseLoader.DATABASE + " <file>");
+                }
+                if (words.get(1).equals(ImsDatabaseLoader.DATABASE)) {
+                    try (OutputStream out = Files.newOutputStream(Path.of(words.get(2)))) {
+                        ImsDatabaseLoader.Loaded n = ims.unload(out);
+                        System.out.println("loader: " + ImsDatabaseLoader.DATABASE + ": " + n.roots() + " roots and " + n.children()
+                                + " children to " + words.get(2));
+                    }
+                    return;
                 }
                 Table t = map.table(words.get(1));
                 try (OutputStream out = Files.newOutputStream(Path.of(words.get(2)))) {
