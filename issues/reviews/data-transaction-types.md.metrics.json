@@ -2,35 +2,35 @@
  "step": "review-unit-11",
  "output": "issues/reviews/data-transaction-types.md",
  "duration": {
-  "started_at": "2026-12-01T11:28:10+00:00",
-  "finished_at": "2026-12-01T11:30:23+00:00",
-  "seconds": 133.5
+  "started_at": "2026-12-01T16:08:20+00:00",
+  "finished_at": "2026-12-01T16:10:17+00:00",
+  "seconds": 117.3
  },
  "phases": [
   {
-   "phase": "1/5 mechanical",
-   "started_at": "2026-12-01T11:28:15+00:00",
+   "phase": "1/5 mechanical check",
+   "started_at": "2026-12-01T16:08:22+00:00",
    "seconds": 7.0
   },
   {
-   "phase": "2/5 verify the stop",
-   "started_at": "2026-12-01T11:28:22+00:00",
-   "seconds": 65.0
+   "phase": "2/5 reading the pull request",
+   "started_at": "2026-12-01T16:08:29+00:00",
+   "seconds": 66.0
   },
   {
-   "phase": "3/5 decide",
-   "started_at": "2026-12-01T11:29:27+00:00",
-   "seconds": 42.0
+   "phase": "3/5 send back (not merged)",
+   "started_at": "2026-12-01T16:09:35+00:00",
+   "seconds": 9.0
   },
   {
-   "phase": "4/5 record",
-   "started_at": "2026-12-01T11:30:09+00:00",
-   "seconds": 14.0
+   "phase": "4/5 decision log",
+   "started_at": "2026-12-01T16:09:44+00:00",
+   "seconds": 33.0
   },
   {
    "phase": "5/5 report",
-   "started_at": "2026-12-01T11:30:23+00:00",
-   "seconds": 0.5,
+   "started_at": "2026-12-01T16:10:17+00:00",
+   "seconds": 0.3,
    "duration_unreliable": true
   }
  ],
@@ -38,24 +38,24 @@
  "models": {
   "claude-opus-5-5": {
    "tokens": {
-    "requests": 27,
-    "input": 54,
-    "output": 13135,
-    "cache_read": 2099356,
-    "cache_write_5m": 78865,
+    "requests": 20,
+    "input": 40,
+    "output": 10315,
+    "cache_read": 1540538,
+    "cache_write_5m": 95041,
     "cache_write_1h": 0
    },
    "by_scope": {
     "agent": {
-     "requests": 27,
-     "input": 54,
-     "output": 13135,
-     "cache_read": 2099356,
-     "cache_write_5m": 78865,
+     "requests": 20,
+     "input": 40,
+     "output": 10315,
+     "cache_read": 1540538,
+     "cache_write_5m": 95041,
      "cache_write_1h": 0
     }
    },
-   "cost_usd": 1.0771,
+   "cost_usd": 0.9898,
    "cache_write_price_assumed": true
   }
  },
@@ -63,7 +63,7 @@
  "external_agents": [],
  "cost": {
   "currency": "USD",
-  "total_priced": 1.0771,
+  "total_priced": 0.9898,
   "complete": true,
   "not_priced": [],
   "pricing_checked_on": "2026-11-03"
@@ -77,11 +77,11 @@
  ],
  "tokens_from": {
   "transcripts": [
-   "agent-a57de0386480ec883.jsonl"
+   "agent-ae3db8175123d3b74.jsonl"
   ],
   "whole_agent": true,
-  "first_at": "2026-12-01T11:28:06+00:00",
-  "last_at": "2026-12-01T11:30:33+00:00",
-  "seconds": 147.1
+  "first_at": "2026-12-01T16:08:15+00:00",
+  "last_at": "2026-12-01T16:10:26+00:00",
+  "seconds": 131.5
  }
 }

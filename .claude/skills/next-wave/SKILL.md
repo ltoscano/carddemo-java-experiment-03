@@ -20,7 +20,10 @@ was opened, what was held back and why) with its `.metrics.json`.
 - **No two agents are led to write the same thing** (`CLAUDE.md`). For every family of units the order is
   fixed: a pathfinder alone, then the shared unit that moves into the shared core what it wrote, then the
   rest. A wave never opens two units of a family whose shared unit is not merged.
-- **One agent per context at a time.** `tools/queue.py next` enforces it; do not force around it.
+- **A context is not crowded.** Programs of one context may be worked at the same time, up to the number the
+  run was given (`tools/queue.py next --per-context K`, default 1): each writes only files of its own, its
+  registration included. A unit that is not a program (data access, a shared unit, an added unit) has its
+  context to itself. `tools/queue.py` enforces both; do not force around it.
 - **The size of a wave is a decision**, bounded by what the machine holds (each agent builds and runs
   containers; check `docker system df` and the free disk) and by what a review can absorb. Start small after
   any change of the method: the first wave after a change is a trial of that change.

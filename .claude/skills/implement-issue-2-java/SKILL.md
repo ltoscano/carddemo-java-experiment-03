@@ -117,8 +117,10 @@ Say to the user, in a few lines, what the program does and what you expect to be
 ### 3. Translate
 
 One paragraph of the source at a time, keeping its names recognisable (a reader must be able to put the
-COBOL and the Java side by side). Register the program as the contract of its kind says, by its legacy
-name. Data through the record-file interfaces of the shared core and the interfaces of other contexts,
+COBOL and the Java side by side). Register the program by a file of its own, `src/main/resources/META-INF/carddemo/programs/<PROGRAM>` in your
+module, whose one line is the name of the class (`Programs` of the shared core). Do not add a line to a
+`META-INF/services` file: that file is shared by every program of the module, and another agent may be
+translating a program of the same module at this moment. Data through the record-file interfaces of the shared core and the interfaces of other contexts,
 never through SQL of your own on another context's tables. Where the tests rest on a reading (`not verified
 by execution`), the source is still the authority: if you find a scenario wrong, see "When to stop"; do not
 bend the code to it.
@@ -163,8 +165,14 @@ context that is translated on top of it.
 (cd <folder where the session started> && python3 tools/run_metrics.py finish implement-issue-<n> \
     --output .agents/<unit id>/issues/metrics/<unit id>.md)      # a short note of the work, written by you first
 git add issues/metrics && git commit -m "Metrics of <unit id>" && git push -u origin <unit id>
-gh pr create --title "<title of the issue>" --body-file <file> && gh issue edit <n> --remove-label in-progress --add-label in-review
+gh pr create --title "<title of the issue>" --body-file .git/pr-body.md && gh issue edit <n> --remove-label in-progress --add-label in-review
+gh pr view --json closingIssuesReferences,body      # it must close #<n> and no other, and the text must be yours
 ```
+
+Write the description to `.git/pr-body.md` **inside your clone**, never to a file outside it (`/tmp`, the
+folder where the session started): other agents are opening their pull requests at the same moment, and a
+file with a common name outside the clones is overwritten by the last one who writes it. The same holds for
+every scratch file you need: it lives in your clone.
 
 (The metrics file is the one exception to "one module": it is the record of your own work.) The body says:
 `Closes #<n>`; what was translated (files, lines of source, lines of Java); the last lines of the two

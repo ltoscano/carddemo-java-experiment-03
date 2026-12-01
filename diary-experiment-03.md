@@ -1925,3 +1925,33 @@ Answers recorded as given, with their limits:
   the loop's `perContext`; the two skills. On branch `method-program-registration`, pushed, not merged: the
   agents of wave 5 are registering their programs the old way, and merging now would change the rule under
   them. With two per context the queue offers nine units today instead of five.
+
+### Wave 5 by the loop: result (1 December)
+
+- **Run `wf_4bdd9057-6e0`**, 14:55 to 16:27 UTC (92 minutes), eleven agents, none failed, no action of the
+  user. `main` green: **13 programs translated, 32 units done of 73**. Measured: **41.09 USD**.
+- `next-wave` (4.43 USD, 17 minutes) first reviewed and merged #107 (CODATE01, opened by this session after
+  CD1), then cut the shared unit that follows that pathfinder, `shared-mq-time-display` (#108: the MQ side,
+  ASKTIME/FORMATTIME, DISPLAY), and opened it with #47 `loader-ims-database`, #22 CBCUS01C and the resumed
+  #11.
+- Implemented at once: #108 (14.07 USD, 56 minutes: the most expensive unit so far; pull request #111), #47
+  (8.16, #112: the IMS segment tables, with a sample root whose packed key holds spaces), #22 CBCUS01C (2.09,
+  #109), #11 resumed (6.72, #110).
+- Reviewed in turn: #111, #112, #109 merged (1.99, 1.32, 0.77 USD); **#110 sent back**: its description was
+  the one of #108. The review found the cause (M73): a description file shared outside the clones. First
+  collision between agents of one run. Corrected in the skill and in `tools/queue.py review`, shown failing
+  on #110. #11 released: only its description is to be rewritten.
+- The reviews also noted: the layouts give INPFILE 54 bytes where the FD has 53 (to check in the data
+  step's output); a placeholder left in the description of #111; the accounts module's services file as a
+  future conflict, which M72 removes.
+- Measures attached to nine metrics files of the run; the resumed agent of #11 left none on `main` (6.72 USD
+  in the total, not in a file): third time an agent whose pull request is not merged leaves no file. Owed:
+  attach those when their pull request is merged.
+- **Three waves by the loop**: 105, 82, 92 minutes; 22.44, 31.55, 41.09 USD; 9 units merged of 12, 2 stops
+  for defects of what judges or missing shared parts, 1 sent back. The cost per wave grows because the units
+  are getting larger (a shared unit of 14 USD, the IMS loader), not because of the loop.
+- Pull request #113 (two programs per context, M72) opened; when its checks are green it is merged and wave
+  6 is launched with six units and two programs per context, as the user approved.
+- **M72 merged** (pull request #113, `method`, checks green). **Wave 6 launched by the loop**: one wave, at
+  most six units, two programs per context. First trial of several programs of one context at once and of
+  six agents building together on the 8 GB of the Docker VM.

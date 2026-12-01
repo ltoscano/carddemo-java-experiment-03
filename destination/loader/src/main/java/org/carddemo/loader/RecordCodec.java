@@ -127,7 +127,7 @@ public final class RecordCodec {
         return true;
     }
 
-    private static FieldType numericType(Column c) {
+    static FieldType numericType(Column c) {
         Usage usage = switch (c.kind()) {
             case "zoned" -> Usage.DISPLAY;
             case "packed" -> Usage.COMP_3;
