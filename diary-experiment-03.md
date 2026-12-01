@@ -2057,3 +2057,11 @@ Answers recorded as given, with their limits:
   session that continues it. No text of the chapters changed; sections 1 to 3 are to be reread against it when the
   user reviews them.
 - Wave 7 asked about at 23:17Z, before the loop ended (it was waiting for the run of `main`): opened #119 `shared-batch-api-input`, #50, #51, #20, #31, #37; merged #119 (PR #124), #51 DBUNLDGS (#123), #20 COUSR00C (#122), #31 COTRN01C (#121); stopped #50 PAUDBUNL (missing shared part: DL/I calls not announced to the forced answers, PDR1, for next-wave) and #37 COTRN00C (defect of the scenarios: 254 record values stated only in prose, TLR1, a `method` change owed by this session). 19 of 44 programs. Another session of the user now writes the paper.
+
+### The user asks to go on alone until the end (2 Dec, 00:25 local)
+
+- Instruction of the user: "portami in autonomia avanti tutto fino alla conclusione ... domattina voglio svegliarmi
+  con la migrazione completa". Taken as the explicit word to launch the loop wave after wave without asking, and
+  to make the `method` corrections between waves (M77). Still his alone: what cannot be undone or leaves the
+  folder. Said to him: 25 programs are left, 8 to 10 waves of about 80 minutes plus the corrections, so the end by
+  the morning is not promised.
