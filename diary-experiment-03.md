@@ -1848,3 +1848,6 @@ Answers recorded as given, with their limits:
   agent's own transcript; `session-agents` gives the loop what it has spent. Tried on a real transcript and
   with a dry run of the script with stand-in agents (order of calls and report as expected). The launch
   recorded above had not happened yet when this was found; it happens now.
+- **The loop is launched** at 10:24 UTC: run `wf_74c71f7a-74f`, one wave, at most four units, limit 150 USD,
+  agents on `opus`. Its transcripts are under the session's `subagents/workflows/` folder, which
+  `run_metrics.py session-agents` reads. While it runs this session writes only this diary.
