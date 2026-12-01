@@ -1952,3 +1952,6 @@ Answers recorded as given, with their limits:
   are getting larger (a shared unit of 14 USD, the IMS loader), not because of the loop.
 - Pull request #113 (two programs per context, M72) opened; when its checks are green it is merged and wave
   6 is launched with six units and two programs per context, as the user approved.
+- **M72 merged** (pull request #113, `method`, checks green). **Wave 6 launched by the loop**: one wave, at
+  most six units, two programs per context. First trial of several programs of one context at once and of
+  six agents building together on the 8 GB of the Docker VM.
