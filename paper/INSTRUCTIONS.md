@@ -13,6 +13,13 @@ The position of the paper, as the author stated it on 1 December 2026: other app
 some pieces; this work is a total migration, actually carried out and replicable. The focus is on COBOL and its
 ecosystem.
 
+**The purpose, as the author restated it on 2 December 2026**: through this paper, to give a method that is
+**replicable, scalable and proven** for migrating legacy COBOL. The method is what the reader takes away; the
+migration of CardDemo is its proof. Write every section for a reader who will apply the method to another system:
+what to do, why, and how to know it worked, with what happened here as the evidence. The three adjectives are
+claims and each needs its evidence: where one is not shown yet (a replay from zero, a size beyond 44 programs), say
+so in the text.
+
 ## Language
 
 The paper is written **in Italian first** (decision M76 in `../decision-log.md`). This is the one exception to
@@ -70,9 +77,9 @@ node build.js                # writes paper-it.docx
 | # | Section | State | Main sources |
 | --- | --- | --- | --- |
 | - | Sintesi (abstract) | placeholder, by the author's choice | - |
-| 1 | Il problema e il caso | **draft written** (`chapters/01-problema-e-caso.js`) | `pre-analysis/inventory.json`, `issues/manifest.json`, `legacy/README.md` |
-| 2 | I principi del metodo | to write | `../CLAUDE.md`, decisions M47, M54, M55 |
-| 3 | La preparazione, passo per passo (steps 0 to 7) | to write | each skill under `../.claude/skills/`, the `REPORT.md` of each step and its metrics file |
+| 1 | Il problema e il caso | **draft written** (`chapters/01-problema-e-caso.js`) | `program-cards/evidence/inventory.json` (the corrected census; `pre-analysis/inventory.json` is the evidence of the first run and miscounts), `issues/manifest.json`, `legacy/README.md` |
+| 2 | I principi del metodo | **draft written** (`chapters/02-principi-del-metodo.js`), waits for the author's review | `../CLAUDE.md`, decisions M47, M54, M55 |
+| 3 | La preparazione, passo per passo (steps 0 to 7) | **draft written** (`chapters/03-preparazione.js`), waits for the author's review | each skill under `../.claude/skills/`, the `REPORT.md` of each step and its metrics file |
 | 4 | Il pilota | to write | diary, decisions M48 to M58 |
 | 5 | L'industrializzazione (waves, review, stop protocol, the loop, quick and full run) | to write | `review-unit`, `next-wave`, `tools/queue.py`, `tools/workflows/migration-loop.js`, decisions M56 to M74, `issues/waves/` |
 | 6 | Risultati misurati | at the end; tables generated from the metrics files | `issues/metrics/`, `issues/reviews/`, `issues/waves/` |
@@ -95,6 +102,47 @@ module and family; copybooks, screens, assembler; batch jobs, utilities, schedul
 dumps with record lengths and counts; the two archives packaged for other runtimes; the technologies and what each
 asks of a migration; the peculiarities; and a closing part on how to organise what must be migrated (the classes
 of the manifest and seven recommendations).
+
+## What section 2 contains, so that later sections do not repeat it
+
+The terms (agent, session, procedure for *skill*, work card for *issue*, integration request for *pull request*, the
+second model); ten principles, each with the failure it came from and the measure that supports it (the two
+sessions; scripts against the model; tests before the translation and protected; a check must be seen to fail;
+what is common is written once, with the pathfinder; stopping is a result; the decision log and the delegation;
+duration and cost; containers and the read-only legacy; criteria fixed before the results); and Table 5, principle
+by mechanism. Section 3 describes the steps and does not explain these again. Numbers used: 9 programs with
+recordings and 35 without, 43 cases and 1,144 scenarios, the blind sample of 139, 22 rules and 30 planted
+violations, 86 copybook records checked against the compiler.
+
+## What section 3 contains, so that later sections do not repeat it
+
+One subsection per step, 0 to 7: what the step does, how it is verified, what went wrong, its duration. Table 6
+(the steps, what each produces, how it is verified) and Table 7 (duration, cost and Codex tokens of the ten runs:
+6 h 1 min, 98.59 USD, 8.46 million tokens, from the `*.metrics.json` files), with four caveats (waits inside a run,
+the interrupted first run, the orchestration not measured, list prices). The stack is named here (Java 25, Spring
+Boot and Batch, PostgreSQL, Artemis, Angular, Compose). Section 4 starts from the state at the end of step 7:
+1,187 red tests, 64 issues, four open for the pilot.
+
+**The census has two files.** `pre-analysis/inventory.json` is the evidence of the first run of step 0 and counts
+207 CICS commands; the script was corrected the same day and its current output (240 commands, 17 batch programs,
+2 subprograms) is `program-cards/evidence/inventory.json`, identical to a rerun of `tools/inventory.py legacy`.
+Section 1 was first written from the old file and was corrected on 2 December: use the second file.
+
+## Notes for section 5 (given by the author on 2 December 2026, from the orchestration session)
+
+Why two waves are not run at the same time, and what was changed instead. To be told in section 5, after checking
+each fact on its source (`decision-log.md` rows M72 and M74 for the six units and the 8 GB, the diary for wave 8
+onwards, `tools/workflows/migration-loop.js` for the stop condition).
+
+- **Two waves together do not pay, for two reasons.**
+  - *Memory*: six agents that build and test at the same time already fill the 8 GB of the Docker machine. Twelve
+    would make it fail.
+  - *Same base*: two parallel waves would start from the same `main` and would want the same units. The second
+    would not see the shared parts the first is creating.
+- **What changed, so that the night is not lost**: from wave 8 the loop is launched with up to three waves in a
+  row. If a wave ends without a stop that needs a correction by the orchestration session, the next one starts by
+  itself. If a correction is needed the loop stops, the orchestration session makes it and launches again.
+- **Each wave stays at six units, two programs per context.**
 
 ## Working rules for the session
 

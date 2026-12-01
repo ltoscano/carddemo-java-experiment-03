@@ -2020,3 +2020,104 @@ Answers recorded as given, with their limits:
 - A mistake of mine corrected before the build: a class of the manifest counted 57 files where the manifest gives
   55 (the classes now sum to 329). The style was reworked after the user's rule on colons.
 - Not verified: only the first page was looked at as rendered. Not done: sections 2 to 9, the abstract.
+
+### The paper: section 2 written (2 Dec, a new session started for the paper)
+
+- The user asked to read `paper/INSTRUCTIONS.md` and go on writing. A session other than the orchestration one
+  wrote `paper/chapters/02-principi-del-metodo.js` (section 2, "I principi del metodo", about 3,500 words: ten
+  principles, each with the failure it came from, and Table 5, principle by mechanism), added it to `CHAPTERS` in
+  `paper/build.js`, rebuilt `paper/paper-it.docx` (about 7,500 words) and updated `paper/INSTRUCTIONS.md`.
+- Numbers checked on their sources before writing: `tests/REPORT.md` section 3 (sample of 139 scenarios),
+  `tests/COMPLETION-2.md` (1,187 tests, 43 cases, 1,144 scenarios), `foundation/evidence/prove-checks.json` (22
+  rules, 30 fixtures caught), `data/REPORT.md` (86 records against the compiler), `issues/common.json` through M50.
+  The count of the decision log ("more than five hundred rows") is a count of table rows on 2 Dec.
+- No decision taken: the division of the section into ten principles follows the outline and waits for the user's
+  review. Not verified: the rendered pages were not looked at, only the text (`pandoc -t plain`). Not done:
+  sections 3 to 9, the abstract.
+
+### The paper: section 3 written, section 1 corrected (2 Dec, the session of the paper)
+
+- The user said to go on. Written: `paper/chapters/03-preparazione.js` (section 3, "La preparazione, passo per
+  passo", about 4,900 words: one subsection per step 0 to 7, Table 6 with the steps and Table 7 with duration, cost
+  and Codex tokens of the ten runs, summed from the metrics files: 21,682 s, 98.59 USD, 8,456,801 tokens). Added to
+  `CHAPTERS`; `paper/paper-it.docx` rebuilt (about 12,400 words).
+- **A mistake of section 1 found and corrected.** It had been written from `pre-analysis/inventory.json`, the
+  evidence of the first run of step 0, whose census read one line at a time: 207 CICS commands (240), SYNCPOINT 7
+  (16), 13 batch programs and 6 subprograms (17 and 2), two batch programs run by no job and four subprograms not
+  called (only CBTRN01C), three programs with a dynamic call (none: matches inside literals). Corrected from
+  `program-cards/evidence/inventory.json`, which a rerun of `tools/inventory.py legacy` reproduces byte for byte
+  (checked with `cmp`). The section now names that file and says the first census was wrong; `INSTRUCTIONS.md` warns
+  the next session.
+- Checked on the sources: every figure of section 3 against the report of its step and its metrics file. Not
+  verified: the rendered pages (text only, `pandoc -t plain`). No decision taken.
+- Not done: sections 4 to 9, the abstract.
+
+- The user asked to remember and note the purpose of the paper: to give, through it, a replicable, scalable and
+  proven method for migrating legacy COBOL. Written in `paper/INSTRUCTIONS.md` ("What the paper is") for every
+  session that continues it. No text of the chapters changed; sections 1 to 3 are to be reread against it when the
+  user reviews them.
+- Wave 7 asked about at 23:17Z, before the loop ended (it was waiting for the run of `main`): opened #119 `shared-batch-api-input`, #50, #51, #20, #31, #37; merged #119 (PR #124), #51 DBUNLDGS (#123), #20 COUSR00C (#122), #31 COTRN01C (#121); stopped #50 PAUDBUNL (missing shared part: DL/I calls not announced to the forced answers, PDR1, for next-wave) and #37 COTRN00C (defect of the scenarios: 254 record values stated only in prose, TLR1, a `method` change owed by this session). 19 of 44 programs. Another session of the user now writes the paper.
+
+### The user asks to go on alone until the end (2 Dec, 00:25 local)
+
+- Instruction of the user: "portami in autonomia avanti tutto fino alla conclusione ... domattina voglio svegliarmi
+  con la migrazione completa". Taken as the explicit word to launch the loop wave after wave without asking, and
+  to make the `method` corrections between waves (M77). Still his alone: what cannot be undone or leaves the
+  folder. Said to him: 25 programs are left, 8 to 10 waves of about 80 minutes plus the corrections, so the end by
+  the morning is not promised.
+- The user repeated: always keep the diary and the traces up to date, they are the material of the paper.
+- TLR1 made by this session while wave 7 waited for `main`: `scenarios.py defaults` extended to the records of a
+  store (`data: [{store, values}]` in `given-defaults.json`); `tests/scenarios/COTRN00C/given-defaults.json` written
+  from `codex-answer.md:3`; 254 values added to 87 TRANSACT records (the review had counted 254: `--verify` failed
+  with exactly that number, then passed). Proof with `prog-COTRN00C` on top, quick run: `COTRN00C: 41 tests, 39
+  passed, 2 cannot be set up, 0 failed` (11 failed before). Pull request #125, labelled `method`, checks running.
+  Done in a clone of its own (`.agents/method-tlr1`): the paper session and the loop write in the main copy.
+- AUR2 started: prompt of the council written (`tests/scenarios/CBPAUP0C/council-aur2/prompt.md`, in the clone
+  `.agents/method-aur2`), Codex launched read-only with standard input closed. Two questions: DLET of the root
+  after a GNP that answered GE (AU2: DJ), and the position after CHKP in a BMP (AU3: lost). Seen while writing it:
+  the job runs the program as a BMP (`CBPAUP0J.jcl:25`), and if the position is lost a run that takes the periodic
+  checkpoint with nothing deleted reads the same roots again and never ends, so three scenarios could not state an
+  end at all. Two web searches on IBM's documentation agree with AU2 and AU3 in substance (status table: DJ, "no
+  preceding successful GHU or GHN call"); the exact sentences are left to the council.
+- The user asked whether waves run one or two at a time. Answer: one wave at a time (six agents fill the 8 GB of the Docker VM, and two waves would start from the same `main` and want the same units), but the loop is launched with `maxWaves: 3` from wave 8 on, so that a wave with no stop that needs a `method` change is followed by the next without waiting for this session.
+
+### Wave 7 closed, wave 8 launched (2 Dec, about 00:45 local)
+
+- Wave 7 (run `wf_094e2ccb-d53`): 85 minutes, 15 agents, 32.54 USD (`run_metrics.py session-agents`). Six units
+  opened by `next-wave` (20 minutes, of which most waiting for the run of `main` after the merge of #118): the
+  shared unit #119 `shared-batch-api-input` (SBR1, cut by the wave itself) and five programs. Four merged (#119,
+  #51 DBUNLDGS, #20 COUSR00C, #31 COTRN01C), two stopped with a stop the review confirmed: #50 PAUDBUNL (a shared
+  part is missing: DL/I calls are not announced to the forced answers; PDR1, seven programs need it) and #37
+  COTRN00C (defect of the scenarios, TLR1). 19 of 44 programs translated. `main` green after the wave (the loop
+  waited 17 minutes for it and read it right this time).
+- New tool `tools/attach_wave.py`: maps each agent of a run to its metrics file and attaches tokens and cost from
+  the transcript; written because this is now done after every wave. Wave 7: 11 files attached (25.60 USD), 4
+  agents without a file (6.94 USD: the two stopped agents, whose files are on their branches, and the two service
+  steps of the loop).
+- Wave 8 launched on the user's standing word (M77): `{"maxWaves":3,"maxUnits":6,"perContext":2,"model":"opus"}`.
+  Pull request #125 (TLR1) still waits for its checks in GitHub's queue; when green it is merged and COTRN00C is
+  opened as a pull request by this session.
+
+- The user gave notes to keep in `paper/INSTRUCTIONS.md` for section 5: why two waves are not run together (memory
+  of the Docker machine; the same base and the shared parts), and the change from wave 8 (up to three waves in a
+  row, the loop stops only when a correction is needed; six units per wave, two programs per context). Recorded as
+  given, to be checked on the sources when the section is written.
+
+### The council on IMS in CBPAUP0C, and a limit it uncovered (2 Dec, about 00:50 local)
+
+- Codex answered in 333 s (205,961 tokens), with IBM's sentences quoted. It confirmed AU3 (position lost after
+  CHKP), amended AU2 (the refused delete does not come back to an EXEC DLI program as DJ: abend U1041 and backout),
+  and found two more scenarios concerned (eight, not six). Record: `tests/scenarios/CBPAUP0C/council-aur2/`, pull
+  request #126 (`method`, record only). Decision AUR3.
+- **What I found while preparing the correction, and had not seen before**: none of the eight scenarios runs
+  today. The harness cannot set up scenarios whose data are segments of the hierarchical database
+  (`tests/cannot-set-up.json`, written at step 6 when that store had no tables): CBPAUP0C 23 of 26, PAUDBUNL 15 of
+  15, PAUDBLOD 16 of 18, DBUNLDGS 6 of 8, and a third to a half of the online authorization programs. The issues
+  say it honestly ("26, of which 3 can be run") and the reviews repeated it, but nobody had drawn the consequence:
+  the authorizations module is the least judged part of the migration. For the paper: a number to show next to
+  "translated", and the reason (the store came late, the harness was not extended when it came).
+- Decided (AUR3): rewrite nothing now; drop the hold on #53; a shared unit for the command-level rule (U1041) to
+  be cut by `next-wave`; the harness for the hierarchical store, then the eight scenarios, owed by this session
+  before the migration is called finished. My earlier plan (rewrite six scenarios tonight) was wrong on the facts:
+  the proof it needed could not exist.
+- Wave 8 is running (launched 23:28Z). Pull request #125 still in GitHub's queue.

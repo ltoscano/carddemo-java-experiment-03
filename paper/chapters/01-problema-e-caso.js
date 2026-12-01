@@ -1,4 +1,5 @@
-// Chapter "Il problema e il caso". Every number comes from pre-analysis/inventory.json (tools/inventory.py on legacy/),
+// Chapter "Il problema e il caso". Every number comes from program-cards/evidence/inventory.json (tools/inventory.py on
+// legacy/, the corrected census: pre-analysis/inventory.json is the evidence of the first run and miscounts CICS commands),
 // from issues/manifest.json, from a listing of legacy/ (file sizes, `unzip -l` of the two archives), or from the README
 // of CardDemo; the source is named in the text or in the caption.
 module.exports = [
@@ -26,12 +27,12 @@ module.exports = [
   { p: 'Il caso è CardDemo [1], un’applicazione mainframe per la gestione di carte di credito pubblicata da Amazon Web Services con licenza Apache-2.0. La versione usata è quella del commit `59cc6c2`, copiata in sola lettura nella cartella `legacy/` del repository. CardDemo non proviene da un sistema in produzione. È stata scritta apposta per provare e mostrare strumenti di migrazione e modernizzazione. I suoi autori dichiarano che l’applicazione, nelle loro parole,' },
   { quote: '«intentionally incorporates various coding styles and patterns to exercise analysis, transformation, and migration tooling across different mainframe programming paradigms».' },
   { p: 'Le funzioni sono quelle di un piccolo sistema di gestione carte. Un utente ordinario accede con identificativo e parola chiave, consulta e aggiorna i conti, elenca, consulta e aggiorna le carte, elenca, consulta e inserisce transazioni, richiede rapporti, paga il saldo. Un amministratore gestisce gli utenti (elenco, inserimento, modifica, cancellazione). Di notte una catena di lavori batch registra le transazioni del giorno, calcola gli interessi, produce gli estratti conto e ricostruisce gli indici. Tre moduli opzionali aggiungono le autorizzazioni di spesa in attesa, la gestione dei tipi di transazione e l’estrazione di dati di conto su richiesta.' },
-  { p: 'I numeri che seguono sono misurati sulla copia in `legacy/` da uno script deterministico (`tools/inventory.py`), il cui risultato è nel repository (`pre-analysis/inventory.json`). Il repository di CardDemo contiene 329 file. Li descriviamo per quello che sono, perché la prima cosa che una migrazione deve sapere è di che cosa è fatto ciò che migra.' },
+  { p: 'I numeri che seguono sono misurati sulla copia in `legacy/` da uno script deterministico (`tools/inventory.py`), il cui risultato è nel repository (`program-cards/evidence/inventory.json`). Una prima versione dello script contava male i comandi CICS e classificava male alcuni programmi. Come l’errore è stato trovato è raccontato nella sezione 3, e i numeri qui riportati sono quelli corretti. Il repository di CardDemo contiene 329 file. Li descriviamo per quello che sono, perché la prima cosa che una migrazione deve sapere è di che cosa è fatto ciò che migra.' },
 
   { h2: 'I programmi' },
   { p: 'L’applicazione conta 44 programmi COBOL per 30.175 righe, distribuiti fra un nucleo e tre moduli opzionali (Tabella 1).' },
   { table: {
-    caption: 'I programmi COBOL di CardDemo per modulo. Fonte: `pre-analysis/inventory.json`.',
+    caption: 'I programmi COBOL di CardDemo per modulo. Fonte: `program-cards/evidence/inventory.json`.',
     widths: [0.30, 0.12, 0.12, 0.46], align: ['l', 'r', 'r', 'l'],
     head: ['Modulo', 'Programmi', 'Righe', 'Che cosa contiene'],
     rows: [
@@ -42,7 +43,7 @@ module.exports = [
       ['**Totale**', '**44**', '**30.175**', ''],
     ],
   } },
-  { p: 'Per modo di esecuzione, 25 programmi sono in linea, cioè transazioni del monitor CICS che dialogano con un terminale; 13 sono batch, eseguiti da un lavoro senza operatore; 6 sono sottoprogrammi chiamati da altri. Le dimensioni sono molto disuguali. Il programma più piccolo ha 41 righe, il più grande, l’aggiornamento dei conti (`COACTUPC`), ne ha 4.236, e i cinque più grandi sono tutti in linea e da soli valgono più di un terzo del codice (11.055 righe).' },
+  { p: 'Per modo di esecuzione, 25 programmi sono in linea, cioè transazioni del monitor CICS che dialogano con un terminale; 17 sono batch, eseguiti da un lavoro senza operatore; 2 sono sottoprogrammi chiamati da altri. Le dimensioni sono molto disuguali. Il programma più piccolo ha 41 righe, il più grande, l’aggiornamento dei conti (`COACTUPC`), ne ha 4.236, e i cinque più grandi sono tutti in linea e da soli valgono più di un terzo del codice (11.055 righe).' },
   { p: 'Un programma COBOL non si legge da solo. Le sue strutture dati stanno in gran parte nei **copybook**, file inclusi con l’istruzione `COPY`. CardDemo ne ha 62, per 10.651 righe, un terzo delle righe dei programmi. Quarantuno descrivono record, aree di comunicazione fra programmi, messaggi e costanti, mentre ventuno sono generati dalle schermate e descrivono i campi che il programma riceve e invia. Un tracciato definito in un copybook è usato da più programmi e dai lavori batch che ne trattano i file. È il primo esempio di una cosa che appartiene a molti e che va portata una volta sola.' },
   { p: 'Le **schermate** sono 21 mappe BMS, per 5.756 righe. Una mappa definisce un video del terminale 3270, cioè posizione e lunghezza di ogni campo, se è protetto o modificabile, numerico, evidenziato, dove si trova il cursore. Parte del comportamento visibile all’utente sta qui e non nel programma.' },
   { p: 'Due programmi sono in **assembler** (114 righe, con due macro). Uno sospende un lavoro per un tempo dato, l’altro converte il formato di una data. Sono chiamati da programmi COBOL e non hanno un equivalente da tradurre riga per riga.' },
@@ -89,12 +90,12 @@ module.exports = [
   { h2: 'Le tecnologie che incorpora, e che cosa chiede ciascuna a una migrazione' },
   { p: 'La ragione principale per cui CardDemo è un buon caso è la quantità di tecnologie dell’ecosistema COBOL che riunisce in poco spazio. Ognuna porta con sé un tipo di comportamento che una traduzione riga per riga non conserva da sola. La Tabella 3 le elenca con la misura della loro presenza e con ciò che la migrazione deve preservare.' },
   { table: {
-    caption: 'Le tecnologie di CardDemo, quanto sono presenti e che cosa richiedono. I conteggi sono occorrenze nel sorgente. Fonte: `pre-analysis/inventory.json`.',
+    caption: 'Le tecnologie di CardDemo, quanto sono presenti e che cosa richiedono. I conteggi sono occorrenze nel sorgente. Fonte: `program-cards/evidence/inventory.json`.',
     widths: [0.16, 0.34, 0.50], align: ['l', 'l', 'l'],
     head: ['Tecnologia', 'Presenza misurata', 'Che cosa va preservato'],
     rows: [
       ['COBOL', '44 programmi; 222 campi binari, 30 decimali impaccati, 41 decimali con segno', 'L’aritmetica decimale a virgola fissa: scala, troncamento, segno. Un importo non può diventare un numero in virgola mobile.'],
-      ['CICS', '207 comandi di 25 tipi; i più frequenti `RETURN` (38), `READ` (27), `SEND` (24), `RECEIVE` (14), `XCTL` (13)', 'Il dialogo pseudo-conversazionale: il programma termina a ogni schermata e riparte alla risposta, con lo stato in un’area passata dal sistema. I confini di transazione (`SYNCPOINT`, 7 occorrenze).'],
+      ['CICS', '240 comandi di 25 tipi; i più frequenti `XCTL` (32), `READ` (27), `SEND MAP` (26), `RETURN TRANSID` (24), `RECEIVE MAP` (21)', 'Il dialogo pseudo-conversazionale: il programma termina a ogni schermata e riparte alla risposta, con lo stato in un’area passata dal sistema. I confini di transazione (`SYNCPOINT`, 16 occorrenze).'],
       ['BMS', '21 mappe', 'Le schermate: quali campi sono protetti, numerici, evidenziati; dove sta il cursore; che cosa arriva al programma quando un campo non è toccato.'],
       ['VSAM', '31 dichiarazioni di archivi a indice nei programmi, più gli accessi da CICS; indici alternativi', 'L’ordine delle chiavi (quello della codifica EBCDIC, diverso dall’ASCII), i duplicati, la lettura in sequenza in avanti e all’indietro, la lettura con blocco prima di un aggiornamento.'],
       ['File sequenziali', '21 dichiarazioni', 'I tracciati a lunghezza fissa byte per byte, comprese le generazioni successive dello stesso archivio (GDG).'],
@@ -113,8 +114,8 @@ module.exports = [
   { p: 'Oltre alla varietà delle tecnologie, alcune caratteristiche di CardDemo la rendono più istruttiva di un esempio ordinato. Sono emerse dall’inventario, e ciascuna ha avuto una conseguenza sul metodo.' },
   { bullets: [
     '**Stili diversi.** I programmi non seguono un’unica mano. Accanto a programmi brevi e lineari ce ne sono di molto lunghi, con convenzioni proprie per la validazione dei campi e la gestione degli errori. Ciò che vale per un programma non vale per il successivo.',
-    '**Codice che nessuno esegue.** Due programmi batch non sono eseguiti da alcun lavoro JCL e quattro sottoprogrammi non sono chiamati da alcun programma dell’albero. Vanno migrati comunque, ma non c’è una catena da cui dedurre come si usano.',
-    '**Dipendenze fuori dall’albero.** I programmi chiamano routine che il repository non contiene, cioè servizi del sistema, l’interfaccia alle code e l’interfaccia al database gerarchico. Tre programmi scelgono a tempo di esecuzione il programma da chiamare.',
+    '**Codice che nessuno esegue, e codice che manca.** Un programma batch (`CBTRN01C`) non è eseguito da alcun lavoro JCL. Va migrato comunque, ma non c’è una catena da cui dedurre come si usa. Al contrario, una transazione definita nel sistema in linea (`CDV1`) avvia un programma che nel repository non c’è.',
+    '**Dipendenze fuori dall’albero.** I programmi chiamano routine che il repository non contiene, cioè servizi del sistema, l’interfaccia alle code e l’interfaccia al database gerarchico.',
     '**Risultati che dipendono dall’ora.** Le 59 letture dell’orologio finiscono in record e stampe, quindi un confronto fra vecchio e nuovo deve poter fissare il tempo.',
     '**Nomi di file irregolari.** Cinque programmi hanno l’estensione in maiuscolo (`.CBL`) e una ricerca sensibile alle maiuscole li perde senza segnalarlo. È un difetto banale, ma è del tipo che in un sistema grande fa mancare dei programmi all’appello.',
     '**Definizioni di ciò che nessuno usa.** Due lavori definiscono archivi che nessun programma e nessun lavoro pianificato adopera. Vanno riconosciuti come tali, altrimenti si migra ciò che non serve.',
