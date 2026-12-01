@@ -20,6 +20,7 @@ Translate the legacy program **COACTVWC** (`legacy/app/cbl/COACTVWC.cbl`, 941 li
 
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-cards`: cards: data access and the interfaces offered to other contexts
+- `shared-commarea-numeric`: shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
@@ -43,7 +44,7 @@ decide; while working use the quick run, `tools/ci.sh --quick accounts <PROGRAM>
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, P8, PC8, PC9, PC10, K8, SA6, UR1
+- Decisions that name this program (`decision-log.md`): M37, P8, PC8, PC9, PC10, K8, SA6, UR1, LR1
 
 - Before writing, read `destination/accounts/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

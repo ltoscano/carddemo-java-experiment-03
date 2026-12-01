@@ -19,6 +19,7 @@ Translate the legacy program **COCRDUPC** (`legacy/app/cbl/COCRDUPC.cbl`, 1560 l
 ## Depends on
 
 - `data-cards`: cards: data access and the interfaces offered to other contexts
+- `shared-commarea-numeric`: shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
