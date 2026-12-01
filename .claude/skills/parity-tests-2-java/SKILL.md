@@ -161,6 +161,9 @@ both, and the programs concerned are sent to the rewrite, in which the other mod
 
 ```bash
 python3 $T/scripts/scenarios.py normalize --template $T/references/normalize-template.md --out tests --all
+# conventions a program's scenarios state in prose (read every codex-answer.md for "omitted", "defaults to"):
+# write each as tests/scenarios/<PROGRAM>/given-defaults.json, with the line it comes from, then
+python3 $T/scripts/scenarios.py defaults --out tests --layouts data/layouts.json          # and --verify afterwards
 ```
 
 Show the check failing once: in a scratch copy, change a field name and an evidence line of one scenario.
