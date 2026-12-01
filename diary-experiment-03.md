@@ -2128,3 +2128,10 @@ Answers recorded as given, with their limits:
   only confirmed the stop), and the loop does not review a pull request it did not open: a review agent (Opus,
   the skill `review-unit`, issue 37) was launched by this session outside the loop. Its measure will be attached
   from its transcript like the others.
+- 23:40Z: part (c) of AUR3 given to an agent (M78): teach the scenario harness the hierarchical store, regenerate
+  `tests/cannot-set-up.json`, a proof that can fail, a pull request labelled `method`, no merge. Running in
+  `.agents/method-harness-ims`. Three things now run at once besides this session: the loop (wave 8), the review
+  of #127, the harness agent. The checks of GitHub are the shared queue (each full run about 10 to 13 minutes).
+- A push of the diary was refused: the agent of `next-wave` had uncommitted files in the main copy, so a rebase
+  was not possible; the commit stays local and goes up with the next push. Seen for the third time: the
+  orchestration session and the loop's agents share one working copy. Not fixed tonight.
