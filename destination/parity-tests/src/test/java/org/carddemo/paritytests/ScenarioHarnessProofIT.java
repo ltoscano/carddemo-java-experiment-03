@@ -76,6 +76,13 @@ class ScenarioHarnessProofIT {
                         instanceof ScenarioData.Segments);
     }
 
+    /** The first character field (not numeric in the segment's layout) a segment change states with a non-empty text. */
+    private static java.util.Optional<String> characterField(JsonNode change) {
+        Records.Layout layout = ScenarioSegments.layout(org.carddemo.authorizations.data.Dbpautp0.Segment.valueOf(Json.text(change.get("segment"))));
+        return Json.fields(change.get("fields")).entrySet().stream().filter(e -> e.getValue().isString() && !e.getValue().asString().isEmpty()
+                && layout.field(e.getKey()).map(f -> !f.numeric()).orElse(false)).map(java.util.Map.Entry::getKey).findFirst();
+    }
+
     /** A scenario whose given data names segments of the hierarchical database. */
     private static boolean givesSegments(Scenario x) {
         return Json.items(x.given().get("data")).stream().anyMatch(r -> ScenarioData.place(Json.text(r.get("store")), x.program(),
@@ -114,17 +121,16 @@ class ScenarioHarnessProofIT {
      */
     @Test
     void a_segment_written_otherwise_than_expected_fails() {
-        Scenario s = first(x -> firstSegmentChange(x).map(c -> !"DELETE".equalsIgnoreCase(Json.text(c.get("operation"))) && c.path("fields").size() > 0).orElse(false));
+        // the first scenario whose first segment change states a character field (decision AAR2 left one of COPAUA0C
+        // with numeric fields only: picking it made this proof fail for want of a field to change, not of the harness)
+        Scenario s = first(x -> firstSegmentChange(x).map(c -> !"DELETE".equalsIgnoreCase(Json.text(c.get("operation"))) && characterField(c).isPresent()).orElse(false));
         String store = Json.text(s.then().get("data_changes").get(0).get("store"));
         assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
         assertThat(changed(s, Change.ONE_DATA_CHANGE_MISSING, Setup.FULL)).as(s.toString()).isNotEmpty().first().asString().startsWith(store + " ");
         // the same scenario expecting another value in one character field of that segment
         tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
         tools.jackson.databind.node.ObjectNode fields = (tools.jackson.databind.node.ObjectNode) copy.get("then").get("data_changes").get(0).get("fields");
-        Records.Layout layout = ScenarioSegments.layout(org.carddemo.authorizations.data.Dbpautp0.Segment.valueOf(Json.text(copy.get("then").get("data_changes").get(0).get("segment"))));
-        String field = Json.fields(fields).entrySet().stream().filter(e -> e.getValue().isString() && !e.getValue().asString().isEmpty()
-                && layout.field(e.getKey()).map(f -> !f.numeric()).orElse(false)).map(java.util.Map.Entry::getKey).findFirst()
-                .orElseThrow(() -> new AssertionError("no character field stated in " + s));
+        String field = characterField(copy.get("then").get("data_changes").get(0)).orElseThrow();
         String was = fields.get(field).asString();
         fields.put(field, (was.charAt(0) == 'X' ? "Y" : "X") + was.substring(1));
         Scenario wrong = new Scenario(s.program(), s.id() + "-wrong-expected", copy);
