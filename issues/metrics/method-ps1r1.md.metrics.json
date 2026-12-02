@@ -1,0 +1,63 @@
+{
+ "step": "method-ps1r1",
+ "output": "issues/metrics/method-ps1r1.md",
+ "duration": {
+  "started_at": "2026-12-02T14:51:27+00:00",
+  "finished_at": "2026-12-02T15:13:09+00:00",
+  "seconds": 1302.3
+ },
+ "phases": [
+  {
+   "phase": "1/5 reading and red proofs",
+   "started_at": "2026-12-02T14:51:27+00:00",
+   "seconds": 224.0
+  },
+  {
+   "phase": "2/5 council on the five PF5 scenarios",
+   "started_at": "2026-12-02T14:55:11+00:00",
+   "seconds": 197.0
+  },
+  {
+   "phase": "3/5 harness, LINK rule and scenarios",
+   "started_at": "2026-12-02T14:58:28+00:00",
+   "seconds": 226.0
+  },
+  {
+   "phase": "4/5 acceptance runs",
+   "started_at": "2026-12-02T15:02:14+00:00",
+   "seconds": 615.0
+  },
+  {
+   "phase": "5/5 record, push, pull request",
+   "started_at": "2026-12-02T15:12:29+00:00",
+   "seconds": 40.3
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [
+  {
+   "name": "codex-council",
+   "model": "gpt-6.1-sol",
+   "tokens_total": 63882,
+   "seconds": 259.0,
+   "cost_usd": null,
+   "note": "tokens as reported by the external tool; no price available: cost not computed"
+  }
+ ],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [
+   "external codex-council (gpt-6.1-sol)"
+  ],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
