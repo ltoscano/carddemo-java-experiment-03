@@ -20,7 +20,9 @@ import org.carddemo.sharedcore.program.JobStep;
  *
  * <ul>
  *   <li>OPEN INPUT or I-O of a dataset that is not there: 35 ({@code references/cases/CBACT02C/no-cardfile});
- *       OUTPUT allocates it (it does not empty the table: the job step that defined the cluster gives it empty).
+ *       OUTPUT removes every record of the file, then allocates its dataset (decision T2R2, overturning BF12: {@code
+ *       TRANFILE.jcl} STEP15 loads a record into the cluster before CBTRN02C opens it OUTPUT, and the recordings show
+ *       it emptied; see {@link #open}).
  *       In SEQUENTIAL and DYNAMIC access the file is positioned before its first record.</li>
  *   <li>READ in SEQUENTIAL access, or READ NEXT in DYNAMIC: the next record in key order, 00, or 10 at the end
  *       ({@code CBACT02C.cbl:93-98}); 46 after the end or after a READ or START that failed.</li>
@@ -149,7 +151,14 @@ public final class IndexedFile<K, R> extends BatchFile {
         return mode != null;
     }
 
-    /** OPEN INPUT, OUTPUT, I-O or EXTEND. */
+    /**
+     * OPEN INPUT, OUTPUT, I-O or EXTEND. OPEN OUTPUT, when it is performed, removes every record of the file, then
+     * allocates its dataset (decision T2R2, which overturns BF12): CBTRN02C opens the INDEXED TRANFILE OUTPUT ({@code
+     * legacy/app/cbl/CBTRN02C.cbl:34-38, 254-256}) after {@code legacy/app/jcl/TRANFILE.jcl} STEP15 loaded the INIT
+     * record into it, and the recordings of the reference runtime show the file holding only what the program wrote
+     * ({@code references/cases/CBTRN02C/posttran-step15}). It is not performed, and removes nothing, when the file is
+     * already open (41) or when a forced failure answers in its place (decision PC1); a forced success is performed.
+     */
     public String open(OpenMode openMode) {
         if (openMode != OpenMode.INPUT) {
             refuseIfInputOnly("OPEN " + openMode.name().replace('_', '-'));
@@ -160,6 +169,7 @@ public final class IndexedFile<K, R> extends BatchFile {
                 return FileStatus.ALREADY_OPEN;
             }
             if (openMode == OpenMode.OUTPUT) {
+                removeEveryRecord();
                 dataset().allocate();
             } else if (!dataset().allocated() && !forced) {
                 return FileStatus.NOT_THERE;
@@ -335,6 +345,22 @@ public final class IndexedFile<K, R> extends BatchFile {
             lastRead = null;
             return FileStatus.OK;
         });
+    }
+
+    /**
+     * Every record removed, in key order, by DELETE of its RECORD KEY (decision T2R2). The browse of the keyed file on a
+     * table keeps only its position, not a cursor ({@code TableBrowse}, decision K11), so a record deleted after it was
+     * returned does not change the next read.
+     */
+    private void removeEveryRecord() {
+        try (Browse<R> all = file.browseFromTheFirst()) {
+            for (FileResult<R> r = all.next(); r.condition() == FileCondition.NORMAL; r = all.next()) {
+                K key = keyOf.apply(r.record().orElseThrow());
+                if (file.delete(key) != FileCondition.NORMAL) {
+                    throw new IllegalStateException(ddName() + ": OPEN OUTPUT could not remove the record of key " + key);
+                }
+            }
+        }
     }
 
     private String found(R r) {

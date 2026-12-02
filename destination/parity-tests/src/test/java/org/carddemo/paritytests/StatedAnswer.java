@@ -42,6 +42,8 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
 
     private final Scenario s;
     private final Change change;
+    /** How many times each command was announced, by command and resource (upper case), so far in this run. */
+    private final Map<String, Integer> asked = new LinkedHashMap<>();
 
     StatedAnswer(Scenario s, Change change) {
         this.s = s;
@@ -60,19 +62,26 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
         }
         writeData(step);
         JsonNode t = s.then();
+        List<String> logged = new ArrayList<>();
         for (JsonNode m : Json.items(t.get("messages"))) {
-            if (m.isString()) {
-                step.log().line(m.asString());
-            } else if (m.has("text")) {
-                step.log().line(m.get("text").asString());
+            for (ScenarioHarness.Said x : ScenarioHarness.said(s, m)) {
+                if (x instanceof ScenarioHarness.JobLine l) {
+                    step.log().line(l.text());
+                    logged.add(l.text());
+                }
             }
         }
-        List<String> logged = new ArrayList<>();
-        Json.items(t.get("messages")).stream().filter(JsonNode::isString).forEach(m -> logged.add(m.asString()));
-        for (JsonNode c : Json.items(t.get("output_contains")).stream().filter(JsonNode::isString).toList()) {
-            if (logged.stream().noneMatch(l -> l.contains(c.asString()))) {
-                step.log().line(c.asString());
-                logged.add(c.asString());
+        for (JsonNode c : Json.items(t.get("output_contains"))) {
+            for (ScenarioHarness.Output x : ScenarioHarness.output(s, c).stated()) {
+                String line = x instanceof ScenarioHarness.InLine in ? in.text() : x instanceof ScenarioHarness.Line l ? l.text() : null;
+                if (line == null) {
+                    continue;
+                }
+                String want = line;
+                if (x instanceof ScenarioHarness.InLine ? logged.stream().noneMatch(g -> g.contains(want)) : !logged.contains(want)) {
+                    step.log().line(want);
+                    logged.add(want);
+                }
             }
         }
         JsonNode exit = t.get("exit");
@@ -109,17 +118,22 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
                     options.add(o.toUpperCase());
                 }
             }
+            if (sc.path("free_keyboard").asBoolean(false)) {
+                options.add("FREEKB");
+            }
             sends.add(new Reply.Screen(Json.text(sc.get("mapset")), Json.text(sc.get("map")), fields, Optional.ofNullable(Json.text(sc.get("cursor"))), options));
         }
         List<Reply.Message> puts = new ArrayList<>();
         for (JsonNode m : Json.items(t.get("messages"))) {
-            switch (ScenarioHarness.said(s, m).orElse(null)) {
-                case ScenarioHarness.Put p -> puts.add(new Reply.Message(p.queue(), p.body() == null ? m.get("body").toString() : p.body(), ScenarioHarness.descriptor(m)));
-                case ScenarioHarness.Sent x -> sends.add(new Reply.Text(x.text(), Set.of()));
-                case ScenarioHarness.JobLine l -> { }
-                case null -> { }
+            for (ScenarioHarness.Said x : ScenarioHarness.said(s, m)) {
+                switch (x) {
+                    case ScenarioHarness.Put p -> puts.add(new Reply.Message(p.queue(), p.text(), ScenarioHarness.descriptor(m)));
+                    case ScenarioHarness.Sent st -> sends.add(new Reply.Text(st.text(), Set.of()));
+                    case ScenarioHarness.JobLine l -> { }
+                }
             }
         }
+        sends = stated(sends, sc, task.responses());
         Optional<Reply.Transfer> transfer = Optional.empty();
         JsonNode tr = t.get("transfer");
         if (tr != null && !tr.isNull()) {
@@ -141,6 +155,59 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
     }
 
     /**
+     * The SENDs as the scenario counts them (HO1): {@code then.screen.send_count}, the lists {@code then.screen.sends} or
+     * {@code earlier_sends}, or an output item {@code {"command": "SEND", "count"}} say how many; those lists and the
+     * items {@code {"command": "SEND", "ordinal", "fields"}} what each held; the map of {@code then.screen} is the last.
+     * Also announces to the hook every command the output items count, as a translation announces what it issues, on top
+     * of what {@link #responsesArrive} asked.
+     */
+    private List<Reply.Send> stated(List<Reply.Send> sends, JsonNode sc, Responses hook) {
+        Integer count = sc != null && sc.path("send_count").isInt() ? Integer.valueOf(sc.get("send_count").asInt()) : ScenarioHarness.listedSendCount(sc);
+        Map<Integer, Map<String, String>> nth = new LinkedHashMap<>();
+        ScenarioHarness.listedSends(sc).forEach(n -> nth.computeIfAbsent(n.ordinal(), k -> new LinkedHashMap<>()).putAll(n.fields()));
+        Map<String, Integer> announce = new LinkedHashMap<>();
+        for (JsonNode c : Json.items(s.then().get("output_contains"))) {
+            for (ScenarioHarness.Output x : ScenarioHarness.output(s, c).stated()) {
+                switch (x) {
+                    case ScenarioHarness.SendCount n -> count = n.count();
+                    case ScenarioHarness.NthSend n -> nth.computeIfAbsent(n.ordinal(), k -> new LinkedHashMap<>()).putAll(n.fields());
+                    case ScenarioHarness.Announced a -> {
+                        String k = a.command() + " " + Optional.ofNullable(a.resource()).orElse("");
+                        announce.merge(k, a.count() == null ? 1 : a.count(), Math::max);
+                    }
+                    default -> { }
+                }
+            }
+        }
+        announce.forEach((k, n) -> {
+            String[] cr = k.split(" ", 2);
+            int done = asked.entrySet().stream().filter(e -> {
+                String[] a = e.getKey().split(" ", 2);
+                return a[0].strip().equalsIgnoreCase(cr[0]) && (cr[1].isEmpty() || a[1].strip().equalsIgnoreCase(cr[1].strip()));
+            }).mapToInt(Map.Entry::getValue).sum();
+            for (int i = done; i < n; i++) {
+                hook.at(cr[0], cr[1]);
+            }
+        });
+        List<Reply.Send> out = new ArrayList<>(sends);
+        int want = count == null ? Math.max(out.size(), nth.keySet().stream().mapToInt(Integer::intValue).max().orElse(0)) : count;
+        Optional<Reply.Screen> last = out.stream().filter(Reply.Screen.class::isInstance).map(Reply.Screen.class::cast).reduce((a, b) -> b);
+        while (out.size() < want) {
+            int at = last.map(out::indexOf).orElse(out.size());
+            out.add(at, new Reply.Screen(last.map(Reply.Screen::mapset).orElse(null), last.map(Reply.Screen::map).orElse(null),
+                    new LinkedHashMap<>(), Optional.empty(), Set.of()));
+        }
+        nth.forEach((i, fields) -> {
+            if (i >= 1 && i <= out.size() && out.get(i - 1) instanceof Reply.Screen g) {
+                Map<String, String> f = new LinkedHashMap<>(g.fields());
+                f.putAll(fields);
+                out.set(i - 1, new Reply.Screen(g.mapset(), g.map(), f, g.cursor(), g.options()));
+            }
+        });
+        return out;
+    }
+
+    /**
      * Asks the hook for every forced response of the scenario, at its command, resource and occurrence, as a translation
      * announces its commands; true if each was answered. A stand-in that ignores the hook asks nothing.
      */
@@ -148,7 +215,6 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
         if (change == Change.IGNORES_RESPONSES) {
             return true;
         }
-        Map<String, Integer> asked = new LinkedHashMap<>();
         for (JsonNode e : Json.items(s.given().get("responses"))) {
             String command = Json.text(e.get("command"));
             String resource = Optional.ofNullable(Json.text(e.get("resource"))).orElse("");
