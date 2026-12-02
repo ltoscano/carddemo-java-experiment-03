@@ -2,70 +2,47 @@
  "step": "review-unit-44",
  "output": "issues/reviews/batch-job-runner.md",
  "duration": {
-  "started_at": "2026-12-02T15:17:53+00:00",
-  "finished_at": "2026-12-02T15:30:50+00:00",
-  "seconds": 777.4
+  "started_at": "2026-12-02T16:32:50+00:00",
+  "finished_at": "2026-12-02T16:35:22+00:00",
+  "seconds": 152.4
  },
  "phases": [
   {
    "phase": "1/5 mechanical",
-   "started_at": "2026-12-02T15:17:57+00:00",
-   "seconds": 725.0
+   "started_at": "2026-12-02T16:32:54+00:00",
+   "seconds": 12.0
   },
   {
-   "phase": "2/5 read the unpushed commit",
-   "started_at": "2026-12-02T15:30:02+00:00",
-   "seconds": 26.0
+   "phase": "2/5 reading",
+   "started_at": "2026-12-02T16:33:06+00:00",
+   "seconds": 70.0
   },
   {
-   "phase": "3/5 merge",
-   "started_at": "2026-12-02T15:30:28+00:00",
+   "phase": "3/5 merge and record",
+   "started_at": "2026-12-02T16:34:16+00:00",
+   "seconds": 66.0
+  },
+  {
+   "phase": "4/5 stop handling",
+   "started_at": "2026-12-02T16:35:22+00:00",
    "seconds": 0.0,
-   "skipped": "no pull request: the resumed run ended before pushing"
-  },
-  {
-   "phase": "4/5 stop",
-   "started_at": "2026-12-02T15:30:28+00:00",
-   "seconds": 0.0,
-   "skipped": "not a stop with a finding: an unfinished run, sent back"
+   "skipped": "pull request, no stop"
   },
   {
    "phase": "5/5 report",
-   "started_at": "2026-12-02T15:30:28+00:00",
-   "seconds": 22.4
+   "started_at": "2026-12-02T16:35:22+00:00",
+   "seconds": 0.4,
+   "duration_unreliable": true
   }
  ],
  "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
- "models": {
-  "claude-opus-5-5": {
-   "tokens": {
-    "requests": 45,
-    "input": 94,
-    "output": 17148,
-    "cache_read": 3736514,
-    "cache_write_5m": 203575,
-    "cache_write_1h": 0
-   },
-   "by_scope": {
-    "agent": {
-     "requests": 45,
-     "input": 94,
-     "output": 17148,
-     "cache_read": 3736514,
-     "cache_write_5m": 203575,
-     "cache_write_1h": 0
-    }
-   },
-   "cost_usd": 2.1085,
-   "cache_write_price_assumed": true
-  }
- },
- "tokens_not_measured": null,
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
  "external_agents": [],
  "cost": {
   "currency": "USD",
-  "total_priced": 2.1085,
-  "complete": true,
+  "total_priced": null,
+  "complete": false,
   "not_priced": [],
   "pricing_checked_on": "2026-11-03"
  },
@@ -73,15 +50,6 @@
   "wall-clock duration includes the time spent waiting for the user",
   "tokens spent after the finish command (the closing message) are not counted",
   "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
-  "tokens are those of the whole transcript of the agent (attached after the run), not only those between start and finish; the duration is the one between start and finish"
- ],
- "tokens_from": {
-  "transcripts": [
-   "agent-a38b7f2eaf901afab.jsonl"
-  ],
-  "whole_agent": true,
-  "first_at": "2026-12-02T15:17:49+00:00",
-  "last_at": "2026-12-02T15:31:01+00:00",
-  "seconds": 792.0
- }
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
 }

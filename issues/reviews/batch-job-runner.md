@@ -1,12 +1,12 @@
-# Review of #44 `batch-job-runner` (second review): sent back, the resumed run ended without a pull request
+# Review of #44 `batch-job-runner`: pull request #182 merged
 
-The first review of this unit (stopped, a missing shared part, JRR1) is in the history of this file (`git log -- issues/reviews/batch-job-runner.md`).
-
-- **Checked**: `tools/queue.py review 44`. There is no pull request, and `origin/batch-job-runner` is still at `9ed3303` (metrics of the first run). Issue #44 was `in-progress` after "May go on" (14:50 UTC).
-- **Found**: the resumed run's work is only in its clone `.agents/batch-job-runner`: a local commit `437a8f0` (25 files, 3136 lines, under `destination/batch/` plus 2 lines of `destination/lock/`) that was never pushed, and an untracked note `issues/metrics/batch-job-runner-resumed.md`. Its progress log ends at `4/6 prove it from a clean state` (15:16 UTC). Its `tools/ci.sh` log stops inside module `transactions` (15:17 UTC). No process or container of that run was alive at 15:29 UTC. The acceptance command never ran to the end.
-- **Read, not judged**: `Records` uses the shared `TableRecords` (JRR1), `GenerationDataGroup` implements the shared core's `GenerationGroup`, SORT compares through `Comparators`, and COND bypasses as the JCL rule says. The two oracle tests of `JobRunnerIT` take their expected values and the mask (offset 324, length 2) from `references/cases/CBTRN02C/posttran-step15` and `references/cases/CBTRN03C/tranrept-chain`. Nothing found to send back in what was read.
-- **Decided** (JRR2): send it back. The review did not push the commit or open the pull request: that is the agent's job, and its proof never finished. Comment on #44, label `needs-attention`, `in-progress` removed. Nothing was merged, and the branch and the clone were not touched.
-- **Agent's run**: its metrics file was not written (the run did not reach `finish`). The progress log gives 14:51:20 to 15:16:08 UTC for phases 1 to 3, and the CI log ends at 15:17 UTC. Tokens and cost were not measured here.
-- **Owed by the agent**: on branch `batch-job-runner`, the acceptance command run to the end in the foreground, the metrics note committed, push, then a pull request with `Closes #44`, the assertions of `JobRunnerIT` with their sources (I16) and the decisions JR1-JR10.
-- **Not a change of the method.** A note for the loop: a long `tools/ci.sh` that an agent starts in the background dies when the agent's turn ends.
-- `main` was not checked here: the loop checks it after the last review of the wave.
+- **Checked**: `tools/queue.py review 44`: 0 missing, 29 files, 0 outside the unit; protected-paths and tests-conformance-parity green on head `cd5d408`, merge state CLEAN.
+- **Read**: the description in full; `JobRunnerIT` (13 tests); `Utility`, `Records`, the lock and `pom.xml` diff; the main code searched for test names, oracle paths and expected values: none.
+- **Verified**: the two oracle tests read their expected values from `references/cases/CBTRN02C/posttran-step15` and `references/cases/CBTRN03C/tranrept-chain` at run time; the hand-worked PRTCATBL report re-derived from `PRTCATBL.jcl:46-61` (41 bytes cut to 40): it agrees.
+- **Not specific**: `utility/Records.java` (DD access over the shared `TableRecords`) and `GenerationDataGroup` (implements the shared `GenerationGroup`): the module's own runner, not copies of a shared part.
+- **Lock**: Flyway and the shared-core test jar in test scope only, as the other modules' integration tests.
+- **Departures stated**: JR4 (`DISP=NEW` on an existing dataset empties it), JR5 (stable SORT), JR6-JR8 (IBM documentation, not verified by execution).
+- **Decided in the review**: IEBGENER (JR9, left out) is owed by the first batch unit that runs a job with it (#58 or #59), in the runner's `utility/`; comment on #58 and #59 (JRR3).
+- **Done**: merged (merge commit `ae009d0`), issue #44 closed; decisions JR1-JR10 and review row JRR3 in `decision-log.md`.
+- **Agent's run**: 669.1 s for the last resumption (`issues/metrics/batch-job-runner-resumed.md.metrics.json`), 208.9 s for the first run that stopped (JRR1); the first resumption (JRR2) not measured; tokens and cost attached later from the transcripts.
+- `main` not checked here: the loop checks it after the last review of the wave.
