@@ -1,7 +1,7 @@
 {
  "programs": 35,
- "problems": 10,
- "scenarios_with_a_platform_condition": 53,
+ "problems": 20,
+ "scenarios_with_a_platform_condition": 57,
  "expected_output_in_an_undefined_shape": 109,
  "by_program": {
   "CBEXPORT": [],
@@ -21,6 +21,16 @@
   "CODATE01": [],
   "COMEN01C": [],
   "COPAUA0C": [
+   "summary-insufficient-adds-previous-detail-amount: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "account-insufficient-inserts-declined-summary: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "missing-card-declines-and-skips-other-data: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "missing-card-can-use-stale-summary-and-approve: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "missing-customer-overrides-insufficient-reason: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "missing-account-without-summary-still-inserts: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "missing-account-with-summary-can-approve: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "short-request-keeps-previous-trailing-fields: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "error-log-write-failure-is-ignored: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
+   "processing-limit-stops-after-request-501: given.state is only for a program called by another (when.link): for the others the state between two keys is the commarea, or `after`",
    "processing-limit-stops-after-request-501: given.data: store 'REQUEST.Q' is not a store or DD name of the legacy"
   ],
   "COPAUS0C": [],
