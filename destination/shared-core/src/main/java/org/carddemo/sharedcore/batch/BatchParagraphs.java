@@ -3,12 +3,13 @@ package org.carddemo.sharedcore.batch;
 import java.util.Locale;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.codec.FieldType;
+import org.carddemo.sharedcore.codec.Functions;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.program.Abend;
 import org.carddemo.sharedcore.program.JobStep;
 
 /**
- * Two paragraphs whose text is the same, statement for statement, in the batch programs that have them (compared
+ * Three paragraphs whose text is the same, statement for statement, in the batch programs that have them (compared
  * after removing sequence numbers and comments; {@code issues/common.json} counts them):
  *
  * <ul>
@@ -17,6 +18,9 @@ import org.carddemo.sharedcore.program.JobStep;
  *       CBTRN01C ({@code CBCUS01C.cbl:161-174}): {@link #displayIoStatus}.</li>
  *   <li>9999-ABEND-PROGRAM, in the same six programs ({@code CBACT02C.cbl:154-158}), and as Z-ABEND-PROGRAM in
  *       CBCUS01C and CBTRN01C ({@code CBCUS01C.cbl:154-158}): {@link #abendProgram}.</li>
+ *   <li>Z-GET-DB2-FORMAT-TIMESTAMP, with its records COBOL-TS and DB2-FORMAT-TS, in CBACT04C
+ *       ({@code CBACT04C.cbl:613-626}, records {@code :141-165}) and CBTRN02C ({@code CBTRN02C.cbl:692-705}, records
+ *       {@code :150-174}): {@link #db2FormatTimestamp} (issue #160, decision IC-R2).</li>
  * </ul>
  *
  * Paragraphs of the same name that differ are not here and stay in their programs: 9999-ABEND-PROGRAM of CBEXPORT
@@ -58,6 +62,26 @@ public final class BatchParagraphs {
     public static Abend abendProgram(JobStep step) {
         step.log().line("ABENDING PROGRAM");
         return step.platform().abend(999, 0);
+    }
+
+    /**
+     * Z-GET-DB2-FORMAT-TIMESTAMP ({@code CBACT04C.cbl:613-626}, the same in {@code CBTRN02C.cbl:692-705}): MOVE
+     * FUNCTION CURRENT-DATE TO COBOL-TS (read from the clock of the step), then the fields of COBOL-TS one by one into
+     * DB2-FORMAT-TS X(26) ({@code CBACT04C.cbl:141-165}), with '-' in DB2-STREEP-1..3, '.' in DB2-DOT-1..3 and '0000'
+     * in DB2-REST: {@code YYYY-MM-DD-HH.MM.SS.hh0000}. {@code hh} is COB-MIL X(2), the hundredths of CURRENT-DATE as it
+     * gives them (truncated, never rounded), moved to DB2-MIL PIC 9(002); CURRENT-DATE gives two digits there, so the
+     * move keeps them as they are. COB-REST (the offset from UTC) is not used.
+     */
+    public static String db2FormatTimestamp(JobStep step) {
+        String cobolTs = Functions.currentDate(step.clock());
+        String cobYyyy = cobolTs.substring(0, 4);
+        String cobMm = cobolTs.substring(4, 6);
+        String cobDd = cobolTs.substring(6, 8);
+        String cobHh = cobolTs.substring(8, 10);
+        String cobMin = cobolTs.substring(10, 12);
+        String cobSs = cobolTs.substring(12, 14);
+        String cobMil = cobolTs.substring(14, 16);
+        return cobYyyy + "-" + cobMm + "-" + cobDd + "-" + cobHh + "." + cobMin + "." + cobSs + "." + cobMil + "0000";
     }
 
     /** IF ... NUMERIC of an alphanumeric field: every character a digit. */
