@@ -2,71 +2,41 @@
  "step": "review-unit-62",
  "output": "issues/reviews/online-queue-edges.md",
  "duration": {
-  "started_at": "2026-12-02T14:29:41+00:00",
-  "finished_at": "2026-12-02T14:32:05+00:00",
-  "seconds": 144.4
+  "started_at": "2026-12-02T16:39:56+00:00",
+  "finished_at": "2026-12-02T16:41:41+00:00",
+  "seconds": 105.6
  },
  "phases": [
   {
    "phase": "1/5 mechanical",
-   "started_at": "2026-12-02T14:29:46+00:00",
-   "seconds": 92.0
+   "started_at": "2026-12-02T16:39:58+00:00",
+   "seconds": 6.0
   },
   {
-   "phase": "2/5 what a script cannot see",
-   "started_at": "2026-12-02T14:31:18+00:00",
-   "seconds": 0.0,
-   "skipped": "no pull request: the agent stopped"
+   "phase": "2/5 reading",
+   "started_at": "2026-12-02T16:40:04+00:00",
+   "seconds": 28.0
   },
   {
-   "phase": "3/5 merge and record",
-   "started_at": "2026-12-02T14:31:18+00:00",
-   "seconds": 0.0,
-   "skipped": "nothing to merge"
-  },
-  {
-   "phase": "4/5 the stop",
-   "started_at": "2026-12-02T14:31:18+00:00",
-   "seconds": 47.0
+   "phase": "3/5 merge",
+   "started_at": "2026-12-02T16:40:32+00:00",
+   "seconds": 69.0
   },
   {
    "phase": "5/5 report",
-   "started_at": "2026-12-02T14:32:05+00:00",
-   "seconds": 0.4,
+   "started_at": "2026-12-02T16:41:41+00:00",
+   "seconds": 0.6,
    "duration_unreliable": true
   }
  ],
  "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
- "models": {
-  "claude-opus-5-5": {
-   "tokens": {
-    "requests": 23,
-    "input": 48,
-    "output": 15367,
-    "cache_read": 1670834,
-    "cache_write_5m": 90441,
-    "cache_write_1h": 0
-   },
-   "by_scope": {
-    "agent": {
-     "requests": 23,
-     "input": 48,
-     "output": 15367,
-     "cache_read": 1670834,
-     "cache_write_5m": 90441,
-     "cache_write_1h": 0
-    }
-   },
-   "cost_usd": 1.0939,
-   "cache_write_price_assumed": true
-  }
- },
- "tokens_not_measured": null,
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
  "external_agents": [],
  "cost": {
   "currency": "USD",
-  "total_priced": 1.0939,
-  "complete": true,
+  "total_priced": null,
+  "complete": false,
   "not_priced": [],
   "pricing_checked_on": "2026-11-03"
  },
@@ -74,16 +44,6 @@
   "wall-clock duration includes the time spent waiting for the user",
   "tokens spent after the finish command (the closing message) are not counted",
   "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
-  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)",
-  "tokens are those of the whole transcript of the agent (attached after the run), not only those between start and finish; the duration is the one between start and finish"
- ],
- "tokens_from": {
-  "transcripts": [
-   "agent-a680de6f17966c0c8.jsonl"
-  ],
-  "whole_agent": true,
-  "first_at": "2026-12-02T14:29:37+00:00",
-  "last_at": "2026-12-02T14:32:14+00:00",
-  "seconds": 157.9
- }
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
 }
