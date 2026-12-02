@@ -14,6 +14,10 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.carddemo.sharedcore.batch.AccessMode;
+import org.carddemo.sharedcore.batch.IndexedFile;
+import org.carddemo.sharedcore.batch.OpenMode;
+import org.carddemo.sharedcore.batch.TestSteps;
 import org.carddemo.sharedcore.codec.ColumnText;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.compare.Comparators;
@@ -23,6 +27,7 @@ import org.carddemo.sharedcore.file.FileResult;
 import org.carddemo.sharedcore.file.KeyedFile;
 import org.carddemo.sharedcore.file.StartMode;
 import org.carddemo.sharedcore.file.table.TableLayout.AlternateIndex;
+import org.carddemo.sharedcore.program.Dataset;
 import org.carddemo.sharedcore.testing.InMemoryFileBarrier;
 import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.junit.jupiter.api.BeforeEach;
@@ -476,6 +481,29 @@ class KeyedTableIT {
         try (TableBrowse<CatBalance> b = KeyedTable.fromTheFirst(balances)) {
             assertThat(b.next()).isEqualTo(FileResult.none(FileCondition.END_OF_FILE));
         }
+    }
+
+    /**
+     * Decision T2R2 (BF12 overturned), on the real database: OPEN OUTPUT of an indexed file removes every row of its
+     * table through the keyed table's own browse and DELETE by key, then the file holds only what is written. On the
+     * table of CBTRN02C's TRANFILE (INDEXED, ACCESS RANDOM, OPEN OUTPUT: {@code legacy/app/cbl/CBTRN02C.cbl:34-38,
+     * 254-256}), with four rows (the browse reads one row per query, K11) sharing one alternate key.
+     */
+    @Test
+    void open_output_of_an_indexed_file_empties_its_table() {
+        KeyedTable<String, Tran> tranfile = new KeyedTable<>(ProductDatabase.dataSource(), TRANSACT, "TRANFILE", null);
+        for (String id : List.of("0000000000000001", "0000000000000002", "0000000000000003", "0000000000000004")) {
+            assertThat(tranfile.write(new Tran(id, "T1"))).isEqualTo(FileCondition.NORMAL);
+        }
+        TestSteps steps = new TestSteps().dataset(Dataset.table("TRANFILE", "transactions.transact", true));
+        IndexedFile<String, Tran> f = IndexedFile.of(steps.step(), tranfile, AccessMode.RANDOM, Tran::id);
+
+        assertThat(f.open(OpenMode.OUTPUT)).isEqualTo("00");
+        assertThat(ProductDatabase.jdbc().queryForObject("SELECT count(*) FROM transactions.transact", Integer.class)).isZero();
+        assertThat(f.write(new Tran("0000000000000003", "T2"))).isEqualTo("00");
+        assertThat(f.close()).isEqualTo("00");
+        assertThat(ProductDatabase.jdbc().queryForList("SELECT tran_id FROM transactions.transact", String.class))
+                .map(String::strip).containsExactly("0000000000000003");
     }
 
     // ---- update, the barrier, the unit of work

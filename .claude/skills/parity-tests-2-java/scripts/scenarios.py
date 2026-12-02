@@ -61,7 +61,9 @@ scenarios.json:
               a data row of a hierarchical database is {"store": "IMS", "segment": "<name>", "key", "fields", "parent"};
               no other key is allowed in `given`: a scenario with `platform` is kept, counted, and cannot be run
      "when":  {"aid": "ENTER|CLEAR|PA1|PA2|PF1..PF24", "map": "<MAP>", "fields": {"<FIELD>": "<typed value>"}}
-              | {"run": true, "parm": "<text>"}                     (a batch program)
+              | {"run": true, "parm": "<text>", "sysin": "<cards>"} (a batch program: parm is the PARM of its
+                                                                     step, sysin its in-stream SYSIN cards, one per
+                                                                     line, read by ACCEPT ... FROM SYSIN)
               | {"message": {"queue": "<name>", "body": "<text>"}}  (a program started by a message)
               | {"link": {"commarea": {...}}},                      (a program called with a commarea)
      "then":  {"screen": {"map": "<MAP>", "fields": {"<FIELD>": "<value shown>"}, "cursor": "<FIELD>"} | null,
@@ -446,6 +448,8 @@ def check(a):
                 P('no purpose')
             if not any(k in w for k in ('aid', 'run', 'message', 'link')):
                 P('"when" has none of aid, run, message, link')
+            if 'sysin' in w and ('run' not in w or not isinstance(w['sysin'], str)):
+                P('when.sysin is the text of the SYSIN cards (one per line) of a batch program (when.run)')
             if 'aid' in w and w['aid'] not in AIDS:
                 P(f"unknown key {w['aid']!r}")
             for where, scr in (('when', w if 'map' in w else None), ('then.screen', t.get('screen')), ('given.screen', g.get('screen'))):

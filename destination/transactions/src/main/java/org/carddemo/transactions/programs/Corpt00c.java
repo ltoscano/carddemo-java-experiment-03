@@ -29,6 +29,7 @@ import org.carddemo.sharedcore.program.OnlineProgram;
 import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Responses;
 import org.carddemo.sharedcore.program.Task;
+import org.carddemo.sharedcore.subprogram.Csutldtc;
 
 /**
  * CORPT00C, the "transaction reports" screen of CardDemo ({@code legacy/app/cbl/CORPT00C.cbl}), transaction CR00, map

@@ -1,7 +1,5 @@
 package org.carddemo.noshareddata.programs;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.codec.FieldCodec;
@@ -46,24 +44,11 @@ public final class Cobswait implements BatchProgram {
     /** PROCEDURE DIVISION, {@code COBSWAIT.cbl:34-40}. */
     @Override
     public int run(JobStep step) {
-        String parmValue = Text.move(acceptFromSysin(step), PARM_VALUE);          // ACCEPT PARM-VALUE FROM SYSIN.
+        String parmValue = step.acceptFromSysin(PARM_VALUE.picture().length());  // ACCEPT PARM-VALUE FROM SYSIN.
         BigDecimal mvswaitTime = Store.move(asNumber(parmValue), MVSWAIT_TIME,   // MOVE PARM-VALUE TO MVSWAIT-TIME.
                 CompilerProfile.PROVISIONAL);
         step.platform().waitCentiseconds(mvswaitTime.longValueExact());          // CALL 'MVSWAIT' USING MVSWAIT-TIME.
         return 0;                                  // STOP RUN; RETURN-CODE is the 0 that MVSWAIT leaves in R15
-    }
-
-    /**
-     * ACCEPT ... FROM SYSIN: the next card. With no card left the field receives spaces, as the reference runtime
-     * does (GnuCOBOL 3.2, run outside the references: see the pull request of this program).
-     */
-    private static String acceptFromSysin(JobStep step) {
-        try {
-            String card = step.sysin().readLine();
-            return card == null ? " " : card;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     /**

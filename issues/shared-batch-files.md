@@ -1,6 +1,6 @@
 # shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
 
-*Unit `shared-batch-files` · context `shared-core` · module `destination/shared-core` · stage 0, place 6 in its context*
+*Unit `shared-batch-files` · context `shared-core` · module `destination/shared-core` · stage 0, place 8 in its context*
 
 ## What to do
 

@@ -1,0 +1,3278 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: <repo>
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a235e2-3231-76e3-a4ce-bc7cd2b74701
+--------
+user
+You wrote the scenarios in `tests/scenarios/COACTUPC/scenarios.json` from the COBOL source. A translation of COACTUPC
+that passes 162 of the 164 runnable scenarios fails two of them, and a reviewer says the two scenarios are wrong,
+not the translation. Decide from the sources only (read-only; change no file).
+
+The claim. In `first-entry` and `ssn-first-invalid-skips-rest` the program moves LOW-VALUES to the output fields
+ACTSSN1O, ACTSSN2O, ACTSSN3O (first entry), or leaves ACTSSN2O and ACTSSN3O at LOW-VALUES (second scenario), and
+sends the map with ERASE and without DATAONLY. A field of the symbolic map that holds nulls is not sent, so the
+terminal shows the INITIAL value of the physical map: `app/bms/COACTUP.bms:264-284` gives ACTSSN1 INITIAL='999',
+ACTSSN2 INITIAL='99', ACTSSN3 INITIAL='9999'. The scenarios expect blanks there.
+
+Questions.
+1. Follow the path of each of the two scenarios in `app/cbl/COACTUPC.cbl` and say what ACTSSN1O, ACTSSN2O and
+   ACTSSN3O hold at the SEND MAP, with the lines.
+2. Is the SEND a full send (map and data, ERASE)? With the lines.
+3. What does the terminal show in the three fields, for each scenario? Answer with a JSON object
+   {"first-entry": {"ACTSSN1": "...", "ACTSSN2": "...", "ACTSSN3": "..."}, "ssn-first-invalid-skips-rest": {...}}
+   holding the values `then.screen.fields` should state, and say whether any other expected value of the two
+   scenarios changes for the same reason (another field left at nulls whose INITIAL is not blank).
+codex
+I’ll trace both scenarios through the COBOL and compare the SEND fields with the physical map definitions, without changing any files.
+exec
+/bin/zsh -lc "pwd; rg --files -g AGENTS.md -g scenarios.json -g COACTUPC.cbl -g COACTUP.bms -g '*COACTUP*'" in <repo>
+ succeeded in 0ms:
+<repo>
+issues/reviews/prog-COACTUPC.md
+issues/reviews/prog-COACTUPC.md.metrics.json
+issues/prog-COACTUPC.md
+tests/coverage-round/scenarios/COTRTUPC/scenarios.json
+tests/coverage-round/scenarios/COACTVWC/scenarios.json
+program-cards/cards/COACTUPC.json
+program-cards/cards/COACTUPC.md
+tests/coverage-round/scenarios/CBSTM03A/scenarios.json
+tests/coverage-round/scenarios/COTRTLIC/scenarios.json
+tests/coverage-round/scenarios/COACTUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDUPC/scenarios.json
+tests/coverage-round/scenarios/COCRDSLC/scenarios.json
+tests/coverage-round/scenarios/COUSR00C/scenarios.json
+tests/scenarios/CORPT00C/scenarios.json
+tests/scenarios/COBTUPDT/scenarios.json
+tests/scenarios/COPAUS0C/scenarios.json
+tests/scenarios/COTRTUPC/scenarios.json
+tests/scenarios/COACTVWC/scenarios.json
+tests/scenarios/CBSTM03A/scenarios.json
+tests/scenarios/COACCT01/scenarios.json
+tests/scenarios/CBEXPORT/scenarios.json
+tests/scenarios/COPAUA0C/scenarios.json
+tests/scenarios/COTRTLIC/scenarios.json
+tests/scenarios/COACTUPC/scenarios.json
+tests/scenarios/CBIMPORT/scenarios.json
+tests/scenarios/COUSR01C/scenarios.json
+tests/scenarios/COBIL00C/scenarios.json
+tests/scenarios/COCRDUPC/scenarios.json
+tests/scenarios/COUSR02C/scenarios.json
+tests/scenarios/COTRN01C/scenarios.json
+tests/scenarios/COTRN02C/scenarios.json
+tests/scenarios/CSUTLDTC/scenarios.json
+tests/scenarios/COMEN01C/scenarios.json
+tests/scenarios/COCRDLIC/scenarios.json
+tests/scenarios/COADM01C/scenarios.json
+tests/scenarios/COCRDSLC/scenarios.json
+tests/scenarios/CBSTM03B/scenarios.json
+tests/scenarios/COTRN00C/scenarios.json
+tests/scenarios/CODATE01/scenarios.json
+legacy/app/cbl/COACTUPC.cbl
+tests/scenarios/COUSR03C/scenarios.json
+tests/scenarios/COUSR00C/scenarios.json
+tests/scenarios/DBUNLDGS/scenarios.json
+tests/scenarios/COSGN00C/scenarios.json
+tests/scenarios/CBPAUP0C/scenarios.json
+legacy/app/bms/COACTUP.bms
+tests/scenarios/COPAUS2C/scenarios.json
+tests/scenarios/PAUDBLOD/scenarios.json
+tests/scenarios/PAUDBUNL/scenarios.json
+tests/scenarios/COPAUS1C/scenarios.json
+legacy/app/cpy-bms/COACTUP.CPY
+tests/review/blind/COACTUPC.json
+
+exec
+/bin/zsh -lc 'for p in /AGENTS.md <path> <path> <path> <path> <repo>/AGENTS.md <repo>/.agents/AGENTS.md "$PWD/AGENTS.md"; do if test -f "$p"; then printf '"'%s\\n' \""'$p"; cat "$p"; fi; done' in <repo>
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "rg -n 'ACTSSN[123]|SEND|LOW-VALUES|"'^[ ]+[0-9A-Z-]+'"\\.|DATAONLY|ERASE|INITIAL' legacy/app/cbl/COACTUPC.cbl legacy/app/bms/COACTUP.bms" in <repo>
+ succeeded in 0ms:
+legacy/app/bms/COACTUP.bms:33:               INITIAL='Tran:'
+legacy/app/bms/COACTUP.bms:46:               INITIAL='Date:'
+legacy/app/bms/COACTUP.bms:51:               INITIAL='mm/dd/yy'
+legacy/app/bms/COACTUP.bms:56:               INITIAL='Prog:'
+legacy/app/bms/COACTUP.bms:69:               INITIAL='Time:'
+legacy/app/bms/COACTUP.bms:74:               INITIAL='hh:mm:ss'
+legacy/app/bms/COACTUP.bms:78:               INITIAL='Update Account'
+legacy/app/bms/COACTUP.bms:83:               INITIAL='Account Number :'
+legacy/app/bms/COACTUP.bms:93:               INITIAL='Active Y/N: '
+legacy/app/bms/COACTUP.bms:103:               INITIAL='Opened :'
+legacy/app/bms/COACTUP.bms:111:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:119:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:131:               INITIAL='Credit Limit        :'
+legacy/app/bms/COACTUP.bms:141:               INITIAL='Expiry :'
+legacy/app/bms/COACTUP.bms:149:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:157:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:169:               INITIAL='Cash credit Limit   :'
+legacy/app/bms/COACTUP.bms:179:               INITIAL='Reissue:'
+legacy/app/bms/COACTUP.bms:187:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:195:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:207:               INITIAL='Current Balance     :'
+legacy/app/bms/COACTUP.bms:218:               INITIAL='Current Cycle Credit:'
+legacy/app/bms/COACTUP.bms:228:               INITIAL='Account Group:'
+legacy/app/bms/COACTUP.bms:239:               INITIAL='Current Cycle Debit :'
+legacy/app/bms/COACTUP.bms:249:               INITIAL='Customer Details'
+legacy/app/bms/COACTUP.bms:253:               INITIAL='Customer id  :'
+legacy/app/bms/COACTUP.bms:263:               INITIAL='SSN:'
+legacy/app/bms/COACTUP.bms:264:ACTSSN1 DFHMDF ATTRB=(UNPROT),                                         -
+legacy/app/bms/COACTUP.bms:268:               INITIAL='999'
+legacy/app/bms/COACTUP.bms:271:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:272:ACTSSN2 DFHMDF ATTRB=(UNPROT),                                         -
+legacy/app/bms/COACTUP.bms:276:               INITIAL='99'
+legacy/app/bms/COACTUP.bms:279:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:280:ACTSSN3 DFHMDF ATTRB=(UNPROT),                                         -
+legacy/app/bms/COACTUP.bms:284:               INITIAL='9999'
+legacy/app/bms/COACTUP.bms:290:               INITIAL='Date of birth:'
+legacy/app/bms/COACTUP.bms:298:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:306:               INITIAL='-'
+legacy/app/bms/COACTUP.bms:317:               INITIAL='FICO Score:'
+legacy/app/bms/COACTUP.bms:327:               INITIAL='First Name'
+legacy/app/bms/COACTUP.bms:331:               INITIAL='Middle Name: '
+legacy/app/bms/COACTUP.bms:335:               INITIAL='Last Name : '
+legacy/app/bms/COACTUP.bms:355:               INITIAL='Address:'
+legacy/app/bms/COACTUP.bms:365:               INITIAL='State '
+legacy/app/bms/COACTUP.bms:381:               INITIAL='Zip'
+legacy/app/bms/COACTUP.bms:391:               INITIAL='City '
+legacy/app/bms/COACTUP.bms:401:               INITIAL='Country'
+legacy/app/bms/COACTUP.bms:411:               INITIAL='Phone 1:'
+legacy/app/bms/COACTUP.bms:432:               INITIAL='Government Issued Id Ref    : '
+legacy/app/bms/COACTUP.bms:442:               INITIAL='Phone 2:'
+legacy/app/bms/COACTUP.bms:463:               INITIAL='EFT Account Id: '
+legacy/app/bms/COACTUP.bms:473:               INITIAL='Primary Card Holder Y/N:'
+legacy/app/bms/COACTUP.bms:497:               INITIAL='ENTER=Process F3=Exit'
+legacy/app/bms/COACTUP.bms:502:               INITIAL='F5=Save'
+legacy/app/bms/COACTUP.bms:507:               INITIAL='F12=Cancel'
+legacy/app/cbl/COACTUPC.cbl:22:       PROGRAM-ID.
+legacy/app/cbl/COACTUPC.cbl:23:           COACTUPC.
+legacy/app/cbl/COACTUPC.cbl:24:       DATE-WRITTEN.
+legacy/app/cbl/COACTUPC.cbl:26:       DATE-COMPILED.
+legacy/app/cbl/COACTUPC.cbl:57:              88  FLG-SIGNED-NUMBER-ISVALID        VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:65:              88  FLG-ALPHA-ISVALID                VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:69:              88  FLG-ALPHNANUM-ISVALID            VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:73:              88  FLG-MANDATORY-ISVALID            VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:84:              WS-EDIT-US-PHONE-NUM.
+legacy/app/cbl/COACTUPC.cbl:103:               88 WS-EDIT-US-PHONE-IS-VALID        VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:105:                  88 FLG-EDIT-US-PHONEA-ISVALID    VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:109:                  88 FLG-EDIT-US-PHONEB-ISVALID    VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:113:                  88 FLG-EDIT-US-PHONEC-ISVALID    VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:134:               88 WS-EDIT-US-SSN-IS-VALID           VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:136:                  88 FLG-EDIT-US-SSN-PART1-ISVALID  VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:140:                  88 FLG-EDIT-US-SSN-PART2-ISVALID  VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:144:                  88 FLG-EDIT-US-SSN-PART3-ISVALID  VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:174:           88  INPUT-PENDING                       VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:176:           88  WS-RETURN-FLAG-OFF                  VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:197:               88  FLG-CRED-LIMIT-ISVALID          VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:201:               88  FLG-CASH-CREDIT-LIMIT-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:205:               88  FLG-CURR-BAL-ISVALID            VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:209:               88  FLG-CURR-CYC-CREDIT-ISVALID     VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:213:               88  FLG-CURR-CYC-DEBIT-ISVALID      VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:218:               88 WS-EDIT-DT-OF-BIRTH-ISVALID      VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:220:                  88 FLG-DT-OF-BIRTH-YEAR-ISVALID  VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:224:                  88 FLG-DT-OF-BIRTH-MONTH-ISVALID VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:228:                  88 FLG-DT-OF-BIRTH-DAY-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:232:               88  FLG-FICO-SCORE-ISVALID          VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:238:                  88 FLG-OPEN-YEAR-ISVALID         VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:242:                  88 FLG-OPEN-MONTH-ISVALID        VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:246:                  88 FLG-OPEN-DAY-ISVALID          VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:252:                  88 FLG-EXPIRY-YEAR-ISVALID       VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:256:                  88 FLG-EXPIRY-MONTH-ISVALID      VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:260:                  88 FLG-EXPIRY-DAY-ISVALID        VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:266:                  88 FLG-REISSUE-YEAR-ISVALID      VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:270:                  88 FLG-REISSUE-MONTH-ISVALID     VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:274:                  88 FLG-REISSUE-DAY-ISVALID       VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:279:                  88 FLG-FIRST-NAME-ISVALID        VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:283:                  88 FLG-MIDDLE-NAME-ISVALID       VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:287:                  88 FLG-LAST-NAME-ISVALID         VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:292:                  88 FLG-ADDRESS-LINE-1-ISVALID    VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:296:                  88 FLG-ADDRESS-LINE-2-ISVALID    VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:300:                  88 FLG-CITY-ISVALID              VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:304:                  88 FLG-STATE-ISVALID             VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:308:                  88 FLG-ZIPCODE-ISVALID           VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:312:                  88 FLG-COUNTRY-ISVALID           VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:319:                     88 FLG-PHONE-NUM-1A-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:323:                     88 FLG-PHONE-NUM-1B-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:327:                     88 FLG-PHONE-NUM-1C-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:334:                     88 FLG-PHONE-NUM-2A-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:338:                     88 FLG-PHONE-NUM-2B-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:342:                     88 FLG-PHONE-NUM-2C-ISVALID   VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:346:               88 FLG-EFT-ACCOUNT-ID-ISVALID       VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:465:                                                  SPACES LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:655:                                                       VALUE LOW-VALUES.
+legacy/app/cbl/COACTUPC.cbl:657:                                                       LOW-VALUES,
+legacy/app/cbl/COACTUPC.cbl:658:                                                       SPACES.
+legacy/app/cbl/COACTUPC.cbl:686:                    ACUP-OLD-OPEN-DATE.
+legacy/app/cbl/COACTUPC.cbl:692:                    ACUP-OLD-EXPIRAION-DATE.
+legacy/app/cbl/COACTUPC.cbl:698:                    ACUP-OLD-REISSUE-DATE.
+legacy/app/cbl/COACTUPC.cbl:724:                    ACUP-OLD-CUST-PHONE-NUM-1.
+legacy/app/cbl/COACTUPC.cbl:734:                    ACUP-OLD-CUST-PHONE-NUM-2.
+legacy/app/cbl/COACTUPC.cbl:748:                    ACUP-OLD-CUST-DOB-YYYY-MM-DD.
+legacy/app/cbl/COACTUPC.cbl:774:                    ACUP-NEW-OPEN-DATE.
+legacy/app/cbl/COACTUPC.cbl:780:                    ACUP-NEW-EXPIRAION-DATE.
+legacy/app/cbl/COACTUPC.cbl:786:                    ACUP-NEW-REISSUE-DATE.
+legacy/app/cbl/COACTUPC.cbl:812:                    ACUP-NEW-CUST-PHONE-NUM-1.
+legacy/app/cbl/COACTUPC.cbl:822:                    ACUP-NEW-CUST-PHONE-NUM-2.
+legacy/app/cbl/COACTUPC.cbl:839:                    ACUP-NEW-CUST-DOB-YYYY-MM-DD.
+legacy/app/cbl/COACTUPC.cbl:859:       0000-MAIN.
+legacy/app/cbl/COACTUPC.cbl:866:           INITIALIZE CC-WORK-AREA
+legacy/app/cbl/COACTUPC.cbl:883:              INITIALIZE CARDDEMO-COMMAREA
+legacy/app/cbl/COACTUPC.cbl:930:                   IF CDEMO-FROM-TRANID    EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:937:                   IF CDEMO-FROM-PROGRAM   EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:968:                   INITIALIZE WS-THIS-PROGCOMMAREA
+legacy/app/cbl/COACTUPC.cbl:969:                   PERFORM 3000-SEND-MAP THRU
+legacy/app/cbl/COACTUPC.cbl:970:                           3000-SEND-MAP-EXIT
+legacy/app/cbl/COACTUPC.cbl:981:                   INITIALIZE WS-THIS-PROGCOMMAREA
+legacy/app/cbl/COACTUPC.cbl:985:                   PERFORM 3000-SEND-MAP THRU
+legacy/app/cbl/COACTUPC.cbl:986:                           3000-SEND-MAP-EXIT
+legacy/app/cbl/COACTUPC.cbl:1001:                   PERFORM 3000-SEND-MAP
+legacy/app/cbl/COACTUPC.cbl:1002:                      THRU 3000-SEND-MAP-EXIT
+legacy/app/cbl/COACTUPC.cbl:1007:       COMMON-RETURN.
+legacy/app/cbl/COACTUPC.cbl:1021:       0000-MAIN-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1025:       1000-PROCESS-INPUTS.
+legacy/app/cbl/COACTUPC.cbl:1036:       1000-PROCESS-INPUTS-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1039:       1100-RECEIVE-MAP.
+legacy/app/cbl/COACTUPC.cbl:1047:           INITIALIZE ACUP-NEW-DETAILS
+legacy/app/cbl/COACTUPC.cbl:1053:               MOVE LOW-VALUES           TO CC-ACCT-ID
+legacy/app/cbl/COACTUPC.cbl:1067:               MOVE LOW-VALUES           TO ACUP-NEW-ACTIVE-STATUS
+legacy/app/cbl/COACTUPC.cbl:1075:               MOVE LOW-VALUES           TO ACUP-NEW-CREDIT-LIMIT-X
+legacy/app/cbl/COACTUPC.cbl:1089:             MOVE LOW-VALUES           TO ACUP-NEW-CASH-CREDIT-LIMIT-X
+legacy/app/cbl/COACTUPC.cbl:1103:               MOVE LOW-VALUES           TO ACUP-NEW-CURR-BAL-X
+legacy/app/cbl/COACTUPC.cbl:1117:               MOVE LOW-VALUES           TO ACUP-NEW-CURR-CYC-CREDIT-X
+legacy/app/cbl/COACTUPC.cbl:1131:               MOVE LOW-VALUES           TO ACUP-NEW-CURR-CYC-DEBIT-X
+legacy/app/cbl/COACTUPC.cbl:1146:               MOVE LOW-VALUES           TO ACUP-NEW-OPEN-YEAR
+legacy/app/cbl/COACTUPC.cbl:1153:               MOVE LOW-VALUES           TO ACUP-NEW-OPEN-MON
+legacy/app/cbl/COACTUPC.cbl:1160:               MOVE LOW-VALUES           TO ACUP-NEW-OPEN-DAY
+legacy/app/cbl/COACTUPC.cbl:1169:               MOVE LOW-VALUES           TO ACUP-NEW-EXP-YEAR
+legacy/app/cbl/COACTUPC.cbl:1176:               MOVE LOW-VALUES           TO ACUP-NEW-EXP-MON
+legacy/app/cbl/COACTUPC.cbl:1183:               MOVE LOW-VALUES           TO ACUP-NEW-EXP-DAY
+legacy/app/cbl/COACTUPC.cbl:1192:               MOVE LOW-VALUES           TO ACUP-NEW-REISSUE-YEAR
+legacy/app/cbl/COACTUPC.cbl:1199:               MOVE LOW-VALUES           TO ACUP-NEW-REISSUE-MON
+legacy/app/cbl/COACTUPC.cbl:1206:               MOVE LOW-VALUES           TO ACUP-NEW-REISSUE-DAY
+legacy/app/cbl/COACTUPC.cbl:1215:               MOVE LOW-VALUES           TO ACUP-NEW-GROUP-ID
+legacy/app/cbl/COACTUPC.cbl:1226:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-ID-X
+legacy/app/cbl/COACTUPC.cbl:1233:           IF  ACTSSN1I OF CACTUPAI = '*'
+legacy/app/cbl/COACTUPC.cbl:1234:           OR  ACTSSN1I OF CACTUPAI = SPACES
+legacy/app/cbl/COACTUPC.cbl:1235:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-SSN-1
+legacy/app/cbl/COACTUPC.cbl:1237:               MOVE ACTSSN1I OF CACTUPAI TO ACUP-NEW-CUST-SSN-1
+legacy/app/cbl/COACTUPC.cbl:1240:           IF  ACTSSN2I OF CACTUPAI = '*'
+legacy/app/cbl/COACTUPC.cbl:1241:           OR  ACTSSN2I OF CACTUPAI = SPACES
+legacy/app/cbl/COACTUPC.cbl:1242:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-SSN-2
+legacy/app/cbl/COACTUPC.cbl:1244:               MOVE ACTSSN2I OF CACTUPAI TO ACUP-NEW-CUST-SSN-2
+legacy/app/cbl/COACTUPC.cbl:1247:           IF  ACTSSN3I OF CACTUPAI = '*'
+legacy/app/cbl/COACTUPC.cbl:1248:           OR  ACTSSN3I OF CACTUPAI = SPACES
+legacy/app/cbl/COACTUPC.cbl:1249:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-SSN-3
+legacy/app/cbl/COACTUPC.cbl:1251:               MOVE ACTSSN3I OF CACTUPAI TO ACUP-NEW-CUST-SSN-3
+legacy/app/cbl/COACTUPC.cbl:1258:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-DOB-YEAR
+legacy/app/cbl/COACTUPC.cbl:1265:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-DOB-MON
+legacy/app/cbl/COACTUPC.cbl:1272:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-DOB-DAY
+legacy/app/cbl/COACTUPC.cbl:1281:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-FICO-SCORE-X
+legacy/app/cbl/COACTUPC.cbl:1290:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-FIRST-NAME
+legacy/app/cbl/COACTUPC.cbl:1299:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-MIDDLE-NAME
+legacy/app/cbl/COACTUPC.cbl:1308:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-LAST-NAME
+legacy/app/cbl/COACTUPC.cbl:1317:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-ADDR-LINE-1
+legacy/app/cbl/COACTUPC.cbl:1324:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-ADDR-LINE-2
+legacy/app/cbl/COACTUPC.cbl:1331:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-ADDR-LINE-3
+legacy/app/cbl/COACTUPC.cbl:1338:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-ADDR-STATE-CD
+legacy/app/cbl/COACTUPC.cbl:1345:              MOVE LOW-VALUES           TO ACUP-NEW-CUST-ADDR-COUNTRY-CD
+legacy/app/cbl/COACTUPC.cbl:1352:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-ADDR-ZIP
+legacy/app/cbl/COACTUPC.cbl:1359:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-PHONE-NUM-1A
+legacy/app/cbl/COACTUPC.cbl:1366:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-PHONE-NUM-1B
+legacy/app/cbl/COACTUPC.cbl:1373:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-PHONE-NUM-1C
+legacy/app/cbl/COACTUPC.cbl:1380:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-PHONE-NUM-2A
+legacy/app/cbl/COACTUPC.cbl:1387:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-PHONE-NUM-2B
+legacy/app/cbl/COACTUPC.cbl:1394:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-PHONE-NUM-2C
+legacy/app/cbl/COACTUPC.cbl:1403:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-GOVT-ISSUED-ID
+legacy/app/cbl/COACTUPC.cbl:1412:               MOVE LOW-VALUES           TO ACUP-NEW-CUST-EFT-ACCOUNT-ID
+legacy/app/cbl/COACTUPC.cbl:1421:              MOVE LOW-VALUES            TO ACUP-NEW-CUST-PRI-HOLDER-IND
+legacy/app/cbl/COACTUPC.cbl:1426:       1100-RECEIVE-MAP-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1429:       1200-EDIT-MAP-INPUTS.
+legacy/app/cbl/COACTUPC.cbl:1438:               MOVE LOW-VALUES           TO ACUP-OLD-ACCT-DATA
+legacy/app/cbl/COACTUPC.cbl:1466:               MOVE LOW-VALUES           TO WS-NON-KEY-FLAGS
+legacy/app/cbl/COACTUPC.cbl:1678:       1200-EDIT-MAP-INPUTS-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1681:       1205-COMPARE-OLD-NEW.
+legacy/app/cbl/COACTUPC.cbl:1777:       1205-COMPARE-OLD-NEW-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1783:       1210-EDIT-ACCOUNT.
+legacy/app/cbl/COACTUPC.cbl:1787:           IF CC-ACCT-ID   EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:1820:       1210-EDIT-ACCOUNT-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1824:       1215-EDIT-MANDATORY.
+legacy/app/cbl/COACTUPC.cbl:1830:                                       EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:1852:       1215-EDIT-MANDATORY-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1856:       1220-EDIT-YESNO.
+legacy/app/cbl/COACTUPC.cbl:1861:           IF WS-EDIT-YES-NO             EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:1894:       1220-EDIT-YESNO-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1898:       1225-EDIT-ALPHA-REQD.
+legacy/app/cbl/COACTUPC.cbl:1904:                                             EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:1951:       1225-EDIT-ALPHA-REQD-EXIT.
+legacy/app/cbl/COACTUPC.cbl:1955:       1230-EDIT-ALPHANUM-REQD.
+legacy/app/cbl/COACTUPC.cbl:1961:                                             EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2009:       1230-EDIT-ALPHANUM-REQD-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2012:       1235-EDIT-ALPHA-OPT.
+legacy/app/cbl/COACTUPC.cbl:2018:                                             EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2057:       1235-EDIT-ALPHA-OPT-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2061:       1240-EDIT-ALPHANUM-OPT.
+legacy/app/cbl/COACTUPC.cbl:2067:                                             EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2105:       1240-EDIT-ALPHANUM-OPT-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2109:       1245-EDIT-NUM-REQD.
+legacy/app/cbl/COACTUPC.cbl:2115:                                             EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2176:       1245-EDIT-NUM-REQD-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2180:       1250-EDIT-SIGNED-9V2.
+legacy/app/cbl/COACTUPC.cbl:2184:           IF WS-EDIT-SIGNED-NUMBER-9V2-X  EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2221:       1250-EDIT-SIGNED-9V2-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2225:       1260-EDIT-US-PHONE-NUM.
+legacy/app/cbl/COACTUPC.cbl:2235:           OR   WS-EDIT-US-PHONE-NUMA EQUAL LOW-VALUES)
+legacy/app/cbl/COACTUPC.cbl:2237:           OR   WS-EDIT-US-PHONE-NUMB EQUAL LOW-VALUES)
+legacy/app/cbl/COACTUPC.cbl:2239:           OR   WS-EDIT-US-PHONE-NUMC EQUAL LOW-VALUES)
+legacy/app/cbl/COACTUPC.cbl:2246:       EDIT-AREA-CODE.
+legacy/app/cbl/COACTUPC.cbl:2248:           OR WS-EDIT-US-PHONE-NUMA EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2316:       EDIT-US-PHONE-PREFIX.
+legacy/app/cbl/COACTUPC.cbl:2319:           OR WS-EDIT-US-PHONE-NUMB EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2370:       EDIT-US-PHONE-LINENUM.
+legacy/app/cbl/COACTUPC.cbl:2372:           OR WS-EDIT-US-PHONE-NUMC EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2424:       EDIT-US-PHONE-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2427:       1260-EDIT-US-PHONE-NUM-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2431:       1265-EDIT-US-SSN.
+legacy/app/cbl/COACTUPC.cbl:2489:       1265-EDIT-US-SSN-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2493:       1270-EDIT-US-STATE-CD.
+legacy/app/cbl/COACTUPC.cbl:2511:       1270-EDIT-US-STATE-CD-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2514:       1275-EDIT-FICO-SCORE.
+legacy/app/cbl/COACTUPC.cbl:2531:       1275-EDIT-FICO-SCORE-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2536:       1280-EDIT-US-STATE-ZIP-CD.
+legacy/app/cbl/COACTUPC.cbl:2558:       1280-EDIT-US-STATE-ZIP-CD-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2562:       2000-DECIDE-ACTION.
+legacy/app/cbl/COACTUPC.cbl:2627:                  IF CDEMO-FROM-TRANID    EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:2631:                     MOVE LOW-VALUES   TO CDEMO-ACCT-STATUS
+legacy/app/cbl/COACTUPC.cbl:2643:       2000-DECIDE-ACTION-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2649:       3000-SEND-MAP.
+legacy/app/cbl/COACTUPC.cbl:2660:           PERFORM 3400-SEND-SCREEN
+legacy/app/cbl/COACTUPC.cbl:2661:              THRU 3400-SEND-SCREEN-EXIT
+legacy/app/cbl/COACTUPC.cbl:2664:       3000-SEND-MAP-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2668:       3100-SCREEN-INIT.
+legacy/app/cbl/COACTUPC.cbl:2669:           MOVE LOW-VALUES TO CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2694:       3100-SCREEN-INIT-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2698:       3200-SETUP-SCREEN-VARS.
+legacy/app/cbl/COACTUPC.cbl:2699:      *    INITIALIZE SEARCH CRITERIA
+legacy/app/cbl/COACTUPC.cbl:2705:                 MOVE LOW-VALUES                TO ACCTSIDO OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2713:                  PERFORM 3201-SHOW-INITIAL-VALUES
+legacy/app/cbl/COACTUPC.cbl:2714:                     THRU 3201-SHOW-INITIAL-VALUES-EXIT
+legacy/app/cbl/COACTUPC.cbl:2727:       3200-SETUP-SCREEN-VARS-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2731:       3201-SHOW-INITIAL-VALUES.
+legacy/app/cbl/COACTUPC.cbl:2732:           MOVE LOW-VALUES                     TO  ACSTTUSO OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2752:                                                   ACTSSN1O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2753:                                                   ACTSSN2O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2754:                                                   ACTSSN3O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2783:       3201-SHOW-INITIAL-VALUES-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2787:       3202-SHOW-ORIGINAL-VALUES.
+legacy/app/cbl/COACTUPC.cbl:2789:           MOVE LOW-VALUES                     TO WS-NON-KEY-FLAGS
+legacy/app/cbl/COACTUPC.cbl:2829:              MOVE ACUP-OLD-CUST-SSN-X(1:3)    TO ACTSSN1O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2830:              MOVE ACUP-OLD-CUST-SSN-X(4:2)    TO ACTSSN2O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2831:              MOVE ACUP-OLD-CUST-SSN-X(6:4)    TO ACTSSN3O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2867:       3202-SHOW-ORIGINAL-VALUES-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2870:       3203-SHOW-UPDATED-VALUES.
+legacy/app/cbl/COACTUPC.cbl:2923:           MOVE ACUP-NEW-CUST-SSN-1            TO ACTSSN1O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2924:           MOVE ACUP-NEW-CUST-SSN-2            TO ACTSSN2O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2925:           MOVE ACUP-NEW-CUST-SSN-3            TO ACTSSN3O OF CACTUPAO
+legacy/app/cbl/COACTUPC.cbl:2951:       3203-SHOW-UPDATED-VALUES-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2955:       3250-SETUP-INFOMSG.
+legacy/app/cbl/COACTUPC.cbl:2983:       3250-SETUP-INFOMSG-EXIT.
+legacy/app/cbl/COACTUPC.cbl:2986:       3300-SETUP-SCREEN-ATTRS.
+legacy/app/cbl/COACTUPC.cbl:3080:                  MOVE -1              TO ACTSSN1L OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3084:                  MOVE -1              TO ACTSSN2L  OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3088:                  MOVE -1              TO ACTSSN3L  OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3300:             ==(SCRNVAR2)== BY ==ACTSSN1==
+legacy/app/cbl/COACTUPC.cbl:3306:             ==(SCRNVAR2)== BY ==ACTSSN2==
+legacy/app/cbl/COACTUPC.cbl:3312:             ==(SCRNVAR2)== BY ==ACTSSN3==
+legacy/app/cbl/COACTUPC.cbl:3437:       3300-SETUP-SCREEN-ATTRS-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3441:       3310-PROTECT-ALL-ATTRS.
+legacy/app/cbl/COACTUPC.cbl:3464:                                         ACTSSN1A OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3465:                                         ACTSSN2A OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3466:                                         ACTSSN3A OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3496:       3310-PROTECT-ALL-ATTRS-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3500:       3320-UNPROTECT-FEW-ATTRS.
+legacy/app/cbl/COACTUPC.cbl:3532:            MOVE DFHBMFSE            TO  ACTSSN1A OF CACTUPAI         
+legacy/app/cbl/COACTUPC.cbl:3533:                                         ACTSSN2A OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3534:                                         ACTSSN3A OF CACTUPAI
+legacy/app/cbl/COACTUPC.cbl:3562:       3320-UNPROTECT-FEW-ATTRS-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3566:       3390-SETUP-INFOMSG-ATTRS.
+legacy/app/cbl/COACTUPC.cbl:3584:       3390-SETUP-INFOMSG-ATTRS-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3589:       3400-SEND-SCREEN.
+legacy/app/cbl/COACTUPC.cbl:3594:           EXEC CICS SEND MAP(CCARD-NEXT-MAP)
+legacy/app/cbl/COACTUPC.cbl:3598:                          ERASE
+legacy/app/cbl/COACTUPC.cbl:3603:       3400-SEND-SCREEN-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3608:       9000-READ-ACCT.
+legacy/app/cbl/COACTUPC.cbl:3610:           INITIALIZE ACUP-OLD-DETAILS
+legacy/app/cbl/COACTUPC.cbl:3647:       9000-READ-ACCT-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3650:       9200-GETCARDXREF-BYACCT.
+legacy/app/cbl/COACTUPC.cbl:3695:      *          PERFORM SEND-LONG-TEXT
+legacy/app/cbl/COACTUPC.cbl:3698:       9200-GETCARDXREF-BYACCT-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3701:       9300-GETACCTDATA-BYACCT.
+legacy/app/cbl/COACTUPC.cbl:3745:      *           PERFORM SEND-LONG-TEXT
+legacy/app/cbl/COACTUPC.cbl:3748:       9300-GETACCTDATA-BYACCT-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3752:       9400-GETCUSTDATA-BYCUST.
+legacy/app/cbl/COACTUPC.cbl:3794:      *           PERFORM SEND-LONG-TEXT
+legacy/app/cbl/COACTUPC.cbl:3797:       9400-GETCUSTDATA-BYCUST-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3801:       9500-STORE-FETCHED-DATA.
+legacy/app/cbl/COACTUPC.cbl:3813:           INITIALIZE ACUP-OLD-DETAILS
+legacy/app/cbl/COACTUPC.cbl:3885:       9500-STORE-FETCHED-DATA-EXIT.
+legacy/app/cbl/COACTUPC.cbl:3888:       9600-WRITE-PROCESSING.
+legacy/app/cbl/COACTUPC.cbl:3956:           INITIALIZE ACCT-UPDATE-RECORD
+legacy/app/cbl/COACTUPC.cbl:4007:           INITIALIZE CUST-UPDATE-RECORD
+legacy/app/cbl/COACTUPC.cbl:4071:           END-EXEC.
+legacy/app/cbl/COACTUPC.cbl:4091:           END-EXEC.
+legacy/app/cbl/COACTUPC.cbl:4105:       9600-WRITE-PROCESSING-EXIT.
+legacy/app/cbl/COACTUPC.cbl:4109:       9700-CHECK-CHANGE-IN-REC.
+legacy/app/cbl/COACTUPC.cbl:4193:       9700-CHECK-CHANGE-IN-REC-EXIT.
+legacy/app/cbl/COACTUPC.cbl:4203:       ABEND-ROUTINE.
+legacy/app/cbl/COACTUPC.cbl:4205:           IF ABEND-MSG EQUAL LOW-VALUES
+legacy/app/cbl/COACTUPC.cbl:4211:           EXEC CICS SEND
+legacy/app/cbl/COACTUPC.cbl:4215:                            ERASE
+legacy/app/cbl/COACTUPC.cbl:4226:       ABEND-ROUTINE-EXIT.
+
+exec
+/bin/zsh -lc "nl -ba legacy/app/bms/COACTUP.bms | sed -n '1,520p'" in <repo>
+ succeeded in 0ms:
+     1	***********************************************************************
+     2	*    CardDemo - Account Update Screen
+     3	***********************************************************************
+     4	* Copyright Amazon.com, Inc. or its affiliates.                   
+     5	* All Rights Reserved.                                            
+     6	*                                                                 
+     7	* Licensed under the Apache License, Version 2.0 (the "License"). 
+     8	* You may not use this file except in compliance with the License.
+     9	* You may obtain a copy of the License at                         
+    10	*                                                                 
+    11	*    http://www.apache.org/licenses/LICENSE-2.0                   
+    12	*                                                                 
+    13	* Unless required by applicable law or agreed to in writing,      
+    14	* software distributed under the License is distributed on an     
+    15	* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    16	* either express or implied. See the License for the specific     
+    17	* language governing permissions and limitations under the License
+    18	******************************************************************
+    19	        TITLE 'BMS MAP FOR ACCOUNT UPDATE'
+    20	COACTUP DFHMSD LANG=COBOL,                                             -
+    21	               MODE=INOUT,                                             -
+    22	               STORAGE=AUTO,                                           -
+    23	               TIOAPFX=YES,                                            -
+    24	               TYPE=&&SYSPARM
+    25	CACTUPA DFHMDI CTRL=(FREEKB),                                          -
+    26	               DSATTS=(COLOR,HILIGHT,PS,VALIDN),                       -
+    27	               MAPATTS=(COLOR,HILIGHT,PS,VALIDN),                      -
+    28	               SIZE=(24,80)
+    29	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    30	               COLOR=BLUE,                                             -
+    31	               LENGTH=5,                                               -
+    32	               POS=(1,1),                                              -
+    33	               INITIAL='Tran:'
+    34	TRNNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    35	               COLOR=BLUE,                                             -
+    36	               LENGTH=4,                                               -
+    37	               POS=(1,7)
+    38	TITLE01 DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    39	               COLOR=YELLOW,                                           -
+    40	               LENGTH=40,                                              -
+    41	               POS=(1,21)
+    42	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    43	               COLOR=BLUE,                                             -
+    44	               LENGTH=5,                                               -
+    45	               POS=(1,65),                                             -
+    46	               INITIAL='Date:'
+    47	CURDATE DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    48	               COLOR=BLUE,                                             -
+    49	               LENGTH=8,                                               -
+    50	               POS=(1,71),                                             -
+    51	               INITIAL='mm/dd/yy'
+    52	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    53	               COLOR=BLUE,                                             -
+    54	               LENGTH=5,                                               -
+    55	               POS=(2,1),                                              -
+    56	               INITIAL='Prog:'
+    57	PGMNAME DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    58	               COLOR=BLUE,                                             -
+    59	               LENGTH=8,                                               -
+    60	               POS=(2,7)
+    61	TITLE02 DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    62	               COLOR=YELLOW,                                           -
+    63	               LENGTH=40,                                              -
+    64	               POS=(2,21)
+    65	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    66	               COLOR=BLUE,                                             -
+    67	               LENGTH=5,                                               -
+    68	               POS=(2,65),                                             -
+    69	               INITIAL='Time:'
+    70	CURTIME DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    71	               COLOR=BLUE,                                             -
+    72	               LENGTH=8,                                               -
+    73	               POS=(2,71),                                             -
+    74	               INITIAL='hh:mm:ss'
+    75	        DFHMDF COLOR=NEUTRAL,                                          -
+    76	               LENGTH=14,                                              -
+    77	               POS=(4,33),                                             -
+    78	               INITIAL='Update Account'
+    79	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    80	               COLOR=TURQUOISE,                                        -
+    81	               LENGTH=16,                                              -
+    82	               POS=(5,19),                                             -
+    83	               INITIAL='Account Number :'
+    84	ACCTSID DFHMDF ATTRB=(IC,UNPROT),                                      -
+    85	               HILIGHT=UNDERLINE,                                      -
+    86	               LENGTH=11,                                              -
+    87	               POS=(5,38)
+    88	        DFHMDF LENGTH=0,                                               -
+    89	               POS=(5,50)
+    90	        DFHMDF COLOR=TURQUOISE,                                        -
+    91	               LENGTH=12,                                              -
+    92	               POS=(5,57),                                             -
+    93	               INITIAL='Active Y/N: '
+    94	ACSTTUS DFHMDF ATTRB=(UNPROT),                                         -
+    95	               HILIGHT=UNDERLINE,                                      -
+    96	               LENGTH=1,                                               -
+    97	               POS=(5,70)
+    98	        DFHMDF LENGTH=0,                                               -
+    99	               POS=(5,72)
+   100	        DFHMDF COLOR=TURQUOISE,                                        -
+   101	               LENGTH=8,                                               -
+   102	               POS=(6,8),                                              -
+   103	               INITIAL='Opened :'
+   104	OPNYEAR DFHMDF ATTRB=(FSET,UNPROT),                                    -
+   105	               HILIGHT=UNDERLINE,                                      -
+   106	               JUSTIFY=(RIGHT),                                        -
+   107	               LENGTH=4,                                               -
+   108	               POS=(6,17)
+   109	        DFHMDF LENGTH=1,                                               -
+   110	               POS=(6,22),                                             -
+   111	               INITIAL='-'
+   112	OPNMON  DFHMDF ATTRB=(UNPROT),                                         -
+   113	               HILIGHT=UNDERLINE,                                      -
+   114	               JUSTIFY=(RIGHT),                                        -
+   115	               LENGTH=2,                                               -
+   116	               POS=(6,24)
+   117	        DFHMDF LENGTH=1,                                               -
+   118	               POS=(6,27),                                             -
+   119	               INITIAL='-'
+   120	OPNDAY  DFHMDF ATTRB=(UNPROT),                                         -
+   121	               HILIGHT=UNDERLINE,                                      -
+   122	               JUSTIFY=(RIGHT),                                        -
+   123	               LENGTH=2,                                               -
+   124	               POS=(6,29)
+   125	        DFHMDF LENGTH=0,                                               -
+   126	               POS=(6,32)
+   127	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   128	               COLOR=TURQUOISE,                                        -
+   129	               LENGTH=21,                                              -
+   130	               POS=(6,39),                                             -
+   131	               INITIAL='Credit Limit        :'
+   132	ACRDLIM DFHMDF ATTRB=(FSET,UNPROT),                                    -
+   133	               HILIGHT=UNDERLINE,                                      -
+   134	               LENGTH=15,                                              -
+   135	               POS=(6,61)
+   136	        DFHMDF LENGTH=0,                                               -
+   137	               POS=(6,77)
+   138	        DFHMDF COLOR=TURQUOISE,                                        -
+   139	               LENGTH=8,                                               -
+   140	               POS=(7,8),                                              -
+   141	               INITIAL='Expiry :'
+   142	EXPYEAR DFHMDF ATTRB=(UNPROT),                                         -
+   143	               HILIGHT=UNDERLINE,                                      -
+   144	               JUSTIFY=(RIGHT),                                        -
+   145	               LENGTH=4,                                               -
+   146	               POS=(7,17)
+   147	        DFHMDF LENGTH=1,                                               -
+   148	               POS=(7,22),                                             -
+   149	               INITIAL='-'
+   150	EXPMON  DFHMDF ATTRB=(UNPROT),                                         -
+   151	               HILIGHT=UNDERLINE,                                      -
+   152	               JUSTIFY=(RIGHT),                                        -
+   153	               LENGTH=2,                                               -
+   154	               POS=(7,24)
+   155	        DFHMDF LENGTH=1,                                               -
+   156	               POS=(7,27),                                             -
+   157	               INITIAL='-'
+   158	EXPDAY  DFHMDF ATTRB=(UNPROT),                                         -
+   159	               HILIGHT=UNDERLINE,                                      -
+   160	               JUSTIFY=(RIGHT),                                        -
+   161	               LENGTH=2,                                               -
+   162	               POS=(7,29)
+   163	        DFHMDF LENGTH=0,                                               -
+   164	               POS=(7,32)
+   165	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   166	               COLOR=TURQUOISE,                                        -
+   167	               LENGTH=21,                                              -
+   168	               POS=(7,39),                                             -
+   169	               INITIAL='Cash credit Limit   :'
+   170	ACSHLIM DFHMDF ATTRB=(FSET,UNPROT),                                    -
+   171	               HILIGHT=UNDERLINE,                                      -
+   172	               LENGTH=15,                                              -
+   173	               POS=(7,61)
+   174	        DFHMDF LENGTH=0,                                               -
+   175	               POS=(7,77)
+   176	        DFHMDF COLOR=TURQUOISE,                                        -
+   177	               LENGTH=8,                                               -
+   178	               POS=(8,8),                                              -
+   179	               INITIAL='Reissue:'
+   180	RISYEAR DFHMDF ATTRB=(UNPROT),                                         -
+   181	               HILIGHT=UNDERLINE,                                      -
+   182	               JUSTIFY=(RIGHT),                                        -
+   183	               LENGTH=4,                                               -
+   184	               POS=(8,17)
+   185	        DFHMDF LENGTH=1,                                               -
+   186	               POS=(8,22),                                             -
+   187	               INITIAL='-'
+   188	RISMON  DFHMDF ATTRB=(UNPROT),                                         -
+   189	               HILIGHT=UNDERLINE,                                      -
+   190	               JUSTIFY=(RIGHT),                                        -
+   191	               LENGTH=2,                                               -
+   192	               POS=(8,24)
+   193	        DFHMDF LENGTH=1,                                               -
+   194	               POS=(8,27),                                             -
+   195	               INITIAL='-'
+   196	RISDAY  DFHMDF ATTRB=(UNPROT),                                         -
+   197	               HILIGHT=UNDERLINE,                                      -
+   198	               JUSTIFY=(RIGHT),                                        -
+   199	               LENGTH=2,                                               -
+   200	               POS=(8,29)
+   201	        DFHMDF LENGTH=0,                                               -
+   202	               POS=(8,32)
+   203	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   204	               COLOR=TURQUOISE,                                        -
+   205	               LENGTH=21,                                              -
+   206	               POS=(8,39),                                             -
+   207	               INITIAL='Current Balance     :'
+   208	ACURBAL DFHMDF ATTRB=(FSET,UNPROT),                                    -
+   209	               HILIGHT=UNDERLINE,                                      -
+   210	               LENGTH=15,                                              -
+   211	               POS=(8,61)
+   212	        DFHMDF LENGTH=0,                                               -
+   213	               POS=(8,77)
+   214	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   215	               COLOR=TURQUOISE,                                        -
+   216	               LENGTH=21,                                              -
+   217	               POS=(9,39),                                             -
+   218	               INITIAL='Current Cycle Credit:'
+   219	ACRCYCR DFHMDF ATTRB=(FSET,UNPROT),                                    -
+   220	               HILIGHT=UNDERLINE,                                      -
+   221	               LENGTH=15,                                              -
+   222	               POS=(9,61)
+   223	        DFHMDF LENGTH=0,                                               -
+   224	               POS=(9,77)
+   225	        DFHMDF COLOR=TURQUOISE,                                        -
+   226	               LENGTH=14,                                              -
+   227	               POS=(10,8),                                             -
+   228	               INITIAL='Account Group:'
+   229	AADDGRP DFHMDF ATTRB=(UNPROT),                                         -
+   230	               HILIGHT=UNDERLINE,                                      -
+   231	               LENGTH=10,                                              -
+   232	               POS=(10,23)
+   233	        DFHMDF LENGTH=0,                                               -
+   234	               POS=(10,34)
+   235	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   236	               COLOR=TURQUOISE,                                        -
+   237	               LENGTH=21,                                              -
+   238	               POS=(10,39),                                            -
+   239	               INITIAL='Current Cycle Debit :'
+   240	ACRCYDB DFHMDF ATTRB=(FSET,UNPROT),                                    -
+   241	               HILIGHT=UNDERLINE,                                      -
+   242	               LENGTH=15,                                              -
+   243	               POS=(10,61)
+   244	        DFHMDF LENGTH=0,                                               -
+   245	               POS=(10,77)
+   246	        DFHMDF COLOR=NEUTRAL,                                          -
+   247	               LENGTH=16,                                              -
+   248	               POS=(11,32),                                            -
+   249	               INITIAL='Customer Details'
+   250	        DFHMDF COLOR=TURQUOISE,                                        -
+   251	               LENGTH=14,                                              -
+   252	               POS=(12,8),                                             -
+   253	               INITIAL='Customer id  :'
+   254	ACSTNUM DFHMDF ATTRB=(UNPROT),                                         -
+   255	               HILIGHT=UNDERLINE,                                      -
+   256	               LENGTH=9,                                               -
+   257	               POS=(12,23)
+   258	        DFHMDF LENGTH=0,                                               -
+   259	               POS=(12,33)
+   260	        DFHMDF COLOR=TURQUOISE,                                        -
+   261	               LENGTH=4,                                               -
+   262	               POS=(12,49),                                            -
+   263	               INITIAL='SSN:'
+   264	ACTSSN1 DFHMDF ATTRB=(UNPROT),                                         -
+   265	               HILIGHT=UNDERLINE,                                      -
+   266	               LENGTH=3,                                               -
+   267	               POS=(12,55),                                            -
+   268	               INITIAL='999'
+   269	        DFHMDF LENGTH=1,                                               -
+   270	               POS=(12,59),                                            -
+   271	               INITIAL='-'
+   272	ACTSSN2 DFHMDF ATTRB=(UNPROT),                                         -
+   273	               HILIGHT=UNDERLINE,                                      -
+   274	               LENGTH=2,                                               -
+   275	               POS=(12,61),                                            -
+   276	               INITIAL='99'
+   277	        DFHMDF LENGTH=1,                                               -
+   278	               POS=(12,64),                                            -
+   279	               INITIAL='-'
+   280	ACTSSN3 DFHMDF ATTRB=(UNPROT),                                         -
+   281	               HILIGHT=UNDERLINE,                                      -
+   282	               LENGTH=4,                                               -
+   283	               POS=(12,66),                                            -
+   284	               INITIAL='9999'
+   285	        DFHMDF LENGTH=0,                                               -
+   286	               POS=(12,71)
+   287	        DFHMDF COLOR=TURQUOISE,                                        -
+   288	               LENGTH=14,                                              -
+   289	               POS=(13,8),                                             -
+   290	               INITIAL='Date of birth:'
+   291	DOBYEAR DFHMDF ATTRB=(UNPROT),                                         -
+   292	               HILIGHT=UNDERLINE,                                      -
+   293	               JUSTIFY=(RIGHT),                                        -
+   294	               LENGTH=4,                                               -
+   295	               POS=(13,23)
+   296	        DFHMDF LENGTH=1,                                               -
+   297	               POS=(13,28),                                            -
+   298	               INITIAL='-'
+   299	DOBMON  DFHMDF ATTRB=(UNPROT),                                         -
+   300	               HILIGHT=UNDERLINE,                                      -
+   301	               JUSTIFY=(RIGHT),                                        -
+   302	               LENGTH=2,                                               -
+   303	               POS=(13,30)
+   304	        DFHMDF LENGTH=1,                                               -
+   305	               POS=(13,33),                                            -
+   306	               INITIAL='-'
+   307	DOBDAY  DFHMDF ATTRB=(UNPROT),                                         -
+   308	               HILIGHT=UNDERLINE,                                      -
+   309	               JUSTIFY=(RIGHT),                                        -
+   310	               LENGTH=2,                                               -
+   311	               POS=(13,35)
+   312	        DFHMDF LENGTH=0,                                               -
+   313	               POS=(13,38)
+   314	        DFHMDF COLOR=TURQUOISE,                                        -
+   315	               LENGTH=11,                                              -
+   316	               POS=(13,49),                                            -
+   317	               INITIAL='FICO Score:'
+   318	ACSTFCO DFHMDF ATTRB=(UNPROT),                                         -
+   319	               HILIGHT=UNDERLINE,                                      -
+   320	               LENGTH=3,                                               -
+   321	               POS=(13,62)
+   322	        DFHMDF LENGTH=0,                                               -
+   323	               POS=(13,66)
+   324	        DFHMDF COLOR=TURQUOISE,                                        -
+   325	               LENGTH=10,                                              -
+   326	               POS=(14,1),                                             -
+   327	               INITIAL='First Name'
+   328	        DFHMDF COLOR=TURQUOISE,                                        -
+   329	               LENGTH=13,                                              -
+   330	               POS=(14,28),                                            -
+   331	               INITIAL='Middle Name: '
+   332	        DFHMDF COLOR=TURQUOISE,                                        -
+   333	               LENGTH=12,                                              -
+   334	               POS=(14,55),                                            -
+   335	               INITIAL='Last Name : '
+   336	ACSFNAM DFHMDF ATTRB=(UNPROT),                                         -
+   337	               HILIGHT=UNDERLINE,                                      -
+   338	               LENGTH=25,                                              -
+   339	               POS=(15,1)
+   340	        DFHMDF LENGTH=0,                                               -
+   341	               POS=(15,27)
+   342	ACSMNAM DFHMDF ATTRB=(UNPROT),                                         -
+   343	               HILIGHT=UNDERLINE,                                      -
+   344	               LENGTH=25,                                              -
+   345	               POS=(15,28)
+   346	        DFHMDF LENGTH=0,                                               -
+   347	               POS=(15,54)
+   348	ACSLNAM DFHMDF ATTRB=(UNPROT),                                         -
+   349	               HILIGHT=UNDERLINE,                                      -
+   350	               LENGTH=25,                                              -
+   351	               POS=(15,55)
+   352	        DFHMDF COLOR=TURQUOISE,                                        -
+   353	               LENGTH=8,                                               -
+   354	               POS=(16,1),                                             -
+   355	               INITIAL='Address:'
+   356	ACSADL1 DFHMDF ATTRB=(UNPROT),                                         -
+   357	               HILIGHT=UNDERLINE,                                      -
+   358	               LENGTH=50,                                              -
+   359	               POS=(16,10)
+   360	        DFHMDF LENGTH=0,                                               -
+   361	               POS=(16,61)
+   362	        DFHMDF COLOR=TURQUOISE,                                        -
+   363	               LENGTH=6,                                               -
+   364	               POS=(16,63),                                            -
+   365	               INITIAL='State '
+   366	ACSSTTE DFHMDF ATTRB=(UNPROT),                                         -
+   367	               HILIGHT=UNDERLINE,                                      -
+   368	               LENGTH=2,                                               -
+   369	               POS=(16,73)
+   370	        DFHMDF LENGTH=0,                                               -
+   371	               POS=(16,76)
+   372	ACSADL2 DFHMDF ATTRB=(UNPROT),                                         -
+   373	               HILIGHT=UNDERLINE,                                      -
+   374	               LENGTH=50,                                              -
+   375	               POS=(17,10)
+   376	        DFHMDF LENGTH=0,                                               -
+   377	               POS=(17,61)
+   378	        DFHMDF COLOR=TURQUOISE,                                        -
+   379	               LENGTH=3,                                               -
+   380	               POS=(17,63),                                            -
+   381	               INITIAL='Zip'
+   382	ACSZIPC DFHMDF ATTRB=(UNPROT),                                         -
+   383	               HILIGHT=UNDERLINE,                                      -
+   384	               LENGTH=5,                                               -
+   385	               POS=(17,73)
+   386	        DFHMDF LENGTH=0,                                               -
+   387	               POS=(17,79)
+   388	        DFHMDF COLOR=TURQUOISE,                                        -
+   389	               LENGTH=5,                                               -
+   390	               POS=(18,1),                                             -
+   391	               INITIAL='City '
+   392	ACSCITY DFHMDF ATTRB=(UNPROT),                                         -
+   393	               HILIGHT=UNDERLINE,                                      -
+   394	               LENGTH=50,                                              -
+   395	               POS=(18,10)
+   396	        DFHMDF LENGTH=0,                                               -
+   397	               POS=(18,61)
+   398	        DFHMDF COLOR=TURQUOISE,                                        -
+   399	               LENGTH=7,                                               -
+   400	               POS=(18,63),                                            -
+   401	               INITIAL='Country'
+   402	ACSCTRY DFHMDF ATTRB=(UNPROT),                                         -
+   403	               HILIGHT=UNDERLINE,                                      -
+   404	               LENGTH=3,                                               -
+   405	               POS=(18,73)
+   406	        DFHMDF LENGTH=0,                                               -
+   407	               POS=(18,77)
+   408	        DFHMDF COLOR=TURQUOISE,                                        -
+   409	               LENGTH=8,                                               -
+   410	               POS=(19,1),                                             -
+   411	               INITIAL='Phone 1:'
+   412	ACSPH1A DFHMDF ATTRB=(UNPROT),                                         -
+   413	               HILIGHT=UNDERLINE,                                      -
+   414	               JUSTIFY=(RIGHT),                                        -
+   415	               LENGTH=3,                                               -
+   416	               POS=(19,10)
+   417	ACSPH1B DFHMDF ATTRB=(UNPROT),                                         -
+   418	               HILIGHT=UNDERLINE,                                      -
+   419	               JUSTIFY=(RIGHT),                                        -
+   420	               LENGTH=3,                                               -
+   421	               POS=(19,14)
+   422	ACSPH1C DFHMDF ATTRB=(UNPROT),                                         -
+   423	               HILIGHT=UNDERLINE,                                      -
+   424	               JUSTIFY=(RIGHT),                                        -
+   425	               LENGTH=4,                                               -
+   426	               POS=(19,18)
+   427	        DFHMDF LENGTH=0,                                               -
+   428	               POS=(19,23)
+   429	        DFHMDF COLOR=TURQUOISE,                                        -
+   430	               LENGTH=30,                                              -
+   431	               POS=(19,24),                                            -
+   432	               INITIAL='Government Issued Id Ref    : '
+   433	ACSGOVT DFHMDF ATTRB=(UNPROT),                                         -
+   434	               HILIGHT=UNDERLINE,                                      -
+   435	               LENGTH=20,                                              -
+   436	               POS=(19,58)
+   437	        DFHMDF LENGTH=0,                                               -
+   438	               POS=(19,79)
+   439	        DFHMDF COLOR=TURQUOISE,                                        -
+   440	               LENGTH=8,                                               -
+   441	               POS=(20,1),                                             -
+   442	               INITIAL='Phone 2:'
+   443	ACSPH2A DFHMDF ATTRB=(UNPROT),                                         -
+   444	               HILIGHT=UNDERLINE,                                      -
+   445	               JUSTIFY=(RIGHT),                                        -
+   446	               LENGTH=3,                                               -
+   447	               POS=(20,10)
+   448	ACSPH2B DFHMDF ATTRB=(UNPROT),                                         -
+   449	               HILIGHT=UNDERLINE,                                      -
+   450	               JUSTIFY=(RIGHT),                                        -
+   451	               LENGTH=3,                                               -
+   452	               POS=(20,14)
+   453	ACSPH2C DFHMDF ATTRB=(UNPROT),                                         -
+   454	               HILIGHT=UNDERLINE,                                      -
+   455	               JUSTIFY=(RIGHT),                                        -
+   456	               LENGTH=4,                                               -
+   457	               POS=(20,18)
+   458	        DFHMDF LENGTH=0,                                               -
+   459	               POS=(20,23)
+   460	        DFHMDF COLOR=TURQUOISE,                                        -
+   461	               LENGTH=16,                                              -
+   462	               POS=(20,24),                                            -
+   463	               INITIAL='EFT Account Id: '
+   464	ACSEFTC DFHMDF ATTRB=(UNPROT),                                         -
+   465	               HILIGHT=UNDERLINE,                                      -
+   466	               LENGTH=10,                                              -
+   467	               POS=(20,41)
+   468	        DFHMDF LENGTH=0,                                               -
+   469	               POS=(20,52)
+   470	        DFHMDF COLOR=TURQUOISE,                                        -
+   471	               LENGTH=24,                                              -
+   472	               POS=(20,53),                                            -
+   473	               INITIAL='Primary Card Holder Y/N:'
+   474	ACSPFLG DFHMDF ATTRB=(UNPROT),                                         -
+   475	               HILIGHT=UNDERLINE,                                      -
+   476	               LENGTH=1,                                               -
+   477	               POS=(20,78)
+   478	        DFHMDF LENGTH=0,                                               -
+   479	               POS=(20,80)
+   480	INFOMSG DFHMDF ATTRB=(ASKIP),                                          -
+   481	               COLOR=NEUTRAL,                                          -
+   482	               HILIGHT=OFF,                                            -
+   483	               LENGTH=45,                                              -
+   484	               POS=(22,23)
+   485	        DFHMDF LENGTH=0,                                               -
+   486	               POS=(22,69)
+   487	        DFHMDF LENGTH=9,                                               -
+   488	               POS=(1,1)
+   489	ERRMSG  DFHMDF ATTRB=(ASKIP,BRT,FSET),                                 -
+   490	               COLOR=RED,                                              -
+   491	               LENGTH=78,                                              -
+   492	               POS=(23,1)
+   493	FKEYS   DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   494	               COLOR=YELLOW,                                           -
+   495	               LENGTH=21,                                              -
+   496	               POS=(24,1),                                             -
+   497	               INITIAL='ENTER=Process F3=Exit'
+   498	FKEY05  DFHMDF ATTRB=(ASKIP,DRK),                                      -
+   499	               COLOR=YELLOW,                                           -
+   500	               LENGTH=7,                                               -
+   501	               POS=(24,23),                                            -
+   502	               INITIAL='F5=Save'
+   503	FKEY12  DFHMDF ATTRB=(ASKIP,DRK),                                      -
+   504	               COLOR=YELLOW,                                           -
+   505	               LENGTH=10,                                              -
+   506	               POS=(24,31),                                            -
+   507	               INITIAL='F12=Cancel'
+   508	        DFHMSD TYPE=FINAL
+   509	        END
+   510	*
+   511	* Ver: CardDemo_v1.0-70-g193b394-123 Date: 2022-08-22 17:02:42 CDT
+   512	*
+
+exec
+/bin/zsh -lc "nl -ba legacy/app/cbl/COACTUPC.cbl | sed -n '850,1050p;1429,1540p;2429,2492p;2560,2785p'" in <repo>
+ succeeded in 0ms:
+   850	       01  WS-COMMAREA                                 PIC X(2000).
+   851	
+   852	
+   853	       LINKAGE SECTION.
+   854	       01  DFHCOMMAREA.
+   855	         05  FILLER                                PIC X(1)
+   856	             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.
+   857	
+   858	       PROCEDURE DIVISION.
+   859	       0000-MAIN.
+   860	
+   861	
+   862	           EXEC CICS HANDLE ABEND
+   863	                     LABEL(ABEND-ROUTINE)
+   864	           END-EXEC
+   865	
+   866	           INITIALIZE CC-WORK-AREA
+   867	                      WS-MISC-STORAGE
+   868	                      WS-COMMAREA
+   869	      *****************************************************************
+   870	      * Store our context
+   871	      *****************************************************************
+   872	           MOVE LIT-THISTRANID       TO WS-TRANID
+   873	      *****************************************************************
+   874	      * Ensure error message is cleared                               *
+   875	      *****************************************************************
+   876	           SET WS-RETURN-MSG-OFF  TO TRUE
+   877	      *****************************************************************
+   878	      * Store passed data if  any                *
+   879	      *****************************************************************
+   880	           IF EIBCALEN IS EQUAL TO 0
+   881	               OR (CDEMO-FROM-PROGRAM = LIT-MENUPGM
+   882	               AND NOT CDEMO-PGM-REENTER)
+   883	              INITIALIZE CARDDEMO-COMMAREA
+   884	                         WS-THIS-PROGCOMMAREA
+   885	              SET CDEMO-PGM-ENTER TO TRUE
+   886	              SET ACUP-DETAILS-NOT-FETCHED TO TRUE
+   887	           ELSE
+   888	              MOVE DFHCOMMAREA (1:LENGTH OF CARDDEMO-COMMAREA)  TO
+   889	                                CARDDEMO-COMMAREA
+   890	              MOVE DFHCOMMAREA(LENGTH OF CARDDEMO-COMMAREA + 1:
+   891	                               LENGTH OF WS-THIS-PROGCOMMAREA ) TO
+   892	                                WS-THIS-PROGCOMMAREA
+   893	           END-IF
+   894	      *****************************************************************
+   895	      * Remap PFkeys as needed.
+   896	      * Store the Mapped PF Key
+   897	      *****************************************************************
+   898	           PERFORM YYYY-STORE-PFKEY
+   899	              THRU YYYY-STORE-PFKEY-EXIT
+   900	      *****************************************************************
+   901	      * Check the AID to see if its valid at this point               *
+   902	      * F3 - Exit
+   903	      * Enter show screen again
+   904	      *****************************************************************
+   905	           SET PFK-INVALID TO TRUE
+   906	           IF CCARD-AID-ENTER OR
+   907	              CCARD-AID-PFK03 OR
+   908	              (CCARD-AID-PFK05 AND ACUP-CHANGES-OK-NOT-CONFIRMED)
+   909	                              OR
+   910	              (CCARD-AID-PFK12 AND NOT ACUP-DETAILS-NOT-FETCHED)
+   911	              SET PFK-VALID TO TRUE
+   912	           END-IF
+   913	
+   914	           IF PFK-INVALID
+   915	              SET CCARD-AID-ENTER TO TRUE
+   916	           END-IF
+   917	
+   918	      *****************************************************************
+   919	      * Decide what to do based on inputs received
+   920	      *****************************************************************
+   921	           EVALUATE TRUE
+   922	      ******************************************************************
+   923	      *       USER PRESSES PF03 TO EXIT
+   924	      *  OR   USER IS DONE WITH UPDATE
+   925	      *            XCTL TO CALLING PROGRAM OR MAIN MENU
+   926	      ******************************************************************
+   927	              WHEN CCARD-AID-PFK03
+   928	                   SET CCARD-AID-PFK03     TO TRUE
+   929	
+   930	                   IF CDEMO-FROM-TRANID    EQUAL LOW-VALUES
+   931	                   OR CDEMO-FROM-TRANID    EQUAL SPACES
+   932	                      MOVE LIT-MENUTRANID  TO CDEMO-TO-TRANID
+   933	                   ELSE
+   934	                      MOVE CDEMO-FROM-TRANID  TO CDEMO-TO-TRANID
+   935	                   END-IF
+   936	
+   937	                   IF CDEMO-FROM-PROGRAM   EQUAL LOW-VALUES
+   938	                   OR CDEMO-FROM-PROGRAM   EQUAL SPACES
+   939	                      MOVE LIT-MENUPGM     TO CDEMO-TO-PROGRAM
+   940	                   ELSE
+   941	                      MOVE CDEMO-FROM-PROGRAM TO CDEMO-TO-PROGRAM
+   942	                   END-IF
+   943	
+   944	                   MOVE LIT-THISTRANID     TO CDEMO-FROM-TRANID
+   945	                   MOVE LIT-THISPGM        TO CDEMO-FROM-PROGRAM
+   946	
+   947	                   SET  CDEMO-USRTYP-USER  TO TRUE
+   948	                   SET  CDEMO-PGM-ENTER    TO TRUE
+   949	                   MOVE LIT-THISMAPSET     TO CDEMO-LAST-MAPSET
+   950	                   MOVE LIT-THISMAP        TO CDEMO-LAST-MAP
+   951	
+   952	                   EXEC CICS
+   953	                        SYNCPOINT
+   954	                   END-EXEC
+   955	      *
+   956	                   EXEC CICS XCTL
+   957	                        PROGRAM (CDEMO-TO-PROGRAM)
+   958	                        COMMAREA(CARDDEMO-COMMAREA)
+   959	                   END-EXEC
+   960	      ******************************************************************
+   961	      *       FRESH ENTRY INTO PROGRAM
+   962	      *            ASK THE USER FOR THE KEYS TO FETCH CARD TO BE UPDATED
+   963	      ******************************************************************
+   964	              WHEN ACUP-DETAILS-NOT-FETCHED
+   965	               AND CDEMO-PGM-ENTER
+   966	              WHEN CDEMO-FROM-PROGRAM   EQUAL LIT-MENUPGM
+   967	               AND NOT CDEMO-PGM-REENTER
+   968	                   INITIALIZE WS-THIS-PROGCOMMAREA
+   969	                   PERFORM 3000-SEND-MAP THRU
+   970	                           3000-SEND-MAP-EXIT
+   971	                   SET CDEMO-PGM-REENTER        TO TRUE
+   972	                   SET ACUP-DETAILS-NOT-FETCHED TO TRUE
+   973	                   GO TO COMMON-RETURN
+   974	      ******************************************************************
+   975	      *       ACCT DATA CHANGES REVIEWED, OKAYED AND DONE SUCESSFULLY
+   976	      *            RESET THE SEARCH KEYS
+   977	      *            ASK THE USER FOR FRESH SEARCH CRITERIA
+   978	      ******************************************************************
+   979	              WHEN ACUP-CHANGES-OKAYED-AND-DONE
+   980	              WHEN ACUP-CHANGES-FAILED
+   981	                   INITIALIZE WS-THIS-PROGCOMMAREA
+   982	                              WS-MISC-STORAGE
+   983	                              CDEMO-ACCT-ID
+   984	                   SET CDEMO-PGM-ENTER            TO TRUE
+   985	                   PERFORM 3000-SEND-MAP THRU
+   986	                           3000-SEND-MAP-EXIT
+   987	                   SET CDEMO-PGM-REENTER          TO TRUE
+   988	                   SET ACUP-DETAILS-NOT-FETCHED   TO TRUE
+   989	                   GO TO COMMON-RETURN
+   990	      ******************************************************************
+   991	      *      ACCT DATA HAS BEEN PRESENTED TO USER
+   992	      *            CHECK THE USER INPUTS
+   993	      *            DECIDE WHAT TO DO
+   994	      *            PRESENT NEXT STEPS TO USER
+   995	      ******************************************************************
+   996	              WHEN OTHER
+   997	                   PERFORM 1000-PROCESS-INPUTS
+   998	                      THRU 1000-PROCESS-INPUTS-EXIT
+   999	                   PERFORM 2000-DECIDE-ACTION
+  1000	                      THRU 2000-DECIDE-ACTION-EXIT
+  1001	                   PERFORM 3000-SEND-MAP
+  1002	                      THRU 3000-SEND-MAP-EXIT
+  1003	                   GO TO COMMON-RETURN
+  1004	           END-EVALUATE
+  1005	           .
+  1006	
+  1007	       COMMON-RETURN.
+  1008	           MOVE WS-RETURN-MSG     TO CCARD-ERROR-MSG
+  1009	
+  1010	           MOVE  CARDDEMO-COMMAREA    TO WS-COMMAREA
+  1011	           MOVE  WS-THIS-PROGCOMMAREA TO
+  1012	                  WS-COMMAREA(LENGTH OF CARDDEMO-COMMAREA + 1:
+  1013	                               LENGTH OF WS-THIS-PROGCOMMAREA )
+  1014	
+  1015	           EXEC CICS RETURN
+  1016	                TRANSID (LIT-THISTRANID)
+  1017	                COMMAREA (WS-COMMAREA)
+  1018	                LENGTH(LENGTH OF WS-COMMAREA)
+  1019	           END-EXEC
+  1020	           .
+  1021	       0000-MAIN-EXIT.
+  1022	           EXIT
+  1023	           .
+  1024	
+  1025	       1000-PROCESS-INPUTS.
+  1026	           PERFORM 1100-RECEIVE-MAP
+  1027	              THRU 1100-RECEIVE-MAP-EXIT
+  1028	           PERFORM 1200-EDIT-MAP-INPUTS
+  1029	              THRU 1200-EDIT-MAP-INPUTS-EXIT
+  1030	           MOVE WS-RETURN-MSG  TO CCARD-ERROR-MSG
+  1031	           MOVE LIT-THISPGM    TO CCARD-NEXT-PROG
+  1032	           MOVE LIT-THISMAPSET TO CCARD-NEXT-MAPSET
+  1033	           MOVE LIT-THISMAP    TO CCARD-NEXT-MAP
+  1034	           .
+  1035	      *
+  1036	       1000-PROCESS-INPUTS-EXIT.
+  1037	           EXIT
+  1038	           .
+  1039	       1100-RECEIVE-MAP.
+  1040	           EXEC CICS RECEIVE MAP(LIT-THISMAP)
+  1041	                     MAPSET(LIT-THISMAPSET)
+  1042	                     INTO(CACTUPAI)
+  1043	                     RESP(WS-RESP-CD)
+  1044	                     RESP2(WS-REAS-CD)
+  1045	           END-EXEC
+  1046	      *
+  1047	           INITIALIZE ACUP-NEW-DETAILS
+  1048	      ******************************************************************
+  1049	      *    Account Master data
+  1050	      ******************************************************************
+  1429	       1200-EDIT-MAP-INPUTS.
+  1430	
+  1431	           SET INPUT-OK                  TO TRUE
+  1432	
+  1433	           IF  ACUP-DETAILS-NOT-FETCHED
+  1434	      *        VALIDATE THE SEARCH KEYS
+  1435	               PERFORM 1210-EDIT-ACCOUNT
+  1436	                  THRU 1210-EDIT-ACCOUNT-EXIT
+  1437	
+  1438	               MOVE LOW-VALUES           TO ACUP-OLD-ACCT-DATA
+  1439	
+  1440	      *       IF THE SEARCH CONDITIONS HAVE PROBLEMS FLAG THEM
+  1441	              IF  FLG-ACCTFILTER-BLANK
+  1442	                  SET NO-SEARCH-CRITERIA-RECEIVED TO TRUE
+  1443	              END-IF
+  1444	
+  1445	      *       AT THIS STAGE. NO DETAILS FETCHED. NOTHING MORE TO EDIT.
+  1446	              GO TO 1200-EDIT-MAP-INPUTS-EXIT
+  1447	           ELSE
+  1448	               CONTINUE
+  1449	           END-IF
+  1450	      *
+  1451	      *    SEARCH KEYS ALREADY VALIDATED AND DATA FETCHED
+  1452	           SET FOUND-ACCOUNT-DATA        TO TRUE
+  1453	           SET FOUND-ACCT-IN-MASTER      TO TRUE
+  1454	           SET FLG-ACCTFILTER-ISVALID    TO TRUE
+  1455	
+  1456	           SET FOUND-CUST-IN-MASTER      TO TRUE
+  1457	           SET FLG-CUSTFILTER-ISVALID    TO TRUE
+  1458	
+  1459	      *
+  1460	           PERFORM 1205-COMPARE-OLD-NEW
+  1461	              THRU 1205-COMPARE-OLD-NEW-EXIT
+  1462	
+  1463	           IF  NO-CHANGES-FOUND
+  1464	           OR  ACUP-CHANGES-OK-NOT-CONFIRMED
+  1465	           OR  ACUP-CHANGES-OKAYED-AND-DONE
+  1466	               MOVE LOW-VALUES           TO WS-NON-KEY-FLAGS
+  1467	               GO TO 1200-EDIT-MAP-INPUTS-EXIT
+  1468	           END-IF
+  1469	
+  1470	           SET ACUP-CHANGES-NOT-OK       TO TRUE
+  1471	
+  1472	           MOVE 'Account Status'          TO WS-EDIT-VARIABLE-NAME
+  1473	           MOVE ACUP-NEW-ACTIVE-STATUS    TO WS-EDIT-YES-NO
+  1474	           PERFORM 1220-EDIT-YESNO
+  1475	              THRU 1220-EDIT-YESNO-EXIT
+  1476	           MOVE WS-EDIT-YES-NO            TO WS-EDIT-ACCT-STATUS
+  1477	
+  1478	           MOVE 'Open Date'              TO WS-EDIT-VARIABLE-NAME
+  1479	           MOVE ACUP-NEW-OPEN-DATE       TO WS-EDIT-DATE-CCYYMMDD
+  1480	           PERFORM EDIT-DATE-CCYYMMDD
+  1481	              THRU EDIT-DATE-CCYYMMDD-EXIT
+  1482	           MOVE WS-EDIT-DATE-FLGS        TO WS-EDIT-OPEN-DATE-FLGS
+  1483	
+  1484	           MOVE 'Credit Limit'           TO WS-EDIT-VARIABLE-NAME
+  1485	           MOVE ACUP-NEW-CREDIT-LIMIT-X  TO WS-EDIT-SIGNED-NUMBER-9V2-X
+  1486	           PERFORM 1250-EDIT-SIGNED-9V2
+  1487	              THRU 1250-EDIT-SIGNED-9V2-EXIT
+  1488	           MOVE WS-FLG-SIGNED-NUMBER-EDIT  TO WS-EDIT-CREDIT-LIMIT
+  1489	
+  1490	           MOVE 'Expiry Date'            TO WS-EDIT-VARIABLE-NAME
+  1491	           MOVE ACUP-NEW-EXPIRAION-DATE  TO WS-EDIT-DATE-CCYYMMDD
+  1492	           PERFORM EDIT-DATE-CCYYMMDD
+  1493	              THRU EDIT-DATE-CCYYMMDD-EXIT
+  1494	           MOVE WS-EDIT-DATE-FLGS        TO WS-EXPIRY-DATE-FLGS
+  1495	
+  1496	           MOVE 'Cash Credit Limit'      TO WS-EDIT-VARIABLE-NAME
+  1497	           MOVE ACUP-NEW-CASH-CREDIT-LIMIT-X
+  1498	                                         TO WS-EDIT-SIGNED-NUMBER-9V2-X
+  1499	           PERFORM 1250-EDIT-SIGNED-9V2
+  1500	              THRU 1250-EDIT-SIGNED-9V2-EXIT
+  1501	           MOVE WS-FLG-SIGNED-NUMBER-EDIT TO WS-EDIT-CASH-CREDIT-LIMIT
+  1502	
+  1503	           MOVE 'Reissue Date'           TO WS-EDIT-VARIABLE-NAME
+  1504	           MOVE ACUP-NEW-REISSUE-DATE    TO WS-EDIT-DATE-CCYYMMDD
+  1505	           PERFORM EDIT-DATE-CCYYMMDD
+  1506	              THRU EDIT-DATE-CCYYMMDD-EXIT
+  1507	           MOVE WS-EDIT-DATE-FLGS        TO WS-EDIT-REISSUE-DATE-FLGS
+  1508	
+  1509	           MOVE 'Current Balance'        TO WS-EDIT-VARIABLE-NAME
+  1510	           MOVE ACUP-NEW-CURR-BAL-X      TO WS-EDIT-SIGNED-NUMBER-9V2-X
+  1511	           PERFORM 1250-EDIT-SIGNED-9V2
+  1512	              THRU 1250-EDIT-SIGNED-9V2-EXIT
+  1513	           MOVE WS-FLG-SIGNED-NUMBER-EDIT   TO WS-EDIT-CURR-BAL
+  1514	
+  1515	           MOVE 'Current Cycle Credit Limit' TO WS-EDIT-VARIABLE-NAME
+  1516	           MOVE ACUP-NEW-CURR-CYC-CREDIT-X
+  1517	                                         TO WS-EDIT-SIGNED-NUMBER-9V2-X
+  1518	           PERFORM 1250-EDIT-SIGNED-9V2
+  1519	              THRU 1250-EDIT-SIGNED-9V2-EXIT
+  1520	           MOVE WS-FLG-SIGNED-NUMBER-EDIT   TO WS-EDIT-CURR-CYC-CREDIT
+  1521	
+  1522	           MOVE 'Current Cycle Debit Limit' TO WS-EDIT-VARIABLE-NAME
+  1523	           MOVE ACUP-NEW-CURR-CYC-DEBIT-X
+  1524	                                         TO WS-EDIT-SIGNED-NUMBER-9V2-X
+  1525	           PERFORM 1250-EDIT-SIGNED-9V2
+  1526	              THRU 1250-EDIT-SIGNED-9V2-EXIT
+  1527	           MOVE WS-FLG-SIGNED-NUMBER-EDIT   TO WS-EDIT-CURR-CYC-DEBIT
+  1528	
+  1529	           MOVE 'SSN'                    TO WS-EDIT-VARIABLE-NAME
+  1530	           PERFORM 1265-EDIT-US-SSN
+  1531	              THRU 1265-EDIT-US-SSN-EXIT
+  1532	
+  1533	           MOVE 'Date of Birth'          TO WS-EDIT-VARIABLE-NAME
+  1534	           MOVE   ACUP-NEW-CUST-DOB-YYYY-MM-DD
+  1535	                                         TO WS-EDIT-DATE-CCYYMMDD
+  1536	           PERFORM EDIT-DATE-CCYYMMDD
+  1537	              THRU EDIT-DATE-CCYYMMDD-EXIT
+  1538	           MOVE WS-EDIT-DATE-FLGS        TO WS-EDIT-DT-OF-BIRTH-FLGS
+  1539	           IF WS-EDIT-DT-OF-BIRTH-ISVALID
+  1540	              PERFORM  EDIT-DATE-OF-BIRTH
+  2429	           .
+  2430	
+  2431	       1265-EDIT-US-SSN.
+  2432	      *Format xxx-xx-xxxx
+  2433	      *Part1 :should have 3 digits
+  2434	      *Part2 :should have 2 digits and it should be from 01 to 99
+  2435	      *Part3 should have 4 digits from 0001 to 9999.
+  2436	      ******************************************************************
+  2437	      *    Edit SSN Part 1
+  2438	      ******************************************************************
+  2439	           MOVE 'SSN: First 3 chars'     TO WS-EDIT-VARIABLE-NAME
+  2440	           MOVE ACUP-NEW-CUST-SSN-1      TO WS-EDIT-ALPHANUM-ONLY
+  2441	           MOVE 3                        TO WS-EDIT-ALPHANUM-LENGTH
+  2442	           PERFORM 1245-EDIT-NUM-REQD
+  2443	              THRU 1245-EDIT-NUM-REQD-EXIT
+  2444	           MOVE WS-EDIT-ALPHANUM-ONLY-FLAGS
+  2445	                                         TO WS-EDIT-US-SSN-PART1-FLGS
+  2446	
+  2447	      *Part1 :should not be 000, 666, or between 900 and 999
+  2448	           IF FLG-EDIT-US-SSN-PART1-ISVALID
+  2449	              MOVE ACUP-NEW-CUST-SSN-1   TO WS-EDIT-US-SSN-PART1
+  2450	              IF INVALID-SSN-PART1
+  2451	              SET INPUT-ERROR            TO TRUE
+  2452	              SET FLG-EDIT-US-SSN-PART1-NOT-OK
+  2453	                                 TO TRUE
+  2454	              IF WS-RETURN-MSG-OFF
+  2455	                 STRING
+  2456	                   FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)
+  2457	                   ': should not be 000, 666, or between 900 and 999'
+  2458	                   DELIMITED BY SIZE
+  2459	                   INTO WS-RETURN-MSG
+  2460	                 END-STRING
+  2461	              ELSE
+  2462	                CONTINUE
+  2463	              END-IF
+  2464	           END-IF
+  2465	
+  2466	      ******************************************************************
+  2467	      *    Edit SSN Part 2
+  2468	      ******************************************************************
+  2469	           MOVE 'SSN 4th & 5th chars'    TO WS-EDIT-VARIABLE-NAME
+  2470	           MOVE ACUP-NEW-CUST-SSN-2      TO WS-EDIT-ALPHANUM-ONLY
+  2471	           MOVE 2                        TO WS-EDIT-ALPHANUM-LENGTH
+  2472	           PERFORM 1245-EDIT-NUM-REQD
+  2473	              THRU 1245-EDIT-NUM-REQD-EXIT
+  2474	           MOVE WS-EDIT-ALPHANUM-ONLY-FLAGS
+  2475	                                         TO WS-EDIT-US-SSN-PART2-FLGS
+  2476	
+  2477	
+  2478	      ******************************************************************
+  2479	      *    Edit SSN Part 3
+  2480	      ******************************************************************
+  2481	           MOVE 'SSN Last 4 chars'       TO WS-EDIT-VARIABLE-NAME
+  2482	           MOVE ACUP-NEW-CUST-SSN-3      TO WS-EDIT-ALPHANUM-ONLY
+  2483	           MOVE 4                        TO WS-EDIT-ALPHANUM-LENGTH
+  2484	           PERFORM 1245-EDIT-NUM-REQD
+  2485	              THRU 1245-EDIT-NUM-REQD-EXIT
+  2486	           MOVE WS-EDIT-ALPHANUM-ONLY-FLAGS
+  2487	                                         TO WS-EDIT-US-SSN-PART3-FLGS
+  2488	           .
+  2489	       1265-EDIT-US-SSN-EXIT.
+  2490	           EXIT
+  2491	           .
+  2492	
+  2560	           .
+  2561	
+  2562	       2000-DECIDE-ACTION.
+  2563	           EVALUATE TRUE
+  2564	      ******************************************************************
+  2565	      *       NO DETAILS SHOWN.
+  2566	      *       SO GET THEM AND SETUP DETAIL EDIT SCREEN
+  2567	      ******************************************************************
+  2568	              WHEN ACUP-DETAILS-NOT-FETCHED
+  2569	      ******************************************************************
+  2570	      *       CHANGES MADE. BUT USER CANCELS
+  2571	      ******************************************************************
+  2572	              WHEN CCARD-AID-PFK12
+  2573	                 IF  FLG-ACCTFILTER-ISVALID
+  2574	                     SET WS-RETURN-MSG-OFF       TO TRUE
+  2575	                     PERFORM 9000-READ-ACCT
+  2576	                        THRU 9000-READ-ACCT-EXIT
+  2577	                     IF FOUND-CUST-IN-MASTER
+  2578	                        SET ACUP-SHOW-DETAILS    TO TRUE
+  2579	                     END-IF
+  2580	                 END-IF
+  2581	      ******************************************************************
+  2582	      *       DETAILS SHOWN
+  2583	      *       CHECK CHANGES AND ASK CONFIRMATION IF GOOD
+  2584	      ******************************************************************
+  2585	              WHEN ACUP-SHOW-DETAILS
+  2586	                 IF INPUT-ERROR
+  2587	                 OR NO-CHANGES-DETECTED
+  2588	                    CONTINUE
+  2589	                 ELSE
+  2590	                    SET ACUP-CHANGES-OK-NOT-CONFIRMED TO TRUE
+  2591	                 END-IF
+  2592	      ******************************************************************
+  2593	      *       DETAILS SHOWN
+  2594	      *       BUT INPUT EDIT ERRORS FOUND
+  2595	      ******************************************************************
+  2596	              WHEN ACUP-CHANGES-NOT-OK
+  2597	                  CONTINUE
+  2598	      ******************************************************************
+  2599	      *       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED
+  2600	      *       CONFIRMATION GIVEN.SO SAVE THE CHANGES
+  2601	      ******************************************************************
+  2602	              WHEN ACUP-CHANGES-OK-NOT-CONFIRMED
+  2603	               AND CCARD-AID-PFK05
+  2604	                 PERFORM 9600-WRITE-PROCESSING
+  2605	                    THRU 9600-WRITE-PROCESSING-EXIT
+  2606	                 EVALUATE TRUE
+  2607	                    WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE
+  2608	                         SET ACUP-CHANGES-OKAYED-LOCK-ERROR TO TRUE
+  2609	                    WHEN LOCKED-BUT-UPDATE-FAILED
+  2610	                       SET ACUP-CHANGES-OKAYED-BUT-FAILED TO TRUE
+  2611	                    WHEN DATA-WAS-CHANGED-BEFORE-UPDATE
+  2612	                        SET ACUP-SHOW-DETAILS            TO TRUE
+  2613	                    WHEN OTHER
+  2614	                       SET ACUP-CHANGES-OKAYED-AND-DONE   TO TRUE
+  2615	                 END-EVALUATE
+  2616	      ******************************************************************
+  2617	      *       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED
+  2618	      *       CONFIRMATION NOT GIVEN. SO SHOW DETAILS AGAIN
+  2619	      ******************************************************************
+  2620	              WHEN ACUP-CHANGES-OK-NOT-CONFIRMED
+  2621	                  CONTINUE
+  2622	      ******************************************************************
+  2623	      *       SHOW CONFIRMATION. GO BACK TO SQUARE 1
+  2624	      ******************************************************************
+  2625	              WHEN ACUP-CHANGES-OKAYED-AND-DONE
+  2626	                  SET ACUP-SHOW-DETAILS TO TRUE
+  2627	                  IF CDEMO-FROM-TRANID    EQUAL LOW-VALUES
+  2628	                  OR CDEMO-FROM-TRANID    EQUAL SPACES
+  2629	                     MOVE ZEROES       TO CDEMO-ACCT-ID
+  2630	                                          CDEMO-CARD-NUM
+  2631	                     MOVE LOW-VALUES   TO CDEMO-ACCT-STATUS
+  2632	                  END-IF
+  2633	              WHEN OTHER
+  2634	                   MOVE LIT-THISPGM    TO ABEND-CULPRIT
+  2635	                   MOVE '0001'         TO ABEND-CODE
+  2636	                   MOVE SPACES         TO ABEND-REASON
+  2637	                   MOVE 'UNEXPECTED DATA SCENARIO'
+  2638	                                       TO ABEND-MSG
+  2639	                   PERFORM ABEND-ROUTINE
+  2640	                      THRU ABEND-ROUTINE-EXIT
+  2641	           END-EVALUATE
+  2642	           .
+  2643	       2000-DECIDE-ACTION-EXIT.
+  2644	           EXIT
+  2645	           .
+  2646	
+  2647	
+  2648	
+  2649	       3000-SEND-MAP.
+  2650	           PERFORM 3100-SCREEN-INIT
+  2651	              THRU 3100-SCREEN-INIT-EXIT
+  2652	           PERFORM 3200-SETUP-SCREEN-VARS
+  2653	              THRU 3200-SETUP-SCREEN-VARS-EXIT
+  2654	           PERFORM 3250-SETUP-INFOMSG
+  2655	              THRU 3250-SETUP-INFOMSG-EXIT
+  2656	           PERFORM 3300-SETUP-SCREEN-ATTRS
+  2657	              THRU 3300-SETUP-SCREEN-ATTRS-EXIT
+  2658	           PERFORM 3390-SETUP-INFOMSG-ATTRS
+  2659	              THRU 3390-SETUP-INFOMSG-ATTRS-EXIT
+  2660	           PERFORM 3400-SEND-SCREEN
+  2661	              THRU 3400-SEND-SCREEN-EXIT
+  2662	           .
+  2663	
+  2664	       3000-SEND-MAP-EXIT.
+  2665	           EXIT
+  2666	           .
+  2667	
+  2668	       3100-SCREEN-INIT.
+  2669	           MOVE LOW-VALUES TO CACTUPAO
+  2670	
+  2671	           MOVE FUNCTION CURRENT-DATE     TO WS-CURDATE-DATA
+  2672	
+  2673	           MOVE CCDA-TITLE01              TO TITLE01O OF CACTUPAO
+  2674	           MOVE CCDA-TITLE02              TO TITLE02O OF CACTUPAO
+  2675	           MOVE LIT-THISTRANID            TO TRNNAMEO OF CACTUPAO
+  2676	           MOVE LIT-THISPGM               TO PGMNAMEO OF CACTUPAO
+  2677	
+  2678	           MOVE FUNCTION CURRENT-DATE     TO WS-CURDATE-DATA
+  2679	
+  2680	           MOVE WS-CURDATE-MONTH          TO WS-CURDATE-MM
+  2681	           MOVE WS-CURDATE-DAY            TO WS-CURDATE-DD
+  2682	           MOVE WS-CURDATE-YEAR(3:2)      TO WS-CURDATE-YY
+  2683	
+  2684	           MOVE WS-CURDATE-MM-DD-YY       TO CURDATEO OF CACTUPAO
+  2685	
+  2686	           MOVE WS-CURTIME-HOURS          TO WS-CURTIME-HH
+  2687	           MOVE WS-CURTIME-MINUTE         TO WS-CURTIME-MM
+  2688	           MOVE WS-CURTIME-SECOND         TO WS-CURTIME-SS
+  2689	
+  2690	           MOVE WS-CURTIME-HH-MM-SS       TO CURTIMEO OF CACTUPAO
+  2691	
+  2692	           .
+  2693	
+  2694	       3100-SCREEN-INIT-EXIT.
+  2695	           EXIT
+  2696	           .
+  2697	
+  2698	       3200-SETUP-SCREEN-VARS.
+  2699	      *    INITIALIZE SEARCH CRITERIA
+  2700	           IF CDEMO-PGM-ENTER
+  2701	              CONTINUE
+  2702	           ELSE
+  2703	              IF CC-ACCT-ID-N = 0
+  2704	              AND FLG-ACCTFILTER-ISVALID
+  2705	                 MOVE LOW-VALUES                TO ACCTSIDO OF CACTUPAO
+  2706	              ELSE
+  2707	                 MOVE CC-ACCT-ID                TO ACCTSIDO OF CACTUPAO
+  2708	              END-IF
+  2709	
+  2710	              EVALUATE TRUE
+  2711	                WHEN ACUP-DETAILS-NOT-FETCHED
+  2712	                WHEN CC-ACCT-ID-N =  0
+  2713	                  PERFORM 3201-SHOW-INITIAL-VALUES
+  2714	                     THRU 3201-SHOW-INITIAL-VALUES-EXIT
+  2715	               WHEN ACUP-SHOW-DETAILS
+  2716	                  PERFORM 3202-SHOW-ORIGINAL-VALUES
+  2717	                     THRU 3202-SHOW-ORIGINAL-VALUES-EXIT
+  2718	               WHEN ACUP-CHANGES-MADE
+  2719	                  PERFORM 3203-SHOW-UPDATED-VALUES
+  2720	                     THRU 3203-SHOW-UPDATED-VALUES-EXIT
+  2721	               WHEN OTHER
+  2722	                  PERFORM 3202-SHOW-ORIGINAL-VALUES
+  2723	                     THRU 3202-SHOW-ORIGINAL-VALUES-EXIT
+  2724	              END-EVALUATE
+  2725	            END-IF
+  2726	           .
+  2727	       3200-SETUP-SCREEN-VARS-EXIT.
+  2728	           EXIT
+  2729	           .
+  2730	
+  2731	       3201-SHOW-INITIAL-VALUES.
+  2732	           MOVE LOW-VALUES                     TO  ACSTTUSO OF CACTUPAO
+  2733	                                                   ACRDLIMO OF CACTUPAO
+  2734	      *Account Limits
+  2735	                                                   ACURBALO OF CACTUPAO
+  2736	                                                   ACSHLIMO OF CACTUPAO
+  2737	                                                   ACRCYCRO OF CACTUPAO
+  2738	                                                   ACRCYDBO OF CACTUPAO
+  2739	      *Account Dates
+  2740	                                                   OPNYEARO OF CACTUPAO
+  2741	                                                   OPNMONO  OF CACTUPAO
+  2742	                                                   OPNDAYO  OF CACTUPAO
+  2743	                                                   EXPYEARO OF CACTUPAO
+  2744	                                                   EXPMONO  OF CACTUPAO
+  2745	                                                   EXPDAYO  OF CACTUPAO
+  2746	                                                   RISYEARO OF CACTUPAO
+  2747	                                                   RISMONO  OF CACTUPAO
+  2748	                                                   RISDAYO  OF CACTUPAO
+  2749	                                                   AADDGRPO OF CACTUPAO
+  2750	      *Customer data
+  2751	                                                   ACSTNUMO OF CACTUPAO
+  2752	                                                   ACTSSN1O OF CACTUPAO
+  2753	                                                   ACTSSN2O OF CACTUPAO
+  2754	                                                   ACTSSN3O OF CACTUPAO
+  2755	                                                   ACSTFCOO OF CACTUPAO
+  2756	                                                   DOBYEARO OF CACTUPAO
+  2757	                                                   DOBMONO  OF CACTUPAO
+  2758	                                                   DOBDAYO  OF CACTUPAO
+  2759	                                                   ACSFNAMO OF CACTUPAO
+  2760	                                                   ACSMNAMO OF CACTUPAO
+  2761	                                                   ACSLNAMO OF CACTUPAO
+  2762	      *Customer address and contact info
+  2763	                                                   ACSADL1O OF CACTUPAO
+  2764	                                                   ACSADL2O OF CACTUPAO
+  2765	                                                   ACSCITYO OF CACTUPAO
+  2766	                                                   ACSSTTEO OF CACTUPAO
+  2767	                                                   ACSZIPCO OF CACTUPAO
+  2768	                                                   ACSCTRYO OF CACTUPAO
+  2769	
+  2770	                                                   ACSPH1AO OF CACTUPAO
+  2771	                                                   ACSPH1BO OF CACTUPAO
+  2772	                                                   ACSPH1CO OF CACTUPAO
+  2773	                                                   ACSPH2AO OF CACTUPAO
+  2774	                                                   ACSPH2BO OF CACTUPAO
+  2775	                                                   ACSPH2CO OF CACTUPAO
+  2776	
+  2777	      *Customer other good stuff
+  2778	                                                   ACSGOVTO OF CACTUPAO
+  2779	                                                   ACSEFTCO OF CACTUPAO
+  2780	                                                   ACSPFLGO OF CACTUPAO
+  2781	           .
+  2782	
+  2783	       3201-SHOW-INITIAL-VALUES-EXIT.
+  2784	           EXIT
+  2785	           .
+
+exec
+/bin/zsh -lc "rg --files --hidden -g AGENTS.md -g '*ATTR*' -g '*attr*' -g '*BMS*' -g '*bms*' -g '"'!node_modules'"' -g '"'!.git'"' legacy tests | head -80; nl -ba legacy/app/cbl/COACTUPC.cbl | sed -n '2870,2990p;2986,3110p;3270,3330p;3585,3605p'; rg -n 'first-entry|ssn-first-invalid-skips-rest' tests/scenarios/COACTUPC/scenarios.json" in <repo>
+ succeeded in 0ms:
+legacy/samples/proc/BUILDBMS.prc
+legacy/samples/jcl/BMSCMP.jcl
+legacy/app/bms/COCRDSL.bms
+legacy/app/bms/COMEN01.bms
+legacy/app/bms/COADM01.bms
+legacy/app/bms/COSGN00.bms
+legacy/app/bms/COACTVW.bms
+legacy/app/bms/COTRN01.bms
+legacy/app/bms/COTRN00.bms
+legacy/app/bms/COTRN02.bms
+legacy/app/bms/COCRDLI.bms
+legacy/app/bms/CORPT00.bms
+legacy/app/bms/COUSR03.bms
+legacy/app/bms/COUSR02.bms
+legacy/app/bms/COCRDUP.bms
+legacy/app/bms/COUSR00.bms
+legacy/app/bms/COUSR01.bms
+legacy/app/bms/COACTUP.bms
+legacy/app/bms/COBIL00.bms
+legacy/app/app-authorization-ims-db2-mq/bms/COPAU01.bms
+legacy/app/app-authorization-ims-db2-mq/bms/COPAU00.bms
+legacy/app/app-transaction-type-db2/bms/COTRTUP.bms
+legacy/app/app-transaction-type-db2/bms/COTRTLI.bms
+  2870	       3203-SHOW-UPDATED-VALUES.
+  2871	
+  2872	           MOVE ACUP-NEW-ACTIVE-STATUS         TO ACSTTUSO OF CACTUPAO
+  2873	
+  2874	           IF FLG-CRED-LIMIT-ISVALID
+  2875	              MOVE ACUP-NEW-CREDIT-LIMIT-N     TO WS-EDIT-CURRENCY-9-2-F
+  2876	              MOVE WS-EDIT-CURRENCY-9-2-F      TO ACRDLIMO OF CACTUPAO
+  2877	           ELSE
+  2878	              MOVE ACUP-NEW-CREDIT-LIMIT-X     TO ACRDLIMO OF CACTUPAO
+  2879	           END-IF
+  2880	
+  2881	           IF FLG-CASH-CREDIT-LIMIT-ISVALID
+  2882	              MOVE ACUP-NEW-CASH-CREDIT-LIMIT-N
+  2883	                                               TO WS-EDIT-CURRENCY-9-2-F
+  2884	              MOVE WS-EDIT-CURRENCY-9-2-F      TO ACSHLIMO OF CACTUPAO
+  2885	           ELSE
+  2886	              MOVE ACUP-NEW-CASH-CREDIT-LIMIT-X
+  2887	                                               TO ACSHLIMO OF CACTUPAO
+  2888	           END-IF
+  2889	
+  2890	           IF FLG-CURR-BAL-ISVALID
+  2891	              MOVE ACUP-NEW-CURR-BAL-N         TO WS-EDIT-CURRENCY-9-2-F
+  2892	              MOVE WS-EDIT-CURRENCY-9-2-F      TO ACURBALO OF CACTUPAO
+  2893	           ELSE
+  2894	              MOVE ACUP-NEW-CURR-BAL-X         TO ACURBALO OF CACTUPAO
+  2895	           END-IF
+  2896	
+  2897	           IF FLG-CURR-CYC-CREDIT-ISVALID
+  2898	              MOVE ACUP-NEW-CURR-CYC-CREDIT-N  TO WS-EDIT-CURRENCY-9-2-F
+  2899	              MOVE WS-EDIT-CURRENCY-9-2-F      TO ACRCYCRO OF CACTUPAO
+  2900	           ELSE
+  2901	              MOVE ACUP-NEW-CURR-CYC-CREDIT-X  TO ACRCYCRO OF CACTUPAO
+  2902	           END-IF
+  2903	
+  2904	           IF FLG-CURR-CYC-DEBIT-ISVALID
+  2905	              MOVE ACUP-NEW-CURR-CYC-DEBIT-N   TO WS-EDIT-CURRENCY-9-2-F
+  2906	              MOVE WS-EDIT-CURRENCY-9-2-F      TO ACRCYDBO OF CACTUPAO
+  2907	           ELSE
+  2908	              MOVE ACUP-NEW-CURR-CYC-DEBIT-X   TO ACRCYDBO OF CACTUPAO
+  2909	           END-IF
+  2910	
+  2911	           MOVE ACUP-NEW-OPEN-YEAR             TO OPNYEARO OF CACTUPAO
+  2912	           MOVE ACUP-NEW-OPEN-MON              TO OPNMONO  OF CACTUPAO
+  2913	           MOVE ACUP-NEW-OPEN-DAY              TO OPNDAYO  OF CACTUPAO
+  2914	
+  2915	           MOVE ACUP-NEW-EXP-YEAR              TO EXPYEARO OF CACTUPAO
+  2916	           MOVE ACUP-NEW-EXP-MON               TO EXPMONO  OF CACTUPAO
+  2917	           MOVE ACUP-NEW-EXP-DAY               TO EXPDAYO  OF CACTUPAO
+  2918	           MOVE ACUP-NEW-REISSUE-YEAR          TO RISYEARO OF CACTUPAO
+  2919	           MOVE ACUP-NEW-REISSUE-MON           TO RISMONO  OF CACTUPAO
+  2920	           MOVE ACUP-NEW-REISSUE-DAY           TO RISDAYO  OF CACTUPAO
+  2921	           MOVE ACUP-NEW-GROUP-ID              TO AADDGRPO OF CACTUPAO
+  2922	           MOVE ACUP-NEW-CUST-ID-X             TO ACSTNUMO OF CACTUPAO
+  2923	           MOVE ACUP-NEW-CUST-SSN-1            TO ACTSSN1O OF CACTUPAO
+  2924	           MOVE ACUP-NEW-CUST-SSN-2            TO ACTSSN2O OF CACTUPAO
+  2925	           MOVE ACUP-NEW-CUST-SSN-3            TO ACTSSN3O OF CACTUPAO
+  2926	           MOVE ACUP-NEW-CUST-FICO-SCORE-X     TO ACSTFCOO OF CACTUPAO
+  2927	           MOVE ACUP-NEW-CUST-DOB-YEAR         TO DOBYEARO OF CACTUPAO
+  2928	           MOVE ACUP-NEW-CUST-DOB-MON          TO DOBMONO  OF CACTUPAO
+  2929	           MOVE ACUP-NEW-CUST-DOB-DAY          TO DOBDAYO  OF CACTUPAO
+  2930	           MOVE ACUP-NEW-CUST-FIRST-NAME       TO ACSFNAMO OF CACTUPAO
+  2931	           MOVE ACUP-NEW-CUST-MIDDLE-NAME      TO ACSMNAMO OF CACTUPAO
+  2932	           MOVE ACUP-NEW-CUST-LAST-NAME        TO ACSLNAMO OF CACTUPAO
+  2933	           MOVE ACUP-NEW-CUST-ADDR-LINE-1      TO ACSADL1O OF CACTUPAO
+  2934	           MOVE ACUP-NEW-CUST-ADDR-LINE-2      TO ACSADL2O OF CACTUPAO
+  2935	           MOVE ACUP-NEW-CUST-ADDR-LINE-3      TO ACSCITYO OF CACTUPAO
+  2936	           MOVE ACUP-NEW-CUST-ADDR-STATE-CD    TO ACSSTTEO OF CACTUPAO
+  2937	           MOVE ACUP-NEW-CUST-ADDR-ZIP         TO ACSZIPCO OF CACTUPAO
+  2938	           MOVE ACUP-NEW-CUST-ADDR-COUNTRY-CD  TO ACSCTRYO OF CACTUPAO
+  2939	           MOVE ACUP-NEW-CUST-PHONE-NUM-1A     TO ACSPH1AO OF CACTUPAO
+  2940	           MOVE ACUP-NEW-CUST-PHONE-NUM-1B     TO ACSPH1BO OF CACTUPAO
+  2941	           MOVE ACUP-NEW-CUST-PHONE-NUM-1C     TO ACSPH1CO OF CACTUPAO
+  2942	           MOVE ACUP-NEW-CUST-PHONE-NUM-2A     TO ACSPH2AO OF CACTUPAO
+  2943	           MOVE ACUP-NEW-CUST-PHONE-NUM-2B     TO ACSPH2BO OF CACTUPAO
+  2944	           MOVE ACUP-NEW-CUST-PHONE-NUM-2C     TO ACSPH2CO OF CACTUPAO
+  2945	           MOVE ACUP-NEW-CUST-GOVT-ISSUED-ID   TO ACSGOVTO OF CACTUPAO
+  2946	           MOVE ACUP-NEW-CUST-EFT-ACCOUNT-ID   TO ACSEFTCO OF CACTUPAO
+  2947	           MOVE ACUP-NEW-CUST-PRI-HOLDER-IND   TO ACSPFLGO OF CACTUPAO
+  2948	
+  2949	           .
+  2950	
+  2951	       3203-SHOW-UPDATED-VALUES-EXIT.
+  2952	           EXIT
+  2953	           .
+  2954	
+  2955	       3250-SETUP-INFOMSG.
+  2956	      *    SETUP INFORMATION MESSAGE
+  2957	           EVALUATE TRUE
+  2958	               WHEN CDEMO-PGM-ENTER
+  2959	                    SET  PROMPT-FOR-SEARCH-KEYS TO TRUE
+  2960	               WHEN ACUP-DETAILS-NOT-FETCHED
+  2961	                   SET PROMPT-FOR-SEARCH-KEYS      TO TRUE
+  2962	               WHEN ACUP-SHOW-DETAILS
+  2963	                    SET PROMPT-FOR-CHANGES         TO TRUE
+  2964	               WHEN ACUP-CHANGES-NOT-OK
+  2965	                    SET PROMPT-FOR-CHANGES         TO TRUE
+  2966	               WHEN ACUP-CHANGES-OK-NOT-CONFIRMED
+  2967	                    SET PROMPT-FOR-CONFIRMATION    TO TRUE
+  2968	               WHEN ACUP-CHANGES-OKAYED-AND-DONE
+  2969	                    SET CONFIRM-UPDATE-SUCCESS     TO TRUE
+  2970	
+  2971	               WHEN ACUP-CHANGES-OKAYED-LOCK-ERROR
+  2972	                    SET INFORM-FAILURE             TO TRUE
+  2973	               WHEN ACUP-CHANGES-OKAYED-BUT-FAILED
+  2974	                    SET INFORM-FAILURE             TO TRUE
+  2975	               WHEN WS-NO-INFO-MESSAGE
+  2976	                   SET PROMPT-FOR-SEARCH-KEYS      TO TRUE
+  2977	           END-EVALUATE
+  2978	
+  2979	           MOVE WS-INFO-MSG                    TO INFOMSGO OF CACTUPAO
+  2980	
+  2981	           MOVE WS-RETURN-MSG                  TO ERRMSGO OF CACTUPAO
+  2982	           .
+  2983	       3250-SETUP-INFOMSG-EXIT.
+  2984	           EXIT
+  2985	           .
+  2986	       3300-SETUP-SCREEN-ATTRS.
+  2986	       3300-SETUP-SCREEN-ATTRS.
+  2987	
+  2987	
+  2988	      *    PROTECT ALL FIELDS
+  2988	      *    PROTECT ALL FIELDS
+  2989	           PERFORM 3310-PROTECT-ALL-ATTRS
+  2989	           PERFORM 3310-PROTECT-ALL-ATTRS
+  2990	              THRU 3310-PROTECT-ALL-ATTRS-EXIT
+  2990	              THRU 3310-PROTECT-ALL-ATTRS-EXIT
+  2991	
+  2992	      *    UNPROTECT BASED ON CONTEXT
+  2993	           EVALUATE TRUE
+  2994	              WHEN ACUP-DETAILS-NOT-FETCHED
+  2995	      *            Make Account Id editable
+  2996	                   MOVE DFHBMFSE      TO ACCTSIDA OF CACTUPAI
+  2997	              WHEN  ACUP-SHOW-DETAILS
+  2998	              WHEN  ACUP-CHANGES-NOT-OK
+  2999	                   PERFORM 3320-UNPROTECT-FEW-ATTRS
+  3000	                      THRU 3320-UNPROTECT-FEW-ATTRS-EXIT
+  3001	              WHEN ACUP-CHANGES-OK-NOT-CONFIRMED
+  3002	              WHEN ACUP-CHANGES-OKAYED-AND-DONE
+  3003	                   CONTINUE
+  3004	              WHEN OTHER
+  3005	                   MOVE DFHBMFSE      TO ACCTSIDA OF CACTUPAI
+  3006	           END-EVALUATE
+  3007	
+  3008	      *    POSITION CURSOR - ORDER BASED ON SCREEN LOCATION
+  3009	           EVALUATE TRUE
+  3010	              WHEN FOUND-ACCOUNT-DATA
+  3011	              WHEN NO-CHANGES-DETECTED
+  3012	                  MOVE -1              TO ACSTTUSL OF CACTUPAI
+  3013	              WHEN FLG-ACCTFILTER-NOT-OK
+  3014	              WHEN FLG-ACCTFILTER-BLANK
+  3015	                   MOVE -1             TO ACCTSIDL OF CACTUPAI
+  3016	      *    Account Status
+  3017	              WHEN FLG-ACCT-STATUS-NOT-OK
+  3018	              WHEN FLG-ACCT-STATUS-BLANK
+  3019	                  MOVE -1              TO ACSTTUSL OF CACTUPAI
+  3020	      *    Open Year
+  3021	              WHEN FLG-OPEN-YEAR-NOT-OK
+  3022	              WHEN FLG-OPEN-YEAR-BLANK
+  3023	                  MOVE -1              TO OPNYEARL OF CACTUPAI
+  3024	      *    Open Month
+  3025	              WHEN FLG-OPEN-MONTH-NOT-OK
+  3026	              WHEN FLG-OPEN-MONTH-BLANK
+  3027	                  MOVE -1              TO OPNMONL  OF CACTUPAI
+  3028	      *    Open Day
+  3029	              WHEN FLG-OPEN-DAY-NOT-OK
+  3030	              WHEN FLG-OPEN-DAY-BLANK
+  3031	                  MOVE -1              TO OPNDAYL  OF CACTUPAI
+  3032	      *    Credit Limit
+  3033	              WHEN FLG-CRED-LIMIT-NOT-OK
+  3034	              WHEN FLG-CRED-LIMIT-BLANK
+  3035	                  MOVE -1              TO ACRDLIML OF CACTUPAI
+  3036	      *    Expiry Year
+  3037	              WHEN FLG-EXPIRY-YEAR-NOT-OK
+  3038	              WHEN FLG-EXPIRY-YEAR-BLANK
+  3039	                  MOVE -1              TO EXPYEARL OF CACTUPAI
+  3040	      *    Expiry Month
+  3041	              WHEN FLG-EXPIRY-MONTH-NOT-OK
+  3042	              WHEN FLG-EXPIRY-MONTH-BLANK
+  3043	                  MOVE -1              TO EXPMONL  OF CACTUPAI
+  3044	      *    Expiry Day
+  3045	              WHEN FLG-EXPIRY-DAY-NOT-OK
+  3046	              WHEN FLG-EXPIRY-DAY-BLANK
+  3047	                  MOVE -1              TO EXPDAYL  OF CACTUPAI
+  3048	      *    Cash credit limit
+  3049	              WHEN FLG-CASH-CREDIT-LIMIT-NOT-OK
+  3050	              WHEN FLG-CASH-CREDIT-LIMIT-BLANK
+  3051	                  MOVE -1              TO ACSHLIML OF CACTUPAI
+  3052	      *    Reissue Year
+  3053	              WHEN FLG-REISSUE-YEAR-NOT-OK
+  3054	              WHEN FLG-REISSUE-YEAR-BLANK
+  3055	                  MOVE -1              TO RISYEARL OF CACTUPAI
+  3056	      *    Expiry Month
+  3057	              WHEN FLG-REISSUE-MONTH-NOT-OK
+  3058	              WHEN FLG-REISSUE-MONTH-BLANK
+  3059	                  MOVE -1              TO RISMONL  OF CACTUPAI
+  3060	      *    Expiry Day
+  3061	              WHEN FLG-REISSUE-DAY-NOT-OK
+  3062	              WHEN FLG-REISSUE-DAY-BLANK
+  3063	                  MOVE -1              TO RISDAYL  OF CACTUPAI
+  3064	
+  3065	      *    Current Balance
+  3066	              WHEN FLG-CURR-BAL-NOT-OK
+  3067	              WHEN FLG-CURR-BAL-BLANK
+  3068	                  MOVE -1              TO ACURBALL OF CACTUPAI
+  3069	      *    Current Cycle Credit
+  3070	              WHEN FLG-CURR-CYC-CREDIT-NOT-OK
+  3071	              WHEN FLG-CURR-CYC-CREDIT-BLANK
+  3072	                  MOVE -1              TO ACRCYCRL OF CACTUPAI
+  3073	      *    Current Cycle Debit
+  3074	              WHEN FLG-CURR-CYC-DEBIT-NOT-OK
+  3075	              WHEN FLG-CURR-CYC-DEBIT-BLANK
+  3076	                  MOVE -1              TO ACRCYDBL OF CACTUPAI
+  3077	      *    SSN Part 1
+  3078	              WHEN FLG-EDIT-US-SSN-PART1-NOT-OK
+  3079	              WHEN FLG-EDIT-US-SSN-PART1-BLANK
+  3080	                  MOVE -1              TO ACTSSN1L OF CACTUPAI
+  3081	      *    SSN Part 2
+  3082	              WHEN FLG-EDIT-US-SSN-PART2-NOT-OK
+  3083	              WHEN FLG-EDIT-US-SSN-PART2-BLANK
+  3084	                  MOVE -1              TO ACTSSN2L  OF CACTUPAI
+  3085	      *    SSN Part 3
+  3086	              WHEN FLG-EDIT-US-SSN-PART3-NOT-OK
+  3087	              WHEN FLG-EDIT-US-SSN-PART3-BLANK
+  3088	                  MOVE -1              TO ACTSSN3L  OF CACTUPAI
+  3089	      *    Date of Birth Year
+  3090	              WHEN FLG-DT-OF-BIRTH-YEAR-NOT-OK
+  3091	              WHEN FLG-DT-OF-BIRTH-YEAR-BLANK
+  3092	                  MOVE -1              TO DOBYEARL OF CACTUPAI
+  3093	      *    Date of Birth Month
+  3094	              WHEN FLG-DT-OF-BIRTH-MONTH-NOT-OK
+  3095	              WHEN FLG-DT-OF-BIRTH-MONTH-BLANK
+  3096	                  MOVE -1              TO DOBMONL  OF CACTUPAI
+  3097	      *    Date of Birth Day
+  3098	              WHEN FLG-DT-OF-BIRTH-DAY-NOT-OK
+  3099	              WHEN FLG-DT-OF-BIRTH-DAY-BLANK
+  3100	                  MOVE -1              TO DOBDAYL  OF CACTUPAI
+  3101	      *    FICO Score
+  3102	              WHEN FLG-FICO-SCORE-NOT-OK
+  3103	              WHEN FLG-FICO-SCORE-BLANK
+  3104	                  MOVE -1              TO ACSTFCOL OF CACTUPAI
+  3105	      *    First Name
+  3106	              WHEN FLG-FIRST-NAME-NOT-OK
+  3107	              WHEN FLG-FIRST-NAME-BLANK
+  3108	                  MOVE -1              TO ACSFNAML OF CACTUPAI
+  3109	      *    Middle Name
+  3110	              WHEN FLG-MIDDLE-NAME-NOT-OK
+  3270	             ==(SCRNVAR2)== BY ==RISMON==
+  3271	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3272	
+  3273	      *    Reissue Day
+  3274	           COPY CSSETATY REPLACING
+  3275	             ==(TESTVAR1)== BY ==REISSUE-DAY==
+  3276	             ==(SCRNVAR2)== BY ==RISDAY==
+  3277	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3278	
+  3279	      *    Current Balance
+  3280	           COPY CSSETATY REPLACING
+  3281	             ==(TESTVAR1)== BY ==CURR-BAL==
+  3282	             ==(SCRNVAR2)== BY ==ACURBAL==
+  3283	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3284	
+  3285	      *    Current Cycle Credit
+  3286	           COPY CSSETATY REPLACING
+  3287	             ==(TESTVAR1)== BY ==CURR-CYC-CREDIT==
+  3288	             ==(SCRNVAR2)== BY ==ACRCYCR==
+  3289	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3290	
+  3291	      *    Current Cycle Debit
+  3292	           COPY CSSETATY REPLACING
+  3293	             ==(TESTVAR1)== BY ==CURR-CYC-DEBIT==
+  3294	             ==(SCRNVAR2)== BY ==ACRCYDB==
+  3295	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3296	
+  3297	      *    SSN Part 1
+  3298	           COPY CSSETATY REPLACING
+  3299	             ==(TESTVAR1)== BY ==EDIT-US-SSN-PART1==
+  3300	             ==(SCRNVAR2)== BY ==ACTSSN1==
+  3301	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3302	
+  3303	      *    SSN Part 2
+  3304	           COPY CSSETATY REPLACING
+  3305	             ==(TESTVAR1)== BY ==EDIT-US-SSN-PART2==
+  3306	             ==(SCRNVAR2)== BY ==ACTSSN2==
+  3307	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3308	
+  3309	      *    SSN Part 3
+  3310	           COPY CSSETATY REPLACING
+  3311	             ==(TESTVAR1)== BY ==EDIT-US-SSN-PART3==
+  3312	             ==(SCRNVAR2)== BY ==ACTSSN3==
+  3313	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3314	
+  3315	      *    Date of Birth Year
+  3316	           COPY CSSETATY REPLACING
+  3317	             ==(TESTVAR1)== BY ==DT-OF-BIRTH-YEAR==
+  3318	             ==(SCRNVAR2)== BY ==DOBYEAR==
+  3319	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3320	
+  3321	      *    Date of Birth Month
+  3322	           COPY CSSETATY REPLACING
+  3323	             ==(TESTVAR1)== BY ==DT-OF-BIRTH-MONTH==
+  3324	             ==(SCRNVAR2)== BY ==DOBMON==
+  3325	             ==(MAPNAME3)== BY ==CACTUPA== .
+  3326	
+  3327	      *    Date of Birth Day
+  3328	           COPY CSSETATY REPLACING
+  3329	             ==(TESTVAR1)== BY ==DT-OF-BIRTH-DAY==
+  3330	             ==(SCRNVAR2)== BY ==DOBDAY==
+  3585	           EXIT
+  3586	           .
+  3587	
+  3588	
+  3589	       3400-SEND-SCREEN.
+  3590	
+  3591	           MOVE LIT-THISMAPSET         TO CCARD-NEXT-MAPSET
+  3592	           MOVE LIT-THISMAP            TO CCARD-NEXT-MAP
+  3593	
+  3594	           EXEC CICS SEND MAP(CCARD-NEXT-MAP)
+  3595	                          MAPSET(CCARD-NEXT-MAPSET)
+  3596	                          FROM(CACTUPAO)
+  3597	                          CURSOR
+  3598	                          ERASE
+  3599	                          FREEKB
+  3600	                          RESP(WS-RESP-CD)
+  3601	           END-EXEC
+  3602	           .
+  3603	       3400-SEND-SCREEN-EXIT.
+  3604	           EXIT
+  3605	           .
+5:   "id": "first-entry",
+186:    "after": "first-entry",
+373:    "after": "first-entry"
+413:    "after": "first-entry"
+451:    "after": "first-entry"
+487:    "after": "first-entry"
+524:    "after": "first-entry",
+582:    "after": "first-entry",
+631:    "after": "first-entry",
+747:    "after": "first-entry",
+872:    "after": "first-entry",
+987:    "after": "first-entry",
+1116:    "after": "first-entry",
+1375:    "after": "first-entry",
+1531:    "after": "first-entry",
+4571:   "id": "ssn-first-invalid-skips-rest",
+
+exec
+/bin/zsh -lc "python3 -c 'import json; x=json.load(open(\"tests/scenarios/COACTUPC/scenarios.json\")); print(\"keys:\",list(x) if isinstance(x,dict) else \"list\"); x=x.get(\"scenarios\",x) if isinstance(x,dict) else x; [print(json.dumps(s,indent=2)) for s in x if s.get(\"id\",s.get(\"name\")) in [\"first-entry\",\"ssn-first-invalid-skips-rest\"]]'" in <repo>
+ succeeded in 0ms:
+keys: ['program', 'scenarios']
+{
+  "id": "first-entry",
+  "purpose": "Initialize a fresh CAUP interaction and request an account number.",
+  "label": "not verified by execution",
+  "given": {
+    "commarea": null,
+    "clock": "2022-06-10 10:00:00"
+  },
+  "when": {
+    "aid": "ENTER",
+    "map": "CACTUPA",
+    "fields": {}
+  },
+  "then": {
+    "screen": {
+      "map": "CACTUPA",
+      "fields": {
+        "TRNNAME": "CAUP",
+        "PGMNAME": "COACTUPC",
+        "TITLE01": "      AWS Mainframe Modernization        ",
+        "TITLE02": "              CardDemo                  ",
+        "CURDATE": "06/10/22",
+        "CURTIME": "10:00:00",
+        "ACCTSID": "           ",
+        "ACSTTUS": " ",
+        "OPNYEAR": "    ",
+        "OPNMON": "  ",
+        "OPNDAY": "  ",
+        "ACRDLIM": "               ",
+        "EXPYEAR": "    ",
+        "EXPMON": "  ",
+        "EXPDAY": "  ",
+        "ACSHLIM": "               ",
+        "RISYEAR": "    ",
+        "RISMON": "  ",
+        "RISDAY": "  ",
+        "ACURBAL": "               ",
+        "ACRCYCR": "               ",
+        "AADDGRP": "          ",
+        "ACRCYDB": "               ",
+        "ACSTNUM": "         ",
+        "ACTSSN1": "   ",
+        "ACTSSN2": "  ",
+        "ACTSSN3": "    ",
+        "DOBYEAR": "    ",
+        "DOBMON": "  ",
+        "DOBDAY": "  ",
+        "ACSTFCO": "   ",
+        "ACSFNAM": "                         ",
+        "ACSMNAM": "                         ",
+        "ACSLNAM": "                         ",
+        "ACSADL1": "                                                  ",
+        "ACSSTTE": "  ",
+        "ACSADL2": "                                                  ",
+        "ACSZIPC": "     ",
+        "ACSCITY": "                                                  ",
+        "ACSCTRY": "   ",
+        "ACSPH1A": "   ",
+        "ACSPH1B": "   ",
+        "ACSPH1C": "    ",
+        "ACSGOVT": "                    ",
+        "ACSPH2A": "   ",
+        "ACSPH2B": "   ",
+        "ACSPH2C": "    ",
+        "ACSEFTC": "          ",
+        "ACSPFLG": " ",
+        "INFOMSG": "Enter or update id of account to update      ",
+        "ERRMSG": "                                                                              ",
+        "FKEYS": "ENTER=Process F3=Exit "
+      },
+      "cursor": "ACCTSID",
+      "editable": [
+        "ACCTSID"
+      ],
+      "hidden": [
+        "FKEY05",
+        "FKEY12"
+      ]
+    },
+    "transfer": {
+      "kind": "RETURN",
+      "transid": "CAUP",
+      "length": 2000
+    },
+    "commarea": {
+      "CDEMO-FROM-TRANID": "    ",
+      "CDEMO-FROM-PROGRAM": "        ",
+      "CDEMO-TO-TRANID": "    ",
+      "CDEMO-TO-PROGRAM": "        ",
+      "CDEMO-USER-ID": "        ",
+      "CDEMO-USER-TYPE": " ",
+      "CDEMO-PGM-CONTEXT": "1",
+      "CDEMO-CUST-ID": "000000000",
+      "CDEMO-CUST-FNAME": "                         ",
+      "CDEMO-CUST-MNAME": "                         ",
+      "CDEMO-CUST-LNAME": "                         ",
+      "CDEMO-ACCT-ID": "00000000000",
+      "CDEMO-ACCT-STATUS": " ",
+      "CDEMO-CARD-NUM": "0000000000000000",
+      "CDEMO-LAST-MAP": "       ",
+      "CDEMO-LAST-MAPSET": "       ",
+      "ACUP-CHANGE-ACTION": "\u0000"
+    },
+    "data_changes": []
+  },
+  "evidence": [
+    "app/cbl/COACTUPC.cbl:866-893",
+    "app/cbl/COACTUPC.cbl:964-973",
+    "app/cbl/COACTUPC.cbl:1007-1019",
+    "app/cbl/COACTUPC.cbl:2668-2690",
+    "app/cbl/COACTUPC.cbl:2955-2996",
+    "app/cpy/COCOM01Y.cpy:19-44",
+    "app/cpy/COTTL01Y.cpy:17-22",
+    "app/cpy-bms/COACTUP.CPY:17-342",
+    "app/bms/COACTUP.bms:493-507"
+  ]
+}
+{
+  "id": "ssn-first-invalid-skips-rest",
+  "purpose": "Skip SSN parts two and three when the first part fails its generic edit, as the source does.",
+  "label": "not verified by execution",
+  "given": {
+    "after": "fetch-account"
+  },
+  "when": {
+    "aid": "ENTER",
+    "map": "CACTUPA",
+    "fields": {
+      "ACTSSN1": "12A",
+      "ACTSSN2": "",
+      "ACTSSN3": ""
+    }
+  },
+  "then": {
+    "screen": {
+      "map": "CACTUPA",
+      "fields": {
+        "ACTSSN1": "12A",
+        "ACTSSN2": "  ",
+        "ACTSSN3": "    ",
+        "ERRMSG": "SSN: First 3 chars must be all numeric.                                       "
+      },
+      "cursor": "ACTSSN1",
+      "red": [
+        "ACTSSN1"
+      ]
+    },
+    "commarea": {
+      "ACUP-CHANGE-ACTION": "E"
+    },
+    "data_changes": []
+  },
+  "evidence": [
+    "app/cbl/COACTUPC.cbl:2439-2488",
+    "app/cbl/COACTUPC.cbl:2135-2151"
+  ]
+}
+
+exec
+/bin/zsh -lc "nl -ba legacy/app/cbl/COACTUPC.cbl | sed -n '2649,2785p;1230,1255p;1530,1565p;2431,2491p'" in <repo>
+ succeeded in 0ms:
+  1230	
+  1231	      *Social Security Number
+  1232	      *
+  1233	           IF  ACTSSN1I OF CACTUPAI = '*'
+  1234	           OR  ACTSSN1I OF CACTUPAI = SPACES
+  1235	               MOVE LOW-VALUES           TO ACUP-NEW-CUST-SSN-1
+  1236	           ELSE
+  1237	               MOVE ACTSSN1I OF CACTUPAI TO ACUP-NEW-CUST-SSN-1
+  1238	           END-IF
+  1239	
+  1240	           IF  ACTSSN2I OF CACTUPAI = '*'
+  1241	           OR  ACTSSN2I OF CACTUPAI = SPACES
+  1242	               MOVE LOW-VALUES           TO ACUP-NEW-CUST-SSN-2
+  1243	           ELSE
+  1244	               MOVE ACTSSN2I OF CACTUPAI TO ACUP-NEW-CUST-SSN-2
+  1245	           END-IF
+  1246	
+  1247	           IF  ACTSSN3I OF CACTUPAI = '*'
+  1248	           OR  ACTSSN3I OF CACTUPAI = SPACES
+  1249	               MOVE LOW-VALUES           TO ACUP-NEW-CUST-SSN-3
+  1250	           ELSE
+  1251	               MOVE ACTSSN3I OF CACTUPAI TO ACUP-NEW-CUST-SSN-3
+  1252	           END-IF
+  1253	      *
+  1254	      *Date of birth
+  1255	      *
+  1530	           PERFORM 1265-EDIT-US-SSN
+  1531	              THRU 1265-EDIT-US-SSN-EXIT
+  1532	
+  1533	           MOVE 'Date of Birth'          TO WS-EDIT-VARIABLE-NAME
+  1534	           MOVE   ACUP-NEW-CUST-DOB-YYYY-MM-DD
+  1535	                                         TO WS-EDIT-DATE-CCYYMMDD
+  1536	           PERFORM EDIT-DATE-CCYYMMDD
+  1537	              THRU EDIT-DATE-CCYYMMDD-EXIT
+  1538	           MOVE WS-EDIT-DATE-FLGS        TO WS-EDIT-DT-OF-BIRTH-FLGS
+  1539	           IF WS-EDIT-DT-OF-BIRTH-ISVALID
+  1540	              PERFORM  EDIT-DATE-OF-BIRTH
+  1541	                 THRU  EDIT-DATE-OF-BIRTH-EXIT
+  1542	              MOVE WS-EDIT-DATE-FLGS    TO WS-EDIT-DT-OF-BIRTH-FLGS
+  1543	           END-IF
+  1544	
+  1545	           MOVE 'FICO Score'             TO WS-EDIT-VARIABLE-NAME
+  1546	           MOVE ACUP-NEW-CUST-FICO-SCORE-X
+  1547	                                         TO WS-EDIT-ALPHANUM-ONLY
+  1548	           MOVE 3                        TO WS-EDIT-ALPHANUM-LENGTH
+  1549	           PERFORM 1245-EDIT-NUM-REQD
+  1550	              THRU 1245-EDIT-NUM-REQD-EXIT
+  1551	           MOVE WS-EDIT-ALPHANUM-ONLY-FLAGS
+  1552	                                         TO WS-EDIT-FICO-SCORE-FLGS
+  1553	           IF FLG-FICO-SCORE-ISVALID
+  1554	              PERFORM  1275-EDIT-FICO-SCORE
+  1555	                 THRU  1275-EDIT-FICO-SCORE-EXIT
+  1556	           END-IF
+  1557	      ******************************************************************
+  1558	      *    Edit names
+  1559	      ******************************************************************
+  1560	           MOVE 'First Name'             TO WS-EDIT-VARIABLE-NAME
+  1561	           MOVE ACUP-NEW-CUST-FIRST-NAME TO WS-EDIT-ALPHANUM-ONLY
+  1562	           MOVE 25                       TO WS-EDIT-ALPHANUM-LENGTH
+  1563	           PERFORM 1225-EDIT-ALPHA-REQD
+  1564	              THRU 1225-EDIT-ALPHA-REQD-EXIT
+  1565	           MOVE WS-EDIT-ALPHA-ONLY-FLAGS
+  2431	       1265-EDIT-US-SSN.
+  2432	      *Format xxx-xx-xxxx
+  2433	      *Part1 :should have 3 digits
+  2434	      *Part2 :should have 2 digits and it should be from 01 to 99
+  2435	      *Part3 should have 4 digits from 0001 to 9999.
+  2436	      ******************************************************************
+  2437	      *    Edit SSN Part 1
+  2438	      ******************************************************************
+  2439	           MOVE 'SSN: First 3 chars'     TO WS-EDIT-VARIABLE-NAME
+  2440	           MOVE ACUP-NEW-CUST-SSN-1      TO WS-EDIT-ALPHANUM-ONLY
+  2441	           MOVE 3                        TO WS-EDIT-ALPHANUM-LENGTH
+  2442	           PERFORM 1245-EDIT-NUM-REQD
+  2443	              THRU 1245-EDIT-NUM-REQD-EXIT
+  2444	           MOVE WS-EDIT-ALPHANUM-ONLY-FLAGS
+  2445	                                         TO WS-EDIT-US-SSN-PART1-FLGS
+  2446	
+  2447	      *Part1 :should not be 000, 666, or between 900 and 999
+  2448	           IF FLG-EDIT-US-SSN-PART1-ISVALID
+  2449	              MOVE ACUP-NEW-CUST-SSN-1   TO WS-EDIT-US-SSN-PART1
+  2450	              IF INVALID-SSN-PART1
+  2451	              SET INPUT-ERROR            TO TRUE
+  2452	              SET FLG-EDIT-US-SSN-PART1-NOT-OK
+  2453	                                 TO TRUE
+  2454	              IF WS-RETURN-MSG-OFF
+  2455	                 STRING
+  2456	                   FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)
+  2457	                   ': should not be 000, 666, or between 900 and 999'
+  2458	                   DELIMITED BY SIZE
+  2459	                   INTO WS-RETURN-MSG
+  2460	                 END-STRING
+  2461	              ELSE
+  2462	                CONTINUE
+  2463	              END-IF
+  2464	           END-IF
+  2465	
+  2466	      ******************************************************************
+  2467	      *    Edit SSN Part 2
+  2468	      ******************************************************************
+  2469	           MOVE 'SSN 4th & 5th chars'    TO WS-EDIT-VARIABLE-NAME
+  2470	           MOVE ACUP-NEW-CUST-SSN-2      TO WS-EDIT-ALPHANUM-ONLY
+  2471	           MOVE 2                        TO WS-EDIT-ALPHANUM-LENGTH
+  2472	           PERFORM 1245-EDIT-NUM-REQD
+  2473	              THRU 1245-EDIT-NUM-REQD-EXIT
+  2474	           MOVE WS-EDIT-ALPHANUM-ONLY-FLAGS
+  2475	                                         TO WS-EDIT-US-SSN-PART2-FLGS
+  2476	
+  2477	
+  2478	      ******************************************************************
+  2479	      *    Edit SSN Part 3
+  2480	      ******************************************************************
+  2481	           MOVE 'SSN Last 4 chars'       TO WS-EDIT-VARIABLE-NAME
+  2482	           MOVE ACUP-NEW-CUST-SSN-3      TO WS-EDIT-ALPHANUM-ONLY
+  2483	           MOVE 4                        TO WS-EDIT-ALPHANUM-LENGTH
+  2484	           PERFORM 1245-EDIT-NUM-REQD
+  2485	              THRU 1245-EDIT-NUM-REQD-EXIT
+  2486	           MOVE WS-EDIT-ALPHANUM-ONLY-FLAGS
+  2487	                                         TO WS-EDIT-US-SSN-PART3-FLGS
+  2488	           .
+  2489	       1265-EDIT-US-SSN-EXIT.
+  2490	           EXIT
+  2491	           .
+  2649	       3000-SEND-MAP.
+  2650	           PERFORM 3100-SCREEN-INIT
+  2651	              THRU 3100-SCREEN-INIT-EXIT
+  2652	           PERFORM 3200-SETUP-SCREEN-VARS
+  2653	              THRU 3200-SETUP-SCREEN-VARS-EXIT
+  2654	           PERFORM 3250-SETUP-INFOMSG
+  2655	              THRU 3250-SETUP-INFOMSG-EXIT
+  2656	           PERFORM 3300-SETUP-SCREEN-ATTRS
+  2657	              THRU 3300-SETUP-SCREEN-ATTRS-EXIT
+  2658	           PERFORM 3390-SETUP-INFOMSG-ATTRS
+  2659	              THRU 3390-SETUP-INFOMSG-ATTRS-EXIT
+  2660	           PERFORM 3400-SEND-SCREEN
+  2661	              THRU 3400-SEND-SCREEN-EXIT
+  2662	           .
+  2663	
+  2664	       3000-SEND-MAP-EXIT.
+  2665	           EXIT
+  2666	           .
+  2667	
+  2668	       3100-SCREEN-INIT.
+  2669	           MOVE LOW-VALUES TO CACTUPAO
+  2670	
+  2671	           MOVE FUNCTION CURRENT-DATE     TO WS-CURDATE-DATA
+  2672	
+  2673	           MOVE CCDA-TITLE01              TO TITLE01O OF CACTUPAO
+  2674	           MOVE CCDA-TITLE02              TO TITLE02O OF CACTUPAO
+  2675	           MOVE LIT-THISTRANID            TO TRNNAMEO OF CACTUPAO
+  2676	           MOVE LIT-THISPGM               TO PGMNAMEO OF CACTUPAO
+  2677	
+  2678	           MOVE FUNCTION CURRENT-DATE     TO WS-CURDATE-DATA
+  2679	
+  2680	           MOVE WS-CURDATE-MONTH          TO WS-CURDATE-MM
+  2681	           MOVE WS-CURDATE-DAY            TO WS-CURDATE-DD
+  2682	           MOVE WS-CURDATE-YEAR(3:2)      TO WS-CURDATE-YY
+  2683	
+  2684	           MOVE WS-CURDATE-MM-DD-YY       TO CURDATEO OF CACTUPAO
+  2685	
+  2686	           MOVE WS-CURTIME-HOURS          TO WS-CURTIME-HH
+  2687	           MOVE WS-CURTIME-MINUTE         TO WS-CURTIME-MM
+  2688	           MOVE WS-CURTIME-SECOND         TO WS-CURTIME-SS
+  2689	
+  2690	           MOVE WS-CURTIME-HH-MM-SS       TO CURTIMEO OF CACTUPAO
+  2691	
+  2692	           .
+  2693	
+  2694	       3100-SCREEN-INIT-EXIT.
+  2695	           EXIT
+  2696	           .
+  2697	
+  2698	       3200-SETUP-SCREEN-VARS.
+  2699	      *    INITIALIZE SEARCH CRITERIA
+  2700	           IF CDEMO-PGM-ENTER
+  2701	              CONTINUE
+  2702	           ELSE
+  2703	              IF CC-ACCT-ID-N = 0
+  2704	              AND FLG-ACCTFILTER-ISVALID
+  2705	                 MOVE LOW-VALUES                TO ACCTSIDO OF CACTUPAO
+  2706	              ELSE
+  2707	                 MOVE CC-ACCT-ID                TO ACCTSIDO OF CACTUPAO
+  2708	              END-IF
+  2709	
+  2710	              EVALUATE TRUE
+  2711	                WHEN ACUP-DETAILS-NOT-FETCHED
+  2712	                WHEN CC-ACCT-ID-N =  0
+  2713	                  PERFORM 3201-SHOW-INITIAL-VALUES
+  2714	                     THRU 3201-SHOW-INITIAL-VALUES-EXIT
+  2715	               WHEN ACUP-SHOW-DETAILS
+  2716	                  PERFORM 3202-SHOW-ORIGINAL-VALUES
+  2717	                     THRU 3202-SHOW-ORIGINAL-VALUES-EXIT
+  2718	               WHEN ACUP-CHANGES-MADE
+  2719	                  PERFORM 3203-SHOW-UPDATED-VALUES
+  2720	                     THRU 3203-SHOW-UPDATED-VALUES-EXIT
+  2721	               WHEN OTHER
+  2722	                  PERFORM 3202-SHOW-ORIGINAL-VALUES
+  2723	                     THRU 3202-SHOW-ORIGINAL-VALUES-EXIT
+  2724	              END-EVALUATE
+  2725	            END-IF
+  2726	           .
+  2727	       3200-SETUP-SCREEN-VARS-EXIT.
+  2728	           EXIT
+  2729	           .
+  2730	
+  2731	       3201-SHOW-INITIAL-VALUES.
+  2732	           MOVE LOW-VALUES                     TO  ACSTTUSO OF CACTUPAO
+  2733	                                                   ACRDLIMO OF CACTUPAO
+  2734	      *Account Limits
+  2735	                                                   ACURBALO OF CACTUPAO
+  2736	                                                   ACSHLIMO OF CACTUPAO
+  2737	                                                   ACRCYCRO OF CACTUPAO
+  2738	                                                   ACRCYDBO OF CACTUPAO
+  2739	      *Account Dates
+  2740	                                                   OPNYEARO OF CACTUPAO
+  2741	                                                   OPNMONO  OF CACTUPAO
+  2742	                                                   OPNDAYO  OF CACTUPAO
+  2743	                                                   EXPYEARO OF CACTUPAO
+  2744	                                                   EXPMONO  OF CACTUPAO
+  2745	                                                   EXPDAYO  OF CACTUPAO
+  2746	                                                   RISYEARO OF CACTUPAO
+  2747	                                                   RISMONO  OF CACTUPAO
+  2748	                                                   RISDAYO  OF CACTUPAO
+  2749	                                                   AADDGRPO OF CACTUPAO
+  2750	      *Customer data
+  2751	                                                   ACSTNUMO OF CACTUPAO
+  2752	                                                   ACTSSN1O OF CACTUPAO
+  2753	                                                   ACTSSN2O OF CACTUPAO
+  2754	                                                   ACTSSN3O OF CACTUPAO
+  2755	                                                   ACSTFCOO OF CACTUPAO
+  2756	                                                   DOBYEARO OF CACTUPAO
+  2757	                                                   DOBMONO  OF CACTUPAO
+  2758	                                                   DOBDAYO  OF CACTUPAO
+  2759	                                                   ACSFNAMO OF CACTUPAO
+  2760	                                                   ACSMNAMO OF CACTUPAO
+  2761	                                                   ACSLNAMO OF CACTUPAO
+  2762	      *Customer address and contact info
+  2763	                                                   ACSADL1O OF CACTUPAO
+  2764	                                                   ACSADL2O OF CACTUPAO
+  2765	                                                   ACSCITYO OF CACTUPAO
+  2766	                                                   ACSSTTEO OF CACTUPAO
+  2767	                                                   ACSZIPCO OF CACTUPAO
+  2768	                                                   ACSCTRYO OF CACTUPAO
+  2769	
+  2770	                                                   ACSPH1AO OF CACTUPAO
+  2771	                                                   ACSPH1BO OF CACTUPAO
+  2772	                                                   ACSPH1CO OF CACTUPAO
+  2773	                                                   ACSPH2AO OF CACTUPAO
+  2774	                                                   ACSPH2BO OF CACTUPAO
+  2775	                                                   ACSPH2CO OF CACTUPAO
+  2776	
+  2777	      *Customer other good stuff
+  2778	                                                   ACSGOVTO OF CACTUPAO
+  2779	                                                   ACSEFTCO OF CACTUPAO
+  2780	                                                   ACSPFLGO OF CACTUPAO
+  2781	           .
+  2782	
+  2783	       3201-SHOW-INITIAL-VALUES-EXIT.
+  2784	           EXIT
+  2785	           .
+
+exec
+/bin/zsh -lc "nl -ba legacy/app/cbl/COACTUPC.cbl | sed -n '2562,2645p;2109,2178p'; nl -ba legacy/app/cpy/CSSETATY.cpy; nl -ba legacy/app/bms/COACTUP.bms | sed -n '19,78p;253,285p;478,507p'" in <repo>
+ succeeded in 0ms:
+  2109	       1245-EDIT-NUM-REQD.
+  2110	      *    Initialize
+  2111	           SET FLG-ALPHNANUM-NOT-OK          TO TRUE
+  2112	
+  2113	      *    Not supplied
+  2114	           IF WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)
+  2115	                                             EQUAL LOW-VALUES
+  2116	           OR WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)
+  2117	               EQUAL SPACES
+  2118	           OR FUNCTION LENGTH(FUNCTION TRIM(
+  2119	              WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH))) = 0
+  2120	
+  2121	              SET INPUT-ERROR                TO TRUE
+  2122	              SET FLG-ALPHNANUM-BLANK        TO TRUE
+  2123	              IF WS-RETURN-MSG-OFF
+  2124	                 STRING
+  2125	                   FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)
+  2126	                   ' must be supplied.'
+  2127	                   DELIMITED BY SIZE
+  2128	                   INTO WS-RETURN-MSG
+  2129	                 END-STRING
+  2130	              END-IF
+  2131	
+  2132	              GO TO  1245-EDIT-NUM-REQD-EXIT
+  2133	           END-IF
+  2134	
+  2135	      *    Only all numeric allowed
+  2136	
+  2137	           IF WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)
+  2138	                  IS NUMERIC
+  2139	              CONTINUE
+  2140	           ELSE
+  2141	              SET INPUT-ERROR           TO TRUE
+  2142	              SET FLG-ALPHNANUM-NOT-OK  TO TRUE
+  2143	              IF WS-RETURN-MSG-OFF
+  2144	                 STRING
+  2145	                   FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)
+  2146	                   ' must be all numeric.'
+  2147	                   DELIMITED BY SIZE
+  2148	                   INTO WS-RETURN-MSG
+  2149	                 END-STRING
+  2150	              END-IF
+  2151	              GO TO  1245-EDIT-NUM-REQD-EXIT
+  2152	           END-IF
+  2153	
+  2154	      *    Must not be zero
+  2155	
+  2156	           IF FUNCTION NUMVAL(WS-EDIT-ALPHANUM-ONLY(1:
+  2157	                              WS-EDIT-ALPHANUM-LENGTH)) = 0
+  2158	              SET INPUT-ERROR           TO TRUE
+  2159	              SET FLG-ALPHNANUM-NOT-OK  TO TRUE
+  2160	              IF WS-RETURN-MSG-OFF
+  2161	                 STRING
+  2162	                   FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)
+  2163	                   ' must not be zero.'
+  2164	                   DELIMITED BY SIZE
+  2165	                   INTO WS-RETURN-MSG
+  2166	                 END-STRING
+  2167	              END-IF
+  2168	              GO TO  1245-EDIT-NUM-REQD-EXIT
+  2169	           ELSE
+  2170	              CONTINUE
+  2171	           END-IF
+  2172	
+  2173	
+  2174	           SET FLG-ALPHNANUM-ISVALID    TO TRUE
+  2175	           .
+  2176	       1245-EDIT-NUM-REQD-EXIT.
+  2177	           EXIT
+  2178	           .
+  2562	       2000-DECIDE-ACTION.
+  2563	           EVALUATE TRUE
+  2564	      ******************************************************************
+  2565	      *       NO DETAILS SHOWN.
+  2566	      *       SO GET THEM AND SETUP DETAIL EDIT SCREEN
+  2567	      ******************************************************************
+  2568	              WHEN ACUP-DETAILS-NOT-FETCHED
+  2569	      ******************************************************************
+  2570	      *       CHANGES MADE. BUT USER CANCELS
+  2571	      ******************************************************************
+  2572	              WHEN CCARD-AID-PFK12
+  2573	                 IF  FLG-ACCTFILTER-ISVALID
+  2574	                     SET WS-RETURN-MSG-OFF       TO TRUE
+  2575	                     PERFORM 9000-READ-ACCT
+  2576	                        THRU 9000-READ-ACCT-EXIT
+  2577	                     IF FOUND-CUST-IN-MASTER
+  2578	                        SET ACUP-SHOW-DETAILS    TO TRUE
+  2579	                     END-IF
+  2580	                 END-IF
+  2581	      ******************************************************************
+  2582	      *       DETAILS SHOWN
+  2583	      *       CHECK CHANGES AND ASK CONFIRMATION IF GOOD
+  2584	      ******************************************************************
+  2585	              WHEN ACUP-SHOW-DETAILS
+  2586	                 IF INPUT-ERROR
+  2587	                 OR NO-CHANGES-DETECTED
+  2588	                    CONTINUE
+  2589	                 ELSE
+  2590	                    SET ACUP-CHANGES-OK-NOT-CONFIRMED TO TRUE
+  2591	                 END-IF
+  2592	      ******************************************************************
+  2593	      *       DETAILS SHOWN
+  2594	      *       BUT INPUT EDIT ERRORS FOUND
+  2595	      ******************************************************************
+  2596	              WHEN ACUP-CHANGES-NOT-OK
+  2597	                  CONTINUE
+  2598	      ******************************************************************
+  2599	      *       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED
+  2600	      *       CONFIRMATION GIVEN.SO SAVE THE CHANGES
+  2601	      ******************************************************************
+  2602	              WHEN ACUP-CHANGES-OK-NOT-CONFIRMED
+  2603	               AND CCARD-AID-PFK05
+  2604	                 PERFORM 9600-WRITE-PROCESSING
+  2605	                    THRU 9600-WRITE-PROCESSING-EXIT
+  2606	                 EVALUATE TRUE
+  2607	                    WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE
+  2608	                         SET ACUP-CHANGES-OKAYED-LOCK-ERROR TO TRUE
+  2609	                    WHEN LOCKED-BUT-UPDATE-FAILED
+  2610	                       SET ACUP-CHANGES-OKAYED-BUT-FAILED TO TRUE
+  2611	                    WHEN DATA-WAS-CHANGED-BEFORE-UPDATE
+  2612	                        SET ACUP-SHOW-DETAILS            TO TRUE
+  2613	                    WHEN OTHER
+  2614	                       SET ACUP-CHANGES-OKAYED-AND-DONE   TO TRUE
+  2615	                 END-EVALUATE
+  2616	      ******************************************************************
+  2617	      *       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED
+  2618	      *       CONFIRMATION NOT GIVEN. SO SHOW DETAILS AGAIN
+  2619	      ******************************************************************
+  2620	              WHEN ACUP-CHANGES-OK-NOT-CONFIRMED
+  2621	                  CONTINUE
+  2622	      ******************************************************************
+  2623	      *       SHOW CONFIRMATION. GO BACK TO SQUARE 1
+  2624	      ******************************************************************
+  2625	              WHEN ACUP-CHANGES-OKAYED-AND-DONE
+  2626	                  SET ACUP-SHOW-DETAILS TO TRUE
+  2627	                  IF CDEMO-FROM-TRANID    EQUAL LOW-VALUES
+  2628	                  OR CDEMO-FROM-TRANID    EQUAL SPACES
+  2629	                     MOVE ZEROES       TO CDEMO-ACCT-ID
+  2630	                                          CDEMO-CARD-NUM
+  2631	                     MOVE LOW-VALUES   TO CDEMO-ACCT-STATUS
+  2632	                  END-IF
+  2633	              WHEN OTHER
+  2634	                   MOVE LIT-THISPGM    TO ABEND-CULPRIT
+  2635	                   MOVE '0001'         TO ABEND-CODE
+  2636	                   MOVE SPACES         TO ABEND-REASON
+  2637	                   MOVE 'UNEXPECTED DATA SCENARIO'
+  2638	                                       TO ABEND-MSG
+  2639	                   PERFORM ABEND-ROUTINE
+  2640	                      THRU ABEND-ROUTINE-EXIT
+  2641	           END-EVALUATE
+  2642	           .
+  2643	       2000-DECIDE-ACTION-EXIT.
+  2644	           EXIT
+  2645	           .
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	      *    Set (TESTVAR1) to red if in error and * if blankACSHLIM
+    18	           IF (FLG-(TESTVAR1)-NOT-OK                                 
+    19	           OR  FLG-(TESTVAR1)-BLANK)                                    
+    20	           AND CDEMO-PGM-REENTER                                        
+    21	               MOVE DFHRED             TO 
+    22	                    (SCRNVAR2)C OF (MAPNAME3)O
+    23	               IF  FLG-(TESTVAR1)-BLANK                                 
+    24	                   MOVE '*'            TO 
+    25	                    (SCRNVAR2)O OF (MAPNAME3)O
+    26	               END-IF                                                   
+    27	           END-IF 
+    28	      *
+    29	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    30	      *
+    19	        TITLE 'BMS MAP FOR ACCOUNT UPDATE'
+    20	COACTUP DFHMSD LANG=COBOL,                                             -
+    21	               MODE=INOUT,                                             -
+    22	               STORAGE=AUTO,                                           -
+    23	               TIOAPFX=YES,                                            -
+    24	               TYPE=&&SYSPARM
+    25	CACTUPA DFHMDI CTRL=(FREEKB),                                          -
+    26	               DSATTS=(COLOR,HILIGHT,PS,VALIDN),                       -
+    27	               MAPATTS=(COLOR,HILIGHT,PS,VALIDN),                      -
+    28	               SIZE=(24,80)
+    29	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    30	               COLOR=BLUE,                                             -
+    31	               LENGTH=5,                                               -
+    32	               POS=(1,1),                                              -
+    33	               INITIAL='Tran:'
+    34	TRNNAME DFHMDF ATTRB=(ASKIP,FSET,NORM),                                -
+    35	               COLOR=BLUE,                                             -
+    36	               LENGTH=4,                                               -
+    37	               POS=(1,7)
+    38	TITLE01 DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    39	               COLOR=YELLOW,                                           -
+    40	               LENGTH=40,                                              -
+    41	               POS=(1,21)
+    42	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    43	               COLOR=BLUE,                                             -
+    44	               LENGTH=5,                                               -
+    45	               POS=(1,65),                                             -
+    46	               INITIAL='Date:'
+    47	CURDATE DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    48	               COLOR=BLUE,                                             -
+    49	               LENGTH=8,                                               -
+    50	               POS=(1,71),                                             -
+    51	               INITIAL='mm/dd/yy'
+    52	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    53	               COLOR=BLUE,                                             -
+    54	               LENGTH=5,                                               -
+    55	               POS=(2,1),                                              -
+    56	               INITIAL='Prog:'
+    57	PGMNAME DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    58	               COLOR=BLUE,                                             -
+    59	               LENGTH=8,                                               -
+    60	               POS=(2,7)
+    61	TITLE02 DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    62	               COLOR=YELLOW,                                           -
+    63	               LENGTH=40,                                              -
+    64	               POS=(2,21)
+    65	        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    66	               COLOR=BLUE,                                             -
+    67	               LENGTH=5,                                               -
+    68	               POS=(2,65),                                             -
+    69	               INITIAL='Time:'
+    70	CURTIME DFHMDF ATTRB=(ASKIP,NORM),                                     -
+    71	               COLOR=BLUE,                                             -
+    72	               LENGTH=8,                                               -
+    73	               POS=(2,71),                                             -
+    74	               INITIAL='hh:mm:ss'
+    75	        DFHMDF COLOR=NEUTRAL,                                          -
+    76	               LENGTH=14,                                              -
+    77	               POS=(4,33),                                             -
+    78	               INITIAL='Update Account'
+   253	               INITIAL='Customer id  :'
+   254	ACSTNUM DFHMDF ATTRB=(UNPROT),                                         -
+   255	               HILIGHT=UNDERLINE,                                      -
+   256	               LENGTH=9,                                               -
+   257	               POS=(12,23)
+   258	        DFHMDF LENGTH=0,                                               -
+   259	               POS=(12,33)
+   260	        DFHMDF COLOR=TURQUOISE,                                        -
+   261	               LENGTH=4,                                               -
+   262	               POS=(12,49),                                            -
+   263	               INITIAL='SSN:'
+   264	ACTSSN1 DFHMDF ATTRB=(UNPROT),                                         -
+   265	               HILIGHT=UNDERLINE,                                      -
+   266	               LENGTH=3,                                               -
+   267	               POS=(12,55),                                            -
+   268	               INITIAL='999'
+   269	        DFHMDF LENGTH=1,                                               -
+   270	               POS=(12,59),                                            -
+   271	               INITIAL='-'
+   272	ACTSSN2 DFHMDF ATTRB=(UNPROT),                                         -
+   273	               HILIGHT=UNDERLINE,                                      -
+   274	               LENGTH=2,                                               -
+   275	               POS=(12,61),                                            -
+   276	               INITIAL='99'
+   277	        DFHMDF LENGTH=1,                                               -
+   278	               POS=(12,64),                                            -
+   279	               INITIAL='-'
+   280	ACTSSN3 DFHMDF ATTRB=(UNPROT),                                         -
+   281	               HILIGHT=UNDERLINE,                                      -
+   282	               LENGTH=4,                                               -
+   283	               POS=(12,66),                                            -
+   284	               INITIAL='9999'
+   285	        DFHMDF LENGTH=0,                                               -
+   478	        DFHMDF LENGTH=0,                                               -
+   479	               POS=(20,80)
+   480	INFOMSG DFHMDF ATTRB=(ASKIP),                                          -
+   481	               COLOR=NEUTRAL,                                          -
+   482	               HILIGHT=OFF,                                            -
+   483	               LENGTH=45,                                              -
+   484	               POS=(22,23)
+   485	        DFHMDF LENGTH=0,                                               -
+   486	               POS=(22,69)
+   487	        DFHMDF LENGTH=9,                                               -
+   488	               POS=(1,1)
+   489	ERRMSG  DFHMDF ATTRB=(ASKIP,BRT,FSET),                                 -
+   490	               COLOR=RED,                                              -
+   491	               LENGTH=78,                                              -
+   492	               POS=(23,1)
+   493	FKEYS   DFHMDF ATTRB=(ASKIP,NORM),                                     -
+   494	               COLOR=YELLOW,                                           -
+   495	               LENGTH=21,                                              -
+   496	               POS=(24,1),                                             -
+   497	               INITIAL='ENTER=Process F3=Exit'
+   498	FKEY05  DFHMDF ATTRB=(ASKIP,DRK),                                      -
+   499	               COLOR=YELLOW,                                           -
+   500	               LENGTH=7,                                               -
+   501	               POS=(24,23),                                            -
+   502	               INITIAL='F5=Save'
+   503	FKEY12  DFHMDF ATTRB=(ASKIP,DRK),                                      -
+   504	               COLOR=YELLOW,                                           -
+   505	               LENGTH=10,                                              -
+   506	               POS=(24,31),                                            -
+   507	               INITIAL='F12=Cancel'
+
+exec
+/bin/zsh -lc "python3 -c 'import re; p=\"legacy/app/bms/COACTUP.bms\"; ls=open(p).readlines(); start=0
+for i,l in enumerate(ls):
+ if \"DFHMDF\" in l: start=i
+ if \"INITIAL=\" in l: print(\"\".join(str(j+1)+\":\"+ls[j] for j in range(start,i+1)),end=\"\")'; python3 -c 'import json; x=json.load(open(\"tests/scenarios/COACTUPC/scenarios.json\"))[\"scenarios\"]; [print(json.dumps(s,indent=2)) for s in x if s[\"id\"]==\"fetch-account\"]'" in <repo>
+ succeeded in 0ms:
+29:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+30:               COLOR=BLUE,                                             -
+31:               LENGTH=5,                                               -
+32:               POS=(1,1),                                              -
+33:               INITIAL='Tran:'
+42:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+43:               COLOR=BLUE,                                             -
+44:               LENGTH=5,                                               -
+45:               POS=(1,65),                                             -
+46:               INITIAL='Date:'
+47:CURDATE DFHMDF ATTRB=(ASKIP,NORM),                                     -
+48:               COLOR=BLUE,                                             -
+49:               LENGTH=8,                                               -
+50:               POS=(1,71),                                             -
+51:               INITIAL='mm/dd/yy'
+52:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+53:               COLOR=BLUE,                                             -
+54:               LENGTH=5,                                               -
+55:               POS=(2,1),                                              -
+56:               INITIAL='Prog:'
+65:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+66:               COLOR=BLUE,                                             -
+67:               LENGTH=5,                                               -
+68:               POS=(2,65),                                             -
+69:               INITIAL='Time:'
+70:CURTIME DFHMDF ATTRB=(ASKIP,NORM),                                     -
+71:               COLOR=BLUE,                                             -
+72:               LENGTH=8,                                               -
+73:               POS=(2,71),                                             -
+74:               INITIAL='hh:mm:ss'
+75:        DFHMDF COLOR=NEUTRAL,                                          -
+76:               LENGTH=14,                                              -
+77:               POS=(4,33),                                             -
+78:               INITIAL='Update Account'
+79:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+80:               COLOR=TURQUOISE,                                        -
+81:               LENGTH=16,                                              -
+82:               POS=(5,19),                                             -
+83:               INITIAL='Account Number :'
+90:        DFHMDF COLOR=TURQUOISE,                                        -
+91:               LENGTH=12,                                              -
+92:               POS=(5,57),                                             -
+93:               INITIAL='Active Y/N: '
+100:        DFHMDF COLOR=TURQUOISE,                                        -
+101:               LENGTH=8,                                               -
+102:               POS=(6,8),                                              -
+103:               INITIAL='Opened :'
+109:        DFHMDF LENGTH=1,                                               -
+110:               POS=(6,22),                                             -
+111:               INITIAL='-'
+117:        DFHMDF LENGTH=1,                                               -
+118:               POS=(6,27),                                             -
+119:               INITIAL='-'
+127:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+128:               COLOR=TURQUOISE,                                        -
+129:               LENGTH=21,                                              -
+130:               POS=(6,39),                                             -
+131:               INITIAL='Credit Limit        :'
+138:        DFHMDF COLOR=TURQUOISE,                                        -
+139:               LENGTH=8,                                               -
+140:               POS=(7,8),                                              -
+141:               INITIAL='Expiry :'
+147:        DFHMDF LENGTH=1,                                               -
+148:               POS=(7,22),                                             -
+149:               INITIAL='-'
+155:        DFHMDF LENGTH=1,                                               -
+156:               POS=(7,27),                                             -
+157:               INITIAL='-'
+165:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+166:               COLOR=TURQUOISE,                                        -
+167:               LENGTH=21,                                              -
+168:               POS=(7,39),                                             -
+169:               INITIAL='Cash credit Limit   :'
+176:        DFHMDF COLOR=TURQUOISE,                                        -
+177:               LENGTH=8,                                               -
+178:               POS=(8,8),                                              -
+179:               INITIAL='Reissue:'
+185:        DFHMDF LENGTH=1,                                               -
+186:               POS=(8,22),                                             -
+187:               INITIAL='-'
+193:        DFHMDF LENGTH=1,                                               -
+194:               POS=(8,27),                                             -
+195:               INITIAL='-'
+203:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+204:               COLOR=TURQUOISE,                                        -
+205:               LENGTH=21,                                              -
+206:               POS=(8,39),                                             -
+207:               INITIAL='Current Balance     :'
+214:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+215:               COLOR=TURQUOISE,                                        -
+216:               LENGTH=21,                                              -
+217:               POS=(9,39),                                             -
+218:               INITIAL='Current Cycle Credit:'
+225:        DFHMDF COLOR=TURQUOISE,                                        -
+226:               LENGTH=14,                                              -
+227:               POS=(10,8),                                             -
+228:               INITIAL='Account Group:'
+235:        DFHMDF ATTRB=(ASKIP,NORM),                                     -
+236:               COLOR=TURQUOISE,                                        -
+237:               LENGTH=21,                                              -
+238:               POS=(10,39),                                            -
+239:               INITIAL='Current Cycle Debit :'
+246:        DFHMDF COLOR=NEUTRAL,                                          -
+247:               LENGTH=16,                                              -
+248:               POS=(11,32),                                            -
+249:               INITIAL='Customer Details'
+250:        DFHMDF COLOR=TURQUOISE,                                        -
+251:               LENGTH=14,                                              -
+252:               POS=(12,8),                                             -
+253:               INITIAL='Customer id  :'
+260:        DFHMDF COLOR=TURQUOISE,                                        -
+261:               LENGTH=4,                                               -
+262:               POS=(12,49),                                            -
+263:               INITIAL='SSN:'
+264:ACTSSN1 DFHMDF ATTRB=(UNPROT),                                         -
+265:               HILIGHT=UNDERLINE,                                      -
+266:               LENGTH=3,                                               -
+267:               POS=(12,55),                                            -
+268:               INITIAL='999'
+269:        DFHMDF LENGTH=1,                                               -
+270:               POS=(12,59),                                            -
+271:               INITIAL='-'
+272:ACTSSN2 DFHMDF ATTRB=(UNPROT),                                         -
+273:               HILIGHT=UNDERLINE,                                      -
+274:               LENGTH=2,                                               -
+275:               POS=(12,61),                                            -
+276:               INITIAL='99'
+277:        DFHMDF LENGTH=1,                                               -
+278:               POS=(12,64),                                            -
+279:               INITIAL='-'
+280:ACTSSN3 DFHMDF ATTRB=(UNPROT),                                         -
+281:               HILIGHT=UNDERLINE,                                      -
+282:               LENGTH=4,                                               -
+283:               POS=(12,66),                                            -
+284:               INITIAL='9999'
+287:        DFHMDF COLOR=TURQUOISE,                                        -
+288:               LENGTH=14,                                              -
+289:               POS=(13,8),                                             -
+290:               INITIAL='Date of birth:'
+296:        DFHMDF LENGTH=1,                                               -
+297:               POS=(13,28),                                            -
+298:               INITIAL='-'
+304:        DFHMDF LENGTH=1,                                               -
+305:               POS=(13,33),                                            -
+306:               INITIAL='-'
+314:        DFHMDF COLOR=TURQUOISE,                                        -
+315:               LENGTH=11,                                              -
+316:               POS=(13,49),                                            -
+317:               INITIAL='FICO Score:'
+324:        DFHMDF COLOR=TURQUOISE,                                        -
+325:               LENGTH=10,                                              -
+326:               POS=(14,1),                                             -
+327:               INITIAL='First Name'
+328:        DFHMDF COLOR=TURQUOISE,                                        -
+329:               LENGTH=13,                                              -
+330:               POS=(14,28),                                            -
+331:               INITIAL='Middle Name: '
+332:        DFHMDF COLOR=TURQUOISE,                                        -
+333:               LENGTH=12,                                              -
+334:               POS=(14,55),                                            -
+335:               INITIAL='Last Name : '
+352:        DFHMDF COLOR=TURQUOISE,                                        -
+353:               LENGTH=8,                                               -
+354:               POS=(16,1),                                             -
+355:               INITIAL='Address:'
+362:        DFHMDF COLOR=TURQUOISE,                                        -
+363:               LENGTH=6,                                               -
+364:               POS=(16,63),                                            -
+365:               INITIAL='State '
+378:        DFHMDF COLOR=TURQUOISE,                                        -
+379:               LENGTH=3,                                               -
+380:               POS=(17,63),                                            -
+381:               INITIAL='Zip'
+388:        DFHMDF COLOR=TURQUOISE,                                        -
+389:               LENGTH=5,                                               -
+390:               POS=(18,1),                                             -
+391:               INITIAL='City '
+398:        DFHMDF COLOR=TURQUOISE,                                        -
+399:               LENGTH=7,                                               -
+400:               POS=(18,63),                                            -
+401:               INITIAL='Country'
+408:        DFHMDF COLOR=TURQUOISE,                                        -
+409:               LENGTH=8,                                               -
+410:               POS=(19,1),                                             -
+411:               INITIAL='Phone 1:'
+429:        DFHMDF COLOR=TURQUOISE,                                        -
+430:               LENGTH=30,                                              -
+431:               POS=(19,24),                                            -
+432:               INITIAL='Government Issued Id Ref    : '
+439:        DFHMDF COLOR=TURQUOISE,                                        -
+440:               LENGTH=8,                                               -
+441:               POS=(20,1),                                             -
+442:               INITIAL='Phone 2:'
+460:        DFHMDF COLOR=TURQUOISE,                                        -
+461:               LENGTH=16,                                              -
+462:               POS=(20,24),                                            -
+463:               INITIAL='EFT Account Id: '
+470:        DFHMDF COLOR=TURQUOISE,                                        -
+471:               LENGTH=24,                                              -
+472:               POS=(20,53),                                            -
+473:               INITIAL='Primary Card Holder Y/N:'
+493:FKEYS   DFHMDF ATTRB=(ASKIP,NORM),                                     -
+494:               COLOR=YELLOW,                                           -
+495:               LENGTH=21,                                              -
+496:               POS=(24,1),                                             -
+497:               INITIAL='ENTER=Process F3=Exit'
+498:FKEY05  DFHMDF ATTRB=(ASKIP,DRK),                                      -
+499:               COLOR=YELLOW,                                           -
+500:               LENGTH=7,                                               -
+501:               POS=(24,23),                                            -
+502:               INITIAL='F5=Save'
+503:FKEY12  DFHMDF ATTRB=(ASKIP,DRK),                                      -
+504:               COLOR=YELLOW,                                           -
+505:               LENGTH=10,                                              -
+506:               POS=(24,31),                                            -
+507:               INITIAL='F12=Cancel'
+{
+  "id": "fetch-account",
+  "purpose": "Read the cross-reference, account, and customer; display originals with the cursor on the protected account field, as the source does.",
+  "label": "not verified by execution",
+  "given": {
+    "after": "first-entry",
+    "data": [
+      {
+        "store": "CXACAIX",
+        "dataset": "AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX.PATH",
+        "key": "00000000001",
+        "fields": {
+          "XREF-CARD-NUM": "4000000000000001",
+          "XREF-CUST-ID": "000000001",
+          "XREF-ACCT-ID": "00000000001"
+        },
+        "absent": false
+      },
+      {
+        "store": "ACCTDAT",
+        "dataset": "AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS",
+        "key": "00000000001",
+        "fields": {
+          "ACCT-ID": "00000000001",
+          "ACCT-ACTIVE-STATUS": "Y",
+          "ACCT-CURR-BAL": "+0000000100.25",
+          "ACCT-CREDIT-LIMIT": "+0000001000.00",
+          "ACCT-CASH-CREDIT-LIMIT": "+0000000200.00",
+          "ACCT-OPEN-DATE": "2015-01-15",
+          "ACCT-EXPIRAION-DATE": "2025-12-15",
+          "ACCT-REISSUE-DATE": "2020-01-15",
+          "ACCT-CURR-CYC-CREDIT": "+0000000030.50",
+          "ACCT-CURR-CYC-DEBIT": "+0000000040.75",
+          "ACCT-ADDR-ZIP": "94105     ",
+          "ACCT-GROUP-ID": "RETAIL    "
+        },
+        "absent": false
+      },
+      {
+        "store": "CUSTDAT",
+        "dataset": "AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS",
+        "key": "000000001",
+        "fields": {
+          "CUST-ID": "000000001",
+          "CUST-FIRST-NAME": "ALICE                    ",
+          "CUST-MIDDLE-NAME": "Q                        ",
+          "CUST-LAST-NAME": "SMITH                    ",
+          "CUST-ADDR-LINE-1": "1 MAIN ST                                         ",
+          "CUST-ADDR-LINE-2": "UNIT 1                                            ",
+          "CUST-ADDR-LINE-3": "SAN FRANCISCO                                     ",
+          "CUST-ADDR-STATE-CD": "CA",
+          "CUST-ADDR-COUNTRY-CD": "USA",
+          "CUST-ADDR-ZIP": "94105     ",
+          "CUST-PHONE-NUM-1": "(212)555-1234  ",
+          "CUST-PHONE-NUM-2": "(415)555-2345  ",
+          "CUST-SSN": "123456789",
+          "CUST-GOVT-ISSUED-ID": "ID123               ",
+          "CUST-DOB-YYYY-MM-DD": "1980-01-15",
+          "CUST-EFT-ACCOUNT-ID": "1234567890",
+          "CUST-PRI-CARD-HOLDER-IND": "Y",
+          "CUST-FICO-CREDIT-SCORE": "700"
+        },
+        "absent": false
+      }
+    ]
+  },
+  "when": {
+    "aid": "ENTER",
+    "map": "CACTUPA",
+    "fields": {
+      "ACCTSID": "00000000001"
+    }
+  },
+  "then": {
+    "screen": {
+      "map": "CACTUPA",
+      "fields": {
+        "ACCTSID": "00000000001",
+        "ACSTTUS": "Y",
+        "OPNYEAR": "2015",
+        "OPNMON": "01",
+        "OPNDAY": "15",
+        "ACRDLIM": "+      1,000.00",
+        "EXPYEAR": "2025",
+        "EXPMON": "12",
+        "EXPDAY": "15",
+        "ACSHLIM": "+        200.00",
+        "RISYEAR": "2020",
+        "RISMON": "01",
+        "RISDAY": "15",
+        "ACURBAL": "+        100.25",
+        "ACRCYCR": "+         30.50",
+        "AADDGRP": "RETAIL    ",
+        "ACRCYDB": "+         40.75",
+        "ACSTNUM": "000000001",
+        "ACTSSN1": "123",
+        "ACTSSN2": "45",
+        "ACTSSN3": "6789",
+        "DOBYEAR": "1980",
+        "DOBMON": "01",
+        "DOBDAY": "15",
+        "ACSTFCO": "700",
+        "ACSFNAM": "ALICE                    ",
+        "ACSMNAM": "Q                        ",
+        "ACSLNAM": "SMITH                    ",
+        "ACSADL1": "1 MAIN ST                                         ",
+        "ACSSTTE": "CA",
+        "ACSADL2": "UNIT 1                                            ",
+        "ACSZIPC": "94105",
+        "ACSCITY": "SAN FRANCISCO                                     ",
+        "ACSCTRY": "USA",
+        "ACSPH1A": "212",
+        "ACSPH1B": "555",
+        "ACSPH1C": "1234",
+        "ACSGOVT": "ID123               ",
+        "ACSPH2A": "415",
+        "ACSPH2B": "555",
+        "ACSPH2C": "2345",
+        "ACSEFTC": "1234567890",
+        "ACSPFLG": "Y",
+        "INFOMSG": "Update account details presented above.      ",
+        "ERRMSG": "                                                                              "
+      },
+      "cursor": "ACCTSID",
+      "protected": [
+        "ACCTSID",
+        "ACSTNUM",
+        "ACSCTRY"
+      ],
+      "hidden": [
+        "FKEY05",
+        "FKEY12"
+      ]
+    },
+    "commarea": {
+      "CDEMO-ACCT-ID": "00000000001",
+      "CDEMO-CUST-ID": "000000001",
+      "CDEMO-CARD-NUM": "4000000000000001",
+      "CDEMO-CUST-FNAME": "ALICE                    ",
+      "CDEMO-CUST-MNAME": "Q                        ",
+      "CDEMO-CUST-LNAME": "SMITH                    ",
+      "CDEMO-ACCT-STATUS": "Y",
+      "ACUP-CHANGE-ACTION": "S",
+      "ACUP-OLD-ACCT-ID-X": "00000000001",
+      "ACUP-OLD-ACTIVE-STATUS": "Y",
+      "ACUP-OLD-CURR-BAL-N": "+0000000100.25",
+      "ACUP-OLD-CREDIT-LIMIT-N": "+0000001000.00",
+      "ACUP-OLD-CASH-CREDIT-LIMIT-N": "+0000000200.00",
+      "ACUP-OLD-OPEN-DATE": "20150115",
+      "ACUP-OLD-EXPIRAION-DATE": "20251215",
+      "ACUP-OLD-REISSUE-DATE": "20200115",
+      "ACUP-OLD-CURR-CYC-CREDIT-N": "+0000000030.50",
+      "ACUP-OLD-CURR-CYC-DEBIT-N": "+0000000040.75",
+      "ACUP-OLD-GROUP-ID": "RETAIL    ",
+      "ACUP-OLD-CUST-ID-X": "000000001",
+      "ACUP-OLD-CUST-FIRST-NAME": "ALICE                    ",
+      "ACUP-OLD-CUST-MIDDLE-NAME": "Q                        ",
+      "ACUP-OLD-CUST-LAST-NAME": "SMITH                    ",
+      "ACUP-OLD-CUST-ADDR-LINE-1": "1 MAIN ST                                         ",
+      "ACUP-OLD-CUST-ADDR-LINE-2": "UNIT 1                                            ",
+      "ACUP-OLD-CUST-ADDR-LINE-3": "SAN FRANCISCO                                     ",
+      "ACUP-OLD-CUST-ADDR-STATE-CD": "CA",
+      "ACUP-OLD-CUST-ADDR-COUNTRY-CD": "USA",
+      "ACUP-OLD-CUST-ADDR-ZIP": "94105     ",
+      "ACUP-OLD-CUST-PHONE-NUM-1": "(212)555-1234  ",
+      "ACUP-OLD-CUST-PHONE-NUM-2": "(415)555-2345  ",
+      "ACUP-OLD-CUST-SSN": "123456789",
+      "ACUP-OLD-CUST-GOVT-ISSUED-ID": "ID123               ",
+      "ACUP-OLD-CUST-DOB-YYYY-MM-DD": "19800115",
+      "ACUP-OLD-CUST-EFT-ACCOUNT-ID": "1234567890",
+      "ACUP-OLD-CUST-PRI-HOLDER-IND": "Y",
+      "ACUP-OLD-CUST-FICO-SCORE": "700"
+    },
+    "data_changes": []
+  },
+  "evidence": [
+    "app/cbl/COACTUPC.cbl:1051-1062",
+    "app/cbl/COACTUPC.cbl:1431-1446",
+    "app/cbl/COACTUPC.cbl:1783-1817",
+    "app/cbl/COACTUPC.cbl:2568-2579",
+    "app/cbl/COACTUPC.cbl:2787-2864",
+    "app/cbl/COACTUPC.cbl:3008-3167",
+    "app/cbl/COACTUPC.cbl:3608-3883",
+    "app/cpy/CVACT01Y.cpy:5-17",
+    "app/cpy/CVCUS01Y.cpy:5-23"
+  ]
+}
+
+codex
+The source supports the reviewer’s correction. On first entry, the program leaves the SSN fields at LOW-VALUES by skipping the value-setup branch. In the invalid-SSN case, it copies `"12A"` and the two null-filled parts into the output map. Both paths use the same SEND with ERASE. I’m checking the remaining map defaults for any related changes.
+exec
+/bin/zsh -lc "nl -ba legacy/app/cpy/CSSETATY.cpy; nl -ba legacy/app/cbl/COACTUPC.cbl | sed -n '650,675p;1681,1715p;1760,1778p;3438,3456p;3566,3587p'; python3 -c 'import re; ls=open(\"legacy/app/bms/COACTUP.bms\").readlines(); name=\"\"; start=0
+for i,l in enumerate(ls):
+ if \"DFHMDF\" in l:
+  name=l.split(\"DFHMDF\")[0].strip(); start=i+1
+ if \"INITIAL=\" in l and name: print(name,\"definition line\",start,\"initial line\",i+1,l.strip())'" in <repo>
+ succeeded in 0ms:
+     1	      ******************************************************************
+     2	      * Copyright Amazon.com, Inc. or its affiliates.                   
+     3	      * All Rights Reserved.                                            
+     4	      *                                                                 
+     5	      * Licensed under the Apache License, Version 2.0 (the "License"). 
+     6	      * You may not use this file except in compliance with the License.
+     7	      * You may obtain a copy of the License at                         
+     8	      *                                                                 
+     9	      *    http://www.apache.org/licenses/LICENSE-2.0                   
+    10	      *                                                                 
+    11	      * Unless required by applicable law or agreed to in writing,      
+    12	      * software distributed under the License is distributed on an     
+    13	      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+    14	      * either express or implied. See the License for the specific     
+    15	      * language governing permissions and limitations under the License
+    16	      ****************************************************************** 
+    17	      *    Set (TESTVAR1) to red if in error and * if blankACSHLIM
+    18	           IF (FLG-(TESTVAR1)-NOT-OK                                 
+    19	           OR  FLG-(TESTVAR1)-BLANK)                                    
+    20	           AND CDEMO-PGM-REENTER                                        
+    21	               MOVE DFHRED             TO 
+    22	                    (SCRNVAR2)C OF (MAPNAME3)O
+    23	               IF  FLG-(TESTVAR1)-BLANK                                 
+    24	                   MOVE '*'            TO 
+    25	                    (SCRNVAR2)O OF (MAPNAME3)O
+    26	               END-IF                                                   
+    27	           END-IF 
+    28	      *
+    29	      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+    30	      *
+   650	       COPY COCOM01Y.
+   651	
+   652	       01 WS-THIS-PROGCOMMAREA.
+   653	          05 ACCT-UPDATE-SCREEN-DATA.
+   654	             10 ACUP-CHANGE-ACTION                     PIC X(1)
+   655	                                                       VALUE LOW-VALUES.
+   656	                88 ACUP-DETAILS-NOT-FETCHED            VALUES
+   657	                                                       LOW-VALUES,
+   658	                                                       SPACES.
+   659	                88 ACUP-SHOW-DETAILS                   VALUE 'S'.
+   660	                88 ACUP-CHANGES-MADE                   VALUES 'E', 'N'
+   661	                                                            , 'C', 'L'
+   662	                                                            , 'F'.
+   663	                88 ACUP-CHANGES-NOT-OK                 VALUE 'E'.
+   664	                88 ACUP-CHANGES-OK-NOT-CONFIRMED       VALUE 'N'.
+   665	                88 ACUP-CHANGES-OKAYED-AND-DONE        VALUE 'C'.
+   666	                88 ACUP-CHANGES-FAILED                 VALUES 'L', 'F'.
+   667	                88 ACUP-CHANGES-OKAYED-LOCK-ERROR      VALUE 'L'.
+   668	                88 ACUP-CHANGES-OKAYED-BUT-FAILED      VALUE 'F'.
+   669	          05 ACUP-OLD-DETAILS.
+   670	             10 ACUP-OLD-ACCT-DATA.
+   671	                15  ACUP-OLD-ACCT-ID-X                 PIC X(11).
+   672	                15  ACUP-OLD-ACCT-ID                   REDEFINES
+   673	                    ACUP-OLD-ACCT-ID-X                 PIC 9(11).
+   674	                15  ACUP-OLD-ACTIVE-STATUS             PIC X(01).
+   675	                15  ACUP-OLD-CURR-BAL                  PIC X(12).
+  1681	       1205-COMPARE-OLD-NEW.
+  1682	           SET NO-CHANGES-FOUND           TO TRUE
+  1683	
+  1684	           IF  ACUP-NEW-ACCT-ID-X         = ACUP-OLD-ACCT-ID-X
+  1685	           AND FUNCTION UPPER-CASE (
+  1686	               ACUP-NEW-ACTIVE-STATUS)    =
+  1687	               FUNCTION UPPER-CASE (
+  1688	               ACUP-OLD-ACTIVE-STATUS)
+  1689	           AND ACUP-NEW-CURR-BAL          = ACUP-OLD-CURR-BAL
+  1690	           AND ACUP-NEW-CREDIT-LIMIT      = ACUP-OLD-CREDIT-LIMIT
+  1691	           AND ACUP-NEW-CASH-CREDIT-LIMIT = ACUP-OLD-CASH-CREDIT-LIMIT
+  1692	           AND ACUP-NEW-OPEN-DATE         = ACUP-OLD-OPEN-DATE
+  1693	           AND ACUP-NEW-EXPIRAION-DATE    = ACUP-OLD-EXPIRAION-DATE
+  1694	           AND ACUP-NEW-REISSUE-DATE      = ACUP-OLD-REISSUE-DATE
+  1695	           AND ACUP-NEW-CURR-CYC-CREDIT   = ACUP-OLD-CURR-CYC-CREDIT
+  1696	           AND ACUP-NEW-CURR-CYC-DEBIT    = ACUP-OLD-CURR-CYC-DEBIT
+  1697	           AND FUNCTION UPPER-CASE (
+  1698	               FUNCTION TRIM (ACUP-NEW-GROUP-ID))=
+  1699	               FUNCTION UPPER-CASE (
+  1700	               FUNCTION TRIM (ACUP-OLD-GROUP-ID))
+  1701	               CONTINUE
+  1702	           ELSE
+  1703	               SET CHANGE-HAS-OCCURRED   TO TRUE
+  1704	               GO TO 1205-COMPARE-OLD-NEW-EXIT
+  1705	           END-IF
+  1706	
+  1707	
+  1708	           IF  FUNCTION UPPER-CASE (
+  1709	               FUNCTION TRIM (ACUP-NEW-CUST-ID-X))=
+  1710	               FUNCTION UPPER-CASE (
+  1711	               FUNCTION TRIM (ACUP-OLD-CUST-ID-X))
+  1712	           AND FUNCTION UPPER-CASE (
+  1713	               FUNCTION TRIM (ACUP-NEW-CUST-FIRST-NAME))=
+  1714	               FUNCTION UPPER-CASE (
+  1715	               FUNCTION TRIM (ACUP-OLD-CUST-FIRST-NAME))
+  1760	                                     = ACUP-OLD-CUST-DOB-YYYY-MM-DD
+  1761	           AND ACUP-NEW-CUST-EFT-ACCOUNT-ID
+  1762	                                     = ACUP-OLD-CUST-EFT-ACCOUNT-ID
+  1763	           AND FUNCTION UPPER-CASE (
+  1764	               FUNCTION TRIM (ACUP-NEW-CUST-PRI-HOLDER-IND))=
+  1765	               FUNCTION UPPER-CASE (
+  1766	               FUNCTION TRIM (ACUP-OLD-CUST-PRI-HOLDER-IND))
+  1767	           AND ACUP-NEW-CUST-FICO-SCORE-X
+  1768	                                     = ACUP-OLD-CUST-FICO-SCORE-X
+  1769	               SET NO-CHANGES-DETECTED   TO TRUE
+  1770	           ELSE
+  1771	               SET CHANGE-HAS-OCCURRED   TO TRUE
+  1772	               GO TO 1205-COMPARE-OLD-NEW-EXIT
+  1773	           END-IF
+  1774	
+  1775	           .
+  1776	
+  1777	       1205-COMPARE-OLD-NEW-EXIT.
+  1778	           EXIT
+  3438	           EXIT
+  3439	           .
+  3440	
+  3441	       3310-PROTECT-ALL-ATTRS.
+  3442	           MOVE DFHBMPRF              TO ACCTSIDA OF CACTUPAI
+  3443	                                         ACSTTUSA OF CACTUPAI
+  3444	      *Account Limits
+  3445	                                         ACRDLIMA OF CACTUPAI
+  3446	                                         ACSHLIMA OF CACTUPAI
+  3447	                                         ACURBALA OF CACTUPAI
+  3448	                                         ACRCYCRA OF CACTUPAI
+  3449	                                         ACRCYDBA OF CACTUPAI
+  3450	      *Account dates
+  3451	                                         OPNYEARA OF CACTUPAI
+  3452	                                         OPNMONA  OF CACTUPAI
+  3453	                                         OPNDAYA  OF CACTUPAI
+  3454	                                         EXPYEARA OF CACTUPAI
+  3455	                                         EXPMONA  OF CACTUPAI
+  3456	                                         EXPDAYA  OF CACTUPAI
+  3566	       3390-SETUP-INFOMSG-ATTRS.
+  3567	           IF  WS-NO-INFO-MESSAGE
+  3568	               MOVE DFHBMDAR           TO INFOMSGA OF CACTUPAI
+  3569	           ELSE
+  3570	               MOVE DFHBMASB           TO INFOMSGA OF CACTUPAI
+  3571	           END-IF
+  3572	
+  3573	           IF ACUP-CHANGES-MADE
+  3574	           AND NOT ACUP-CHANGES-OKAYED-AND-DONE
+  3575	               MOVE DFHBMASB           TO FKEY12A  OF CACTUPAI
+  3576	           END-IF
+  3577	
+  3578	           IF PROMPT-FOR-CONFIRMATION
+  3579	               MOVE DFHBMASB           TO FKEY05A  OF CACTUPAI
+  3580	               MOVE DFHBMASB           TO FKEY12A  OF CACTUPAI
+  3581	           END-IF
+  3582	
+  3583	           .
+  3584	       3390-SETUP-INFOMSG-ATTRS-EXIT.
+  3585	           EXIT
+  3586	           .
+  3587	
+CURDATE definition line 47 initial line 51 INITIAL='mm/dd/yy'
+CURTIME definition line 70 initial line 74 INITIAL='hh:mm:ss'
+ACTSSN1 definition line 264 initial line 268 INITIAL='999'
+ACTSSN2 definition line 272 initial line 276 INITIAL='99'
+ACTSSN3 definition line 280 initial line 284 INITIAL='9999'
+FKEYS definition line 493 initial line 497 INITIAL='ENTER=Process F3=Exit'
+FKEY05 definition line 498 initial line 502 INITIAL='F5=Save'
+FKEY12 definition line 503 initial line 507 INITIAL='F12=Cancel'
+
+codex
+The reviewer is correct: the two scenarios’ SSN expectations should change. No files were changed.
+
+1. **Values in the symbolic map at SEND**
+
+   - **`first-entry`:** No commarea takes the initialization path at lines 880–886, then the fresh-entry branch sends the map at lines 964–973. `3100-SCREEN-INIT` moves LOW-VALUES to the entire output map at line 2669. Because `CDEMO-PGM-ENTER` is true, lines 2700–2702 skip the remaining value setup. Thus **ACTSSN1O, ACTSSN2O, ACTSSN3O contain three, two, and four null bytes**, respectively. This path does **not** execute `3201-SHOW-INITIAL-VALUES`. See [COACTUPC.cbl, initialization and branch](legacy/app/cbl/COACTUPC.cbl:880) and [screen setup, lines 2668–2725](legacy/app/cbl/COACTUPC.cbl:2668).
+
+   - **`ssn-first-invalid-skips-rest`:** Receive processing retains `"12A"` for part one and puts LOW-VALUES into the cleared parts two and three (lines 1233–1251). The generic numeric edit rejects `"12A"` (lines 2137–2151). After its flag is copied at lines 2444–2445, the outer `IF FLG-EDIT-US-SSN-PART1-ISVALID` at line 2448 is false. Its scope includes parts two and three, ending at the period on line 2488, so their edits are skipped. The changes path selects `3203-SHOW-UPDATED-VALUES` (lines 2718–2720), which copies all three parts into the output fields at lines 2923–2925. Thus **ACTSSN1O contains `"12A"`; ACTSSN2O and ACTSSN3O contain two and four null bytes**. See [receive processing](legacy/app/cbl/COACTUPC.cbl:1233), [SSN edit, lines 2439–2488](legacy/app/cbl/COACTUPC.cbl:2439), and [output moves](legacy/app/cbl/COACTUPC.cbl:2923). The attribute copybook only substitutes `"*"` for a **blank flag**, so it does not replace these skipped parts’ nulls ([CSSETATY.cpy, lines 18–27](legacy/app/cpy/CSSETATY.cpy:18)).
+
+2. **Yes, both use a full send with ERASE.** Lines 3594–3601 specify `SEND MAP`, `MAPSET`, `FROM(CACTUPAO)`, `CURSOR`, `ERASE`, and `FREEKB`, with neither `DATAONLY` nor `MAPONLY`. See [the SEND statement](legacy/app/cbl/COACTUPC.cbl:3594).
+
+3. **Correct terminal values**
+
+   The null-filled fields use the physical map’s INITIAL values: `"999"`, `"99"`, and `"9999"` ([COACTUP.bms, lines 264–284](legacy/app/bms/COACTUP.bms:264)).
+
+```json
+{
+  "first-entry": {
+    "ACTSSN1": "999",
+    "ACTSSN2": "99",
+    "ACTSSN3": "9999"
+  },
+  "ssn-first-invalid-skips-rest": {
+    "ACTSSN1": "12A",
+    "ACTSSN2": "99",
+    "ACTSSN3": "9999"
+  }
+}
+```
+
+**No other existing expected value changes for this reason.** CURDATE and CURTIME are explicitly populated at lines 2684 and 2690. FKEYS already expects its INITIAL text padded to length 21; FKEY05 and FKEY12 have nonblank INITIAL text but no conflicting field-value expectations in these scenarios ([map definitions, lines 493–507](legacy/app/bms/COACTUP.bms:493)).
+tokens used
+56.961

@@ -1,6 +1,6 @@
 # shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
 
-*Unit `shared-string-statement` · context `shared-core` · module `destination/shared-core` · stage 0, place 12 in its context*
+*Unit `shared-string-statement` · context `shared-core` · module `destination/shared-core` · stage 0, place 14 in its context*
 
 ## What to do
 

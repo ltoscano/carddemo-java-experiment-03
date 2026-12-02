@@ -11,8 +11,8 @@
  *       answer taken as the status.</li>
  *   <li>{@link org.carddemo.sharedcore.batch.RecordLayout}: a record of {@code data/layouts.json} as its bytes
  *       (cp037, FILLER included) and as the characters a DISPLAY of it shows, from the values of its fields.</li>
- *   <li>{@link org.carddemo.sharedcore.batch.BatchParagraphs}: 9910-DISPLAY-IO-STATUS and 9999-ABEND-PROGRAM,
- *       written once because their text is the same in every program that has them.</li>
+ *   <li>{@link org.carddemo.sharedcore.batch.BatchParagraphs}: 9910-DISPLAY-IO-STATUS, 9999-ABEND-PROGRAM and
+ *       Z-GET-DB2-FORMAT-TIMESTAMP, written once because their text is the same in every program that has them.</li>
  * </ul>
  *
  * A program keeps its own paragraph names and its own WORKING-STORAGE (the status fields it tests, APPL-RESULT,
