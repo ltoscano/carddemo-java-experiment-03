@@ -2140,3 +2140,27 @@ Answers recorded as given, with their limits:
   (the rows are the agent's, whole), but the commit says M78 and carries more. "By name" is not enough for the two
   files every session writes; before adding one of them I now look at `git diff` of it and wait if it holds
   someone else's lines.
+
+### COTRN00C merged; wave 8 opened (2 Dec, 01:05 local)
+
+- The review of #127 (agent outside the loop, `review-unit`) read all 684 lines of `Cotrn00c.java` against the
+  source, merged it (`b939d19`) and closed #37: **20 of 44 programs**. It wrote the agent's choices as TL1 to TL10
+  and found one divergence nobody had stated (TLR3): the date of the low-values record of TRANSACT, where a MOVE
+  from an alphanumeric item to a PIC 9 field gives digits in the reference image (a probe it ran with GnuCOBOL,
+  kept as `issues/reviews/prog-COTRN00C.probe.cbl`) and raw bytes in the translation; no scenario lists that
+  record. Owed: a change of the shared core with a test from the reference image, then a scenario. Also noted:
+  line numbers in the comments of the translation off by up to 14, and the two-line helper `empty(field)` copied
+  for the eighth time (TVR2).
+- Two crossings in the shared working copy, both reported by that agent: the commit of `next-wave` swept its
+  uncommitted rows (as mine had swept `next-wave`'s an hour before), and the marks of its clock
+  (`.metrics/review-unit-37.progress.log`) hold phases it says it did not write, so its metrics file (306 s) is
+  not reliable. Cause not found. The agents' work is in clones; the records are not, and that is where sessions
+  collide. For the paper: a real cost of running several sessions on one copy, seen three times in one night.
+- Wave 8 (run `wf_c23b15d6-c03`) opened five units: two shared ones cut by `next-wave` from what the reviews owed
+  (#128 `authorizations-dli-responses`, PDR1; #120 `shared-string-statement`, UUR2), #23 CBSTM03B released after
+  SBR1, #32 CBTRN01C, #41 CBIMPORT. 76 units in the plan now.
+- #128 stopped within minutes, before writing code, on the clause its own issue gave it ("if a runnable scenario
+  contradicts this rule, stop"): twelve runnable scenarios of COPAUS0C and COPAUS1C give the segment a forced get
+  returns only as the `detail` of the forced answer, with an empty database, while the rule taken from DBUNLDGS
+  (DB3, DB4) does not apply a forced area. Left to the review of the loop, which is made to decide a stop; my
+  reading, if it asks: the forced area should be returned, as for a forced MQGET and a forced RECEIVE.
