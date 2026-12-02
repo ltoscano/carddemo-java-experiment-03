@@ -75,6 +75,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *
  * <p><b>Forced answers.</b> Every call is announced to the {@link Responses} of the step or task before it takes
  * effect, as (function, segment name), and a forced answer is taken as {@link Dbpautp0} says ("Forced answers").
+ *
+ * <p><b>Command mode.</b> A PCB obtained through {@link Dbpautp0#batchCommands} or {@link Dbpautp0#onlineCommands} is
+ * called with EXEC DLI commands: after each call, a status the command interface does not return ends the program
+ * ({@link CommandInterface}). A PCB obtained through {@link Dbpautp0#batch} or {@link Dbpautp0#online} is called with
+ * CALL 'CBLTDLI' and returns every status.
  */
 public final class DliPcb {
 
@@ -93,6 +98,7 @@ public final class DliPcb {
     private final JdbcTemplate jdbc;
     private final Psb psb;
     private final Responses responses;
+    private final CommandInterface commands;    // null: CALL 'CBLTDLI', every status reaches the program
     private boolean scheduled;
 
     private byte[] positionRoot;      // null: the start of the database
@@ -112,14 +118,20 @@ public final class DliPcb {
     }
 
     DliPcb(DataSource database, Psb psb, Responses responses) {
+        this(database, psb, responses, null);
+    }
+
+    /** A PCB called with EXEC DLI commands when {@code commands} is not null ({@link CommandInterface}). */
+    DliPcb(DataSource database, Psb psb, Responses responses, CommandInterface commands) {
         this.jdbc = new JdbcTemplate(database);
         this.psb = psb;
         this.responses = responses;
+        this.commands = commands;
         this.scheduled = true;
     }
 
-    static DliPcb unscheduled(DataSource database, Responses responses) {
-        DliPcb pcb = new DliPcb(database, null, responses);
+    static DliPcb unscheduled(DataSource database, Responses responses, CommandInterface commands) {
+        DliPcb pcb = new DliPcb(database, null, responses, commands);
         pcb.scheduled = false;
         return pcb;
     }
@@ -416,8 +428,14 @@ public final class DliPcb {
         return answered(forcedStatus(forced));
     }
 
-    /** A get call: announced, then performed or not (rules 1 to 3). */
+    /** A get call: announced, then performed or not (rules 1 to 3); in command mode, its status checked. */
     private DliResult get(String function, Segment s, Supplier<DliResult> call) {
+        DliResult r = answeredGet(function, s, call);
+        returned(r.status());
+        return r;
+    }
+
+    private DliResult answeredGet(String function, Segment s, Supplier<DliResult> call) {
         Optional<Forced> forced = announce(function, s.name());
         if (!performed(forced)) {
             held = null;
@@ -432,8 +450,12 @@ public final class DliPcb {
         return new DliResult(status, area.isPresent() ? area : r.segment());
     }
 
-    /** An update call (REPL, DLET, ISRT): announced, then performed or not (rules 1 and 2). */
+    /** An update call (REPL, DLET, ISRT): announced, then performed or not (rules 1 and 2); in command mode, its status checked. */
     private String update(String function, Segment s, Supplier<String> call) {
+        return returned(answeredUpdate(function, s, call));
+    }
+
+    private String answeredUpdate(String function, Segment s, Supplier<String> call) {
         Optional<Forced> forced = announce(function, s.name());
         if (!performed(forced)) {
             held = null;
@@ -441,6 +463,14 @@ public final class DliPcb {
         }
         String status = call.get();
         return forced.isPresent() ? forcedFeedback(forced.get()) : status;
+    }
+
+    /**
+     * The status a call gives the program: as it is for CALL 'CBLTDLI'; for EXEC DLI, as {@link CommandInterface}
+     * says (a status the command interface does not return rolls back and ends the program with an abend).
+     */
+    String returned(String status) {
+        return commands == null ? status : commands.returned(status, this);
     }
 
     // ------------------------------------------------------------------ state

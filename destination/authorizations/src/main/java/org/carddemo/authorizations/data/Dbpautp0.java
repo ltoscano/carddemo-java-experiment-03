@@ -44,6 +44,12 @@ import org.carddemo.sharedcore.uow.UnitOfWork;
  * qualification the program is expected to use) are not applied. (4) A REPL or DLET after a get answered by (3) with
  * a segment the database does not hold acts on what the database holds: the hold is the one the database left.
  * Outside tests the hook is {@link Responses#NONE} and every call answers what the database gives.
+ *
+ * <p><b>EXEC DLI commands or CALL 'CBLTDLI'</b> (decisions AUR3, NW9-2). The programs that CALL 'CBLTDLI' (DBUNLDGS,
+ * PAUDBLOD, PAUDBUNL) take {@link #batch}: every status reaches them. The programs that use EXEC DLI commands
+ * (CBPAUP0C in batch; COPAUA0C, COPAUS0C, COPAUS1C online) take {@link #batchCommands} and {@link #onlineCommands}: a
+ * status the command interface does not return ends the program, after a rollback, as {@link CommandInterface} says
+ * (U1041 in batch, DH and the status online). Not verified by execution: there is no IMS here.
  */
 public final class Dbpautp0 {
 
@@ -162,6 +168,25 @@ public final class Dbpautp0 {
      */
     public static BatchPsb batch(DataSource database, Psb psb, UnitOfWork unitOfWork, Responses responses) {
         return new BatchPsb(new DliPcb(database, psb, responses), unitOfWork);
+    }
+
+    /**
+     * The PSB of a batch step whose program uses EXEC DLI commands (CBPAUP0C): as {@link #batch(DataSource, Psb,
+     * UnitOfWork, Responses)}, and a status the command interface does not return rolls {@code unitOfWork} back to the
+     * last checkpoint and ends the step with abend U1041 ({@link CommandInterface}).
+     */
+    public static BatchPsb batchCommands(DataSource database, Psb psb, UnitOfWork unitOfWork, Responses responses) {
+        return new BatchPsb(new DliPcb(database, psb, responses, CommandInterface.batch(unitOfWork)), unitOfWork);
+    }
+
+    /**
+     * The scheduling of PSBs by one online task whose program uses EXEC DLI commands (COPAUA0C, COPAUS0C, COPAUS1C):
+     * as {@link #online(DataSource, UnitOfWork, Responses)}, and a status the command interface does not return rolls
+     * {@code unitOfWork} back, releases the PSB and ends the task with abend DH and the status
+     * ({@link CommandInterface}); SCHD, which these programs issue with NODHABEND, returns every status.
+     */
+    public static PsbScheduler onlineCommands(DataSource database, UnitOfWork unitOfWork, Responses responses) {
+        return new PsbScheduler(database, unitOfWork, responses, CommandInterface.online(unitOfWork));
     }
 
     /** The scheduling of PSBs by one online task (EXEC DLI SCHD and TERM), in the unit of work of the task (S13). */
