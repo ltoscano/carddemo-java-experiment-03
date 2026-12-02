@@ -44,7 +44,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transaction-types 
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): P8, I13, SA4, UR1, LR1, M66, TTR1, SQ5, SQ9, TT1, TT2, TT3, TT5, TT6
+- Decisions that name this program (`decision-log.md`): P8, I13, SA4, UR1, LR1, M66, TTR1, SQ5, SQ9, TT1, TT2, TT3, TT5, TT6, TLI1, TLI2, TLI3, TLI4, TLI5, TUP3, TUP5
 
 - Before writing, read `destination/transaction-types/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

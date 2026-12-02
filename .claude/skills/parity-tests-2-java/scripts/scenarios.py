@@ -279,36 +279,46 @@ def defaults(a):
     (written from that prose, with its line as `source`) and adds to the `given.commarea` of every scenario that has
     one each field it does not give: the INITIALIZE value of every elementary field of the layouts named under
     `initialize` (spaces, zeros; fields inside an OCCURS, redefinitions, FILLER and the names under `leave` are not
-    touched), then the `values` stated. The same for records: under `data`, a list of {store, values}, each value added
-    to every record of that store a scenario gives (not to one stated absent) that lacks the field. A field a scenario
-    gives is never changed. --verify changes nothing and fails if a scenario lacks a field."""
+    touched), then the `values` stated. A section `link`, of the same shape, does the same for the commarea a scenario
+    enters with by a link (`when.link.commarea`): it is a section of its own because a convention stated for one of
+    the two areas does not hold for the other. The same for records: under `data`, a list of {store, values}, each
+    value added to every record of that store a scenario gives (not to one stated absent) that lacks the field. A
+    field a scenario gives is never changed. --verify changes nothing and fails if a scenario lacks a field."""
     lay = json.load(open(a.layouts))['records']
     changed = lacking = programs = 0
     for f in sorted(glob.glob(os.path.join(a.out, 'scenarios', '*', 'given-defaults.json'))):
-        d = json.load(open(f)); prog = f.split(os.sep)[-2]; c = d.get('commarea') or {}
+        d = json.load(open(f)); prog = f.split(os.sep)[-2]
         stores = d.get('data') or []
-        extra = set(d) - {'source', 'commarea', 'data'} | set(c) - {'initialize', 'leave', 'values'} \
+        extra = set(d) - {'source', 'commarea', 'link', 'data'} \
+            | {k for sec in ('commarea', 'link') for k in set(d.get(sec) or {}) - {'initialize', 'leave', 'values'}} \
             | {k for st in stores for k in set(st) - {'store', 'values'}}
         if extra or not d.get('source') or any(not st.get('store') or not st.get('values') for st in stores):
-            sys.exit(f"defaults: {f}: keys are source, commarea {{initialize, leave, values}} and data [{{store, values}}]; found {sorted(extra) or 'no source, or a data entry without store or values'}")
-        want = {}
-        for rec in c.get('initialize', []):
-            if rec not in lay:
-                sys.exit(f'defaults: {f}: {rec} is not a record of {a.layouts}')
-            for x in lay[rec]['fields']:
-                if x['kind'] == 'group' or x['name'] == 'FILLER' or x.get('redefines') or x['occurs'] != 1 or x['in_occurs'] != 1 or x['name'] in c.get('leave', []):
-                    continue
-                want[x['name']] = ' ' * x['length'] if x['kind'] == 'alnum' else '0' * x['digits'] if x['kind'] == 'zoned' else '0'
-        want.update(c.get('values', {}))
+            sys.exit(f"defaults: {f}: keys are source, commarea and link {{initialize, leave, values}}, and data [{{store, values}}]; found {sorted(extra) or 'no source, or a data entry without store or values'}")
+
+        def wanted(c):
+            want = {}
+            for rec in c.get('initialize', []):
+                if rec not in lay:
+                    sys.exit(f'defaults: {f}: {rec} is not a record of {a.layouts}')
+                for x in lay[rec]['fields']:
+                    if x['kind'] == 'group' or x['name'] == 'FILLER' or x.get('redefines') or x['occurs'] != 1 or x['in_occurs'] != 1 or x['name'] in c.get('leave', []):
+                        continue
+                    want[x['name']] = ' ' * x['length'] if x['kind'] == 'alnum' else '0' * x['digits'] if x['kind'] == 'zoned' else '0'
+            want.update(c.get('values', {}))
+            return want
+        want, link = wanted(d.get('commarea') or {}), wanted(d.get('link') or {})
         path = os.path.join(os.path.dirname(f), 'scenarios.json'); doc = json.load(open(path)); n = 0
         for sc in doc.get('scenarios', []):
-            g = (sc.get('given') or {}).get('commarea')
-            if isinstance(g, dict):
-                for k, v in want.items():
-                    if k not in g:
-                        n += 1
-                        if not a.verify:
-                            g[k] = v
+            w = sc.get('when')
+            areas = [((sc.get('given') or {}).get('commarea'), want)] + [(((x or {}).get('link') or {}).get('commarea'), link)
+                     for x in (w if isinstance(w, list) else [w]) if isinstance(x, dict)]
+            for g, fields in areas:
+                if isinstance(g, dict):
+                    for k, v in fields.items():
+                        if k not in g:
+                            n += 1
+                            if not a.verify:
+                                g[k] = v
             for e in (sc.get('given') or {}).get('data') or []:
                 for st in stores:
                     if isinstance(e, dict) and e.get('store') == st['store'] and not e.get('absent'):
@@ -324,7 +334,7 @@ def defaults(a):
             changed += n
             with open(path, 'w') as fh:
                 fh.write(json.dumps(doc, indent=1, ensure_ascii=False) + '\n')
-        print(f"defaults: {prog}: {len(want) + sum(len(st['values']) for st in stores)} fields taken for granted ({d['source']}); {n} values {'missing' if a.verify else 'added'}")
+        print(f"defaults: {prog}: {len(want) + len(link) + sum(len(st['values']) for st in stores)} fields taken for granted ({d['source']}); {n} values {'missing' if a.verify else 'added'}")
     print(f"defaults: {programs} programs state a convention; " + (f'{lacking} values missing' if a.verify else f'{changed} values added'))
     return 1 if a.verify and lacking else 0
 

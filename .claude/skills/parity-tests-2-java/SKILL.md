@@ -162,7 +162,7 @@ both, and the programs concerned are sent to the rewrite, in which the other mod
 ```bash
 python3 $T/scripts/scenarios.py normalize --template $T/references/normalize-template.md --out tests --all
 # conventions a program's scenarios state in prose (read every codex-answer.md for "omitted", "defaults to",
-# "unless overridden"), on the commarea and on the records of a store alike (`commarea` and `data` in the file):
+# "unless overridden"), on the commarea given, on the one entered with by a link and on the records of a store (`commarea`, `link` and `data` in the file):
 # write each as tests/scenarios/<PROGRAM>/given-defaults.json, with the line it comes from, then
 python3 $T/scripts/scenarios.py defaults --out tests --layouts data/layouts.json          # and --verify afterwards
 ```
