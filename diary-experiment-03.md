@@ -2431,3 +2431,14 @@ Answers recorded as given, with their limits:
   back once for a test that read the legacy; merged in wave 16. Four passes of an agent, one human sentence none.
 - Loop launched again at 12:47Z for #53, #55 and what `next-wave` can open (COTRN02C, COPAUS0C, COPAUS1C,
   the batch units).
+
+### #173 merged; 41 programs; the replay from zero waits for the user (2 Dec, 13:45Z)
+
+- #173 (BPR5) green (16m45s), merged; #33 COBIL00C released. At 13:38Z the queue says 71 units done of 83, 41 of 44
+  programs, `main` green (`98a98be`); the loop launched at 12:47Z is still running, so which units it merged is
+  read at its notification. Seen meanwhile: #44 `batch-job-runner` stopped; pull request #158 red on its full run
+  after it was brought up to date.
+- The user asked what is left after this run. Given: the last three programs; the final units (batch runner and
+  jobs, queue edges, end-to-end); the M55 criterion (clean clone, application running, batch cycle); step 9; the
+  debts of the night; the replay from zero; cleaning local paths before any publication.
+- M82: the replay from zero is started only when the user asks.
