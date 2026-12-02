@@ -12,7 +12,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -103,7 +103,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -200,7 +200,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -313,7 +313,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -404,7 +404,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -517,7 +517,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|Y|"
+    "sysin": "05|99999|99999|Y|"
    },
    "then": {
     "messages": [
@@ -625,7 +625,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -747,7 +747,7 @@
    },
    "when": {
     "run": true,
-    "parm": "A5|99999|99999|n|"
+    "sysin": "A5|99999|99999|n|"
    },
    "then": {
     "messages": [
@@ -869,7 +869,7 @@
    },
    "when": {
     "run": true,
-    "parm": "00|99999|99999|N|"
+    "sysin": "00|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -980,7 +980,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -1077,7 +1077,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|     |     |x|"
+    "sysin": "05|     |     |x|"
    },
    "then": {
     "messages": [
@@ -1160,7 +1160,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|0    |0    |N|"
+    "sysin": "05|0    |0    |N|"
    },
    "then": {
     "messages": [
@@ -1241,7 +1241,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|\u0000\u0000\u0000\u0000\u0000|\u0000\u0000\u0000\u0000\u0000|N|"
+    "sysin": "05|\u0000\u0000\u0000\u0000\u0000|\u0000\u0000\u0000\u0000\u0000|N|"
    },
    "then": {
     "messages": [
@@ -1318,7 +1318,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|AAAAA|AAAAA|N|"
+    "sysin": "05|AAAAA|AAAAA|N|"
    },
    "then": {
     "messages": [
@@ -1391,7 +1391,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|00001|00000|N|"
+    "sysin": "05|00001|00000|N|"
    },
    "then": {
     "messages": [
@@ -1469,7 +1469,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|00001|00000|N|"
+    "sysin": "05|00001|00000|N|"
    },
    "then": {
     "messages": [
@@ -1547,7 +1547,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|00000|00001|N|"
+    "sysin": "05|00000|00001|N|"
    },
    "then": {
     "messages": [
@@ -1612,7 +1612,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -1674,7 +1674,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -1735,7 +1735,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -1797,7 +1797,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -1879,7 +1879,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -1967,7 +1967,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -2056,7 +2056,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|99999|99999|N|"
+    "sysin": "05|99999|99999|N|"
    },
    "then": {
     "messages": [
@@ -2170,7 +2170,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|00000|00000|N|"
+    "sysin": "05|00000|00000|N|"
    },
    "then": {
     "messages": [
@@ -2241,7 +2241,7 @@
    },
    "when": {
     "run": true,
-    "parm": "05|00000|00000|N|"
+    "sysin": "05|00000|00000|N|"
    },
    "then": {
     "messages": [
