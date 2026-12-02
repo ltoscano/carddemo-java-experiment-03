@@ -2514,3 +2514,12 @@ Answers recorded as given, with their limits:
   agent's branch, the build output stayed). Not a failure of `main`: a clone used for a probe is not clean.
   Build output removed, run started again. For the method: `tools/ci.sh` trusts `target/`; a probe needs a
   fresh clone or a clean.
+
+### Repository public; the checks run again; loop relaunched on the four units (2 Dec, 16:12Z)
+
+- M87: the user refused the question and said to publish as it is and go on; the clean rebuild comes before the
+  repository is announced. Public since 16:10Z. GitHub starts the jobs again (Actions is free on public
+  repositories): the block of M85 lasted 38 minutes of checks, about an hour of the session.
+- Loop launched at 16:12Z with #44, #54, #56, #62. A clean local run of `main` is also going.
+- For the paper: the method's acceptance depends on a hosted runner; 100 runs of 16 minutes in a day used up a
+  private account's quota. Say it in the cost section, with the two ways out (public repository, own runner).
