@@ -2352,3 +2352,14 @@ Answers recorded as given, with their limits:
 - A trap met: a probe that merges an agent's old branch on a fresh `main` conflicts in the record files
   (`decision-log.md`, `issues/`), which every wave touches. The code merges cleanly; the run of the gate was valid,
   the conformance step was not. Records written by many hands in one file are the recurring friction (M79).
+
+### #164 and #165 merged; COACTUPC and COPAUA0C released (2 Dec, 09:50Z)
+
+- #164 (AUPR4) green (17m22s) and merged; #28 COACTUPC released. #165 (AAR5) read, its check run again, merged;
+  #55 COPAUA0C released. Measures of the two method agents attached: `method-sysin` 7.04 USD, 2,411 s;
+  `method-aar` in `issues/metrics/method-aar.md.metrics.json`, 4,298 s, plus Codex 207,666 tokens.
+- For the paper, from #165: the model that translates does not write expected values, but it can refute them. The
+  agent ran the translation against Codex's restated scenario, found a 25-character value where the program keeps
+  24, and gave the lines back to the author, who corrected it. Two models, each checking the other with the source
+  as the only authority, is what kept a wrong expected value out of `main` twice in one pull request.
+- The loop (launched 09:17Z) is running; it takes #53, #28, #55 as they become ready.
