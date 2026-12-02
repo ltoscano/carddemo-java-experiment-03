@@ -1,4 +1,4 @@
-package org.carddemo.transactions.programs;
+package org.carddemo.sharedcore.subprogram;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
