@@ -56,6 +56,25 @@
    "order": 3
   },
   {
+   "id": "shared-date-routines",
+   "kind": "added",
+   "title": "shared core: what the reviews of #28 and #36 owed (CSUTLDTC and CEEDAYS moved out of transactions; the paragraph Z-GET-DB2-FORMAT-TIMESTAMP)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [
+    "transactions"
+   ],
+   "covers": [],
+   "body": "Two reviews owed something to the shared core (rows AUPR1 and IC-R2 in `decision-log.md`); the step that opened wave 13 made them one small unit, as NW10-1 did for two gaps (NW13-1). Provide (1) and (2), and nothing else: no program is translated here.\n\n**(1) CSUTLDTC and CEEDAYS, moved out of `transactions`.** The agent of #28 (`prog-COACTUPC`) stopped before translating: COACTUPC copies `CSUTLDPY` (`legacy/app/cbl/COACTUPC.cbl:4232`), whose paragraph `EDIT-DATE-LE` calls CSUTLDTC (`legacy/app/cpy/CSUTLDPY.cpy:293`, performed through `EDIT-DATE-CCYYMMDD` at `COACTUPC.cbl:1480, 1492, 1505, 1536`), and the module `accounts` may reach neither `transactions`, where CSUTLDTC was translated, nor any context but its data providers (`destination/conformance/modules/modules.py`, allowed edges). The review decided a shared unit (decisions AUPR1 and AUPR2 in `decision-log.md`, review `issues/reviews/prog-COACTUPC.md`); it also returns to what `suggested-destination-stack.md` (row LE `CEEDAYS`) asked, from which DC2 departed while CSUTLDTC had one calling context. **Move, do not rewrite**: nothing of CSUTLDTC's behaviour changes here.\n\n**What moves**, from `destination/transactions/src/main/java/org/carddemo/transactions/programs/` to the shared core, package `org.carddemo.sharedcore.subprogram` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/subprogram/`; a new package for the legacy subprograms that several contexts CALL, kept apart from `org.carddemo.sharedcore.program`, which holds the contracts):\n- `Csutldtc.java` (the translation of `legacy/app/cbl/CSUTLDTC.cbl`) and `Ceedays.java` (the Language Environment service CEEDAYS it calls), with only their package line and the imports changed; `Ceedays` may stay package-private beside `Csutldtc`;\n- `CsutldtcTest.java`, from `destination/transactions/src/test/java/org/carddemo/transactions/programs/` to `destination/shared-core/src/test/java/org/carddemo/sharedcore/subprogram/`, with no test case and no expected value changed;\n- the registration: today the line `org.carddemo.transactions.programs.Csutldtc` in `destination/transactions/src/main/resources/META-INF/services/org.carddemo.sharedcore.program.OnlineProgram`, the only line of that file, so the file goes. Register the moved class with one file `destination/shared-core/src/main/resources/META-INF/carddemo/programs/CSUTLDTC` holding its class name, as `org.carddemo.sharedcore.program.Programs` reads it (decision M72). `Programs` fails on two implementations of one name: there must be one.\n\n**What changes where it is used**: `Corpt00c.java` (`destination/transactions/src/main/java/org/carddemo/transactions/programs/Corpt00c.java:120`, `new Csutldtc()`, and its import) uses the moved class. Nothing else in `transactions`. The empty marker `destination/translated/CSUTLDTC` stays: CSUTLDTC remains translated and must stay green. The two programs still to translate that call it, COACTUPC (#28, through CSUTLDPY) and COTRN02C (#39, `legacy/app/cbl/COTRN02C.cbl:393`), wait for this unit and will use the class from the shared core; its name, constructor and the way a caller passes LS-DATE, LS-DATE-FORMAT and LS-RESULT stay what CORPT00C uses today, a contract for them.\n\n**Tests of (1).** No test or scenario is changed, added or removed, except `CsutldtcTest` moving with its package line. The shared core must keep depending on no module of ours (the conformance check `module-boundaries`); `Csutldtc` and `Ceedays` import only the shared core and the JDK today.\n\n**(2) The paragraph Z-GET-DB2-FORMAT-TIMESTAMP.** The review of #36 (`prog-CBACT04C`) accepted `CBACT04C.db2FormatTimestampZ` (`destination/transactions/src/main/java/org/carddemo/transactions/batch/CBACT04C.java:540-550`), the translation of the paragraph Z-GET-DB2-FORMAT-TIMESTAMP, and owed it to the shared core before CBTRN02C, the other program that has it, is translated (decision IC-R2 in `decision-log.md`, review `issues/reviews/prog-CBACT04C.md`). The paragraph and the two records it uses are the same, statement for statement, in both programs: `legacy/app/cbl/CBACT04C.cbl:613-626` with `COBOL-TS` and `DB2-FORMAT-TS` at `:141-165`, and `legacy/app/cbl/CBTRN02C.cbl:692-705` with the same records at `:150-174` (compared by the step that opened wave 13 after removing the sequence numbers). Provide it once and make CBACT04C use it.\n\n**What to provide**: a public static method `db2FormatTimestamp` in `org.carddemo.sharedcore.batch.BatchParagraphs` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/BatchParagraphs.java`), beside `displayIoStatus` and `abendProgram`, that returns the 26 characters of `DB2-FORMAT-TS` as the paragraph builds them from `FUNCTION CURRENT-DATE` (`Functions.currentDate`, read from the clock of the step, as CBACT04C does today): `YYYY-MM-DD-HH.MM.SS.hh0000`, where `hh` are the hundredths of `COB-MIL` moved to the `PIC 9(002)` field `DB2-MIL` and `0000` is `DB2-REST`. Document it in one paragraph with the source lines it mirrors, and add it to the list of the class documentation.\n\n**Tests of (2).** One class, `org.carddemo.sharedcore.batch.Db2FormatTimestampTest`, each test shown failing once: a time with every field different (so that a field in the wrong place is seen), midnight, the last hundredth of a year, a time whose thousandths would round up if rounded (the hundredths are truncated, as `CURRENT-DATE` gives them), and the length 26. Expected values come from the paragraph and the layouts cited, never from what the new code answers.\n\n**Where you may write.** In the shared core, anything (1) and (2) need. In `transactions`, only: for (1) the three moved files (deleted), the services file (deleted) and `Corpt00c.java` (its import); for (2) `batch/CBACT04C.java`, to replace its private method with the shared one. Other agents may be translating programs of `transactions` at the same time, and their units do not touch these files. CSUTLDTC, CORPT00C and CBACT04C are translated and green on `main` and must stay green with no change to any test (except `CsutldtcTest` moving). Three units wait for this one: prog-COACTUPC (#28, stopped, resuming on its branch) and prog-COTRN02C (#39) for (1), prog-CBTRN02C (#38) for (2); names and behaviour are a contract for them. The acceptance command fails before the work: it requires `CsutldtcTest` to have run green in the shared core, no `Csutldtc` or `Ceedays` left in `transactions`, `Db2FormatTimestampTest` to have run green and the private copy of CBACT04C to be gone.",
+   "acceptance": "tools/ci.sh CSUTLDTC CORPT00C CBACT04C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.subprogram\\.CsutldtcTest' .ci-test.log && test -f destination/shared-core/src/main/java/org/carddemo/sharedcore/subprogram/Csutldtc.java && test -f destination/shared-core/src/main/resources/META-INF/carddemo/programs/CSUTLDTC && test -z \"$(git ls-files 'destination/transactions/*Csutldtc*' 'destination/transactions/*Ceedays*')\" && ! git grep -q 'Csutldtc' -- destination/transactions/src/main/resources && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.batch\\.Db2FormatTimestampTest' .ci-test.log && grep -qE 'public static String db2FormatTimestamp\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/BatchParagraphs.java && ! grep -q 'db2FormatTimestampZ' destination/transactions/src/main/java/org/carddemo/transactions/batch/CBACT04C.java",
+   "depends_on": [],
+   "reason": "the agent of #28 (prog-COACTUPC) stopped because accounts cannot reach CSUTLDTC, which lives in transactions and is called through CSUTLDPY (CSUTLDPY.cpy:293); the review of #36 owed Z-GET-DB2-FORMAT-TIMESTAMP to the shared core before CBTRN02C, its second user, is opened (decision-log.md, rows AUPR1, AUPR2, DC2, IC-R2, NW13-1)",
+   "place": 4,
+   "order": 4
+  },
+  {
    "id": "shared-functions-mq-reasons",
    "kind": "added",
    "title": "shared core: what the stops of #13 and #25 owed (FUNCTION TEST-NUMVAL, INTEGER-OF-DATE and DATE-OF-INTEGER; an MQ reason code forced by name)",
@@ -69,8 +88,8 @@
    "acceptance": "tools/ci.sh CODATE01 COCRDUPC COSGN00C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.FunctionsReferenceTest' .ci-test.log && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.MqCallsTest' .ci-test.log && grep -qE 'public static [a-z]+ testNumval\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ integerOfDate\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ dateOfInteger\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -q 'MQRC-NO-MSG-AVAILABLE' destination/shared-core/src/test/java/org/carddemo/sharedcore/mq/MqCallsTest.java",
    "depends_on": [],
    "reason": "the agents of #13 and #25 stopped on a missing shared part: TEST-NUMVAL (COTRTUPC, COACTUPC through CSUTLDPY) and INTEGER-OF-DATE (CORPT00C, COACTUPC) are not in Functions, and MqCalls does not read an MQRC-* name as COACCT01's scenarios force it (decision-log.md, rows TPR1, TPR2, ACR1, NW10-1)",
-   "place": 4,
-   "order": 4
+   "place": 5,
+   "order": 5
   },
   {
    "id": "shared-keyed-table",
@@ -93,8 +112,8 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/data/KeyedTable.java destination/cards/src/main/java/org/carddemo/cards/data/TableBrowse.java 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the two data units of the pilot each wrote their own keyed file on a table, with different choices (M44, M47); five more data units would each write a third",
-   "place": 5,
-   "order": 5
+   "place": 6,
+   "order": 6
   },
   {
    "id": "shared-batch-files",
@@ -122,8 +141,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of CBACT02C had to write locally what every batch program needs (M48); 16 more batch programs would each write it again",
-   "place": 6,
-   "order": 6
+   "place": 7,
+   "order": 7
   },
   {
    "id": "shared-keyed-table-gaps",
@@ -144,8 +163,8 @@
    "acceptance": "tools/ci.sh CBACT02C CBACT03C COSGN00C COUSR01C COCRDSLC && test \"$(grep -rlE 'implements FileBarrier|new FileBarrier\\(' destination/*/src/test | wc -l | tr -d ' ')\" -le 1",
    "depends_on": [],
    "reason": "the review of the data units #21 and #29 found two gaps of the shared keyed table needed by four online programs and a test helper written five times (decision-log.md, rows TR1, AR1, AR3; NW2-1)",
-   "place": 7,
-   "order": 7
+   "place": 8,
+   "order": 8
   },
   {
    "id": "shared-mq-time-display",
@@ -163,8 +182,8 @@
    "acceptance": "tools/ci.sh CODATE01 && test -z \"$(ls destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq 2>/dev/null)\" && ! grep -q 'static void display(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.' .ci-test.log",
    "depends_on": [],
    "reason": "the pathfinder CODATE01 (#10, pull request #107) wrote locally the MQ side that COACCT01 and COPAUA0C copy, ASKTIME/FORMATTIME that three more online programs use, and DISPLAY in an online task that ten more online programs use (decision-log.md, rows CD5, CD6, CDR1; NW5-1)",
-   "place": 8,
-   "order": 8
+   "place": 9,
+   "order": 9
   },
   {
    "id": "shared-online-abend-keys",
@@ -182,8 +201,8 @@
    "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
-   "place": 9,
-   "order": 9
+   "place": 10,
+   "order": 10
   },
   {
    "id": "shared-online-pieces",
@@ -210,8 +229,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
-   "place": 10,
-   "order": 10
+   "place": 11,
+   "order": 11
   },
   {
    "id": "shared-sql-statement",
@@ -227,8 +246,8 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C COUSR01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.sql\\.' .ci-test.log",
    "depends_on": [],
    "reason": "the agent of #11 stopped before writing code: nothing in the shared core runs an SQL statement that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; two data units and four programs of two contexts need it (decision-log.md, row TTR1; NW4-1)",
-   "place": 11,
-   "order": 11
+   "place": 12,
+   "order": 12
   },
   {
    "id": "shared-string-statement",
@@ -248,8 +267,8 @@
    "acceptance": "tools/ci.sh COADM01C CODATE01 COMEN01C COUSR01C COUSR02C COUSR03C COCRDUPC && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.StringStatementTest' .ci-test.log && ! grep -q 'String delimitedBy(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java && ! grep -q 'static String string(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java",
    "depends_on": [],
    "reason": "the review of #19 found STRING written inline for the third time; seven translated programs hold a copy and sixteen programs still to translate use it (decision-log.md, rows UUR2, NW7-2)",
-   "place": 12,
-   "order": 12
+   "place": 13,
+   "order": 13
   },
   {
    "id": "shared-test-database",
@@ -274,8 +293,8 @@
     "shared-keyed-table"
    ],
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
-   "place": 13,
-   "order": 13
+   "place": 14,
+   "order": 14
   },
   {
    "id": "data-cards",
@@ -392,7 +411,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 14
+   "order": 15
   },
   {
    "id": "prog-CBACT02C",
@@ -447,7 +466,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 15
+   "order": 16
   },
   {
    "id": "prog-CBACT03C",
@@ -496,7 +515,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 16
+   "order": 17
   },
   {
    "id": "prog-COCRDSLC",
@@ -575,7 +594,7 @@
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
    "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
-   "order": 17
+   "order": 18
   },
   {
    "id": "prog-COCRDLIC",
@@ -641,7 +660,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "order": 18
+   "order": 19
   },
   {
    "id": "prog-COCRDUPC",
@@ -709,7 +728,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "order": 19
+   "order": 20
   },
   {
    "id": "prog-COBSWAIT",
@@ -755,7 +774,7 @@
    ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 20
+   "order": 21
   },
   {
    "id": "prog-COADM01C",
@@ -811,7 +830,7 @@
    ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 21
+   "order": 22
   },
   {
    "id": "prog-COMEN01C",
@@ -870,7 +889,7 @@
    ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 22
+   "order": 23
   },
   {
    "id": "prog-CODATE01",
@@ -931,7 +950,7 @@
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
    "pathfinder": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)",
-   "order": 23
+   "order": 24
   },
   {
    "id": "data-transaction-types",
@@ -955,7 +974,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 24
+   "order": 25
   },
   {
    "id": "prog-COBTUPDT",
@@ -1012,7 +1031,7 @@
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 25
+   "order": 26
   },
   {
    "id": "prog-COTRTUPC",
@@ -1084,7 +1103,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "order": 26
+   "order": 27
   },
   {
    "id": "prog-COTRTLIC",
@@ -1147,7 +1166,8 @@
     "TLI4",
     "TLI5",
     "TUP3",
-    "TUP5"
+    "TUP5",
+    "AUPR2"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -1158,7 +1178,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "order": 27
+   "order": 28
   },
   {
    "id": "data-users",
@@ -1179,7 +1199,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 28
+   "order": 29
   },
   {
    "id": "prog-COSGN00C",
@@ -1246,7 +1266,7 @@
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 29
+   "order": 30
   },
   {
    "id": "prog-COUSR01C",
@@ -1299,7 +1319,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 30
+   "order": 31
   },
   {
    "id": "prog-COUSR03C",
@@ -1352,7 +1372,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 31
+   "order": 32
   },
   {
    "id": "prog-COUSR02C",
@@ -1395,13 +1415,15 @@
     "U6",
     "GR1",
     "M74",
+    "BPR2",
     "UU1",
     "UU2",
     "UU3",
     "UU4",
     "UU5",
     "UU6",
-    "UUR1"
+    "UUR1",
+    "BPR1"
    ],
    "depends_on": [
     "data-users",
@@ -1410,7 +1432,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 32
+   "order": 33
   },
   {
    "id": "prog-COUSR00C",
@@ -1484,7 +1506,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 33
+   "order": 34
   },
   {
    "id": "data-accounts",
@@ -1615,7 +1637,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 34
+   "order": 35
   },
   {
    "id": "prog-CBCUS01C",
@@ -1666,7 +1688,7 @@
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 35
+   "order": 36
   },
   {
    "id": "prog-CBSTM03B",
@@ -1731,7 +1753,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 36
+   "order": 37
   },
   {
    "id": "prog-CBACT01C",
@@ -1791,7 +1813,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 37
+   "order": 38
   },
   {
    "id": "prog-COACCT01",
@@ -1846,7 +1868,7 @@
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
-   "order": 38
+   "order": 39
   },
   {
    "id": "prog-CBSTM03A",
@@ -1923,7 +1945,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 39
+   "order": 40
   },
   {
    "id": "prog-COACTVWC",
@@ -2000,7 +2022,7 @@
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "order": 40
+   "order": 41
   },
   {
    "id": "prog-COACTUPC",
@@ -2066,12 +2088,15 @@
     "UPR1",
     "TPR1",
     "TPR2",
-    "FMR1"
+    "FMR1",
+    "AUPR1",
+    "AUPR2"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "shared-commarea-numeric",
+    "shared-date-routines",
     "shared-functions-mq-reasons",
     "shared-online-abend-keys",
     "shared-online-pieces",
@@ -2079,7 +2104,7 @@
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "order": 41
+   "order": 42
   },
   {
    "id": "authorizations-dli-responses",
@@ -2096,7 +2121,7 @@
    "depends_on": [],
    "reason": "the agent of #50 stopped before writing code: no DL/I call of the authorizations data is announced to Responses (PC1), and seven programs force 341 DL/I answers in their scenarios (decision-log.md, rows PDR1, NW8-1)",
    "place": 1,
-   "order": 42
+   "order": 43
   },
   {
    "id": "authorizations-dli-command-statuses",
@@ -2115,7 +2140,7 @@
    ],
    "reason": "the council on IMS in CBPAUP0C found that a program using EXEC DLI commands never receives a status like DJ: IMS ends it (U1041 in batch); four programs of the module use EXEC DLI and would each write that rule (decision-log.md, rows AUR3, NW9-2)",
    "place": 2,
-   "order": 43
+   "order": 44
   },
   {
    "id": "data-transactions",
@@ -2161,7 +2186,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 44
+   "order": 45
   },
   {
    "id": "prog-CSUTLDTC",
@@ -2195,14 +2220,16 @@
     "DC4",
     "DC5",
     "ADRR1",
-    "FMR1"
+    "FMR1",
+    "AUPR1",
+    "AUPR2"
    ],
    "depends_on": [
     "data-transactions"
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 45
+   "order": 46
   },
   {
    "id": "prog-COTRN01C",
@@ -2257,7 +2284,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 46
+   "order": 47
   },
   {
    "id": "prog-CBTRN01C",
@@ -2335,7 +2362,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 47
+   "order": 48
   },
   {
    "id": "prog-COBIL00C",
@@ -2393,7 +2420,9 @@
     "CD5",
     "CD6",
     "SMTR1",
-    "UUR2"
+    "BPR2",
+    "UUR2",
+    "BPR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -2406,7 +2435,7 @@
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 48
+   "order": 49
   },
   {
    "id": "prog-CBTRN03C",
@@ -2480,7 +2509,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 49
+   "order": 50
   },
   {
    "id": "prog-CORPT00C",
@@ -2532,7 +2561,8 @@
     "UUR2",
     "TPR1",
     "TPR2",
-    "FMR1"
+    "FMR1",
+    "AUPR1"
    ],
    "depends_on": [
     "data-transactions",
@@ -2545,7 +2575,7 @@
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 50
+   "order": 51
   },
   {
    "id": "prog-CBACT04C",
@@ -2617,7 +2647,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 51
+   "order": 52
   },
   {
    "id": "prog-COTRN00C",
@@ -2688,7 +2718,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 52
+   "order": 53
   },
   {
    "id": "prog-CBTRN02C",
@@ -2766,11 +2796,12 @@
     "data-transactions",
     "shared-batch-api-input",
     "shared-batch-files",
-    "shared-batch-helpers"
+    "shared-batch-helpers",
+    "shared-date-routines"
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 53
+   "order": 54
   },
   {
    "id": "prog-COTRN02C",
@@ -2820,12 +2851,14 @@
     "DC3",
     "KG1",
     "KG3",
-    "UUR2"
+    "UUR2",
+    "AUPR1"
    ],
    "depends_on": [
     "data-cards",
     "data-transactions",
     "prog-CSUTLDTC",
+    "shared-date-routines",
     "shared-keyed-table-gaps",
     "shared-mq-time-display",
     "shared-online-abend-keys",
@@ -2834,7 +2867,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 54
+   "order": 55
   },
   {
    "id": "data-export-import",
@@ -2862,7 +2895,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 55
+   "order": 56
   },
   {
    "id": "prog-CBIMPORT",
@@ -2929,7 +2962,7 @@
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 56
+   "order": 57
   },
   {
    "id": "prog-CBEXPORT",
@@ -3002,7 +3035,7 @@
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 57
+   "order": 58
   },
   {
    "id": "loader-batch-metadata",
@@ -3019,7 +3052,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 58
+   "order": 59
   },
   {
    "id": "batch-job-runner",
@@ -3058,7 +3091,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 59
+   "order": 60
   },
   {
    "id": "batch-external-edges",
@@ -3080,7 +3113,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 60
+   "order": 61
   },
   {
    "id": "loader-db2-sample-rows",
@@ -3102,7 +3135,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 61
+   "order": 62
   },
   {
    "id": "loader-ims-database",
@@ -3125,7 +3158,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 62
+   "order": 63
   },
   {
    "id": "data-authorizations",
@@ -3152,7 +3185,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 3,
-   "order": 63
+   "order": 64
   },
   {
    "id": "prog-COPAUS2C",
@@ -3206,7 +3239,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
    "place": 4,
-   "order": 64
+   "order": 65
   },
   {
    "id": "prog-PAUDBUNL",
@@ -3262,7 +3295,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
    "place": 5,
-   "order": 65
+   "order": 66
   },
   {
    "id": "prog-DBUNLDGS",
@@ -3334,7 +3367,7 @@
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
    "place": 6,
-   "order": 66
+   "order": 67
   },
   {
    "id": "prog-PAUDBLOD",
@@ -3389,7 +3422,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
    "place": 7,
-   "order": 67
+   "order": 68
   },
   {
    "id": "prog-CBPAUP0C",
@@ -3452,7 +3485,7 @@
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
    "place": 8,
-   "order": 68
+   "order": 69
   },
   {
    "id": "prog-COPAUS1C",
@@ -3506,6 +3539,7 @@
     "AUR3",
     "H8",
     "HR1",
+    "BPR2",
     "PDR1",
     "ADRR1",
     "DLR1",
@@ -3513,7 +3547,8 @@
     "DCS1",
     "DCS4",
     "DCSR1",
-    "AVR1"
+    "AVR1",
+    "BPR1"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3528,7 +3563,8 @@
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 9,
-   "order": 69
+   "hold": "their scenarios state the screen as then.screen.sends, which ScenarioHarness.compareScreen does not compare (a false green on the screen); a `method` pull request making the harness compare sends comes first, left for the user (decision-log.md, rows BPR1, BPR2, NW13-2)",
+   "order": 70
   },
   {
    "id": "prog-COPAUA0C",
@@ -3615,7 +3651,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 10,
-   "order": 70
+   "order": 71
   },
   {
    "id": "prog-COPAUS0C",
@@ -3672,6 +3708,7 @@
     "K8",
     "AUR3",
     "HR1",
+    "BPR2",
     "PDR1",
     "ADRR1",
     "DLR1",
@@ -3679,7 +3716,8 @@
     "DLR6",
     "DLR8",
     "DCS1",
-    "DCS4"
+    "DCS4",
+    "BPR1"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3694,7 +3732,8 @@
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 11,
-   "order": 71
+   "hold": "their scenarios state the screen as then.screen.sends, which ScenarioHarness.compareScreen does not compare (a false green on the screen); a `method` pull request making the harness compare sends comes first, left for the user (decision-log.md, rows BPR1, BPR2, NW13-2)",
+   "order": 72
   },
   {
    "id": "online-gateway",
@@ -3721,7 +3760,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 72
+   "order": 73
   },
   {
    "id": "batch-dataset-jobs",
@@ -3757,7 +3796,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 73
+   "order": 74
   },
   {
    "id": "batch-internal-reader",
@@ -3781,7 +3820,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 74
+   "order": 75
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -3813,7 +3852,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 75
+   "order": 76
   },
   {
    "id": "batch-schedule",
@@ -3843,7 +3882,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 76
+   "order": 77
   },
   {
    "id": "online-broker-failure",
@@ -3863,7 +3902,7 @@
    ],
    "reason": "owed since the review of #57 (decision-log.md, row GR3) and moved to a unit of the online module by the review of #35 (row CR-R2): a program unit may not write in destination/online/; with CORPT00C merged the path is reachable in a running region (queue JOBS, CORPT00C.cbl:517-518) (row NW12-2)",
    "place": 2,
-   "order": 77
+   "order": 78
   },
   {
    "id": "online-queue-edges",
@@ -3887,7 +3926,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 3,
-   "order": 78
+   "order": 79
   },
   {
    "id": "ui-terminal",
@@ -3906,7 +3945,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 79
+   "order": 80
   },
   {
    "id": "end-to-end",
@@ -3987,7 +4026,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 80
+   "order": 81
   }
  ],
  "decisions_applied": {
@@ -4564,6 +4603,21 @@
     "acceptance": "R=destination/online/target/failsafe-reports/TEST-org.carddemo.online.BrokerFailureIT.xml; tools/ci.sh CORPT00C && grep -q 'tests=\"[1-9]' $R && grep -q 'failures=\"0\"' $R && grep -q 'errors=\"0\"' $R && grep -q 'skipped=\"0\"' $R",
     "reason": "owed since the review of #57 (decision-log.md, row GR3) and moved to a unit of the online module by the review of #35 (row CR-R2): a program unit may not write in destination/online/; with CORPT00C merged the path is reachable in a running region (queue JOBS, CORPT00C.cbl:517-518) (row NW12-2)",
     "body": "In `Region.run` (`destination/online/src/main/java/org/carddemo/online/Region.java`, the call `queues.put(List.copyOf(messages))` after `unitOfWork.end()`) the messages of a task are put on their queues only after its unit of work has committed (S13, G8). That call is outside any handler: if the broker refuses them, the exception reaches the HTTP client as a server error, and the terminal session keeps its previous next transaction and commarea although the task committed. Decision G8 already states that the messages are then lost (there is no XA manager and no outbox); what is owed (GR3, CR-R2) is that the task still **ends as committed**: catch the failure of `queues.put` in `Region.run`, log it with the transaction id and the queues concerned, and return the `Outcome` of the task as if the put had succeeded (its sends, its end, the next transaction and the commarea of its `RETURN`). Nothing else changes: no retry, no outbox, no change to what is put on a successful run, to the order of the sends, or to a task that does not commit (abend, ROLLBACK: nothing is put, as today).\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here (G8, GR3, CR-R2, S13 in `decision-log.md`). `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there, stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**The test that closes this unit does not exist yet: you write it**, in package `org.carddemo.online`, class `BrokerFailureIT`, as an integration test (suffix `IT`, run by `tools/ci.sh` against the real database), shown failing once before the change: a `Region.Queues` whose `put` throws; a task of a program that puts a message and returns (CORPT00C submitting a report to queue `JOBS`, or a program written in the test for that purpose) ends with its sends and its `RETURN` as on a successful run, its database changes committed (read them back from the database), and the next task of the same terminal session starts from the next transaction and commarea that `RETURN` set. A second test: the same task with a `put` that succeeds puts exactly the messages it put before this change. Expected values come from the decisions cited and from the program's source (`legacy/app/cbl/CORPT00C.cbl`), never from what the new code answers; list in the pull request every assertion and where its expected value comes from.\n\n**Where you may write.** Only `destination/online/` (`Region.java` and the new test). `TerminalGatewayIT` must stay green with no change. The acceptance command fails before the work: it requires `BrokerFailureIT` to have run green, and CORPT00C to stay translated and green."
+   },
+   {
+    "id": "shared-date-routines",
+    "title": "shared core: what the reviews of #28 and #36 owed (CSUTLDTC and CEEDAYS moved out of transactions; the paragraph Z-GET-DB2-FORMAT-TIMESTAMP)",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "transactions"
+    ],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh CSUTLDTC CORPT00C CBACT04C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.subprogram\\.CsutldtcTest' .ci-test.log && test -f destination/shared-core/src/main/java/org/carddemo/sharedcore/subprogram/Csutldtc.java && test -f destination/shared-core/src/main/resources/META-INF/carddemo/programs/CSUTLDTC && test -z \"$(git ls-files 'destination/transactions/*Csutldtc*' 'destination/transactions/*Ceedays*')\" && ! git grep -q 'Csutldtc' -- destination/transactions/src/main/resources && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.batch\\.Db2FormatTimestampTest' .ci-test.log && grep -qE 'public static String db2FormatTimestamp\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/BatchParagraphs.java && ! grep -q 'db2FormatTimestampZ' destination/transactions/src/main/java/org/carddemo/transactions/batch/CBACT04C.java",
+    "reason": "the agent of #28 (prog-COACTUPC) stopped because accounts cannot reach CSUTLDTC, which lives in transactions and is called through CSUTLDPY (CSUTLDPY.cpy:293); the review of #36 owed Z-GET-DB2-FORMAT-TIMESTAMP to the shared core before CBTRN02C, its second user, is opened (decision-log.md, rows AUPR1, AUPR2, DC2, IC-R2, NW13-1)",
+    "body": "Two reviews owed something to the shared core (rows AUPR1 and IC-R2 in `decision-log.md`); the step that opened wave 13 made them one small unit, as NW10-1 did for two gaps (NW13-1). Provide (1) and (2), and nothing else: no program is translated here.\n\n**(1) CSUTLDTC and CEEDAYS, moved out of `transactions`.** The agent of #28 (`prog-COACTUPC`) stopped before translating: COACTUPC copies `CSUTLDPY` (`legacy/app/cbl/COACTUPC.cbl:4232`), whose paragraph `EDIT-DATE-LE` calls CSUTLDTC (`legacy/app/cpy/CSUTLDPY.cpy:293`, performed through `EDIT-DATE-CCYYMMDD` at `COACTUPC.cbl:1480, 1492, 1505, 1536`), and the module `accounts` may reach neither `transactions`, where CSUTLDTC was translated, nor any context but its data providers (`destination/conformance/modules/modules.py`, allowed edges). The review decided a shared unit (decisions AUPR1 and AUPR2 in `decision-log.md`, review `issues/reviews/prog-COACTUPC.md`); it also returns to what `suggested-destination-stack.md` (row LE `CEEDAYS`) asked, from which DC2 departed while CSUTLDTC had one calling context. **Move, do not rewrite**: nothing of CSUTLDTC's behaviour changes here.\n\n**What moves**, from `destination/transactions/src/main/java/org/carddemo/transactions/programs/` to the shared core, package `org.carddemo.sharedcore.subprogram` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/subprogram/`; a new package for the legacy subprograms that several contexts CALL, kept apart from `org.carddemo.sharedcore.program`, which holds the contracts):\n- `Csutldtc.java` (the translation of `legacy/app/cbl/CSUTLDTC.cbl`) and `Ceedays.java` (the Language Environment service CEEDAYS it calls), with only their package line and the imports changed; `Ceedays` may stay package-private beside `Csutldtc`;\n- `CsutldtcTest.java`, from `destination/transactions/src/test/java/org/carddemo/transactions/programs/` to `destination/shared-core/src/test/java/org/carddemo/sharedcore/subprogram/`, with no test case and no expected value changed;\n- the registration: today the line `org.carddemo.transactions.programs.Csutldtc` in `destination/transactions/src/main/resources/META-INF/services/org.carddemo.sharedcore.program.OnlineProgram`, the only line of that file, so the file goes. Register the moved class with one file `destination/shared-core/src/main/resources/META-INF/carddemo/programs/CSUTLDTC` holding its class name, as `org.carddemo.sharedcore.program.Programs` reads it (decision M72). `Programs` fails on two implementations of one name: there must be one.\n\n**What changes where it is used**: `Corpt00c.java` (`destination/transactions/src/main/java/org/carddemo/transactions/programs/Corpt00c.java:120`, `new Csutldtc()`, and its import) uses the moved class. Nothing else in `transactions`. The empty marker `destination/translated/CSUTLDTC` stays: CSUTLDTC remains translated and must stay green. The two programs still to translate that call it, COACTUPC (#28, through CSUTLDPY) and COTRN02C (#39, `legacy/app/cbl/COTRN02C.cbl:393`), wait for this unit and will use the class from the shared core; its name, constructor and the way a caller passes LS-DATE, LS-DATE-FORMAT and LS-RESULT stay what CORPT00C uses today, a contract for them.\n\n**Tests of (1).** No test or scenario is changed, added or removed, except `CsutldtcTest` moving with its package line. The shared core must keep depending on no module of ours (the conformance check `module-boundaries`); `Csutldtc` and `Ceedays` import only the shared core and the JDK today.\n\n**(2) The paragraph Z-GET-DB2-FORMAT-TIMESTAMP.** The review of #36 (`prog-CBACT04C`) accepted `CBACT04C.db2FormatTimestampZ` (`destination/transactions/src/main/java/org/carddemo/transactions/batch/CBACT04C.java:540-550`), the translation of the paragraph Z-GET-DB2-FORMAT-TIMESTAMP, and owed it to the shared core before CBTRN02C, the other program that has it, is translated (decision IC-R2 in `decision-log.md`, review `issues/reviews/prog-CBACT04C.md`). The paragraph and the two records it uses are the same, statement for statement, in both programs: `legacy/app/cbl/CBACT04C.cbl:613-626` with `COBOL-TS` and `DB2-FORMAT-TS` at `:141-165`, and `legacy/app/cbl/CBTRN02C.cbl:692-705` with the same records at `:150-174` (compared by the step that opened wave 13 after removing the sequence numbers). Provide it once and make CBACT04C use it.\n\n**What to provide**: a public static method `db2FormatTimestamp` in `org.carddemo.sharedcore.batch.BatchParagraphs` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/BatchParagraphs.java`), beside `displayIoStatus` and `abendProgram`, that returns the 26 characters of `DB2-FORMAT-TS` as the paragraph builds them from `FUNCTION CURRENT-DATE` (`Functions.currentDate`, read from the clock of the step, as CBACT04C does today): `YYYY-MM-DD-HH.MM.SS.hh0000`, where `hh` are the hundredths of `COB-MIL` moved to the `PIC 9(002)` field `DB2-MIL` and `0000` is `DB2-REST`. Document it in one paragraph with the source lines it mirrors, and add it to the list of the class documentation.\n\n**Tests of (2).** One class, `org.carddemo.sharedcore.batch.Db2FormatTimestampTest`, each test shown failing once: a time with every field different (so that a field in the wrong place is seen), midnight, the last hundredth of a year, a time whose thousandths would round up if rounded (the hundredths are truncated, as `CURRENT-DATE` gives them), and the length 26. Expected values come from the paragraph and the layouts cited, never from what the new code answers.\n\n**Where you may write.** In the shared core, anything (1) and (2) need. In `transactions`, only: for (1) the three moved files (deleted), the services file (deleted) and `Corpt00c.java` (its import); for (2) `batch/CBACT04C.java`, to replace its private method with the shared one. Other agents may be translating programs of `transactions` at the same time, and their units do not touch these files. CSUTLDTC, CORPT00C and CBACT04C are translated and green on `main` and must stay green with no change to any test (except `CsutldtcTest` moving). Three units wait for this one: prog-COACTUPC (#28, stopped, resuming on its branch) and prog-COTRN02C (#39) for (1), prog-CBTRN02C (#38) for (2); names and behaviour are a contract for them. The acceptance command fails before the work: it requires `CsutldtcTest` to have run green in the shared core, no `Csutldtc` or `Ceedays` left in `transactions`, `Db2FormatTimestampTest` to have run green and the private copy of CBACT04C to be gone."
    }
   ],
   "exclusions": [
@@ -5107,6 +5161,21 @@
     "unit": "prog-COACCT01",
     "on": "shared-functions-mq-reasons",
     "reason": "its scenarios force an MQ reason code by name (MQRC-NO-MSG-AVAILABLE, COACCT01.cbl:377); MqCalls reads it after that unit, so that it does not work around it locally (ACR1, NW10-1)"
+   },
+   {
+    "unit": "prog-COACTUPC",
+    "on": "shared-date-routines",
+    "reason": "through CSUTLDPY it calls CSUTLDTC (CSUTLDPY.cpy:293, performed at COACTUPC.cbl:1480, 1492, 1505, 1536); accounts reaches it only in the shared core (AUPR1, NW13-1)"
+   },
+   {
+    "unit": "prog-COTRN02C",
+    "on": "shared-date-routines",
+    "reason": "it calls CSUTLDTC (COTRN02C.cbl:393); the class moves to the shared core in that unit, and is used from there, not from transactions (AUPR1, NW13-1)"
+   },
+   {
+    "unit": "prog-CBTRN02C",
+    "on": "shared-date-routines",
+    "reason": "it performs Z-GET-DB2-FORMAT-TIMESTAMP (CBTRN02C.cbl:437, 692-705), the same paragraph as CBACT04C; written once by that unit, so that it does not write its own (IC-R2, NW13-1)"
    }
   ],
   "pathfinders": [
@@ -5119,6 +5188,14 @@
     "for": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)"
    }
   ],
-  "hold": []
+  "hold": [
+   {
+    "units": [
+     "prog-COPAUS0C",
+     "prog-COPAUS1C"
+    ],
+    "reason": "their scenarios state the screen as then.screen.sends, which ScenarioHarness.compareScreen does not compare (a false green on the screen); a `method` pull request making the harness compare sends comes first, left for the user (decision-log.md, rows BPR1, BPR2, NW13-2)"
+   }
+  ]
  }
 }

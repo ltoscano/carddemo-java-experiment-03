@@ -1,6 +1,6 @@
 # shared core: what the stops of #13 and #25 owed (FUNCTION TEST-NUMVAL, INTEGER-OF-DATE and DATE-OF-INTEGER; an MQ reason code forced by name)
 
-*Unit `shared-functions-mq-reasons` · context `shared-core` · module `destination/shared-core` · stage 0, place 4 in its context*
+*Unit `shared-functions-mq-reasons` · context `shared-core` · module `destination/shared-core` · stage 0, place 5 in its context*
 
 ## What to do
 
