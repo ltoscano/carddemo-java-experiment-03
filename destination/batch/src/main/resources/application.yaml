@@ -19,3 +19,11 @@ carddemo:
     # Sequential datasets and generations (volume datasets of the batch service) and the job logs.
     datasets: ${DATASETS_DIR:/data/datasets}
     spool: ${SPOOL_DIR:/data/datasets/.spool}
+    # The endpoint of the FTP steps (job FTPJCLS, decision S15): the server, user and password written in the job's
+    # input (legacy/app/jcl/FTPJCL.JCL:33-35) are those of the legacy site, replaced by these. No host, no transfer:
+    # an FTP step then ends with return code 8.
+    ftp:
+      host: ${FTP_HOST:}
+      port: ${FTP_PORT:21}
+      user: ${FTP_USER:}
+      password: ${FTP_PASSWORD:}

@@ -2,9 +2,11 @@ package org.carddemo.batch.runner;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Optional;
 import javax.sql.DataSource;
 import org.carddemo.batch.dataset.Catalog;
 import org.carddemo.batch.jcl.JobDefinition;
+import org.carddemo.batch.utility.FtpEndpoint;
 import org.carddemo.sharedcore.program.Platform;
 
 /**
@@ -20,6 +22,7 @@ public final class JobRunner {
     private final Clock clock;
     private final Platform platform;
     private final Path spool;
+    private final Optional<FtpEndpoint> ftp;
 
     /**
      * @param catalog  where the datasets are
@@ -30,11 +33,18 @@ public final class JobRunner {
      * @param spool    where the job logs are written
      */
     public JobRunner(Catalog catalog, DataSource database, Clock clock, Platform platform, Path spool) {
+        this(catalog, database, clock, platform, spool, Optional.empty());
+    }
+
+    /** The same, with the FTP endpoint the FTP steps send to (decision S15); empty when none is configured. */
+    public JobRunner(Catalog catalog, DataSource database, Clock clock, Platform platform, Path spool,
+            Optional<FtpEndpoint> ftp) {
         this.catalog = catalog;
         this.database = database;
         this.clock = clock;
         this.platform = platform;
         this.spool = spool;
+        this.ftp = ftp;
     }
 
     /** Runs every step of the job. */
@@ -69,5 +79,9 @@ public final class JobRunner {
 
     Path spool() {
         return spool;
+    }
+
+    Optional<FtpEndpoint> ftp() {
+        return ftp;
     }
 }

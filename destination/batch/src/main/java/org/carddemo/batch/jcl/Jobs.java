@@ -43,10 +43,31 @@ public final class Jobs {
     private Jobs() {
     }
 
+    /**
+     * The dataset FTPJCLS sends ({@code legacy/app/jcl/FTPJCL.JCL:40}; {@code CARDEMO}, with one D, as the job writes
+     * it). No job of the legacy creates it, so nothing in the tree gives its record format: FB 80 is an assumption
+     * (decision EE3), the record of a card image.
+     */
+    static final Dd.DataSet FTP_TEST = new Dd.DataSet("AWS.M2.CARDEMO.FTP.TEST", Optional.empty(), Disp.SHR, "FB", 80);
+
     /** Every job, CBTRN01C's included. */
     public static List<JobDefinition> all() {
         return List.of(readacct(), readcard(), readcust(), readxref(), posttran(), intcalc(), tranrept(), cbexport(),
-                cbimport(), waitstep(), combtran(), prtcatbl(), tranbkp(), creastmt(), cbtrn01c());
+                cbimport(), waitstep(), combtran(), prtcatbl(), tranbkp(), creastmt(), cbtrn01c(), ftpjcls(), txt2pdf1());
+    }
+
+    /**
+     * The record format and length of a sequential dataset, as the catalog of z/OS keeps them for a dataset a program
+     * opens by its name rather than through a DD (the PUT of FTP): from a DD of these jobs that gives them, else the
+     * assumptions written here ({@link #FTP_TEST}); empty when nothing gives them.
+     */
+    public static Optional<Dd.DataSet> attributes(String dsn) {
+        return java.util.stream.Stream.concat(
+                        all().stream().flatMap(j -> j.steps().stream()).flatMap(s -> s.dds().stream())
+                                .flatMap(d -> d.parts().stream()),
+                        java.util.stream.Stream.of(FTP_TEST))
+                .filter(p -> p instanceof Dd.DataSet d && d.dsn().equals(dsn) && d.generation().isEmpty() && d.lrecl() > 0)
+                .map(p -> (Dd.DataSet) p).findFirst();
     }
 
     public static Optional<JobDefinition> named(String name) {
@@ -339,5 +360,44 @@ public final class Jobs {
                         shr("ACCTFILE", ACCTDATA),
                         shr("TRANFILE", TRANSACT),
                         sysout("SYSOUT"), sysout("SYSPRINT")));
+    }
+
+    /**
+     * FTPJCLS, member FTPJCL ({@code legacy/app/jcl/FTPJCL.JCL:1}: the JOB statement names it FTPJCLS, decision EE1):
+     * one FTP step whose input is the server, the user, the password, then the subcommands. The PARM of the step is
+     * commented out in the job ({@code :31}); REGION is left out as everywhere.
+     */
+    static JobDefinition ftpjcls() {
+        String j = "legacy/app/jcl/FTPJCL.JCL";
+        return JobDefinition.of("FTPJCLS", j,
+                exec("STEP1", "FTP", j + ":30-41",
+                        inStream("SYSIN",
+                                " 172.31.21.124",
+                                " carddemousr",
+                                " ftpdemo1",
+                                " ASCII",
+                                " pwd",
+                                " dir",
+                                " cd /ftpfolder",
+                                " PUT 'AWS.M2.CARDEMO.FTP.TEST' welcome.txt",
+                                " QUIT")));
+    }
+
+    /**
+     * TXT2PDF1 ({@code legacy/app/jcl/TXT2PDF1.JCL}): TSO in batch (IKJEFT1B) runs the exec TXT2PDF on the statements
+     * CBSTM03A writes (INDD, FB 80 as created at {@code CREASTMT.JCL:79-96}) into
+     * {@code AWS.M2.CARDDEMO.STATEMNT.PS.PDF}. STEPLIB and SYSEXEC (the load and exec libraries of TXT2PDF, {@code :28-31})
+     * are left out: the converter is {@code org.carddemo.batch.utility.Tso} (decision S15). COND=(0,NE) on the first
+     * step of the job tests nothing.
+     */
+    static JobDefinition txt2pdf1() {
+        String j = "legacy/app/jcl/TXT2PDF1.JCL";
+        return JobDefinition.of("TXT2PDF1", j,
+                exec("TXT2PDF", "IKJEFT1B", j + ":24-40",
+                        shr("INDD", HLQ + "STATEMNT.PS", "FB", 80),                         // created at CREASTMT.JCL:79-96
+                        sysout("SYSPRINT"), sysout("SYSTSPRT"),
+                        inStream("SYSTSIN",
+                                " %TXT2PDF BROWSE Y IN DD:INDD +",
+                                " OUT 'AWS.M2.CARDDEMO.STATEMNT.PS.PDF'")).cond(0, Op.NE));
     }
 }

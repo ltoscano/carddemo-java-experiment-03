@@ -125,7 +125,7 @@ public final class JobRun {
         List<String> log = new ArrayList<>();
         StepResult result;
         try {
-            Optional<Utility> utility = Utility.of(step.program());
+            Optional<Utility> utility = Utility.of(step.program(), runner.ftp());
             if (utility.isPresent()) {
                 int rc = utility.get().run(new UtilityStep(name, allocations, catalog, log::add));
                 result = new StepResult(name, step.program(), StepResult.Status.RAN, rc, "", log, "");
