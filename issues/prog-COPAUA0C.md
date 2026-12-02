@@ -1,6 +1,6 @@
 # COPAUA0C: translate (online, 1026 lines)
 
-*Unit `prog-COPAUA0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 9 in its context*
+*Unit `prog-COPAUA0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 10 in its context*
 
 ## What to do
 
@@ -18,6 +18,7 @@ Translate the legacy program **COPAUA0C** (`legacy/app/app-authorization-ims-db2
 
 ## Depends on
 
+- `authorizations-dli-command-statuses`: authorizations data: a DL/I status the EXEC DLI command interface does not return ends the program as IMS does
 - `authorizations-dli-responses`: authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
@@ -33,7 +34,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `COPAUA0C is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 30 (`tests/scenarios/COPAUA0C/scenarios.json`), of which 12 can be run; the others cannot be set up and are not asked of you: given.data[].parent (outside the format); given.data[].segment (outside the format); given.platform: a condition of the platform that no test can create (Normal CICS RETURN commits successful IMS changes.)
+- Scenarios: 30 (`tests/scenarios/COPAUA0C/scenarios.json`), of which 19 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (Normal CICS RETURN commits successful IMS changes.); given.state: only a called program (when: link) keeps working storage between calls; given: store REQUEST.Q is not a store the destination knows for COPAUA0C
 
 ## Done when
 
@@ -47,7 +48,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2, CD1, CD6, CDR1, SMT1, SMT3, SMT6, SMTR1, AU5, AUR1, AUR3, PDR1
+- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2, CD1, CD6, CDR1, SMT1, SMT3, SMT6, SMTR1, AU5, AUR1, AUR3, HR1, PDR1, SS1, SS4, SSR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

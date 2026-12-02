@@ -1,6 +1,6 @@
 # PAUDBUNL: translate (batch, 317 lines)
 
-*Unit `prog-PAUDBUNL` · context `authorizations` · module `destination/authorizations` · stage 3, place 4 in its context*
+*Unit `prog-PAUDBUNL` · context `authorizations` · module `destination/authorizations` · stage 3, place 5 in its context*
 
 ## What to do
 
@@ -42,7 +42,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D5, PC10, CW4, IMS1, IMS3, AUR3, PDR1
+- Decisions that name this program (`decision-log.md`): D5, PC10, CW4, IMS1, IMS3, AUR3, HR1, PDR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
