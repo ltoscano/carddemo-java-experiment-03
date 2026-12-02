@@ -2503,3 +2503,14 @@ Answers recorded as given, with their limits:
   to the account that owns the repository, not to one repository; private repositories draw on the same monthly
   quota, public ones on standard runners do not. Fact for the paper: a private repository makes the method's
   checks a metered cost (about 16 minutes a run, some tens of runs a day in the last waves).
+
+### Asked to make the repository public; what would be exposed, and one question back (2 Dec, 16:05Z)
+
+- The user chose the third way out of the billing block: public repository, without the paper files, `CLAUDE.md`,
+  `INSTRUCTIONS.md` "etc.". M86: scan made before anything is published (results in the row); the question of the
+  history put to him, since a public repository is copied and indexed and cannot be taken back.
+- The first local run of `main` (`1afcc0a`) failed in `TerminalGatewayIT` with `ClassNotFoundException:
+  ...COPAUS0C`: a registration left in `target/` of my clone by the probe of PS0R2 (the probe merged the
+  agent's branch, the build output stayed). Not a failure of `main`: a clone used for a probe is not clean.
+  Build output removed, run started again. For the method: `tools/ci.sh` trusts `target/`; a probe needs a
+  fresh clone or a clean.
