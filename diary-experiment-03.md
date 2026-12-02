@@ -2245,3 +2245,8 @@ Answers recorded as given, with their limits:
   now on are judged without these comparisons until that branch is merged. Owed after the user's word: commit and
   pull request, the two scenarios of COTRN00C through Codex, and a look at whether `tools/parity_gate.py` should
   print the parts not compared (the agent's proposal HO5).
+- 01:55Z: both `method` pull requests of this session green on the full run (12m28s, 12m49s) and merged: #133
+  (DELETE on a sequential file) and #134 (the eight scenarios of CBPAUP0C). #41 CBIMPORT released with "May go on"
+  and `ready`: the next opening of a wave resumes it. Owed and open after this: the bounded run for the four
+  scenarios that never end; SBR3 (eight scenarios of CBSTM03B name fields the store layouts do not have); TLR3
+  (the MOVE from alphanumeric to PIC 9 in the shared core); UR2; the output comparison waiting for the user.
