@@ -80,6 +80,22 @@ class ScenarioHarnessProofIT {
                 x.batch() ? MethodData.batchFiles(x.program()) : java.util.Optional.empty()) instanceof ScenarioData.Segments && !r.path("absent").asBoolean(false));
     }
 
+    /**
+     * A stand-in that empties a sequential file of the record a DELETE names passes; the same stand-in that leaves the
+     * record fails on that store (CBIR1: the harness used to judge a DELETE on a sequential file as a WRITE, so a
+     * program passed only by leaving the record OPEN OUTPUT removes).
+     */
+    @Test
+    void a_record_left_in_a_sequential_file_where_a_delete_is_expected_fails() {
+        Scenario s = first(x -> ScenarioHarness.cannotSetUp(x).isEmpty() && x.batch() && Json.items(x.then().get("data_changes")).stream().findFirst()
+                .map(c -> "DELETE".equalsIgnoreCase(Json.text(c.get("operation")))
+                        && ScenarioData.place(Json.text(c.get("store")), x.program(), MethodData.batchFiles(x.program())) instanceof ScenarioData.SeqFile).orElse(false));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        String store = Json.text(s.then().get("data_changes").get(0).get("store"));
+        assertThat(changed(s, Change.ONE_DATA_CHANGE_MISSING, Setup.FULL)).as(s.toString())
+                .anySatisfy(x -> assertThat(x).startsWith(store + ": DELETE expected, a record with").endsWith("is still there"));
+    }
+
     /** A stand-in that deletes a segment as stated passes; the same stand-in that leaves it fails on that segment (IMS-H1). */
     @Test
     void a_segment_left_where_a_delete_is_expected_fails() {
