@@ -2245,3 +2245,35 @@ Answers recorded as given, with their limits:
   now on are judged without these comparisons until that branch is merged. Owed after the user's word: commit and
   pull request, the two scenarios of COTRN00C through Codex, and a look at whether `tools/parity_gate.py` should
   print the parts not compared (the agent's proposal HO5).
+- 01:55Z: both `method` pull requests of this session green on the full run (12m28s, 12m49s) and merged: #133
+  (DELETE on a sequential file) and #134 (the eight scenarios of CBPAUP0C). #41 CBIMPORT released with "May go on"
+  and `ready`: the next opening of a wave resumes it. Owed and open after this: the bounded run for the four
+  scenarios that never end; SBR3 (eight scenarios of CBSTM03B name fields the store layouts do not have); TLR3
+  (the MOVE from alphanumeric to PIC 9 in the shared core); UR2; the output comparison waiting for the user.
+
+### Waves 9 and 10 done by the loop; one stop, a defect of the scenarios again (2 Dec, 03:10Z)
+
+- One launch of the loop (`maxWaves` 3, `maxUnits` 6, `perContext` 2) ran two waves and stopped itself on a
+  method change owed: 30 agents, 140 min, **75.05 USD** measured from the transcripts (complete). Measures attached
+  with `tools/attach_wave.py --since 2026-12-02T00:49:17Z --wave 9`: 22 files, 61.83 USD; 8 agents without a file,
+  13.22 USD (service steps of the loop, and the three stopped agents whose metrics file is on their branch).
+- **Wave 9** (six units): merged #128 `authorizations-dli-responses` (resumed after ADRR1; pull request #140),
+  #135 `shared-batch-helpers` (#138), #12 COBTUPDT (#137), #26 CBSTM03A; stopped #13 COTRTUPC
+  (`FUNCTION TEST-NUMVAL` not in the shared core, needed by COACTUPC too: TPR1) and #25 COACCT01 (`MqCalls` reads a
+  forced reason code only as a number, the scenarios give `MQRC-*` names: ACR1). Both stops are a missing shared
+  part, not a change of the method: `next-wave` cut one unit for the two (#141, NW10-1) and the loop went on alone.
+- **Wave 10** (six units): merged #141 `shared-functions-mq-reasons` (#145), #136
+  `authorizations-dli-command-statuses` (#146, the U1041 rule of AUR3), #34 CBTRN03C (#143), #14 COTRTLIC (#144,
+  60 of 60 scenarios), #41 CBIMPORT (resumed after #133); #13 and #25 released "May go on". Stopped: #27 COACTVWC,
+  3 of 34 scenarios red because the record defaults stated in prose never reached `given` (AVR1). `main` green
+  after both waves (run 46798950623).
+- Queue: **54 units done of 79, 27 of 44 programs translated**; ready #13, #25; stopped #27.
+- What the two waves show for the paper: (a) a stop for a missing shared part is absorbed by the loop in one
+  wave, with no person (stop in wave 9, shared unit and release in wave 10); (b) only a defect of what judges
+  the agents stops the loop, and it is the third of the same kind (LR1, TLR1, AVR1): scenarios written before the
+  rule "a convention is a file, not a sentence"; (c) COBTUPDT has 21 scenarios and none can be set up (INPFILE has
+  a text layout), so only the agent's own 12 tests judge it: recorded as owed (TUR2), with the 54-against-53 bytes
+  of INPFILE in `data/stores.json` and the false MISSING of `queue.py review` on the word "transcript".
+- Correction made by this session (AVR2): pull request #147, `given-defaults.json` for COACTVWC, 33 values. Proof
+  with the agent's branch on top: 30 passed, 4 cannot be set up, 0 failed; before 27/4/3. When it is merged, #27
+  gets "May go on" and the loop is launched again.

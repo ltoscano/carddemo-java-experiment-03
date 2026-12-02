@@ -78,7 +78,9 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
         JsonNode exit = t.get("exit");
         String e = exit == null ? "" : exit.toString().toUpperCase();
         if (e.contains("ABEND") || e.contains("CEE3ABD")) {
-            throw step.platform().abend(999, 0);
+            // an abend the platform gives with a code of its own (IMS's U1041, decision AUR4) is stated with that code
+            String code = ScenarioHarness.abendCode(exit);
+            throw code == null ? step.platform().abend(999, 0) : new Abend(code, 0);
         }
         return exit == null || exit.isNull() ? 0 : exit.isInt() ? exit.asInt() : exit.path("RETURN-CODE").asInt(exit.path("return_code").asInt(0));
     }
@@ -254,6 +256,17 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
                 case SeqFile sf -> {
                     byte[] r = ScenarioData.record(sf.layout(), sf.store(), null, fields);
                     try {
+                        if (op.equals("DELETE")) {      // the records with the stated fields go; with none stated, all of them
+                            java.io.ByteArrayOutputStream kept = new java.io.ByteArrayOutputStream();
+                            for (byte[] x : ScenarioData.split(Files.readAllBytes(step.dataset(sf.dd()).file()), sf.layout().length())) {
+                                if (!fields.isEmpty() && fields.entrySet().stream().anyMatch(e -> sf.layout().field(e.getKey())
+                                        .flatMap(fd -> ScenarioData.compareField(fd, x, e.getValue().asString())).isPresent())) {
+                                    kept.writeBytes(x);
+                                }
+                            }
+                            Files.write(step.dataset(sf.dd()).file(), kept.toByteArray());
+                            continue;
+                        }
                         Files.write(step.dataset(sf.dd()).file(), r, StandardOpenOption.APPEND);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);

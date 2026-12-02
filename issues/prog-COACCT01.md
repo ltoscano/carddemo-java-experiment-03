@@ -19,6 +19,7 @@ Translate the legacy program **COACCT01** (`legacy/app/app-vsam-mq/cbl/COACCT01.
 ## Depends on
 
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
+- `shared-functions-mq-reasons`: shared core: what the stops of #13 and #25 owed (FUNCTION TEST-NUMVAL, INTEGER-OF-DATE and DATE-OF-INTEGER; an MQ reason code forced by name)
 - `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-pieces`: shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 - `shared-string-statement`: shared core: the COBOL STRING statement (DELIMITED BY SIZE, SPACE or a literal; WITH POINTER) once, for every program
@@ -43,7 +44,7 @@ decide; while working use the quick run, `tools/ci.sh --quick accounts <PROGRAM>
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, M64, PC9, I7, I14, G14, CD1, CD5, CDR1, SMT1
+- Decisions that name this program (`decision-log.md`): M37, M64, PC9, I7, I14, G14, CD1, CD5, CDR1, SMT1, ACR1
 
 - Before writing, read `destination/accounts/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

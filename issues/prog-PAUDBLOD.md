@@ -42,7 +42,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D5, PC7, PC10, AUR3, H2, HR1, PDR1
+- Decisions that name this program (`decision-log.md`): D5, PC7, PC10, AUR3, H2, HR1, PDR1, DLR1, DLR5
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

@@ -69,6 +69,29 @@ public final class FileStatus {
     }
 
     /**
+     * The INVALID KEY condition of a statement with a key (READ, WRITE, REWRITE, DELETE, START of an indexed or
+     * relative file): a status of class 2, its first character '2' ({@code 21} sequence error, {@code 22} duplicate
+     * key, {@code 23} not found). The phrase runs on it: {@code READ XREF-FILE ... INVALID KEY DISPLAY 'INVALID CARD
+     * NUMBER FOR XREF'} ({@code legacy/app/cbl/CBTRN01C.cbl:229-233}, {@code 243-247}), the READ of XREF-FILE,
+     * ACCOUNT-FILE and TCATBAL-FILE and the REWRITE of ACCOUNT-FILE in CBTRN02C ({@code legacy/app/cbl/CBTRN02C.cbl:383-402,
+     * 475, 555}). Any status that is neither of class 2 nor successful ({@code 10}, {@code 35}, {@code 46}, ...)
+     * runs neither phrase: these programs have no USE procedure, so the statement goes on with the status set, as
+     * the source then tests it or not.
+     */
+    public static boolean invalidKey(String status) {
+        return status.length() == 2 && status.charAt(0) == '2';
+    }
+
+    /**
+     * The NOT INVALID KEY phrase of a statement with a key ({@code legacy/app/cbl/CBTRN01C.cbl:234-238}): it runs when
+     * the statement succeeded, a status of class 0 ({@link #successful}: {@code 00}, {@code 02}, {@code 04}). Neither
+     * this nor {@link #invalidKey} holds for any other status.
+     */
+    public static boolean notInvalidKey(String status) {
+        return successful(status);
+    }
+
+    /**
      * The status of an outcome of the keyed file of the shared core, where it has only one: NORMAL 00,
      * DUPLICATE_ALTERNATE_KEY 02, END_OF_FILE 10, DUPLICATE_KEY 22, NOT_FOUND 23, NOT_OPEN 35 (the statuses
      * {@link FileCondition} names). INVALID_REQUEST depends on the statement and is answered by the file itself.
