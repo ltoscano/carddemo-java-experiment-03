@@ -1,6 +1,6 @@
 # Resolved Maven dependencies, per module: <module> group:artifact:type[:classifier]:version:scope.
 # Written by ./conformance/check.sh --write-lock; checked by rule lock-manifest.
-accounts com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+accounts com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 accounts com.github.docker-java:docker-java-api:jar:3.7.1:test
 accounts com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 accounts com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -36,8 +36,8 @@ accounts org.testcontainers:testcontainers-database-commons:jar:2.0.5:test
 accounts org.testcontainers:testcontainers-jdbc:jar:2.0.5:test
 accounts org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 accounts org.testcontainers:testcontainers:jar:2.0.5:test
-accounts tools.jackson.core:jackson-core:jar:3.1.8:test
-accounts tools.jackson.core:jackson-databind:jar:3.1.8:test
+accounts tools.jackson.core:jackson-core:jar:3.1.8:compile
+accounts tools.jackson.core:jackson-databind:jar:3.1.8:compile
 architecture-tests ch.qos.logback:logback-classic:jar:1.6.6:compile
 architecture-tests ch.qos.logback:logback-core:jar:1.6.6:compile
 architecture-tests com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
@@ -175,7 +175,7 @@ architecture-tests org.xmlunit:xmlunit-core:jar:2.14.0:test
 architecture-tests org.yaml:snakeyaml:jar:2.7:compile
 architecture-tests tools.jackson.core:jackson-core:jar:3.1.8:compile
 architecture-tests tools.jackson.core:jackson-databind:jar:3.1.8:compile
-authorizations com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+authorizations com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 authorizations com.github.docker-java:docker-java-api:jar:3.7.1:test
 authorizations com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 authorizations com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -211,11 +211,11 @@ authorizations org.testcontainers:testcontainers-database-commons:jar:2.0.5:test
 authorizations org.testcontainers:testcontainers-jdbc:jar:2.0.5:test
 authorizations org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 authorizations org.testcontainers:testcontainers:jar:2.0.5:test
-authorizations tools.jackson.core:jackson-core:jar:3.1.8:test
-authorizations tools.jackson.core:jackson-databind:jar:3.1.8:test
+authorizations tools.jackson.core:jackson-core:jar:3.1.8:compile
+authorizations tools.jackson.core:jackson-databind:jar:3.1.8:compile
 batch ch.qos.logback:logback-classic:jar:1.6.6:compile
 batch ch.qos.logback:logback-core:jar:1.6.6:compile
-batch com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+batch com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 batch com.github.docker-java:docker-java-api:jar:3.7.1:test
 batch com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 batch com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -299,7 +299,9 @@ batch org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 batch org.testcontainers:testcontainers:jar:2.0.5:test
 batch org.xmlunit:xmlunit-core:jar:2.14.0:test
 batch org.yaml:snakeyaml:jar:2.7:compile
-cards com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+batch tools.jackson.core:jackson-core:jar:3.1.8:compile
+batch tools.jackson.core:jackson-databind:jar:3.1.8:compile
+cards com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 cards com.github.docker-java:docker-java-api:jar:3.7.1:test
 cards com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 cards com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -335,9 +337,9 @@ cards org.testcontainers:testcontainers-database-commons:jar:2.0.5:test
 cards org.testcontainers:testcontainers-jdbc:jar:2.0.5:test
 cards org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 cards org.testcontainers:testcontainers:jar:2.0.5:test
-cards tools.jackson.core:jackson-core:jar:3.1.8:test
-cards tools.jackson.core:jackson-databind:jar:3.1.8:test
-export-import com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+cards tools.jackson.core:jackson-core:jar:3.1.8:compile
+cards tools.jackson.core:jackson-databind:jar:3.1.8:compile
+export-import com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 export-import com.github.docker-java:docker-java-api:jar:3.7.1:test
 export-import com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 export-import com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -373,8 +375,8 @@ export-import org.testcontainers:testcontainers-database-commons:jar:2.0.5:test
 export-import org.testcontainers:testcontainers-jdbc:jar:2.0.5:test
 export-import org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 export-import org.testcontainers:testcontainers:jar:2.0.5:test
-export-import tools.jackson.core:jackson-core:jar:3.1.8:test
-export-import tools.jackson.core:jackson-databind:jar:3.1.8:test
+export-import tools.jackson.core:jackson-core:jar:3.1.8:compile
+export-import tools.jackson.core:jackson-databind:jar:3.1.8:compile
 loader ch.qos.logback:logback-classic:jar:1.6.6:compile
 loader ch.qos.logback:logback-core:jar:1.6.6:compile
 loader com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
@@ -463,12 +465,15 @@ loader org.xmlunit:xmlunit-core:jar:2.14.0:test
 loader org.yaml:snakeyaml:jar:2.7:compile
 loader tools.jackson.core:jackson-core:jar:3.1.8:compile
 loader tools.jackson.core:jackson-databind:jar:3.1.8:compile
+no-shared-data com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 no-shared-data commons-logging:commons-logging:jar:1.4.0:compile
 no-shared-data org.jspecify:jspecify:jar:1.0.1:compile
 no-shared-data org.springframework:spring-beans:jar:7.1.0:compile
 no-shared-data org.springframework:spring-core:jar:7.1.0:compile
 no-shared-data org.springframework:spring-jdbc:jar:7.1.0:compile
 no-shared-data org.springframework:spring-tx:jar:7.1.0:compile
+no-shared-data tools.jackson.core:jackson-core:jar:3.1.8:compile
+no-shared-data tools.jackson.core:jackson-databind:jar:3.1.8:compile
 online ch.qos.logback:logback-classic:jar:1.6.6:compile
 online ch.qos.logback:logback-core:jar:1.6.6:compile
 online com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
@@ -691,7 +696,7 @@ parity-tests org.xmlunit:xmlunit-core:jar:2.14.0:test
 parity-tests org.yaml:snakeyaml:jar:2.7:compile
 parity-tests tools.jackson.core:jackson-core:jar:3.1.8:compile
 parity-tests tools.jackson.core:jackson-databind:jar:3.1.8:compile
-shared-core com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+shared-core com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 shared-core com.github.docker-java:docker-java-api:jar:3.7.1:test
 shared-core com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 shared-core com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -727,11 +732,11 @@ shared-core org.testcontainers:testcontainers-database-commons:jar:2.0.5:test
 shared-core org.testcontainers:testcontainers-jdbc:jar:2.0.5:test
 shared-core org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 shared-core org.testcontainers:testcontainers:jar:2.0.5:test
-shared-core tools.jackson.core:jackson-core:jar:3.1.8:test
-shared-core tools.jackson.core:jackson-databind:jar:3.1.8:test
+shared-core tools.jackson.core:jackson-core:jar:3.1.8:compile
+shared-core tools.jackson.core:jackson-databind:jar:3.1.8:compile
 transaction-types ch.qos.logback:logback-classic:jar:1.6.6:test
 transaction-types ch.qos.logback:logback-core:jar:1.6.6:test
-transaction-types com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+transaction-types com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 transaction-types com.github.docker-java:docker-java-api:jar:3.7.1:test
 transaction-types com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 transaction-types com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -801,9 +806,9 @@ transaction-types org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 transaction-types org.testcontainers:testcontainers:jar:2.0.5:test
 transaction-types org.xmlunit:xmlunit-core:jar:2.14.0:test
 transaction-types org.yaml:snakeyaml:jar:2.7:test
-transaction-types tools.jackson.core:jackson-core:jar:3.1.8:test
-transaction-types tools.jackson.core:jackson-databind:jar:3.1.8:test
-transactions com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+transaction-types tools.jackson.core:jackson-core:jar:3.1.8:compile
+transaction-types tools.jackson.core:jackson-databind:jar:3.1.8:compile
+transactions com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 transactions com.github.docker-java:docker-java-api:jar:3.7.1:test
 transactions com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 transactions com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -839,11 +844,11 @@ transactions org.testcontainers:testcontainers-database-commons:jar:2.0.5:test
 transactions org.testcontainers:testcontainers-jdbc:jar:2.0.5:test
 transactions org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 transactions org.testcontainers:testcontainers:jar:2.0.5:test
-transactions tools.jackson.core:jackson-core:jar:3.1.8:test
-transactions tools.jackson.core:jackson-databind:jar:3.1.8:test
+transactions tools.jackson.core:jackson-core:jar:3.1.8:compile
+transactions tools.jackson.core:jackson-databind:jar:3.1.8:compile
 users ch.qos.logback:logback-classic:jar:1.6.6:test
 users ch.qos.logback:logback-core:jar:1.6.6:test
-users com.fasterxml.jackson.core:jackson-annotations:jar:2.21:test
+users com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
 users com.github.docker-java:docker-java-api:jar:3.7.1:test
 users com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test
 users com.github.docker-java:docker-java-transport:jar:3.7.1:test
@@ -913,5 +918,5 @@ users org.testcontainers:testcontainers-postgresql:jar:2.0.5:test
 users org.testcontainers:testcontainers:jar:2.0.5:test
 users org.xmlunit:xmlunit-core:jar:2.14.0:test
 users org.yaml:snakeyaml:jar:2.7:test
-users tools.jackson.core:jackson-core:jar:3.1.8:test
-users tools.jackson.core:jackson-databind:jar:3.1.8:test
+users tools.jackson.core:jackson-core:jar:3.1.8:compile
+users tools.jackson.core:jackson-databind:jar:3.1.8:compile

@@ -14,6 +14,12 @@
       <groupId>org.springframework</groupId>
       <artifactId>spring-jdbc</artifactId>
     </dependency>
+    <!-- The table map read from tables.json (package file.table, TableMap, issue #176): the JSON reader the loader
+         already used, Jackson 3, version managed by the Spring Boot parent. -->
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
     <!-- Its integration tests run against the real database, migrated with the migrations of the loader (read from
          ../loader at test time: the shared module depends on no module of ours). -->
     <dependency>

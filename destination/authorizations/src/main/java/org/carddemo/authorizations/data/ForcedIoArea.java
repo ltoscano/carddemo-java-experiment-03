@@ -34,23 +34,58 @@ import org.carddemo.sharedcore.profile.CompilerProfile;
  *       alphanumeric fields spaces, numeric fields zero, FILLER spaces.</li>
  * </ul>
  * Both given: the whole area first, then the fields over it. Neither: no area, the program keeps what the database
- * gave. Other keys of the detail (the PCB fields, the qualification the program is expected to use: {@code where},
+ * gave. A field named FILLER is set when the copybook has one FILLER (CIPAUDTY: X(17), {@code cpy/CIPAUDTY.cpy:54}).
+ * Other keys of the detail (the PCB fields, the qualification the program is expected to use: {@code where},
  * {@code ACCNTID}, {@code PAUT9CTS}) are not read here. A form this class does not know is refused with
  * {@link IllegalArgumentException}, naming it: a scenario is never answered with a guess.
  *
  * <p>Written for the seven programs of the context that read DBPAUTP0, once, with the hook (pull request of unit
  * {@code authorizations-dli-responses}); a numeric value is read as the harness writes it ({@code "00000000001"},
  * {@code "-56.78"}; digits without a point, as many as the picture has, are the digits of the field).
+ *
+ * <p><b>The area of a forced LINK answer</b> (decision PS1R1; the rule is in
+ * {@link org.carddemo.sharedcore.online.Cics#link}). A forced NORMAL answer to {@code EXEC CICS LINK} is not performed:
+ * its {@code detail.commarea} names the fields of the caller's area that the called program would have set, and the
+ * caller sets them over the area it passed, then reads it back. {@link #linkArea} reads that object; a field that holds
+ * a segment of this database (COPAUS1C's {@code WS-FRAUD-AUTH-RECORD X(200)}, which holds PENDING-AUTH-DETAILS,
+ * {@code COPAUS1C.cbl:96, :244}) is given as an object of the fields of the segment's copybook and is set with
+ * {@link #overSegment}, the same reading as {@code fields} above, over the bytes the caller passed. Public for the
+ * programs of the context ({@code online}); it moves to the shared core only when a second context needs a nested
+ * detail (decision ADRR3).
  */
-final class ForcedIoArea {
+public final class ForcedIoArea {
 
     /** The key of the detail that holds the fields of the segment. */
     static final String FIELDS = "fields";
 
     private static final FieldCodec CODEC = new FieldCodec(CodePage.CP037, CompilerProfile.PROVISIONAL);
-    private static final String FILLER = "FILLER";
 
     private ForcedIoArea() {
+    }
+
+    /**
+     * {@code detail.commarea} of a forced LINK answer, by field of the caller's area: each value text, null, or an object
+     * ({@code {"hex": ...}}, or the fields of a segment for {@link #overSegment}). Empty when the detail names no area.
+     */
+    public static Map<String, Object> linkArea(Map<String, String> detail) {
+        String area = detail.get("commarea");
+        return area == null ? Map.of() : object(Json.parse(area), "commarea");
+    }
+
+    /**
+     * The fields of a segment's copybook stated in a detail ({@code fields} of a get call, a field of {@link #linkArea}
+     * that holds a segment), set over {@code passed}, the bytes of the area as the caller passed it: a new array; the
+     * fields not named keep their bytes. Refused when {@code passed} is not as long as the segment.
+     */
+    public static byte[] overSegment(Segment segment, Object fields, byte[] passed) {
+        if (passed.length != segment.length()) {
+            throw new IllegalArgumentException(segment.ioArea() + " has " + segment.length() + " bytes, the area passed " + passed.length);
+        }
+        byte[] area = passed.clone();
+        for (Map.Entry<String, Object> f : object(fields, segment.ioArea()).entrySet()) {
+            set(segment, area, f.getKey(), f.getValue());
+        }
+        return area;
     }
 
     /** The area the detail states for a get of {@code segment}, over {@code got} (the database's answer); empty when it states none. */
@@ -126,10 +161,8 @@ final class ForcedIoArea {
         System.arraycopy(bytes, 0, area, offset, length);
     }
 
+    /** The element of that name: one only (a FILLER when the copybook has one). */
     private static Optional<Element> element(Segment segment, String name) {
-        if (name.equals(FILLER)) {
-            return Optional.empty();
-        }
         List<Element> found = segment.table().layout().elements().stream().filter(e -> e.name().equals(name)).toList();
         return found.size() == 1 ? Optional.of(found.get(0)) : Optional.empty();
     }

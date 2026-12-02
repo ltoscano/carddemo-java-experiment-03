@@ -10,8 +10,10 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import org.carddemo.loader.TableMap.Column;
-import org.carddemo.loader.TableMap.Table;
+import org.carddemo.sharedcore.file.table.TableMap;
+import org.carddemo.sharedcore.file.table.TableMap.Column;
+import org.carddemo.sharedcore.file.table.TableMap.Table;
+import org.carddemo.sharedcore.file.table.TableRecords;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -101,11 +103,11 @@ class ImsRoundTripIT {
     @Test
     void the_commands_load_then_unload_the_database(@TempDir Path tmp) throws Exception {
         Path file = tmp.resolve("DBPAUTP0.unload");
-        LoaderApplication.run(new DefaultApplicationArguments("load"), new KeyedFileLoader(jdbc), TableMap.fromResource(),
+        LoaderApplication.run(new DefaultApplicationArguments("load"), new TableRecords(jdbc), TableMap.fromResource(),
                 new Db2InsertCards(jdbc), ims);
-        LoaderApplication.run(new DefaultApplicationArguments("load"), new KeyedFileLoader(jdbc), TableMap.fromResource(),
+        LoaderApplication.run(new DefaultApplicationArguments("load"), new TableRecords(jdbc), TableMap.fromResource(),
                 new Db2InsertCards(jdbc), ims); // a second load leaves the database as it is
-        LoaderApplication.run(new DefaultApplicationArguments("unload", "DBPAUTP0", file.toString()), new KeyedFileLoader(jdbc),
+        LoaderApplication.run(new DefaultApplicationArguments("unload", "DBPAUTP0", file.toString()), new TableRecords(jdbc),
                 TableMap.fromResource(), new Db2InsertCards(jdbc), ims);
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM authorizations.pautsum0", Long.class)).isEqualTo(22);
