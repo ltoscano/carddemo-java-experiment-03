@@ -1,4 +1,4 @@
-package org.carddemo.transactions.programs;
+package org.carddemo.sharedcore.subprogram;
 
 import java.time.LocalDate;
 import java.time.YearMonth;

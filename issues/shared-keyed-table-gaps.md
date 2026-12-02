@@ -1,6 +1,6 @@
 # shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
 
-*Unit `shared-keyed-table-gaps` · context `shared-core` · module `destination/shared-core` · stage 0, place 8 in its context*
+*Unit `shared-keyed-table-gaps` · context `shared-core` · module `destination/shared-core` · stage 0, place 9 in its context*
 
 ## What to do
 

@@ -79,5 +79,6 @@
  "authorizations-dli-command-statuses": 136,
  "shared-functions-mq-reasons": 141,
  "online-broker-failure": 154,
- "shared-date-routines": 160
+ "shared-date-routines": 160,
+ "shared-indexed-open-output": 166
 }
