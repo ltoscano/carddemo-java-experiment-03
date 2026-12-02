@@ -18,7 +18,6 @@ import org.carddemo.sharedcore.batch.RecordLayout;
 import org.carddemo.sharedcore.batch.SequentialFile;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.codec.FieldType;
-import org.carddemo.sharedcore.codec.Functions;
 import org.carddemo.sharedcore.codec.NumericDisplay;
 import org.carddemo.sharedcore.codec.Store;
 import org.carddemo.sharedcore.codec.StringStatement;
@@ -459,7 +458,7 @@ public final class CBACT04C implements BatchProgram {
             String tranDesc = StringStatement.string()
                     .delimitedBySize("Int. for a/c ", NumericDisplay.unsigned(acctId, 11))
                     .into(field(TRAN_DESC));
-            String timestamp = db2FormatTimestampZ();
+            String timestamp = BatchParagraphs.db2FormatTimestamp(step);   // PERFORM Z-GET-DB2-FORMAT-TIMESTAMP
 
             Map<String, Object> values = new LinkedHashMap<>();
             values.put("TRAN-ID", tranId);
@@ -531,22 +530,6 @@ public final class CBACT04C implements BatchProgram {
             applResult = 8;
             tranfileStatus = transactFile.close();
             openOutcome(tranfileStatus, "ERROR CLOSING TRANSACTION FILE");
-        }
-
-        /**
-         * Z-GET-DB2-FORMAT-TIMESTAMP, {@code CBACT04C.cbl:613-626}: FUNCTION CURRENT-DATE into COBOL-TS, then
-         * DB2-FORMAT-TS {@code YYYY-MM-DD-HH.MM.SS.HH0000} (DB2-MIL the hundredths, DB2-REST '0000').
-         */
-        private String db2FormatTimestampZ() {
-            String cobolTs = Functions.currentDate(step.clock());
-            String cobYyyy = cobolTs.substring(0, 4);
-            String cobMm = cobolTs.substring(4, 6);
-            String cobDd = cobolTs.substring(6, 8);
-            String cobHh = cobolTs.substring(8, 10);
-            String cobMin = cobolTs.substring(10, 12);
-            String cobSs = cobolTs.substring(12, 14);
-            String cobMil = cobolTs.substring(14, 16);
-            return cobYyyy + "-" + cobMm + "-" + cobDd + "-" + cobHh + "." + cobMin + "." + cobSs + "." + cobMil + "0000";
         }
 
         /** 9999-ABEND-PROGRAM, {@code CBACT04C.cbl:628-632}. */
