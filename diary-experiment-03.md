@@ -2542,3 +2542,14 @@ Answers recorded as given, with their limits:
   allow-list lines (rule `spring-boot`).
 - For the paper: of the 44 programs none was left untranslated and no stop was a translation an agent could
   not write; every stop was the judge (scenarios, harness), a missing shared part, or a protected file.
+
+### The checks of the method PR never started: three hours lost waiting (2 Dec, 20:40Z)
+
+- PR #185 (EER1) was opened at 17:12Z and no run of `checks` ever started for it: zero check runs on its
+  commit, GitHub status all green, the last run of the repository the one on `main` at 16:42Z. The event was
+  lost on GitHub's side (the first PR opened after the repository became public; cause not known).
+- My wait looked only for a `pass` or `fail` line of `tests-conformance-parity`, so a check that never starts
+  kept it waiting for ever: about 3 h 20 min of calendar time with nothing running, seen only when the user
+  asked where we were. Closing and reopening the PR at 20:33Z started the run.
+- Owed to the method: a wait on a check must also end when no run exists for the commit after a few minutes,
+  and say so. Lost time, to be counted as such in the paper.
