@@ -2140,3 +2140,87 @@ Answers recorded as given, with their limits:
   (the rows are the agent's, whole), but the commit says M78 and carries more. "By name" is not enough for the two
   files every session writes; before adding one of them I now look at `git diff` of it and wait if it holds
   someone else's lines.
+
+### COTRN00C merged; wave 8 opened (2 Dec, 01:05 local)
+
+- The review of #127 (agent outside the loop, `review-unit`) read all 684 lines of `Cotrn00c.java` against the
+  source, merged it (`b939d19`) and closed #37: **20 of 44 programs**. It wrote the agent's choices as TL1 to TL10
+  and found one divergence nobody had stated (TLR3): the date of the low-values record of TRANSACT, where a MOVE
+  from an alphanumeric item to a PIC 9 field gives digits in the reference image (a probe it ran with GnuCOBOL,
+  kept as `issues/reviews/prog-COTRN00C.probe.cbl`) and raw bytes in the translation; no scenario lists that
+  record. Owed: a change of the shared core with a test from the reference image, then a scenario. Also noted:
+  line numbers in the comments of the translation off by up to 14, and the two-line helper `empty(field)` copied
+  for the eighth time (TVR2).
+- Two crossings in the shared working copy, both reported by that agent: the commit of `next-wave` swept its
+  uncommitted rows (as mine had swept `next-wave`'s an hour before), and the marks of its clock
+  (`.metrics/review-unit-37.progress.log`) hold phases it says it did not write, so its metrics file (306 s) is
+  not reliable. Cause not found. The agents' work is in clones; the records are not, and that is where sessions
+  collide. For the paper: a real cost of running several sessions on one copy, seen three times in one night.
+- Wave 8 (run `wf_c23b15d6-c03`) opened five units: two shared ones cut by `next-wave` from what the reviews owed
+  (#128 `authorizations-dli-responses`, PDR1; #120 `shared-string-statement`, UUR2), #23 CBSTM03B released after
+  SBR1, #32 CBTRN01C, #41 CBIMPORT. 76 units in the plan now.
+- #128 stopped within minutes, before writing code, on the clause its own issue gave it ("if a runnable scenario
+  contradicts this rule, stop"): twelve runnable scenarios of COPAUS0C and COPAUS1C give the segment a forced get
+  returns only as the `detail` of the forced answer, with an empty database, while the rule taken from DBUNLDGS
+  (DB3, DB4) does not apply a forced area. Left to the review of the loop, which is made to decide a stop; my
+  reading, if it asks: the forced area should be returned, as for a forced MQGET and a forced RECEIVE.
+
+### The harness learns the hierarchical store; what that uncovered (2 Dec, about 01:45 local)
+
+- The agent of M78 ended after 37 minutes of measured work (51 minutes with the wait for the checks): pull
+  request #132, full run green, merged by this session (HR1; the diff was skimmed, not read line by line, and the
+  log says so). `ScenarioSegments` writes and reads segments through the module's own data access. Scenarios of
+  the authorizations module that cannot be set up: 102 before, 56 after; CBPAUP0C from 23 to 0 of 26. The 46 that
+  became runnable are green against the stand-in; the two of DBUNLDGS pass against the translation. Decisions H1
+  to H9 copied into the log.
+- **Second finding of the night on what judges the agents** (HR2): the harness never compared `output_contains`
+  items written as objects (`{text, length}`) nor the call records of `then.messages`. 66 scenarios use the object
+  form, among them those of CODATE01, COUSR00C and DBUNLDGS, all translated and all "green". A second agent was
+  launched for it (clone `.agents/method-harness-output`), told that scenarios of translated programs may go red
+  and that it touches neither program nor scenario: it reports who is wrong.
+- **Third consequence**: now that the eight scenarios of CBPAUP0C can be set up, three of them would run without
+  end against a faithful translation. The hold on #53 stays (HR1 overturns point (a) of AUR3, an hour after it was
+  written). Codex was asked to rewrite the eight under the two rules of the council
+  (`council-aur2/rewrite-prompt.md`): U1041 with backout for the three deletes; for runs that never end,
+  `exit: does-not-return` and a `given.platform` sentence, so that the harness lists them as impossible to set up
+  until a bounded run exists. Running.
+- For the paper: three defects of the judge in one night (record defaults stated in prose, a store the harness
+  did not know, stated output not compared), each found by an agent that stopped or reported instead of going
+  round it, none by the checks themselves.
+
+### Wave 8 closed, wave 9 launched (2 Dec, 01:50 local)
+
+- Wave 8 (run `wf_c23b15d6-c03`, asked for three waves, stopped after one): 81 minutes, 13 agents, about 32.2 USD
+  (50.36 USD for the session since its launch, less the three agents this session started outside the loop: the
+  review of #127 3.83, the harness for the hierarchical store 8.66, the output comparison 5.68 so far). Five units:
+  merged #120 `shared-string-statement` (twelve STRING statements of seven programs moved to one class, expected
+  values from a COBOL program run in the reference image), #23 CBSTM03B (resumed on the unit of wave 7: the
+  pattern stop, shared unit, resume worked end to end), #32 CBTRN01C. **22 of 44 programs.**
+- #128 `authorizations-dli-responses`: stopped in three minutes on the clause of its issue, the review amended
+  the rule (ADRR1: a forced get returns the area its `detail` states, over the segment returned or an initialized
+  one) and released it: `ready`, resumes in wave 9.
+- #41 CBIMPORT stopped at 21 of 24: **fourth defect of the judge tonight** (CBIR1): the harness ignores an expected
+  DELETE on a sequential file, so a scenario can pass only if OPEN OUTPUT does not empty the file. The loop stopped
+  there, as it must (a change of the method is owed). To be made by this session with the pull request of the
+  eight scenarios, which already touches the harness.
+- Seen by two agents: with five agents building at once, a test of the authorizations module failed locally on a
+  timeout connecting to Postgres; the full run on GitHub passed. The machine is at its limit with six.
+- Measures attached with `tools/attach_wave.py`: 8 files, 20.46 USD.
+- Wave 9 launched on M77, same arguments. Docker's disk 63%.
+- 01:05Z to 01:20Z, two `method` pull requests by this session, each in a clone of its own:
+  - #133 (CBIR2): the harness honours an expected DELETE on a sequential file; proof added; with CBIMPORT on top
+    22 passed, 0 failed, as the review predicted.
+  - #134 (AUR4): the eight scenarios of CBPAUP0C rewritten by Codex under the two rules of the council. The first
+    full run found a defect of the stand-in used by the proofs (it always abended with 999, the scenarios now state
+    U1041): corrected, second full run green. Four scenarios describe runs that never end and are listed as
+    impossible to set up, with the reason; a bounded run is owed.
+- Two full runs of 13 minutes each were made locally for #134 while wave 9 was opening: the machine held.
+- 01:25Z, **the same mistake a second time**: my commit of AUR4 and CBIR2 added `decision-log.md` while the agent
+  of `next-wave` had four rows of its own in it (NW9-1 to NW9-4); they went into my commit. I had printed the
+  diff and not read it. Decision M79: this session now writes diary and log in a clone of its own
+  (`.agents/orchestration`) and commits nothing in the shared copy. For the paper: a rule that depends on someone
+  remembering fails under load, also when the someone is the orchestrator; the fix is a place, not a promise.
+- Wave 9 opened by `next-wave` (NW9-1 to NW9-4): six units: #128 resumed, a new shared unit `shared-batch-helpers`
+  (the small helpers the reviews of wave 8 found copied), COBTUPDT, COTRTUPC (1,702 lines, the first of the large
+  ones), COACCT01, CBSTM03A. It also cut `authorizations-dli-command-statuses` (the U1041 rule, AUR3 b) and made
+  CBPAUP0C and three online programs depend on it, so dropping the hold on #53 is harmless: the dependency holds it.

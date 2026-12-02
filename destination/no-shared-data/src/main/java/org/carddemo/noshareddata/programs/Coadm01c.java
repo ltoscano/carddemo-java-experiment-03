@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.carddemo.sharedcore.codec.FieldType;
+import org.carddemo.sharedcore.codec.StringStatement;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.online.CardDemoCommarea;
 import org.carddemo.sharedcore.online.CcdaCommonMessages;
@@ -183,7 +184,7 @@ public final class Coadm01c implements OnlineProgram {
                 coadm1a.setAttribute("ERRMSG", SymbolicMap.Attribute.C, Dfhbmsca.DFHGREEN);
                 // STRING 'This option ' 'is not installed ...' DELIMITED BY SIZE INTO WS-MESSAGE
                 // (the option name between them is commented out in the source, COADM01C.cbl:153-154)
-                wsMessage = Text.move("This option " + "is not installed ...", 80);
+                wsMessage = StringStatement.string().delimitedBySize("This option ", "is not installed ...").into(wsMessage);
                 sendMenuScreen();
             }
         }
@@ -280,7 +281,7 @@ public final class Coadm01c implements OnlineProgram {
                 AdminOpt opt = CDEMO_ADMIN_OPT.get(wsIdx - 1);
                 wsAdminOptTxt = Text.spaces(40);
                 // STRING CDEMO-ADMIN-OPT-NUM '. ' CDEMO-ADMIN-OPT-NAME DELIMITED BY SIZE INTO WS-ADMIN-OPT-TXT
-                wsAdminOptTxt = Text.move(opt.num() + ". " + opt.name(), 40);
+                wsAdminOptTxt = StringStatement.string().delimitedBySize(opt.num(), ". ", opt.name()).into(wsAdminOptTxt);
                 // EVALUATE WS-IDX WHEN 1 ... WHEN 10: OPTN001O to OPTN010O; WHEN OTHER CONTINUE
                 if (wsIdx <= 10) {
                     coadm1a.move(String.format("OPTN%03d", wsIdx), wsAdminOptTxt);
@@ -293,7 +294,7 @@ public final class Coadm01c implements OnlineProgram {
             wsMessage = Text.spaces(80);
             coadm1a.setAttribute("ERRMSG", SymbolicMap.Attribute.C, Dfhbmsca.DFHGREEN);
             // STRING 'This option ' 'is not installed ...' DELIMITED BY SIZE INTO WS-MESSAGE (name commented out, :274-275)
-            wsMessage = Text.move("This option " + "is not installed ...", 80);
+            wsMessage = StringStatement.string().delimitedBySize("This option ", "is not installed ...").into(wsMessage);
             sendMenuScreen();
             // EXEC CICS RETURN TRANSID (WS-TRANID) COMMAREA (CARDDEMO-COMMAREA)
             returnTransid();

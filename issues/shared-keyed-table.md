@@ -1,6 +1,6 @@
 # shared core: one keyed file on a table, for every context
 
-*Unit `shared-keyed-table` · context `shared-core` · module `destination/shared-core` · stage 0, place 3 in its context*
+*Unit `shared-keyed-table` · context `shared-core` · module `destination/shared-core` · stage 0, place 4 in its context*
 
 ## What to do
 

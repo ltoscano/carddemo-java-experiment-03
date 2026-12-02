@@ -22,6 +22,7 @@ import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.uow.TaskUnitOfWork;
 import org.carddemo.paritytests.ScenarioData.KeyedTable;
 import org.carddemo.paritytests.ScenarioData.Place;
+import org.carddemo.paritytests.ScenarioData.Segments;
 import org.carddemo.paritytests.ScenarioData.SeqFile;
 import org.carddemo.paritytests.ScenarioData.SetUpException;
 import org.carddemo.paritytests.ScenarioData.SqlTable;
@@ -54,7 +55,8 @@ final class ScenarioHarness {
     /**
      * The keys of a data row the harness reads: those of the format, and two the other model added that have one exact
      * meaning (PC6): {@code dataset}, accepted when it is the dataset of the store named (or an alternate index path
-     * over it), and {@code records}, the records of a sequential file in order ({@code []}: present and empty).
+     * over it), and {@code records}, the records of a sequential file in order ({@code []}: present and empty). A row
+     * of the hierarchical database reads two more, {@code segment} and {@code parent} ({@link ScenarioSegments#ROW}).
      */
     static final Set<String> ROW = Set.of("store", "key", "fields", "absent", "dataset", "records");
 
@@ -136,18 +138,22 @@ final class ScenarioHarness {
         if (s.batch() && files.isEmpty()) {
             why.add(s.program() + " is not in references/plan.json: its files are not known");
         }
+        List<JsonNode> segmentRows = new ArrayList<>();
+        boolean segmentRowsRead = true;
         for (JsonNode row : Json.items(s.given().get("data"))) {
-            Json.fields(row).keySet().stream().filter(k -> !ROW.contains(k)).sorted().forEach(k -> why.add("given.data[]." + k + " (outside the format)"));
+            Object p = ScenarioData.place(Json.text(row.get("store")), s.program(), files);
+            Json.fields(row).keySet().stream().filter(k -> !ROW.contains(k) && !(p instanceof Segments && ScenarioSegments.ROW.contains(k))).sorted()
+                    .forEach(k -> why.add("given.data[]." + k + " (outside the format)"));
             if (row.path("key").isNull() && !row.path("absent").asBoolean(false) && row.path("fields").isEmpty() && !row.has("records")) {
                 why.add("given.data[] of " + Json.text(row.get("store")) + " gives neither a key nor fields");
             }
-            Object p = ScenarioData.place(Json.text(row.get("store")), s.program(), files);
             String ds = Json.value(row.get("dataset"));
             if (ds != null && p instanceof ScenarioData.Place pl) {
                 String entity = switch (pl) {
                     case KeyedTable t -> t.store().entity();
                     case SeqFile f -> f.store().entity();
                     case SqlTable q -> q.store().entity();
+                    case Segments g -> g.store().entity();
                 };
                 if (!ds.equals(entity) && !ds.startsWith(entity.replaceFirst("\\.KSDS$", "") + ".AIX")) {
                     why.add("given.data[] of " + Json.text(row.get("store")) + ": dataset " + ds + " is not the dataset of that store (" + entity + ")");
@@ -163,14 +169,41 @@ final class ScenarioHarness {
                 why.add("given: " + r);
             } else {
                 unknownFields("given", p, row, why);
+                if (p instanceof Segments) {
+                    try {
+                        ScenarioSegments.of(row, s.program(), true);
+                        segmentRows.add(row);
+                    } catch (SetUpException e) {
+                        why.add("given: " + e.getMessage());
+                        segmentRowsRead = false;
+                    }
+                }
                 if (p instanceof SeqFile f) {
                     Json.items(row.get("records")).forEach(r -> Json.fields(r).keySet().stream().filter(x -> f.layout().field(x).isEmpty())
                             .forEach(x -> why.add("given: field " + x + " is not in layout " + f.layout().name() + " of " + Json.text(row.get("store")))));
                 }
             }
         }
+        if (segmentRowsRead && !segmentRows.isEmpty()) {
+            try {
+                ScenarioSegments.given(s, segmentRows);
+            } catch (SetUpException e) {
+                why.add("given: " + e.getMessage());
+            }
+        }
+        List<JsonNode> segmentChanges = new ArrayList<>();
+        boolean segmentChangesRead = true;
         for (JsonNode ch : Json.items(s.then().get("data_changes"))) {
             Object p = ScenarioData.place(Json.text(ch.get("store")), s.program(), files);
+            if (p instanceof Segments) {
+                try {
+                    ScenarioSegments.of(ch, s.program(), false);
+                    segmentChanges.add(ch);
+                } catch (SetUpException e) {
+                    why.add("then: " + e.getMessage());
+                    segmentChangesRead = false;
+                }
+            }
             if (p instanceof KeyedTable && ch.has("key") && ch.get("key").isContainer()) {
                 why.add("then.data_changes[] of " + Json.text(ch.get("store")) + ": the key of a keyed file is not a value");
             }
@@ -178,6 +211,13 @@ final class ScenarioHarness {
                 why.add("then: " + r);
             } else {
                 unknownFields("then", p, ch, why);
+            }
+        }
+        if (segmentRowsRead && segmentChangesRead && !segmentChanges.isEmpty()) {
+            try {
+                ScenarioSegments.expected(s, segmentRows, segmentChanges);
+            } catch (SetUpException e) {
+                why.add("then: " + e.getMessage());
             }
         }
         JsonNode w = s.when();
@@ -233,9 +273,14 @@ final class ScenarioHarness {
         Map<String, Place> places = new LinkedHashMap<>();
         Map<KeyedTable, List<byte[]>> tableRows = new LinkedHashMap<>();
         Map<String, List<byte[]>> fileRows = new LinkedHashMap<>();
+        List<JsonNode> segmentRows = new ArrayList<>();
         for (JsonNode row : Json.items(s.given().get("data"))) {
             Place p = (Place) ScenarioData.place(Json.text(row.get("store")), s.program(), files);
             places.put(Json.text(row.get("store")), p);
+            if (p instanceof Segments) {
+                segmentRows.add(row);
+                continue;
+            }
             if (row.path("absent").asBoolean(false)) {
                 if (before != null && p instanceof KeyedTable t && Json.value(row.get("key")) != null) {
                     ScenarioData.remove(t, Json.value(row.get("key")));
@@ -261,6 +306,7 @@ final class ScenarioHarness {
                         ScenarioData.insert(q, ScenarioData.withKey(q, row.get("key"), fields));
                     }
                 }
+                case Segments g -> throw new IllegalStateException("set up below");
             }
         }
         if (before == null) {
@@ -268,6 +314,7 @@ final class ScenarioHarness {
         } else {
             tableRows.forEach(ScenarioData::replace);
         }
+        ScenarioSegments.setUp(s, segmentRows, before != null);
         Clock clock = clock(Json.text(s.given().get("clock")));
         List<String> log = new ArrayList<>();
         Platform platform = new ScenarioPlatform();
@@ -892,6 +939,7 @@ final class ScenarioHarness {
                         d.add(store + ": " + op + " expected with " + keyed + ", rows " + rows);
                     }
                 }
+                case Segments g -> ScenarioSegments.compare(ch, store, s.program(), d);
             }
         }
     }

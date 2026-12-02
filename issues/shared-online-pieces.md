@@ -1,6 +1,6 @@
 # shared core: what every online program needs (COMMAREA, RESP, symbolic map, region)
 
-*Unit `shared-online-pieces` · context `shared-core` · module `destination/shared-core` · stage 0, place 8 in its context*
+*Unit `shared-online-pieces` · context `shared-core` · module `destination/shared-core` · stage 0, place 9 in its context*
 
 ## What to do
 
