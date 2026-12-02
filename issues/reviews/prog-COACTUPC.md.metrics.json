@@ -2,59 +2,48 @@
  "step": "review-unit-28",
  "output": "issues/reviews/prog-COACTUPC.md",
  "duration": {
-  "started_at": "2026-12-02T08:26:51+00:00",
-  "finished_at": "2026-12-02T08:29:13+00:00",
-  "seconds": 142.3
+  "started_at": "2026-12-02T11:28:55+00:00",
+  "finished_at": "2026-12-02T11:32:03+00:00",
+  "seconds": 188.6
  },
  "phases": [
   {
    "phase": "1/5 mechanical",
-   "started_at": "2026-12-02T08:26:55+00:00",
-   "seconds": 10.0
+   "started_at": "2026-12-02T11:28:57+00:00",
+   "seconds": 147.0
   },
   {
-   "phase": "4/5 stop after translating",
-   "started_at": "2026-12-02T08:27:05+00:00",
-   "seconds": 128.0
+   "phase": "2/5 read; conformance reproduced",
+   "started_at": "2026-12-02T11:31:24+00:00",
+   "seconds": 0.0,
+   "duration_unreliable": true
+  },
+  {
+   "phase": "3/5 not merged: sent back",
+   "started_at": "2026-12-02T11:31:24+00:00",
+   "seconds": 39.0
+  },
+  {
+   "phase": "4/5 stop handling",
+   "started_at": "2026-12-02T11:32:03+00:00",
+   "seconds": 0.0,
+   "skipped": "no stop: pull request sent back"
   },
   {
    "phase": "5/5 report",
-   "started_at": "2026-12-02T08:29:13+00:00",
-   "seconds": 0.3,
+   "started_at": "2026-12-02T11:32:03+00:00",
+   "seconds": 0.6,
    "duration_unreliable": true
   }
  ],
  "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
- "models": {
-  "claude-opus-5-5": {
-   "tokens": {
-    "requests": 30,
-    "input": 62,
-    "output": 14821,
-    "cache_read": 2423767,
-    "cache_write_5m": 104099,
-    "cache_write_1h": 0
-   },
-   "by_scope": {
-    "agent": {
-     "requests": 30,
-     "input": 62,
-     "output": 14821,
-     "cache_read": 2423767,
-     "cache_write_5m": 104099,
-     "cache_write_1h": 0
-    }
-   },
-   "cost_usd": 1.3019,
-   "cache_write_price_assumed": true
-  }
- },
- "tokens_not_measured": null,
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
  "external_agents": [],
  "cost": {
   "currency": "USD",
-  "total_priced": 1.3019,
-  "complete": true,
+  "total_priced": null,
+  "complete": false,
   "not_priced": [],
   "pricing_checked_on": "2026-11-03"
  },
@@ -62,16 +51,6 @@
   "wall-clock duration includes the time spent waiting for the user",
   "tokens spent after the finish command (the closing message) are not counted",
   "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
-  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)",
-  "tokens are those of the whole transcript of the agent (attached after the run), not only those between start and finish; the duration is the one between start and finish"
- ],
- "tokens_from": {
-  "transcripts": [
-   "agent-a4121f2f4daf0f21b.jsonl"
-  ],
-  "whole_agent": true,
-  "first_at": "2026-12-02T08:26:47+00:00",
-  "last_at": "2026-12-02T08:29:22+00:00",
-  "seconds": 155.5
- }
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
 }

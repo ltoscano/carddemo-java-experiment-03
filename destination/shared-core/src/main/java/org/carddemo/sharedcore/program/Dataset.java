@@ -11,8 +11,10 @@ import java.nio.file.Path;
  * records, or variable-length records each preceded by its RDW, as z/OS writes them (decision P5). A generation
  * data group is resolved to one generation before the step, by whoever launches it. A dataset may be <em>not allocated</em>, as a DD whose dataset does not exist: an OPEN INPUT or I-O
  * of it answers {@link org.carddemo.sharedcore.file.FileCondition#NOT_OPEN} (FILE STATUS 35), and an OPEN OUTPUT
- * allocates it ({@link #allocate}). The program opens and reads the dataset through the file adapters of the shared
- * core; this class only says where it is and whether it exists.
+ * allocates it ({@link #allocate}). An OPEN OUTPUT also empties the dataset, allocated or not: the file adapter does
+ * it, not this class ({@code SequentialFile} recreates the file; {@code IndexedFile} removes every record of the
+ * table before it allocates it, decision T2R2). The program opens and reads the dataset through the file adapters of
+ * the shared core; this class only says where it is and whether it exists.
  */
 public final class Dataset {
 
@@ -70,7 +72,12 @@ public final class Dataset {
         return kind == Kind.FILE ? Files.exists(file) : tableAllocated;
     }
 
-    /** OPEN OUTPUT of a dataset that does not exist creates it, empty. Allocating an allocated dataset changes nothing. */
+    /**
+     * Marks the dataset as existing, at OPEN OUTPUT: a file that does not exist is created, empty; a table is only
+     * marked allocated, and its rows are not touched here (the records of a table are removed by {@code IndexedFile}'s
+     * OPEN OUTPUT before it calls this, decision T2R2, which overturns BF12). Allocating an allocated dataset changes
+     * nothing.
+     */
     public void allocate() {
         if (kind == Kind.TABLE) {
             tableAllocated = true;

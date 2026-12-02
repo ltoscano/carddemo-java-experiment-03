@@ -179,6 +179,87 @@ class IndexedFileTest {
     }
 
     /**
+     * Decision T2R2 (BF12 overturned): OPEN OUTPUT of an indexed file removes every record of its table. CBTRN02C opens
+     * the INDEXED TRANFILE OUTPUT ({@code legacy/app/cbl/CBTRN02C.cbl:34-38, 254-256}) after {@code TRANFILE.jcl} STEP15
+     * loaded the INIT record into it, and the recordings show the file holding only what the program wrote (T2R1:
+     * {@code references/cases/CBTRN02C/posttran-step15}). So after OPEN OUTPUT ('00') and CLOSE, an OPEN INPUT reads
+     * '10' at once, as on an empty file (decision K6).
+     */
+    @Test
+    void open_output_empties_the_table_of_every_record() {
+        IndexedFile<String, Rec> f = file(AccessMode.SEQUENTIAL);
+
+        assertThat(f.open(OpenMode.OUTPUT)).isEqualTo("00");
+        assertThat(table.peek("AAAA")).isEmpty();
+        assertThat(table.peek("BBBB")).isEmpty();
+        assertThat(table.peek("CCCC")).isEmpty();
+        assertThat(f.close()).isEqualTo("00");
+        assertThat(f.open(OpenMode.INPUT)).isEqualTo("00");
+        assertThat(f.read()).isEqualTo("10");
+        assertThat(f.recordRead()).isEmpty();
+    }
+
+    /**
+     * T2R2: what the program writes after OPEN OUTPUT is all the file holds (posttran-step15: TRANFILE holds only the 262
+     * records CBTRN02C wrote, the INIT record gone). In RANDOM access, as CBTRN02C declares TRANFILE ({@code
+     * CBTRN02C.cbl:36}); a key that was in the table before is no longer a duplicate ('00', not '22').
+     */
+    @Test
+    void open_output_empties_then_holds_only_what_is_written() {
+        IndexedFile<String, Rec> f = file(AccessMode.RANDOM);
+
+        assertThat(f.open(OpenMode.OUTPUT)).isEqualTo("00");
+        assertThat(f.write(new Rec("DDDD", "000004"))).isEqualTo("00");
+        assertThat(f.write(new Rec("AAAA", "000009"))).isEqualTo("00");
+        assertThat(f.close()).isEqualTo("00");
+
+        IndexedFile<String, Rec> g = file(AccessMode.SEQUENTIAL);
+        assertThat(g.open(OpenMode.INPUT)).isEqualTo("00");
+        assertThat(g.read()).isEqualTo("00");
+        assertThat(g.recordRead()).contains(new Rec("AAAA", "000009"));
+        assertThat(g.read()).isEqualTo("00");
+        assertThat(g.recordRead()).contains(new Rec("DDDD", "000004"));
+        assertThat(g.read()).isEqualTo("10");
+    }
+
+    /**
+     * The emptying is part of performing the OPEN (issue #166, decision PC1): an OPEN OUTPUT forced to a failure is not
+     * performed and leaves every record; one forced to success is performed with its effects and empties the table.
+     */
+    @Test
+    void open_output_empties_nothing_when_forced_to_fail_and_empties_when_forced_to_succeed() {
+        steps.force("OPEN", "KSFILE", "93");
+        JobStep step = steps.step();
+        IndexedFile<String, Rec> f = IndexedFile.of(step, table, AccessMode.SEQUENTIAL, Rec::key);
+
+        assertThat(f.open(OpenMode.OUTPUT)).isEqualTo("93");
+        assertThat(f.isOpen()).isFalse();
+        assertThat(table.peek("AAAA")).contains(new Rec("AAAA", "000001"));
+        assertThat(table.peek("BBBB")).contains(new Rec("BBBB", "000002"));
+        assertThat(table.peek("CCCC")).contains(new Rec("CCCC", "000003"));
+
+        steps.force("OPEN", "KSFILE", "00");
+        assertThat(f.open(OpenMode.OUTPUT)).isEqualTo("00");
+        assertThat(table.peek("AAAA")).isEmpty();
+        assertThat(table.peek("BBBB")).isEmpty();
+        assertThat(table.peek("CCCC")).isEmpty();
+    }
+
+    /** "PS OPEN WHEN OPEN 41": an OPEN OUTPUT of a file already open is not performed, and leaves every record. */
+    @Test
+    void open_output_empties_nothing_on_a_file_already_open() {
+        IndexedFile<String, Rec> f = file(AccessMode.SEQUENTIAL);
+
+        assertThat(f.open(OpenMode.INPUT)).isEqualTo("00");
+        assertThat(f.open(OpenMode.OUTPUT)).isEqualTo("41");
+        assertThat(table.peek("AAAA")).contains(new Rec("AAAA", "000001"));
+        assertThat(table.peek("BBBB")).contains(new Rec("BBBB", "000002"));
+        assertThat(table.peek("CCCC")).contains(new Rec("CCCC", "000003"));
+        assertThat(f.read()).isEqualTo("00");
+        assertThat(f.recordRead()).contains(new Rec("AAAA", "000001"));
+    }
+
+    /**
      * Decision PC1: a forced failure is the status and is not performed (CBACT02CTest forces OPEN 93 and READ 46); a
      * forced success is performed with its effects: OPEN forced 00 opens a dataset that is not there, READ forced 00
      * returns the record and moves on.

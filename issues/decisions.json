@@ -1175,13 +1175,5 @@
    "for": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)"
   }
  ],
- "hold": [
-  {
-   "units": [
-    "prog-COPAUS0C",
-    "prog-COPAUS1C"
-   ],
-   "reason": "their scenarios state the screen as then.screen.sends, which ScenarioHarness.compareScreen does not compare (a false green on the screen); a `method` pull request making the harness compare sends comes first, left for the user (decision-log.md, rows BPR1, BPR2, NW13-2)"
-  }
- ]
+ "hold": []
 }
