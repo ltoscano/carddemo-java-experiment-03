@@ -24,6 +24,11 @@ maintains the method.
   `COPAUA0C.cbl:45, 411-412, 745`). Codex restated it to the 24 characters the program puts (69 s, 36,393 tokens).
 - `check.py <base>`: the proof that only the named scenarios changed, and only in what the decisions name.
 
+The answers were applied before pull request #163 renamed `when.parm` to `when.sysin` (PUR2), and the branch was
+then rebased on it: `rewrite-codex-answer.md` still says `parm` for CBPAUP0C
+`summary-delete-fails-after-count-becomes-negative`, so `apply.py answer` run again today would bring `parm` back
+in that one scenario.
+
 What changed:
 
 - **AAR3, a forced FW** (the harness does not perform a forced status other than spaces, `Dbpautp0.java` "Forced
