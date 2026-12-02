@@ -52,6 +52,14 @@ else
     step "2/3 conformance checks (./conformance/check.sh)"
     ./conformance/check.sh > "$ROOT/.ci-conformance.log" 2>&1 || { fail=1; echo "ci: the conformance checks failed"; }
     tail -6 "$ROOT/.ci-conformance.log"
+    # what failed, by name: the six lines above never show it (seen on #186 and on main after it, EER5)
+    if [ $fail = 1 ]; then
+        grep -E '^conformance: (FAIL|ERROR)|^FAIL ' "$ROOT/.ci-conformance.log" || true
+        if [ -f conformance/.out/maven-its.log ]; then
+            cp conformance/.out/maven-its.log "$ROOT/.ci-conformance-its.log"
+            grep -E 'Tests run:.*(FAILURE|ERROR)|^\[ERROR\]|BUILD FAILURE' "$ROOT/.ci-conformance-its.log" | head -30 || true
+        fi
+    fi
 fi
 step "3/3 parity tests, then the gate"
 docker compose --profile test run --rm -T test mvn -B -ntp verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false \
