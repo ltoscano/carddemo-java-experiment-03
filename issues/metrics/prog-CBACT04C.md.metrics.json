@@ -1,0 +1,52 @@
+{
+ "step": "implement-issue-36",
+ "output": ".agents/prog-CBACT04C/issues/metrics/prog-CBACT04C.md",
+ "duration": {
+  "started_at": "2026-12-02T05:53:56+00:00",
+  "finished_at": "2026-12-02T06:05:56+00:00",
+  "seconds": 720.1
+ },
+ "phases": [
+  {
+   "phase": "1/6 check dependencies and base",
+   "started_at": "2026-12-02T05:54:01+00:00",
+   "seconds": 22.0
+  },
+  {
+   "phase": "2/6 read source, copybooks, tests, module",
+   "started_at": "2026-12-02T05:54:23+00:00",
+   "seconds": 181.0
+  },
+  {
+   "phase": "3/6 translate CBACT04C",
+   "started_at": "2026-12-02T05:57:24+00:00",
+   "seconds": 295.0
+  },
+  {
+   "phase": "4/6 prove from a clean state",
+   "started_at": "2026-12-02T06:02:19+00:00",
+   "seconds": 208.0
+  },
+  {
+   "phase": "5/6 open the pull request",
+   "started_at": "2026-12-02T06:05:47+00:00",
+   "seconds": 9.1
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
