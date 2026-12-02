@@ -36,6 +36,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: logs
+          # the logs are dot files, which this action leaves out unless told (nothing was ever uploaded, EER5)
+          include-hidden-files: true
           path: |
             .ci-*.log
             destination/parity-tests/target/failsafe-reports/*.txt
