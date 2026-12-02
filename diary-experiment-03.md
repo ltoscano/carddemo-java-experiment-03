@@ -2553,3 +2553,8 @@ Answers recorded as given, with their limits:
   asked where we were. Closing and reopening the PR at 20:33Z started the run.
 - Owed to the method: a wait on a check must also end when no run exists for the commit after a few minutes,
   and say so. Lost time, to be counted as such in the paper.
+
+### EER2 merged, #45 released, loop relaunched (2 Dec, 20:46Z)
+
+- PR #185 green in 9 min 57 s once its run existed; merged at `bb3dda7`. #45 has its "May go on" and is `ready`.
+- Loop relaunched (up to 4 waves, 5 units a wave) on the six units left; next wave is 20.
