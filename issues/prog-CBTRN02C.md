@@ -25,6 +25,7 @@ Translate the legacy program **CBTRN02C** (`legacy/app/cbl/CBTRN02C.cbl`, 731 li
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
 - `shared-batch-helpers`: shared core: the small helpers the reviews owed (a field of a record layout by name, INVALID KEY, DISPLAY of an unsigned PIC 9(n), SPACES OR LOW-VALUES)
 - `shared-date-routines`: shared core: what the reviews of #28 and #36 owed (CSUTLDTC and CEEDAYS moved out of transactions; the paragraph Z-GET-DB2-FORMAT-TIMESTAMP)
+- `shared-indexed-open-output`: shared core: OPEN OUTPUT of an indexed file empties its table (T2R2, BF12 overturned)
 
 Do not start before these are merged.
 
