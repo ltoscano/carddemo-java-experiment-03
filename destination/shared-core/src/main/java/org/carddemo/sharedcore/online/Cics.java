@@ -3,8 +3,13 @@ package org.carddemo.sharedcore.online;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.carddemo.sharedcore.file.FileCondition;
+import org.carddemo.sharedcore.program.OnlineProgram;
+import org.carddemo.sharedcore.program.Programs;
+import org.carddemo.sharedcore.program.Reply;
 import org.carddemo.sharedcore.program.Responses;
+import org.carddemo.sharedcore.program.Task;
 
 /**
  * What a translated online program needs of CICS beyond the contracts of {@code program}: the EIBRESP of a file
@@ -14,7 +19,8 @@ import org.carddemo.sharedcore.program.Responses;
  *
  * <p>A forced answer is announced by the program before the command, with the command verb and the resource as the source
  * names them ({@code task.responses().at("READ", "USRSEC  ")}); a forced NORMAL performs the command, any other answer
- * does not (decision PC1). {@link #resp(Responses.Forced)} turns the answer into the number the program tests.
+ * does not (decision PC1). {@link #resp(Responses.Forced)} turns the answer into the number the program tests. LINK is
+ * the exception: a forced answer to it is never performed ({@link #link}, decision PS1R1).
  */
 public final class Cics {
 
@@ -58,6 +64,62 @@ public final class Cics {
         }
         return Dfhresp.of(r).orElseThrow(() ->
                 new IllegalArgumentException("forced response " + forced.response() + " is not a CICS condition"));
+    }
+
+    /**
+     * What {@code EXEC CICS LINK PROGRAM(program) COMMAREA(area)} gave the caller (decision PS1R1).
+     *
+     * @param resp     the EIBRESP: NORMAL when the called program ran, PGMIDERR when no program has that name, or the
+     *                 forced answer's
+     * @param commarea the caller's area as the called program left it, by the called program's field names: present
+     *                 only when it ran
+     * @param forced   the forced answer, when a test forced one: the caller sets its {@code detail.commarea} over the
+     *                 area it passed (with NORMAL only)
+     */
+    public record Linked(int resp, Optional<Map<String, String>> commarea, Optional<Responses.Forced> forced) {
+    }
+
+    /**
+     * {@code EXEC CICS LINK PROGRAM(program) COMMAREA(area) NOHANDLE}, inside the caller's task (decision I5: the region
+     * carries out XCTL and RETURN; a LINK returns to the caller, {@code legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:248-253},
+     * the one LINK of the legacy). The rule (PS1R1), an exception to PC1 as ADRR1 is for get calls:
+     * <ul>
+     *   <li>the LINK is announced to the hook first ({@code LINK}, the program name as the source names it);</li>
+     *   <li><b>a forced answer is not performed</b>, whatever it is: the called program is not run, and nothing it
+     *       would write changes (a scenario that forces the LINK states what the called program answers, not what it
+     *       does). With NORMAL the caller sets the fields named in {@code detail.commarea} (text, {@code {"hex": ...}},
+     *       or a group given as an object of its fields) over the area it passed, and reads that area back; any other
+     *       answer only sets EIBRESP ({@link #resp(Responses.Forced)}), the area stays as passed;</li>
+     *   <li>an answer not forced runs the called program in this task: {@link Programs#online} by name, with the
+     *       stimulus {@link Task.Called}, the caller's area as its commarea, and the caller's clock, database, files,
+     *       unit of work and hook. {@code area} is the caller's area by the called program's field names: the caller
+     *       maps its own fields onto them by position (COPAUS1C's {@code WS-FRAUD-DATA} onto COPAUS2C's
+     *       {@code DFHCOMMAREA}, {@code COPAUS2C.cbl:74-86}). An abend of the called program is an abend of the task. A
+     *       called program that sends to the terminal or puts a message is refused: no program of the legacy does, and
+     *       the reply of the task would lose it;</li>
+     *   <li>no program of that name: PGMIDERR, nothing run.</li>
+     * </ul>
+     */
+    public static Linked link(Task caller, String program, Map<String, String> area) {
+        return link(caller, program, area, Programs::online);
+    }
+
+    /** {@link #link}, with the programs found by {@code programs} (a test gives its own). */
+    static Linked link(Task caller, String program, Map<String, String> area, Function<String, Optional<OnlineProgram>> programs) {
+        Optional<Responses.Forced> forced = caller.responses().at("LINK", program);
+        if (forced.isPresent()) {
+            return new Linked(resp(forced.get()), Optional.empty(), forced);
+        }
+        Optional<OnlineProgram> called = programs.apply(program.strip());
+        if (called.isEmpty()) {
+            return new Linked(Dfhresp.PGMIDERR, Optional.empty(), Optional.empty());
+        }
+        Reply r = called.get().handle(new Task(caller.transactionId(), Optional.of(area), new Task.Called(), caller.clock(), caller.database(),
+                caller.files(), caller.unitOfWork(), caller.responses(), Map.of()));
+        if (!r.sends().isEmpty() || !r.messages().isEmpty()) {
+            throw new IllegalStateException(program + ", called by LINK, sent to the terminal or put a message: not carried by the caller's reply");
+        }
+        return new Linked(Dfhresp.NORMAL, Optional.of(r.commarea()), Optional.empty());
     }
 
     /** RESP2 of a forced answer ({@code detail.RESP2}); 0 when there is no forced answer or it names none. */

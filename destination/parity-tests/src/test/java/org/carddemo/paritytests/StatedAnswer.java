@@ -146,7 +146,7 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
                     Optional.ofNullable(Json.text(tr.get("transid"))).or(() -> Optional.ofNullable(Json.text(tr.get("transaction"))))));
         }
         int rc = exit != null && exit.isInt() ? exit.asInt() : exit != null ? exit.path("RETURN-CODE").asInt(0) : 0;
-        Reply reply = new Reply(sends, transfer, ScenarioHarness.strings(t.get("commarea")), puts, rc);
+        Reply reply = new Reply(sends, transfer, ScenarioHarness.commareaFields(t.get("commarea")), puts, rc);
         if (abends) {
             String code = Optional.ofNullable(ScenarioHarness.abendCode(exit)).orElse("ABND");
             throw new Abend(change == Change.ANOTHER_ABEND_CODE ? code + "X" : code, 0, change == Change.SENDS_LOST_ON_ABEND ? null : reply);
@@ -247,11 +247,17 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
                 return false;
             }
         }
+        // the commarea given, and the one a link carries, as the program holds them (a field in hex: its bytes, PS1R1)
+        Map<String, String> own = ScenarioHarness.commareaFields(g.get("commarea"));
+        own.putAll(ScenarioHarness.commareaFields(s.when().path("link").get("commarea")));
+        for (Map.Entry<String, String> f : own.entrySet()) {
+            if (!java.util.Objects.equals(f.getValue(), task.commarea().map(c -> c.get(f.getKey())).orElse(null))) {
+                return false;
+            }
+        }
         String after = Json.text(g.get("after"));
         if (after != null) {
-            Map<String, String> own = ScenarioHarness.strings(g.get("commarea"));
-            own.putAll(ScenarioHarness.strings(s.when().path("link").get("commarea")));
-            Map<String, String> left = ScenarioHarness.strings(Scenario.find(s.program(), after).orElseThrow().then().get("commarea"));
+            Map<String, String> left = ScenarioHarness.commareaFields(Scenario.find(s.program(), after).orElseThrow().then().get("commarea"));
             for (Map.Entry<String, String> f : left.entrySet()) {
                 if (f.getValue() != null && !own.containsKey(f.getKey())
                         && !f.getValue().equals(task.commarea().map(c -> c.get(f.getKey())).orElse(null))) {
