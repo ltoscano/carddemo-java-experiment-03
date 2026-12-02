@@ -21,6 +21,7 @@ Translate the legacy program **COTRN02C** (`legacy/app/cbl/COTRN02C.cbl`, 783 li
 - `data-cards`: cards: data access and the interfaces offered to other contexts
 - `data-transactions`: transactions: data access and the interfaces offered to other contexts
 - `prog-CSUTLDTC`: CSUTLDTC: translate (subprogram, 157 lines)
+- `shared-date-routines`: shared core: what the reviews of #28 and #36 owed (CSUTLDTC and CEEDAYS moved out of transactions; the paragraph Z-GET-DB2-FORMAT-TIMESTAMP)
 - `shared-keyed-table-gaps`: shared core: STARTBR at HIGH-VALUES, WRITE of a NULL column, a scale guard and one in-memory file barrier for tests
 - `shared-mq-time-display`: shared core: the MQ side of a queue-started program, ASKTIME/FORMATTIME, and DISPLAY in an online task
 - `shared-online-abend-keys`: shared core: the abend routine, the key handling and the text and number functions of the online programs
@@ -47,7 +48,7 @@ decide; while working use the quick run, `tools/ci.sh --quick transactions <PROG
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): K8, GR1, TR1, DC3, KG1, KG3, UUR2
+- Decisions that name this program (`decision-log.md`): K8, GR1, TR1, DC3, KG1, KG3, UUR2, AUPR1
 
 - Before writing, read `destination/transactions/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
