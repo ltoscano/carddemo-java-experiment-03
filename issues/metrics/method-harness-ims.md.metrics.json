@@ -1,0 +1,52 @@
+{
+ "step": "method-harness-ims",
+ "output": ".agents/method-harness-ims/issues/metrics/method-harness-ims.md",
+ "duration": {
+  "started_at": "2026-12-01T23:37:01+00:00",
+  "finished_at": "2026-12-02T00:13:40+00:00",
+  "seconds": 2199.6
+ },
+ "phases": [
+  {
+   "phase": "1/5 read the harness, data access and scenarios",
+   "started_at": "2026-12-01T23:37:14+00:00",
+   "seconds": 306.0
+  },
+  {
+   "phase": "2/5 teach the harness the hierarchical store",
+   "started_at": "2026-12-01T23:42:20+00:00",
+   "seconds": 188.0
+  },
+  {
+   "phase": "3/5 run the proofs and regenerate the list",
+   "started_at": "2026-12-01T23:45:28+00:00",
+   "seconds": 637.0
+  },
+  {
+   "phase": "4/5 full tools/ci.sh",
+   "started_at": "2026-12-01T23:56:05+00:00",
+   "seconds": 1040.0
+  },
+  {
+   "phase": "5/5 note, pull request and its checks",
+   "started_at": "2026-12-02T00:13:25+00:00",
+   "seconds": 15.6
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
