@@ -254,6 +254,17 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
                 case SeqFile sf -> {
                     byte[] r = ScenarioData.record(sf.layout(), sf.store(), null, fields);
                     try {
+                        if (op.equals("DELETE")) {      // the records with the stated fields go; with none stated, all of them
+                            java.io.ByteArrayOutputStream kept = new java.io.ByteArrayOutputStream();
+                            for (byte[] x : ScenarioData.split(Files.readAllBytes(step.dataset(sf.dd()).file()), sf.layout().length())) {
+                                if (!fields.isEmpty() && fields.entrySet().stream().anyMatch(e -> sf.layout().field(e.getKey())
+                                        .flatMap(fd -> ScenarioData.compareField(fd, x, e.getValue().asString())).isPresent())) {
+                                    kept.writeBytes(x);
+                                }
+                            }
+                            Files.write(step.dataset(sf.dd()).file(), kept.toByteArray());
+                            continue;
+                        }
                         Files.write(step.dataset(sf.dd()).file(), r, StandardOpenOption.APPEND);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
