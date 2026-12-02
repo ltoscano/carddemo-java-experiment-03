@@ -4,7 +4,9 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.carddemo.loader.TableMap.Table;
+import org.carddemo.sharedcore.file.table.TableMap;
+import org.carddemo.sharedcore.file.table.TableMap.Table;
+import org.carddemo.sharedcore.file.table.TableRecords;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
@@ -13,7 +15,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Entry point of the loader application. It always applies the migrations (Flyway), then:
+ * Entry point of the loader application. It always applies the migrations (Flyway), then (the tables and their records
+ * through {@link TableMap} and {@link TableRecords} of the shared core):
  *
  * <pre>
  *   (no argument)                  nothing else
@@ -35,11 +38,11 @@ public class LoaderApplication {
 
     @Bean
     ApplicationRunner commands(JdbcTemplate jdbc) {
-        return args -> run(args, new KeyedFileLoader(jdbc), TableMap.fromResource(), new Db2InsertCards(jdbc),
+        return args -> run(args, new TableRecords(jdbc), TableMap.fromResource(), new Db2InsertCards(jdbc),
                 new ImsDatabaseLoader(jdbc, ImsDatabaseLoader.segmentMap()));
     }
 
-    static void run(ApplicationArguments args, KeyedFileLoader loader, TableMap map, Db2InsertCards cards,
+    static void run(ApplicationArguments args, TableRecords loader, TableMap map, Db2InsertCards cards,
             ImsDatabaseLoader ims) throws Exception {
         List<String> words = args.getNonOptionArgs();
         if (words.isEmpty()) {

@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.SQLException;
 import java.util.List;
+import org.carddemo.sharedcore.file.table.TableMap;
+import org.carddemo.sharedcore.file.table.TableRecords;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +44,7 @@ class LegacySqlRowsIT {
 
     /** {@code loader load}, as the loader service of compose.yaml runs it (the command line, through the same code). */
     void loaderLoad() throws Exception {
-        LoaderApplication.run(new DefaultApplicationArguments("load"), new KeyedFileLoader(jdbc), TableMap.fromResource(),
+        LoaderApplication.run(new DefaultApplicationArguments("load"), new TableRecords(jdbc), TableMap.fromResource(),
                 new Db2InsertCards(jdbc), new ImsDatabaseLoader(jdbc, ImsDatabaseLoader.segmentMap()));
     }
 

@@ -14,7 +14,11 @@ import java.util.Optional;
  * names it. A forced answer replaces what the command would answer, and the program goes on as the source does when the
  * command answers that: a forced failure (NOTFND, status 35, SQLCODE -803, GE) is not performed; a forced normal answer
  * (NORMAL, status 00, SQLCODE 0) is performed, with its effects (an OPEN opens and positions the file, a read returns
- * the record and advances), so that what follows finds the state it expects.
+ * the record and advances), so that what follows finds the state it expects. Two exceptions: a forced normal answer to a
+ * DL/I get call gives the program the I/O area its {@code detail} states (decision ADRR1); and <b>a forced answer to a
+ * LINK is never performed</b>: the called program is not run, with NORMAL the fields named in {@code detail.commarea}
+ * are set over the area the caller passed, and an unforced LINK runs the called program inside the caller's task
+ * (decision PS1R1, {@code org.carddemo.sharedcore.online.Cics#link}, which does both).
  *
  * <p>Outside tests the hook is {@link #NONE}. A file adapter of the shared core may announce its operations on the
  * program's behalf; the program then does not announce them again.

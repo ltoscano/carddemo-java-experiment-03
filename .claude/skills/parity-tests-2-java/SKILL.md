@@ -199,7 +199,9 @@ key; `after` by running the named scenario first through the same stand-in or pr
 through the contract; `responses` as faults injected where the contract meets the platform, which means the
 contract must let a test say what a command answers: a decision, like the contracts themselves), apply `when` through the interaction contract (or the launch contract for a batch program: `when.parm` to its job parameter, `when.sysin` to its standard input, one card per line), and
 compare everything `then` states, nothing it does not state. Field values are compared as the legacy holds
-them (length and padding of the map field or of the copybook field). The name of every test carries the
+them (length and padding of the map field or of the copybook field); a commarea field given or expected as
+`{"hex": ...}` is the bytes of the field, held as one cp037 character per byte (decision PS1R1). A LINK is never the
+transfer of a reply: it happens inside the task, and a forced LINK answer is not performed (`Cics.link`, PS1R1). The name of every test carries the
 label `not verified by execution`. Decide and record what is done with keys the format does not name.
 
 Prove it as in step 3: a stand-in that answers one scenario as stated (green), then with one field

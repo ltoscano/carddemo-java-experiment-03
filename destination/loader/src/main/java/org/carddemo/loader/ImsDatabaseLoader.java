@@ -16,10 +16,12 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.carddemo.loader.TableMap.Column;
-import org.carddemo.loader.TableMap.Table;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.compare.Comparators;
+import org.carddemo.sharedcore.file.table.TableMap;
+import org.carddemo.sharedcore.file.table.TableMap.Column;
+import org.carddemo.sharedcore.file.table.TableMap.Table;
+import org.carddemo.sharedcore.file.table.TableRecords;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -247,7 +249,7 @@ public final class ImsDatabaseLoader {
         }
         codec.table().columns().forEach(c -> names.add(c.column()));
         if (!codec.table().noColumn().isEmpty()) {
-            names.add(KeyedFileLoader.FILLER_COLUMN);
+            names.add(TableRecords.FILLER_COLUMN);
         }
         names.add("raw_numeric_bytes");
         names.add("unload_bytes");

@@ -138,7 +138,15 @@
        "ACCT-ID": "00000000001",
        "ACCT-ACTIVE-STATUS": "Y",
        "ACCT-CREDIT-LIMIT": "5000.00",
-       "ACCT-CASH-CREDIT-LIMIT": "1000.00"
+       "ACCT-CASH-CREDIT-LIMIT": "1000.00",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       },
       "absent": false
      },
@@ -155,7 +163,15 @@
        "CUST-ADDR-LINE-3": "ABCDEFGHIJKLMNOP",
        "CUST-ADDR-STATE-CD": "RM",
        "CUST-ADDR-ZIP": "0010099999",
-       "CUST-PHONE-NUM-1": "123456789012345"
+       "CUST-PHONE-NUM-1": "123456789012345",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       },
       "absent": false
      },
@@ -497,14 +513,42 @@
       "store": "ACCTDAT",
       "key": "00000000000",
       "fields": {
-       "ACCT-ID": "00000000000"
+       "ACCT-ID": "00000000000",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      },
      {
@@ -1090,7 +1134,18 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
@@ -1105,7 +1160,16 @@
        "CUST-ADDR-LINE-2": "APT2",
        "CUST-ADDR-LINE-3": "ROME",
        "CUST-ADDR-STATE-CD": "RM",
-       "CUST-ADDR-ZIP": "0010099999"
+       "CUST-ADDR-ZIP": "0010099999",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      },
      {
@@ -1267,14 +1331,42 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      },
      {
@@ -2841,14 +2933,42 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      }
     ],
@@ -3263,14 +3383,42 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      }
     ],
@@ -3429,14 +3577,42 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      }
     ],
@@ -3566,7 +3742,24 @@
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      }
     ],
@@ -3730,7 +3923,24 @@
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      }
     ],
@@ -3854,7 +4064,18 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
@@ -4023,7 +4244,18 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      }
     ],
@@ -4347,14 +4579,42 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       }
      },
      {
       "store": "CUSTDAT",
       "key": "000000001",
       "fields": {
-       "CUST-ID": "000000001"
+       "CUST-ID": "000000001",
+       "CUST-FIRST-NAME": "                         ",
+       "CUST-MIDDLE-NAME": "                         ",
+       "CUST-LAST-NAME": "                         ",
+       "CUST-ADDR-LINE-1": "                                                  ",
+       "CUST-ADDR-LINE-2": "                                                  ",
+       "CUST-ADDR-LINE-3": "                                                  ",
+       "CUST-ADDR-STATE-CD": "  ",
+       "CUST-ADDR-COUNTRY-CD": "   ",
+       "CUST-ADDR-ZIP": "          ",
+       "CUST-PHONE-NUM-1": "               ",
+       "CUST-PHONE-NUM-2": "               ",
+       "CUST-SSN": "000000000",
+       "CUST-GOVT-ISSUED-ID": "                    ",
+       "CUST-DOB-YYYY-MM-DD": "          ",
+       "CUST-EFT-ACCOUNT-ID": "          ",
+       "CUST-PRI-CARD-HOLDER-IND": " ",
+       "CUST-FICO-CREDIT-SCORE": "000"
       }
      },
      {

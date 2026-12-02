@@ -2,7 +2,7 @@
  "programs": 35,
  "problems": 20,
  "scenarios_with_a_platform_condition": 57,
- "expected_output_in_an_undefined_shape": 109,
+ "expected_output_in_an_undefined_shape": 114,
  "by_program": {
   "CBEXPORT": [],
   "CBIMPORT": [],
