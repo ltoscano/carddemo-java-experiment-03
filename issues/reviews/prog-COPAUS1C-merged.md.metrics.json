@@ -1,0 +1,47 @@
+{
+ "step": "review-unit-54",
+ "output": "issues/reviews/prog-COPAUS1C-merged.md",
+ "duration": {
+  "started_at": "2026-12-02T16:35:42+00:00",
+  "finished_at": "2026-12-02T16:37:48+00:00",
+  "seconds": 126.1
+ },
+ "phases": [
+  {
+   "phase": "1/5 mechanical",
+   "started_at": "2026-12-02T16:35:47+00:00",
+   "seconds": 6.0
+  },
+  {
+   "phase": "2/5 reading",
+   "started_at": "2026-12-02T16:35:53+00:00",
+   "seconds": 46.0
+  },
+  {
+   "phase": "3/5 merge",
+   "started_at": "2026-12-02T16:36:39+00:00",
+   "seconds": 54.0
+  },
+  {
+   "phase": "5/5 report",
+   "started_at": "2026-12-02T16:37:33+00:00",
+   "seconds": 15.1
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
