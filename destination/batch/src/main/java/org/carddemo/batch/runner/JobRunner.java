@@ -1,5 +1,6 @@
 package org.carddemo.batch.runner;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Optional;
@@ -23,6 +24,7 @@ public final class JobRunner {
     private final Platform platform;
     private final Path spool;
     private final Optional<FtpEndpoint> ftp;
+    private final Optional<URI> region;
 
     /**
      * @param catalog  where the datasets are
@@ -39,6 +41,16 @@ public final class JobRunner {
     /** The same, with the FTP endpoint the FTP steps send to (decision S15); empty when none is configured. */
     public JobRunner(Catalog catalog, DataSource database, Clock clock, Platform platform, Path spool,
             Optional<FtpEndpoint> ftp) {
+        this(catalog, database, clock, platform, spool, ftp, Optional.empty());
+    }
+
+    /**
+     * The same, with the online region the SDSF steps send their operator commands to (its base URL, the
+     * {@code online} service; decision S5); empty when none is configured.
+     */
+    public JobRunner(Catalog catalog, DataSource database, Clock clock, Platform platform, Path spool,
+            Optional<FtpEndpoint> ftp, Optional<URI> region) {
+        this.region = region;
         this.catalog = catalog;
         this.database = database;
         this.clock = clock;
@@ -83,5 +95,9 @@ public final class JobRunner {
 
     Optional<FtpEndpoint> ftp() {
         return ftp;
+    }
+
+    Optional<URI> region() {
+        return region;
     }
 }

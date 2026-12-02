@@ -40,7 +40,8 @@ import org.carddemo.sharedcore.program.Responses;
  *       After an abend or a JCL error every later step is bypassed: no step of the jobs says EVEN or ONLY.</li>
  *   <li><b>Allocation</b>, before the step: a dataset with DISP=SHR or OLD must exist, else the step does not run
  *       and the job ends (JCL error); DISP=NEW creates an empty dataset (an existing one is emptied, decision JR4);
- *       DISP=MOD creates it only if it does not exist. Generations are resolved by {@link GenerationDataGroup}.</li>
+ *       DISP=MOD creates it only if it does not exist. {@code DD DUMMY} is bound to no dataset. Generations are
+ *       resolved by {@link GenerationDataGroup}.</li>
  *   <li><b>Dispositions</b>, after the step: the normal one if the step ended normally, else the abnormal one;
  *       DELETE removes the dataset ({@code DISP=(MOD,DELETE,DELETE)} of an IEFBR14 step deletes it whether it existed
  *       or not, {@code READACCT.jcl:22-28}).</li>
@@ -125,7 +126,7 @@ public final class JobRun {
         List<String> log = new ArrayList<>();
         StepResult result;
         try {
-            Optional<Utility> utility = Utility.of(step.program(), runner.ftp());
+            Optional<Utility> utility = Utility.of(step.program(), runner.ftp(), runner.region());
             if (utility.isPresent()) {
                 int rc = utility.get().run(new UtilityStep(name, allocations, catalog, log::add));
                 result = new StepResult(name, step.program(), StepResult.Status.RAN, rc, "", log, "");
@@ -156,6 +157,7 @@ public final class JobRun {
         for (Dd.Part part : dd.parts()) {
             Dataset d = switch (part) {
                 case Dd.InStream s -> null;
+                case Dd.Dummy s -> null;
                 case Dd.Sysout s -> Dataset.file(dd.name(), folder().resolve(step.qualifiedName() + "." + dd.name() + ".txt"));
                 case Dd.DataSet s -> allocate(dd.name(), s);
             };
@@ -173,7 +175,7 @@ public final class JobRun {
                 if (!group.exists(relative) || Files.exists(group.resolve(relative))) {
                     throw new JclError(s.written() + ": the generation cannot be created (it exists, or is not a new one)");
                 }
-                return Dataset.file(ddName, group.create(relative));
+                return Dataset.file(ddName, group.create(relative, s.disp().abnormal() != Dd.Action.DELETE));
             }
             if (!group.exists(relative) || !Files.exists(group.resolve(relative))) {
                 throw new JclError(s.written() + ": DATA SET NOT FOUND");

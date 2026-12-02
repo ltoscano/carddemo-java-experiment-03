@@ -391,7 +391,9 @@ class JobRunnerIT {
         assertThat(result.steps()).extracting(StepResult::exitCode).containsExactly("ABEND S806", "FLUSH");
         assertThat(batchJobs.names()).containsExactly("READACCT", "READCARD", "READCUST", "READXREF", "POSTTRAN",
                 "INTCALC", "TRANREPT", "CBEXPORT", "CBIMPORT", "WAITSTEP", "COMBTRAN", "PRTCATBL", "TRANBKP", "CREASTMT",
-                "CBTRN01C", "FTPJCLS", "TXT2PDF1");          // the last two: unit batch-external-edges (#45)
+                "CBTRN01C", "FTPJCLS", "TXT2PDF1",           // the last two: unit batch-external-edges (#45)
+                "ACCTFILE", "CARDFILE", "CUSTFILE", "XREFFILE", "TRANFILE", "DISCGRP", "TCATBALF", "TRANCATG", "TRANTYPE",
+                "DUSRSECJ", "DALYREJS", "DEFGDGB", "DEFGDGD", "REPTFILE", "TRANIDX");   // unit batch-dataset-jobs (#58)
         assertThat(Jobs.named("CREASTMT").orElseThrow().steps()).extracting(Step::qualifiedName)
                 .containsExactly("DELDEF01", "STEP010", "STEP020", "STEP030", "STEP040");
         assertThat(Jobs.named("TRANREPT").orElseThrow().steps()).extracting(Step::qualifiedName)

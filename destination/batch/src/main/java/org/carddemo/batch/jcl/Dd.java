@@ -21,11 +21,15 @@ public record Dd(String name, List<Part> parts) {
     }
 
     /** What a DD (or one part of a concatenation) points to. */
-    public sealed interface Part permits DataSet, Sysout, InStream {
+    public sealed interface Part permits DataSet, Sysout, InStream, Dummy {
     }
 
     /** {@code SYSOUT=*}: the output of the job (the spool). */
     public record Sysout() implements Part {
+    }
+
+    /** {@code DD DUMMY}: no dataset; read, it is at its end at once ({@code legacy/app/jcl/DUSRSECJ.jcl:52}). */
+    public record Dummy() implements Part {
     }
 
     /** {@code DD *}: in-stream data, one line per card, as written in the job. */
@@ -80,6 +84,10 @@ public record Dd(String name, List<Part> parts) {
         public static final Disp MOD_DELETE_DELETE = new Disp(Status.MOD, Action.DELETE, Action.DELETE);
         /** DISP=(MOD,DELETE): the abnormal disposition is the normal one, DELETE. */
         public static final Disp MOD_DELETE = of(Status.MOD, Action.DELETE);
+        /** DISP=(NEW,CATLG): the abnormal disposition is the normal one, CATLG ({@code DEFGDGD.jcl:41}). */
+        public static final Disp NEW_CATLG = of(Status.NEW, Action.CATLG);
+        /** DISP=OLD. */
+        public static final Disp OLD = of(Status.OLD);
     }
 
     // --- the forms the jobs of the legacy use
@@ -109,9 +117,19 @@ public record Dd(String name, List<Part> parts) {
         return new Dd(name, List.of(generationPart(base, generation, Disp.NEW_CATLG_DELETE, recfm, lrecl)));
     }
 
+    /** {@code DD DISP=disp,DCB=(RECFM=recfm,LRECL=lrecl),DSN=base(generation)} with another disposition than the usual one. */
+    public static Dd createGeneration(String name, String base, int generation, Disp disp, String recfm, int lrecl) {
+        return new Dd(name, List.of(generationPart(base, generation, disp, recfm, lrecl)));
+    }
+
     /** {@code DD DISP=disp,DSN=dsn} with any other disposition ({@code (MOD,DELETE,DELETE)} of a delete step). */
     public static Dd dataset(String name, String dsn, Disp disp) {
         return new Dd(name, List.of(new DataSet(dsn, Optional.empty(), disp, "", 0)));
+    }
+
+    /** {@code DD DUMMY}. */
+    public static Dd dummy(String name) {
+        return new Dd(name, List.of(new Dummy()));
     }
 
     /** {@code DD SYSOUT=*}. */

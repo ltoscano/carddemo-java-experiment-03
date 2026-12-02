@@ -12,9 +12,10 @@ import org.carddemo.sharedcore.file.GenerationGroup;
  * a step that reads {@code (+1)} after an earlier step of the same job created it reads that new generation
  * ({@code legacy/app/jcl/TRANREPT.jcl:33} then {@code :39}), and {@code (0)} keeps naming the generation that was
  * current when the job started. The new generation is catalogued at the normal end of the step that creates it
- * (its file stays) and removed if that step ends abnormally (DISP=(NEW,CATLG,DELETE), the only disposition the jobs
- * give a new generation). No limit is applied: the limits are those of the group definitions
- * ({@code legacy/app/jcl/DEFGDGB.jcl}), which belong to unit {@code batch-dataset-jobs}.
+ * (its file stays) and, if that step ends abnormally, removed (DISP=(NEW,CATLG,DELETE)) or catalogued all the same
+ * (DISP=(NEW,CATLG), {@code legacy/app/jcl/DEFGDGD.jcl:41}). Once a generation is catalogued, the limit of the group's
+ * definition applies: the oldest generations beyond it are rolled off ({@link Catalog#rollOff}, the definitions of
+ * {@code legacy/app/jcl/DEFGDGB.jcl}); a group with no definition has no limit (decision DJ3).
  */
 public final class GenerationDataGroup implements GenerationGroup {
 
@@ -22,6 +23,7 @@ public final class GenerationDataGroup implements GenerationGroup {
     private final String base;
     private final int current;
     private Path createdInStep;
+    private boolean keepOnAbend;
 
     public GenerationDataGroup(Catalog catalog, String base) {
         this.catalog = catalog;
@@ -39,8 +41,13 @@ public final class GenerationDataGroup implements GenerationGroup {
         return current + relative >= 1;
     }
 
-    /** The step allocates a new generation: an empty file. */
+    /** The step allocates a new generation: an empty file, removed if the step ends abnormally. */
     public Path create(int relative) {
+        return create(relative, false);
+    }
+
+    /** The step allocates a new generation: an empty file, kept and catalogued on an abnormal end if {@code keep}. */
+    public Path create(int relative, boolean keep) {
         Path p = resolve(relative);
         try {
             Files.createDirectories(p.getParent());
@@ -49,16 +56,21 @@ public final class GenerationDataGroup implements GenerationGroup {
             throw new UncheckedIOException(e);
         }
         createdInStep = p;
+        keepOnAbend = keep;
         return p;
     }
 
     @Override
     public void endStep(boolean normalEnd) {
-        if (!normalEnd && createdInStep != null) {
-            try {
-                Files.deleteIfExists(createdInStep);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
+        if (createdInStep != null) {
+            if (normalEnd || keepOnAbend) {
+                catalog.rollOff(base);
+            } else {
+                try {
+                    Files.deleteIfExists(createdInStep);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
             }
         }
         createdInStep = null;

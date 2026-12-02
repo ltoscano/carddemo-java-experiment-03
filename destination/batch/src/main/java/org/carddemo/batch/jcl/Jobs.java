@@ -4,6 +4,7 @@ import static org.carddemo.batch.jcl.Dd.concatenation;
 import static org.carddemo.batch.jcl.Dd.create;
 import static org.carddemo.batch.jcl.Dd.createGeneration;
 import static org.carddemo.batch.jcl.Dd.dataset;
+import static org.carddemo.batch.jcl.Dd.dummy;
 import static org.carddemo.batch.jcl.Dd.inStream;
 import static org.carddemo.batch.jcl.Dd.shr;
 import static org.carddemo.batch.jcl.Dd.shrGeneration;
@@ -26,6 +27,12 @@ import org.carddemo.batch.jcl.Step.Cond.Op;
  * being the one statement of {@code legacy/app/ctl/REPROCT.ctl:15} (the member of
  * {@code app-transaction-type-db2/ctl/REPROCT.ctl} is the same). {@code legacy/app/proc/TRANREPT.prc} is a copy of
  * the steps of {@code TRANREPT.jcl} that no job calls.
+ *
+ * <p>The jobs that define and refresh the datasets (unit batch-dataset-jobs, issue #58) follow CBTRN01C's: their
+ * IDCAMS commands, IEBGENER copies and SDSF operator commands are the cards of the JCL, line for line. A sequential
+ * dataset a utility reads gets the record length of the cluster it is loaded into ({@code RECORDSIZE}) or of the
+ * dataset it is copied to ({@code LRECL}), cited at the DD: the label of the dataset, which z/OS reads, has no
+ * counterpart here (decision DJ6).
  */
 public final class Jobs {
 
@@ -53,7 +60,9 @@ public final class Jobs {
     /** Every job, CBTRN01C's included. */
     public static List<JobDefinition> all() {
         return List.of(readacct(), readcard(), readcust(), readxref(), posttran(), intcalc(), tranrept(), cbexport(),
-                cbimport(), waitstep(), combtran(), prtcatbl(), tranbkp(), creastmt(), cbtrn01c(), ftpjcls(), txt2pdf1());
+                cbimport(), waitstep(), combtran(), prtcatbl(), tranbkp(), creastmt(), cbtrn01c(), ftpjcls(), txt2pdf1(),
+                acctfile(), cardfile(), custfile(), xreffile(), tranfile(), discgrp(), tcatbalf(), trancatg(), trantype(),
+                dusrsecj(), dalyrejs(), defgdgb(), defgdgd(), reptfile(), tranidx());
     }
 
     /**
@@ -399,5 +408,667 @@ public final class Jobs {
                         inStream("SYSTSIN",
                                 " %TXT2PDF BROWSE Y IN DD:INDD +",
                                 " OUT 'AWS.M2.CARDDEMO.STATEMNT.PS.PDF'")).cond(0, Op.NE));
+    }
+
+    /**
+     * ACCTFILE: the account cluster deleted, defined and reloaded from the sample ({@code :54-62}); the online file is
+     * not closed around it.
+     */
+    static JobDefinition acctfile() {
+        String j = "legacy/app/jcl/ACCTFILE.jcl";
+        return JobDefinition.of("ACCTFILE", j,
+                exec("STEP05", "IDCAMS", j + ":22-28",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":33-50",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(11 0) -",
+                                "          RECORDSIZE(300 300) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":54-62",
+                        sysout("SYSPRINT"),
+                        shr("ACCTDATA", HLQ + "ACCTDATA.PS", "FB", 300),          // RECORDSIZE(300 300), :41
+                        shr("ACCTVSAM", ACCTDATA),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(ACCTDATA) OUTFILE(ACCTVSAM)")));
+    }
+
+    /**
+     * CARDFILE: CARDDAT and CARDAIX closed in the region, the card cluster and its alternate index deleted, defined,
+     * reloaded and the index built, the files opened again.
+     */
+    static JobDefinition cardfile() {
+        String j = "legacy/app/jcl/CARDFILE.jcl";
+        return JobDefinition.of("CARDFILE", j,
+                exec("CLCIFIL", "SDSF", j + ":22-28",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(CARDDAT ) CLO'",
+                                " /F CICSAWSA,'CEMT SET FIL(CARDAIX ) CLO'")),
+                exec("STEP05", "IDCAMS", j + ":33-42",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0",
+                                "   DELETE AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX -",
+                                "          ALTERNATEINDEX",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":47-64",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(16 0) -",
+                                "          RECORDSIZE(150 150) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":68-76",
+                        sysout("SYSPRINT"),
+                        shr("CARDDATA", HLQ + "CARDDATA.PS", "FB", 150),          // RECORDSIZE(150 150), :55
+                        shr("CARDVSAM", CARDDATA),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(CARDDATA) OUTFILE(CARDVSAM)")),
+                exec("STEP40", "IDCAMS", j + ":80-93",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE ALTERNATEINDEX (NAME(AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX)-",
+                                "   RELATE(AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS)                    -",
+                                "   KEYS(11 16)                                                   -",
+                                "   NONUNIQUEKEY                                                  -",
+                                "   UPGRADE                                                       -",
+                                "   RECORDSIZE(150,150)                                           -",
+                                "   VOLUMES(AWSHJ1)                                               -",
+                                "   CYLINDERS(5,1))                                               -",
+                                "   DATA (NAME(AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX.DATA))           -",
+                                "   INDEX (NAME(AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX.INDEX))")),
+                exec("STEP50", "IDCAMS", j + ":97-103",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "  DEFINE PATH                                           -",
+                                "   (NAME(AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX.PATH)        -",
+                                "    PATHENTRY(AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX))")),
+                exec("STEP60", "IDCAMS", j + ":107-113",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   BLDINDEX                                                      -",
+                                "   INDATASET(AWS.M2.CARDDEMO.CARDDATA.VSAM.KSDS)                 -",
+                                "   OUTDATASET(AWS.M2.CARDDEMO.CARDDATA.VSAM.AIX)")),
+                exec("OPCIFIL", "SDSF", j + ":118-124",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(CARDDAT ) OPE'",
+                                " /F CICSAWSA,'CEMT SET FIL(CARDAIX ) OPE'")));
+    }
+
+    /**
+     * CUSTFILE: CUSTDAT closed in the region, the customer cluster deleted, defined and reloaded, CUSTDAT opened
+     * again.
+     */
+    static JobDefinition custfile() {
+        String j = "legacy/app/jcl/CUSTFILE.jcl";
+        return JobDefinition.of("CUSTFILE", j,
+                exec("CLCIFIL", "SDSF", j + ":22-27",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(CUSTDAT ) CLO'")),
+                exec("STEP05", "IDCAMS", j + ":32-38",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":43-60",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(9 0) -",
+                                "          RECORDSIZE(500 500) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.CUSTDATA.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":64-72",
+                        sysout("SYSPRINT"),
+                        shr("CUSTDATA", HLQ + "CUSTDATA.PS", "FB", 500),          // RECORDSIZE(500 500), :51
+                        shr("CUSTVSAM", CUSTDATA),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(CUSTDATA) OUTFILE(CUSTVSAM)")),
+                exec("OPCIFIL", "SDSF", j + ":76-81",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(CUSTDAT ) OPE'")));
+    }
+
+    /**
+     * XREFFILE: the cross-reference cluster and its alternate index deleted, defined, reloaded, the index built; the
+     * online files are not closed around it.
+     */
+    static JobDefinition xreffile() {
+        String j = "legacy/app/jcl/XREFFILE.jcl";
+        return JobDefinition.of("XREFFILE", j,
+                exec("STEP05", "IDCAMS", j + ":22-31",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0",
+                                "   DELETE  AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX  -",
+                                "          ALTERNATEINDEX",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":36-53",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(16 0) -",
+                                "          RECORDSIZE(50 50) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":57-65",
+                        sysout("SYSPRINT"),
+                        shr("XREFDATA", HLQ + "CARDXREF.PS", "FB", 50),           // RECORDSIZE(50 50), :44
+                        shr("XREFVSAM", CARDXREF),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(XREFDATA) OUTFILE(XREFVSAM)")),
+                exec("STEP20", "IDCAMS", j + ":69-83",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE ALTERNATEINDEX (NAME(AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX)-",
+                                "   RELATE(AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS)                    -",
+                                "   KEYS(11,25)                                                   -",
+                                "   NONUNIQUEKEY                                                  -",
+                                "   UPGRADE                                                       -",
+                                "   RECORDSIZE(50,50)                                             -",
+                                "   FREESPACE(10,20)                                              -",
+                                "   VOLUMES(AWSHJ1)                                               -",
+                                "   CYLINDERS(5,1))                                               -",
+                                "   DATA (NAME(AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX.DATA))           -",
+                                "   INDEX (NAME(AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX.INDEX))")),
+                exec("STEP25", "IDCAMS", j + ":87-93",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "  DEFINE PATH                                           -",
+                                "   (NAME(AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX.PATH)        -",
+                                "    PATHENTRY(AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX))")),
+                exec("STEP30", "IDCAMS", j + ":97-103",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   BLDINDEX                                                      -",
+                                "   INDATASET(AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS)                 -",
+                                "   OUTDATASET(AWS.M2.CARDDEMO.CARDXREF.VSAM.AIX)")));
+    }
+
+    /**
+     * TRANFILE: TRANSACT and CXACAIX closed, the transaction cluster and its alternate index deleted, defined,
+     * reloaded from {@code DALYTRAN.PS.INIT} ({@code :70}), the index built, the files opened again.
+     */
+    static JobDefinition tranfile() {
+        String j = "legacy/app/jcl/TRANFILE.jcl";
+        return JobDefinition.of("TRANFILE", j,
+                exec("CLCIFIL", "SDSF", j + ":22-28",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(TRANSACT ) CLO'",
+                                " /F CICSAWSA,'CEMT SET FIL(CXACAIX ) CLO'")),
+                exec("STEP05", "IDCAMS", j + ":32-41",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0",
+                                "   DELETE AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX -",
+                                "          ALTERNATEINDEX",
+                                "   IF MAXCC LE 08 THEN SET MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":46-63",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(16 0) -",
+                                "          RECORDSIZE(350 350) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":67-75",
+                        sysout("SYSPRINT"),
+                        shr("TRANSACT", HLQ + "DALYTRAN.PS.INIT", "FB", 350),     // RECORDSIZE(350 350), :54
+                        shr("TRANVSAM", TRANSACT),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(TRANSACT) OUTFILE(TRANVSAM)")),
+                exec("STEP20", "IDCAMS", j + ":79-92",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE ALTERNATEINDEX (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX)-",
+                                "   RELATE(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS)                    -",
+                                "   KEYS(26 304)                                                  -",
+                                "   NONUNIQUEKEY                                                  -",
+                                "   UPGRADE                                                       -",
+                                "   RECORDSIZE(350,350)                                           -",
+                                "   VOLUMES(AWSHJ1)                                               -",
+                                "   CYLINDERS(5,1))                                               -",
+                                "   DATA (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX.DATA))           -",
+                                "   INDEX (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX.INDEX))")),
+                exec("STEP25", "IDCAMS", j + ":96-102",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "  DEFINE PATH                                           -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX.PATH)        -",
+                                "    PATHENTRY(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX))")),
+                exec("STEP30", "IDCAMS", j + ":106-112",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   BLDINDEX                                                      -",
+                                "   INDATASET(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS)                 -",
+                                "   OUTDATASET(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX)")),
+                exec("OPCIFIL", "SDSF", j + ":116-122",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(TRANSACT ) OPE'",
+                                " /F CICSAWSA,'CEMT SET FIL(CXACAIX ) OPE'")));
+    }
+
+    /**
+     * DISCGRP: the cluster deleted ({@code SET MAXCC = 0} whatever the DELETE gave), defined and reloaded from {@code
+     * DISCGRP.PS}, the output DD with DISP=OLD.
+     */
+    static JobDefinition discgrp() {
+        String j = "legacy/app/jcl/DISCGRP.jcl";
+        return JobDefinition.of("DISCGRP", j,
+                exec("STEP05", "IDCAMS", j + ":22-28",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.DISCGRP.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   SET    MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":33-50",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.DISCGRP.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(16 0) -",
+                                "          RECORDSIZE(50 50) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.DISCGRP.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.DISCGRP.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":54-62",
+                        sysout("SYSPRINT"),
+                        shr("DISCGRP", HLQ + "DISCGRP.PS", "FB", 50),           // RECORDSIZE(50 50), :41
+                        dataset("DISCVSAM", HLQ + "DISCGRP.VSAM.KSDS", Disp.OLD),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(DISCGRP) OUTFILE(DISCVSAM)")));
+    }
+
+    /**
+     * TCATBALF: the cluster deleted ({@code SET MAXCC = 0} whatever the DELETE gave), defined and reloaded from {@code
+     * TCATBALF.PS}, the output DD with DISP=OLD.
+     */
+    static JobDefinition tcatbalf() {
+        String j = "legacy/app/jcl/TCATBALF.jcl";
+        return JobDefinition.of("TCATBALF", j,
+                exec("STEP05", "IDCAMS", j + ":22-28",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   SET    MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":33-50",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(17 0) -",
+                                "          RECORDSIZE(50 50) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":54-62",
+                        sysout("SYSPRINT"),
+                        shr("TCATBAL", HLQ + "TCATBALF.PS", "FB", 50),          // RECORDSIZE(50 50), :41
+                        dataset("TCATBALV", HLQ + "TCATBALF.VSAM.KSDS", Disp.OLD),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(TCATBAL) OUTFILE(TCATBALV)")));
+    }
+
+    /**
+     * TRANCATG: the cluster deleted ({@code SET MAXCC = 0} whatever the DELETE gave), defined and reloaded from {@code
+     * TRANCATG.PS}, the output DD with DISP=OLD.
+     */
+    static JobDefinition trancatg() {
+        String j = "legacy/app/jcl/TRANCATG.jcl";
+        return JobDefinition.of("TRANCATG", j,
+                exec("STEP05", "IDCAMS", j + ":22-28",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.TRANCATG.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   SET    MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":33-50",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.TRANCATG.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(6 0) -",
+                                "          RECORDSIZE(60 60) -",
+                                "          SHAREOPTIONS(2 3) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.TRANCATG.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.TRANCATG.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":54-62",
+                        sysout("SYSPRINT"),
+                        shr("TRANCATG", HLQ + "TRANCATG.PS", "FB", 60),         // RECORDSIZE(60 60), :41
+                        dataset("TCATVSAM", HLQ + "TRANCATG.VSAM.KSDS", Disp.OLD),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(TRANCATG) OUTFILE(TCATVSAM)")));
+    }
+
+    /**
+     * TRANTYPE: the cluster deleted ({@code SET MAXCC = 0} whatever the DELETE gave), defined and reloaded from {@code
+     * TRANTYPE.PS}, the output DD with DISP=OLD.
+     */
+    static JobDefinition trantype() {
+        String j = "legacy/app/jcl/TRANTYPE.jcl";
+        return JobDefinition.of("TRANTYPE", j,
+                exec("STEP05", "IDCAMS", j + ":22-28",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DELETE AWS.M2.CARDDEMO.TRANTYPE.VSAM.KSDS -",
+                                "          CLUSTER",
+                                "   SET    MAXCC = 0")),
+                exec("STEP10", "IDCAMS", j + ":33-50",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE CLUSTER (NAME(AWS.M2.CARDDEMO.TRANTYPE.VSAM.KSDS) -",
+                                "          CYLINDERS(1 5) -",
+                                "          VOLUMES(AWSHJ1 -",
+                                "          ) -",
+                                "          KEYS(2 0) -",
+                                "          RECORDSIZE(60 60) -",
+                                "          SHAREOPTIONS(1 4) -",
+                                "          ERASE -",
+                                "          INDEXED -",
+                                "          ) -",
+                                "          DATA (NAME(AWS.M2.CARDDEMO.TRANTYPE.VSAM.KSDS.DATA) -",
+                                "          ) -",
+                                "          INDEX (NAME(AWS.M2.CARDDEMO.TRANTYPE.VSAM.KSDS.INDEX) -",
+                                "          )")),
+                exec("STEP15", "IDCAMS", j + ":54-62",
+                        sysout("SYSPRINT"),
+                        shr("TRANTYPE", HLQ + "TRANTYPE.PS", "FB", 60),         // RECORDSIZE(60 60), :41
+                        dataset("TTYPVSAM", HLQ + "TRANTYPE.VSAM.KSDS", Disp.OLD),
+                        inStream("SYSIN",
+                                "   REPRO INFILE(TRANTYPE) OUTFILE(TTYPVSAM)")));
+    }
+
+    /**
+     * DUSRSECJ: the user security file written from the in-stream records of the job ({@code :34-45}) by IEBGENER, the
+     * cluster deleted and defined in one step, and reloaded from that file.
+     */
+    static JobDefinition dusrsecj() {
+        String j = "legacy/app/jcl/DUSRSECJ.jcl";
+        return JobDefinition.of("DUSRSECJ", j,
+                exec("PREDEL", "IEFBR14", j + ":23-26",
+                        dataset("DD01", HLQ + "USRSEC.PS", Disp.MOD_DELETE_DELETE)),
+                exec("STEP01", "IEBGENER", j + ":32-52",
+                        inStream("SYSUT1",
+                                "ADMIN001MARGARET            GOLD                PASSWORDA",
+                                "ADMIN002RUSSELL             RUSSELL             PASSWORDA",
+                                "ADMIN003RAYMOND             WHITMORE            PASSWORDA",
+                                "ADMIN004EMMANUEL            CASGRAIN            PASSWORDA",
+                                "ADMIN005GRANVILLE           LACHAPELLE          PASSWORDA",
+                                "USER0001LAWRENCE            THOMAS              PASSWORDU",
+                                "USER0002AJITH               KUMAR               PASSWORDU",
+                                "USER0003LAURITZ             ALME                PASSWORDU",
+                                "USER0004AVERARDO            MAZZI               PASSWORDU",
+                                "USER0005LEE                 TING                PASSWORDU"),
+                        create("SYSUT2", HLQ + "USRSEC.PS", "FB", 80),
+                        sysout("SYSPRINT"),
+                        dummy("SYSIN")),
+                exec("STEP02", "IDCAMS", j + ":58-74",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                " DELETE                  AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS",
+                                " SET       MAXCC = 0",
+                                " DEFINE    CLUSTER (NAME(AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS)    -",
+                                "                    KEYS(8,0)                                 -",
+                                "                    RECORDSIZE(80,80)                         -",
+                                "                    REUSE                                     -",
+                                "                    INDEXED                                   -",
+                                "                    TRACKS(45,15)                             -",
+                                "                    FREESPACE(10,15)                          -",
+                                "                    CISZ(8192))                               -",
+                                "           DATA    (NAME(AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS.DAT)) -",
+                                "           INDEX   (NAME(AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS.IDX))")),
+                exec("STEP03", "IDCAMS", j + ":80-88",
+                        shr("IN", HLQ + "USRSEC.PS", "FB", 80),                               // created at :46-49
+                        shr("OUT", HLQ + "USRSEC.VSAM.KSDS"),
+                        sysout("SYSOUT"), sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "  REPRO INFILE(IN) OUTFILE(OUT)")));
+    }
+
+    /** DALYREJS: the base of the rejects of POSTTRAN, LIMIT(5) SCRATCH. */
+    static JobDefinition dalyrejs() {
+        String j = "legacy/app/jcl/DALYREJS.jcl";
+        return JobDefinition.of("DALYREJS", j,
+                exec("STEP05", "IDCAMS", j + ":21-29",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.DALYREJS) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )")));
+    }
+
+    /**
+     * DEFGDGB: six bases, LIMIT(5) SCRATCH, each DEFINE followed by {@code IF LASTCC=12 THEN SET MAXCC=0}: a base
+     * defined already is not an error.
+     */
+    static JobDefinition defgdgb() {
+        String j = "legacy/app/jcl/DEFGDGB.jcl";
+        return JobDefinition.of("DEFGDGB", j,
+                exec("STEP05", "IDCAMS", j + ":21-60",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANSACT.BKUP) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )",
+                                "   IF LASTCC=12 THEN SET MAXCC=0",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANSACT.DALY) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )",
+                                "   IF LASTCC=12 THEN SET MAXCC=0",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANREPT) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )",
+                                "   IF LASTCC=12 THEN SET MAXCC=0",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TCATBALF.BKUP) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )",
+                                "   IF LASTCC=12 THEN SET MAXCC=0",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.SYSTRAN) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )",
+                                "   IF LASTCC=12 THEN SET MAXCC=0",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANSACT.COMBINED) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )",
+                                "   IF LASTCC=12 THEN SET MAXCC=0")));
+    }
+
+    /**
+     * DEFGDGD: three bases of the reference data, each followed by an IEBGENER copy of the reference file into its
+     * first generation; every step but STEP50 has COND=(0,NE), so once a step ends with anything but 0 they are
+     * bypassed. SYSUT1 gets the LRECL of the SYSUT2 that copies it ({@code :42, 65, 88}).
+     */
+    static JobDefinition defgdgd() {
+        String j = "legacy/app/jcl/DEFGDGD.jcl";
+        return JobDefinition.of("DEFGDGD", j,
+                exec("STEP10", "IDCAMS", j + ":24-32",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANTYPE.BKUP) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )")),
+                exec("STEP20", "IEBGENER", j + ":36-43",
+                        sysout("SYSPRINT"),
+                        dummy("SYSIN"),
+                        shr("SYSUT1", HLQ + "TRANTYPE.PS", "FB", 60),
+                        createGeneration("SYSUT2", HLQ + "TRANTYPE.BKUP", 1, Disp.NEW_CATLG, "FB", 60)).cond(0, Op.NE),
+                exec("STEP30", "IDCAMS", j + ":47-55",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANCATG.PS.BKUP) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )")).cond(0, Op.NE),
+                exec("STEP40", "IEBGENER", j + ":59-66",
+                        sysout("SYSPRINT"),
+                        dummy("SYSIN"),
+                        shr("SYSUT1", HLQ + "TRANCATG.PS", "FB", 60),
+                        createGeneration("SYSUT2", HLQ + "TRANCATG.PS.BKUP", 1, Disp.NEW_CATLG, "FB", 60)).cond(0, Op.NE),
+                exec("STEP50", "IDCAMS", j + ":70-78",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.DISCGRP.BKUP) -",
+                                "    LIMIT(5) -",
+                                "    SCRATCH -",
+                                "   )")),
+                exec("STEP60", "IEBGENER", j + ":82-89",
+                        sysout("SYSPRINT"),
+                        dummy("SYSIN"),
+                        shr("SYSUT1", HLQ + "DISCGRP.PS", "FB", 50),
+                        createGeneration("SYSUT2", HLQ + "DISCGRP.BKUP", 1, Disp.NEW_CATLG, "FB", 50)).cond(0, Op.NE));
+    }
+
+    /**
+     * REPTFILE: the base of the transaction reports, LIMIT(10), NOSCRATCH by default; DEFGDGB defines the same base
+     * with LIMIT(5) SCRATCH, and whichever runs first defines it.
+     */
+    static JobDefinition reptfile() {
+        String j = "legacy/app/jcl/REPTFILE.jcl";
+        return JobDefinition.of("REPTFILE", j,
+                exec("STEP05", "IDCAMS", j + ":22-29",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE GENERATIONDATAGROUP -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANREPT) -",
+                                "    LIMIT(10) -",
+                                "   )")));
+    }
+
+    /**
+     * TRANIDX: the alternate index of the transaction cluster and its path defined, and the index built ({@code :52}).
+     */
+    static JobDefinition tranidx() {
+        String j = "legacy/app/jcl/TRANIDX.jcl";
+        return JobDefinition.of("TRANIDX", j,
+                exec("STEP20", "IDCAMS", j + ":22-35",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   DEFINE ALTERNATEINDEX (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX)-",
+                                "   RELATE(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS)                    -",
+                                "   KEYS(26 304)                                                  -",
+                                "   NONUNIQUEKEY                                                  -",
+                                "   UPGRADE                                                       -",
+                                "   RECORDSIZE(350,350)                                           -",
+                                "   VOLUMES(AWSHJ1)                                               -",
+                                "   CYLINDERS(5,1))                                               -",
+                                "   DATA (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX.DATA))           -",
+                                "   INDEX (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX.INDEX))")),
+                exec("STEP25", "IDCAMS", j + ":39-45",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "  DEFINE PATH                                           -",
+                                "   (NAME(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX.PATH)        -",
+                                "    PATHENTRY(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX))")),
+                exec("STEP30", "IDCAMS", j + ":49-55",
+                        sysout("SYSPRINT"),
+                        inStream("SYSIN",
+                                "   BLDINDEX                                                      -",
+                                "   INDATASET(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS)                 -",
+                                "   OUTDATASET(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX)")));
     }
 }

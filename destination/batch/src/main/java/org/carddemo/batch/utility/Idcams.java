@@ -32,6 +32,16 @@ import org.springframework.dao.DuplicateKeyException;
  *       {@code tables.json}; KEYS and RECORDSIZE are not compared with the table (the EXPORT cluster's KEYS(4 28)
  *       differs from the table's key by decision D7). Defining a cluster that is defined gives condition code 12
  *       ({@code TRANBKP.jcl:54-67}, {@code CREASTMT.JCL:29-39}, {@code CBEXPORT.jcl:30-38}).</li>
+ *   <li>{@code DEFINE ALTERNATEINDEX (NAME(aix) RELATE(cluster) ...)}, {@code DEFINE PATH (NAME(path)
+ *       PATHENTRY(aix))}: define the alternate index of a cluster and the path over it (only those of
+ *       {@code data/tables.json}; KEYS and the rest are not compared, the index is the table's alternate key).
+ *       {@code BLDINDEX INDATASET(cluster) OUTDATASET(aix)} builds the index: the duplicates of its key in
+ *       primary-key order (decision S11, {@code TRANIDX.jcl:52}). Defining what is defined, or building an index
+ *       whose cluster or index is not defined, gives condition code 12 ({@code CARDFILE.jcl:80-112},
+ *       {@code XREFFILE.jcl:69-102}, {@code TRANFILE.jcl:79-111}, {@code TRANIDX.jcl:22-54}).</li>
+ *   <li>{@code DEFINE GENERATIONDATAGROUP (NAME(base) LIMIT(n) [SCRATCH|NOSCRATCH])}: defines the group with its
+ *       limit; NOSCRATCH is the default. A group that is defined gives condition code 12, which
+ *       {@code DEFGDGB.jcl:29} expects ({@code IF LASTCC=12 THEN SET MAXCC=0}). EMPTY is refused: no job writes it.</li>
  *   <li>{@code SET MAXCC|LASTCC = n} and {@code IF MAXCC|LASTCC op n THEN command} on one line
  *       ({@code TRANBKP.jcl:42}, {@code CBEXPORT.jcl:28}).</li>
  * </ul>
@@ -48,6 +58,13 @@ final class Idcams implements Utility {
     private static final Pattern NAME = Pattern.compile("NAME\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern INFILE = Pattern.compile("INFILE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern OUTFILE = Pattern.compile("OUTFILE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern RELATE = Pattern.compile("RELATE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PATHENTRY = Pattern.compile("PATHENTRY\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern INDATASET = Pattern.compile("INDATASET\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OUTDATASET = Pattern.compile("OUTDATASET\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LIMIT = Pattern.compile("LIMIT\\s*\\(\\s*(\\d+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SCRATCH = Pattern.compile("(?<![A-Z])(NO)?SCRATCH(?![A-Z])", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EMPTY = Pattern.compile("(?<![A-Z])EMPTY(?![A-Z])", Pattern.CASE_INSENSITIVE);
     /** REPRO stops at the fourth record it cannot write (decision JR6). */
     static final int ERROR_LIMIT = 4;
 
@@ -120,6 +137,7 @@ final class Idcams implements Utility {
                         case "REPRO" -> repro(command, step);
                         case "DELETE" -> delete(command, step);
                         case "DEFINE" -> define(command, step);
+                        case "BLDINDEX" -> bldindex(command, step);
                         default -> fail(step, "command " + verb + " is not understood by this IDCAMS");
                     };
                 } catch (UtilityException e) {
@@ -283,9 +301,17 @@ final class Idcams implements Utility {
 
     private static int define(String command, UtilityStep step) {
         String[] words = command.split("[\\s(]+");
-        if (words.length < 2 || !words[1].equalsIgnoreCase("CLUSTER")) {
-            throw new UtilityException("only DEFINE CLUSTER is understood");
-        }
+        String type = words.length < 2 ? "" : words[1].toUpperCase(Locale.ROOT);
+        return switch (type) {
+            case "CLUSTER", "CL" -> defineCluster(command, step);
+            case "ALTERNATEINDEX", "AIX" -> defineAlternateIndex(command, step);
+            case "PATH" -> definePath(command, step);
+            case "GENERATIONDATAGROUP", "GDG" -> defineGenerationGroup(command, step);
+            default -> throw new UtilityException("DEFINE " + type + " is not understood by this IDCAMS");
+        };
+    }
+
+    private static int defineCluster(String command, UtilityStep step) {
         String name = group(NAME, command, "NAME").toUpperCase(Locale.ROOT);
         Catalog c = step.catalog();
         if (c.table(name).isEmpty() || name.endsWith(".AIX") || name.endsWith(".PATH")) {
@@ -296,6 +322,86 @@ final class Idcams implements Utility {
         }
         c.defineCluster(name);
         step.log().line("CLUSTER " + name + " DEFINED");
+        return 0;
+    }
+
+    private static int defineAlternateIndex(String command, UtilityStep step) {
+        String name = group(NAME, command, "NAME");
+        String related = group(RELATE, command, "RELATE");
+        Catalog c = step.catalog();
+        if (!c.isAlternateIndex(name) || c.table(related).isEmpty() || !c.table(related).get().entity().equals(c.table(name).get().entity())
+                || related.endsWith(".AIX") || related.endsWith(".PATH")) {
+            throw new UtilityException("alternate index " + name + " of " + related + " has no table in tables.json");
+        }
+        if (!c.clusterDefined(related)) {
+            throw new UtilityException("cluster " + related + " is not defined");
+        }
+        if (c.alternateIndexDefined(name)) {
+            throw new UtilityException("alternate index " + name + " is already defined");
+        }
+        c.defineAlternateIndex(name);
+        step.log().line("ALTERNATE INDEX " + name + " DEFINED");
+        return 0;
+    }
+
+    private static int definePath(String command, UtilityStep step) {
+        String name = group(NAME, command, "NAME");
+        String entry = group(PATHENTRY, command, "PATHENTRY");
+        Catalog c = step.catalog();
+        if (!name.endsWith(".AIX.PATH") || !c.isAlternateIndex(entry) || c.table(name).isEmpty()
+                || !c.table(name).get().entity().equals(c.table(entry).get().entity())) {
+            throw new UtilityException("path " + name + " over " + entry + " is not a path over an alternate index of tables.json");
+        }
+        if (!c.alternateIndexDefined(entry)) {
+            throw new UtilityException("alternate index " + entry + " is not defined");
+        }
+        if (c.pathDefined(name)) {
+            throw new UtilityException("path " + name + " is already defined");
+        }
+        c.definePath(name);
+        step.log().line("PATH " + name + " DEFINED");
+        return 0;
+    }
+
+    private static int defineGenerationGroup(String command, UtilityStep step) {
+        String base = group(NAME, command, "NAME");
+        Matcher limit = LIMIT.matcher(command);
+        if (!limit.find()) {
+            throw new UtilityException("LIMIT missing in DEFINE GENERATIONDATAGROUP " + base);
+        }
+        int n = Integer.parseInt(limit.group(1));
+        if (n < 1 || n > 255) {
+            throw new UtilityException("LIMIT(" + n + ") of " + base + " is not from 1 to 255");
+        }
+        if (EMPTY.matcher(command).find()) {
+            throw new UtilityException("EMPTY is not understood by this IDCAMS");
+        }
+        Matcher scratch = SCRATCH.matcher(command);
+        boolean isScratch = scratch.find() && scratch.group(1) == null;
+        if (!step.catalog().defineGenerationGroup(base, new Catalog.GroupDefinition(n, isScratch))) {
+            throw new UtilityException("generation data group " + base + " is already defined");
+        }
+        step.log().line("GENERATION DATA GROUP " + base + " DEFINED, LIMIT " + n + (isScratch ? ", SCRATCH" : ", NOSCRATCH"));
+        return 0;
+    }
+
+    private static int bldindex(String command, UtilityStep step) {
+        String in = group(INDATASET, command, "INDATASET");
+        String out = group(OUTDATASET, command, "OUTDATASET");
+        Catalog c = step.catalog();
+        if (c.table(in).isEmpty() || in.endsWith(".AIX") || in.endsWith(".PATH") || !c.isAlternateIndex(out)
+                || !c.table(in).get().entity().equals(c.table(out).get().entity())) {
+            throw new UtilityException(out + " is not an alternate index of " + in + " in tables.json");
+        }
+        if (!c.clusterDefined(in)) {
+            throw new UtilityException("cluster " + in + " is not defined");
+        }
+        if (!c.alternateIndexDefined(out)) {
+            throw new UtilityException("alternate index " + out + " is not defined");
+        }
+        int n = c.rebuildAlternateIndex(out);
+        step.log().line("NUMBER OF RECORDS PROCESSED WAS " + n);
+        step.log().line("ALTERNATE INDEX " + out + " BUILT");
         return 0;
     }
 }
