@@ -2496,3 +2496,10 @@ Answers recorded as given, with their limits:
   is not green". No pull request can be judged until the account is fixed. Local full run of `main` (`1afcc0a`)
   started to know its real state. The user is asked.
 - State: 73 units of 83, 42 of 44 programs; ready: #44, #54, #56, #62. Spent since 14:50Z: 28.35 USD.
+
+### The user asks whether the Actions billing setting is per repository (2 Dec, 15:55Z)
+
+- Answered from what is known of GitHub's billing, not verified on his account: minutes and spending limit belong
+  to the account that owns the repository, not to one repository; private repositories draw on the same monthly
+  quota, public ones on standard runners do not. Fact for the paper: a private repository makes the method's
+  checks a metered cost (about 16 minutes a run, some tens of runs a day in the last waves).
