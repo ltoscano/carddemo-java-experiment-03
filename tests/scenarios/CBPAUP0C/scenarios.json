@@ -2012,7 +2012,7 @@
   },
   {
    "id": "summary-delete-fails-after-count-becomes-negative",
-   "purpose": "Subtract before deletion, attempt summary deletion with a negative approved count and amount, then abort on GP, as the source does.",
+   "purpose": "The expired approved detail reduces the buffered approved count to -0001 and amount to -000000010.25 and is deleted. After the next GNP ends the child loop, the nonpositive approved count triggers summary DLET. Its forced GP causes EXEC DLI to abend U1041 before the failure DISPLAY or 9999-ABEND; no checkpoint has occurred, so the child deletion is backed out and both database records survive unchanged.",
    "label": "not verified by execution",
    "given": {
     "commarea": null,
@@ -2093,39 +2093,26 @@
       }
      }
     ],
-    "data_changes": [
-     {
-      "store": "IMS",
-      "segment": "PAUTDTL1",
-      "operation": "DELETE",
-      "key": {
-       "PA-ACCT-ID": "+00000000001",
-       "PA-AUTH-DATE-9C": "+77843",
-       "PA-AUTH-TIME-9C": "+000000001"
-      }
-     }
-    ],
+    "data_changes": [],
     "output_contains": [
      "STARTING PROGRAM CBPAUP0C::",
      "*-------------------------------------*",
      "CBPAUP0C PARM RECEIVED :05|99999|99999|N|",
      "TODAYS DATE            :22161",
-     " ",
-     "AUTH SUMMARY DELETE FAILED :GP",
-     "AUTH APP ID                :+00000000001",
-     "CBPAUP0C ABENDING ..."
+     " "
     ],
     "exit": {
-     "kind": "GOBACK",
-     "RETURN-CODE": 16
+     "kind": "ABEND",
+     "ABCODE": "U1041"
     }
    },
    "evidence": [
-    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:147-158",
-    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:284-293",
+    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:138-165",
+    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:186-194",
+    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:255-265",
+    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:280-293",
     "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:310-321",
-    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:335-346",
-    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:377-383",
+    "app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:331-346",
     "app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy:27-30",
     "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:35"
    ]
