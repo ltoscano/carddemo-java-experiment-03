@@ -2296,3 +2296,21 @@ Answers recorded as given, with their limits:
 - Owed, noted by the reviews of the wave: GR3 (a broker failure after the commit in `Region.run`, to be cut as a
   small unit of the online module); PAUDBUNL and COBTUPDT judged only by their own tests.
 - Loop launched again at 05:25Z (`maxWaves` 4).
+
+### Wave 12 done; the loop meets the judge's defect that waits for the user (2 Dec, 07:05Z)
+
+- #153 (PS2R2) green and merged at 05:39Z; #49 released and taken by wave 12.
+- **Wave 12** (15 agents, 96 min, **36.09 USD**; `attach_wave.py --wave 12`: 10 files, 24.67 USD): merged #49
+  COPAUS2C (#155, resumed in 183 s), #52 PAUDBLOD (#156; 3 of 18 scenarios runnable, the child path untested),
+  #154 `online-broker-failure` (#159, GR3 paid: a broker failure after the commit no longer undoes the task's
+  outcome), #36 CBACT04C. Stopped: #28 COACTUPC (the copybook CSUTLDPY calls CSUTLDTC, which lives in the module
+  transactions: a shared part to move, AUPR1; AUPR2 notes that the inventory does not see CALLs inside copybooks)
+  and #33 COBIL00C (BPR1). Queue: **63 units done of 80, 35 of 44 programs**.
+- BPR1 is the fifth defect of the judge found by the agents, and the first found by a reviewer on a green pull
+  request: `compareScreen` ignores `then.screen.sends`, so 60 runnable scenarios pass without their screens being
+  compared. It is the same gap HR2 measured and corrected in the branch that waits for the user (BPR2): this
+  session does not commit it and does not rewrite it. COBIL00C, COPAUS0C and COPAUS1C wait; the rest goes on.
+- For the paper: the agent of COBIL00C wrote in its own pull request that the harness did not compare what its
+  scenarios stated, and the reviewer refused to merge a green pull request for that reason. Green was not taken
+  as proof.
+- Loop launched again at 07:05Z.
