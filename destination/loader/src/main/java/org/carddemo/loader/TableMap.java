@@ -1,84 +1,94 @@
 package org.carddemo.loader;
 
-import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.util.ArrayList;
 import java.util.List;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The map of the tables of the keyed files: for every column the field it comes from, with offset, length and storage.
- * It is {@code data/tables.json}, written by schema.py together with the migration that creates the tables, and
- * packaged unchanged as the resource {@code /tables.json}: table and record cannot drift apart.
+ * Adapter, kept only for the callers that cannot change yet: the tests of {@code destination/parity-tests}
+ * (protected) and the loader's {@code RoundTripIT} (the proof that nothing moved in the bytes). The map itself is
+ * {@link org.carddemo.sharedcore.file.table.TableMap} of the shared core (issue #176, decision JRR1); these records
+ * have the same components and every method converts to and from it: no parsing, no lookup of its own. New code uses
+ * the shared core.
  */
 public record TableMap(List<Table> tables) {
 
-    /** A table and the record it holds. */
+    /** A table and the record it holds; see {@link org.carddemo.sharedcore.file.table.TableMap.Table}. */
     public record Table(String entity, String schema, String table, String layout, int recordLength, String sample,
             List<String> keyColumns, List<Column> columns, List<Range> noColumn) {
 
         public String qualifiedName() {
-            return schema + "." + table;
+            return toShared().qualifiedName();
         }
 
         public Column column(String name) {
-            return columns.stream().filter(c -> c.column().equals(name)).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException(qualifiedName() + " has no column " + name));
+            return Column.of(toShared().column(name));
+        }
+
+        /** The same table, as the shared core holds it. */
+        public org.carddemo.sharedcore.file.table.TableMap.Table toShared() {
+            return new org.carddemo.sharedcore.file.table.TableMap.Table(entity, schema, table, layout, recordLength, sample,
+                    keyColumns, columns.stream().map(Column::toShared).toList(), noColumn.stream().map(Range::toShared).toList());
+        }
+
+        static Table of(org.carddemo.sharedcore.file.table.TableMap.Table t) {
+            return new Table(t.entity(), t.schema(), t.table(), t.layout(), t.recordLength(), t.sample(), t.keyColumns(),
+                    t.columns().stream().map(Column::of).toList(), t.noColumn().stream().map(Range::of).toList());
         }
     }
 
-    /** A column: the field, where it is in the record, how it is stored ({@code kind}), and its SQL type. */
+    /** A column; see {@link org.carddemo.sharedcore.file.table.TableMap.Column}. */
     public record Column(String column, String field, String type, int offset, int length, String kind, int digits,
             int scale, boolean signed, String sign) {
 
         public boolean bytes() {
-            return type.startsWith("bytea");
+            return toShared().bytes();
         }
 
         public boolean numeric() {
-            return type.startsWith("numeric");
+            return toShared().numeric();
+        }
+
+        org.carddemo.sharedcore.file.table.TableMap.Column toShared() {
+            return new org.carddemo.sharedcore.file.table.TableMap.Column(column, field, type, offset, length, kind, digits,
+                    scale, signed, sign);
+        }
+
+        static Column of(org.carddemo.sharedcore.file.table.TableMap.Column c) {
+            return new Column(c.column(), c.field(), c.type(), c.offset(), c.length(), c.kind(), c.digits(), c.scale(),
+                    c.signed(), c.sign());
         }
     }
 
-    /** Bytes of the record that have no column (FILLER). */
+    /** Bytes of the record that have no column (FILLER); see {@link org.carddemo.sharedcore.file.table.TableMap.Range}. */
     public record Range(int offset, int length, String field) {
+
+        org.carddemo.sharedcore.file.table.TableMap.Range toShared() {
+            return new org.carddemo.sharedcore.file.table.TableMap.Range(offset, length, field);
+        }
+
+        static Range of(org.carddemo.sharedcore.file.table.TableMap.Range r) {
+            return new Range(r.offset(), r.length(), r.field());
+        }
     }
 
     public static TableMap fromResource() {
-        try (InputStream in = TableMap.class.getResourceAsStream("/tables.json")) {
-            if (in == null) {
-                throw new IllegalStateException("resource /tables.json not found");
-            }
-            return parse(in);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return of(org.carddemo.sharedcore.file.table.TableMap.fromResource());
     }
 
     static TableMap parse(InputStream in) {
-        JsonNode root = JsonMapper.shared().readTree(in);
-        List<Table> tables = new ArrayList<>();
-        for (JsonNode t : root.get("tables").values()) {
-            List<String> keys = t.get("key_columns").values().stream().map(JsonNode::asString).toList();
-            List<Column> columns = t.get("columns").values().stream().map(c -> new Column(c.get("column").asString(),
-                    c.get("field").asString(), c.get("type").asString(), c.get("offset").asInt(), c.get("length").asInt(),
-                    c.get("kind").asString(), c.path("digits").asInt(0), c.path("scale").asInt(0),
-                    c.path("signed").asBoolean(false), c.path("sign").isMissingNode() ? null : c.get("sign").asString()))
-                    .toList();
-            List<Range> fillers = t.get("no_column").values().stream()
-                    .map(r -> new Range(r.get("offset").asInt(), r.get("length").asInt(), r.get("field").asString())).toList();
-            JsonNode sample = t.get("sample");
-            tables.add(new Table(t.get("entity").asString(), t.get("schema").asString(), t.get("table").asString(),
-                    t.get("layout").asString(), t.get("record_length").asInt(),
-                    sample == null || sample.isNull() ? null : sample.asString(), keys, columns, fillers));
-        }
-        return new TableMap(List.copyOf(tables));
+        return of(org.carddemo.sharedcore.file.table.TableMap.parse(in));
     }
 
     public Table table(String qualifiedName) {
-        return tables.stream().filter(t -> t.qualifiedName().equals(qualifiedName)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("no table " + qualifiedName + " in tables.json"));
+        return Table.of(toShared().table(qualifiedName));
+    }
+
+    /** The same map, as the shared core holds it. */
+    public org.carddemo.sharedcore.file.table.TableMap toShared() {
+        return new org.carddemo.sharedcore.file.table.TableMap(tables.stream().map(Table::toShared).toList());
+    }
+
+    static TableMap of(org.carddemo.sharedcore.file.table.TableMap map) {
+        return new TableMap(map.tables().stream().map(Table::of).toList());
     }
 }
