@@ -2277,3 +2277,22 @@ Answers recorded as given, with their limits:
 - Correction made by this session (AVR2): pull request #147, `given-defaults.json` for COACTVWC, 33 values. Proof
   with the agent's branch on top: 30 passed, 4 cannot be set up, 0 failed; before 27/4/3. When it is merged, #27
   gets "May go on" and the loop is launched again.
+
+### Wave 11 done; COPAUS2C stopped on its scenarios; the review's fix failed its proof and was narrowed (2 Dec, 05:25Z)
+
+- #147 (AVR2) went green and was merged at 03:33Z by the agent that opens the wave (a pull request no agent of the
+  run opened is reviewed first, as the skill says); this session gave #27 "May go on" so that it entered wave 11.
+- **Wave 11** (one launch, 14 agents, 107 min, **28.93 USD**; attached with `attach_wave.py --wave 11`: 7 files,
+  21.83 USD): merged #13 COTRTUPC (1,702 COBOL lines, 63 of 63 scenarios, pull request #152), #25 COACCT01 (#149),
+  #27 COACTVWC (#148), #35 CORPT00C (#150; its first full run failed on the rule `collation-in-core`, a
+  `String.compareTo`, corrected by the agent), #50 PAUDBUNL (#151; its 15 scenarios still cannot be set up, judged
+  by 4 integration tests only). Stopped: #49 COPAUS2C (PS2R1). Queue: **59 units done of 79, 32 of 44 programs**.
+- Resumed units are cheap, as the stop protocol intends: COACCT01 247 s, COACTVWC 173 s after the correction.
+- PS2R2 (pull request #153): the review proposed to apply a program's stated commarea defaults to the commarea
+  entered by a link too. Run against every translated program, that turned two scenarios of COCRDLIC red. The
+  change was narrowed to a section `link` of its own, used by COPAUS2C alone: then 7/3/0 for COPAUS2C and every
+  other program green. For the paper: a correction of the judge is itself judged by the programs already
+  translated, and here that is what caught a wrong generalisation proposed by a reviewer agent.
+- Owed, noted by the reviews of the wave: GR3 (a broker failure after the commit in `Region.run`, to be cut as a
+  small unit of the online module); PAUDBUNL and COBTUPDT judged only by their own tests.
+- Loop launched again at 05:25Z (`maxWaves` 4).
