@@ -1,0 +1,54 @@
+{
+ "step": "implement-issue-154",
+ "output": ".agents/online-broker-failure/issues/metrics/online-broker-failure.md",
+ "duration": {
+  "started_at": "2026-12-02T05:53:56+00:00",
+  "finished_at": "2026-12-02T06:16:29+00:00",
+  "seconds": 1353.8
+ },
+ "phases": [
+  {
+   "phase": "1/6 check that I can start",
+   "started_at": "2026-12-02T05:54:00+00:00",
+   "seconds": 13.0
+  },
+  {
+   "phase": "2/6 read before writing",
+   "started_at": "2026-12-02T05:54:13+00:00",
+   "seconds": 105.0
+  },
+  {
+   "phase": "3/6 write the test, see it red, change Region.run",
+   "started_at": "2026-12-02T05:55:58+00:00",
+   "seconds": 365.0
+  },
+  {
+   "phase": "4/6 prove it from a clean state",
+   "started_at": "2026-12-02T06:02:03+00:00",
+   "seconds": 866.0
+  },
+  {
+   "phase": "5/6 open the pull request",
+   "started_at": "2026-12-02T06:16:29+00:00",
+   "seconds": 0.8,
+   "duration_unreliable": true
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
+}
