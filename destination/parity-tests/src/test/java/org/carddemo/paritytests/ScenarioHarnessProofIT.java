@@ -15,6 +15,7 @@ import org.carddemo.sharedcore.program.Task;
 import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -235,7 +236,7 @@ class ScenarioHarnessProofIT {
     @Test
     void text_sent_before_an_abend_that_the_abend_does_not_carry_fails() {
         Scenario s = first(x -> !x.batch() && ScenarioHarness.abendCode(x.then().get("exit")) != null
-                && Json.items(x.then().get("messages")).stream().anyMatch(m -> ScenarioHarness.said(x, m).orElse(null) instanceof ScenarioHarness.Sent));
+                && Json.items(x.then().get("messages")).stream().anyMatch(m -> ScenarioHarness.said(x, m).stream().anyMatch(ScenarioHarness.Sent.class::isInstance)));
         assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
         assertThat(changed(s, Change.SENDS_LOST_ON_ABEND, Setup.FULL)).as(s.toString()).singleElement().asString().startsWith("text sent: expected ");
     }
@@ -264,8 +265,9 @@ class ScenarioHarnessProofIT {
     }
 
     /**
-     * Not a proof: the list of the scenarios the harness cannot set up, with the reasons (decision P9), written to
-     * target/cannot-set-up.json for the report. It fails only if the list cannot be written.
+     * Not a proof: the list of the scenarios the harness cannot set up, with the reasons (decision P9), and for every
+     * scenario the parts of {@code then} it does not compare (HO5), written to target/cannot-set-up.json for the report.
+     * It fails only if the list cannot be written.
      */
     @Test
     void what_the_harness_cannot_set_up_is_listed() throws Exception {
@@ -275,7 +277,9 @@ class ScenarioHarnessProofIT {
             Scenario s = all.get(i);
             List<String> why = ScenarioHarness.cannotSetUp(s);
             b.append(" {\"program\": ").append(quote(s.program())).append(", \"id\": ").append(quote(s.id())).append(", \"reasons\": [")
-                    .append(String.join(", ", why.stream().map(ScenarioHarnessProofIT::quote).toList())).append("]}").append(i + 1 < all.size() ? ",\n" : "\n");
+                    .append(String.join(", ", why.stream().map(ScenarioHarnessProofIT::quote).toList())).append("], \"not_compared\": [")
+                    .append(String.join(", ", ScenarioHarness.notCompared(s).stream().map(ScenarioHarnessProofIT::quote).toList())).append("]}")
+                    .append(i + 1 < all.size() ? ",\n" : "\n");
         }
         java.nio.file.Files.writeString(java.nio.file.Path.of("target/cannot-set-up.json"), b.append("]\n").toString());
         assertThat(all).isNotEmpty();
@@ -482,6 +486,228 @@ class ScenarioHarnessProofIT {
         Scenario some = first(x -> alone.test(x) && x.when().get("link").path("commarea").size() > 0);
         assertThat(receivesACommarea(none)).as(none.toString()).isFalse();
         assertThat(receivesACommarea(some)).as(some.toString()).isTrue();
+    }
+
+    // ---------------------------------------------------------------- forms compared since HO1 to HO4
+
+    /**
+     * The scenario with its {@code then} edited, answered by a stand-in that answers the scenario as it was (the
+     * scenarios it follows answered as stated): what the harness reports is what the edit changed.
+     */
+    private static List<String> edited(Scenario s, java.util.function.Consumer<tools.jackson.databind.node.ObjectNode> edit) {
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
+        edit.accept((tools.jackson.databind.node.ObjectNode) copy.get("then"));
+        Scenario wrong = new Scenario(s.program(), s.id() + "-edited", copy);
+        assertThat(ScenarioHarness.cannotSetUp(wrong)).as(wrong.toString()).isEmpty();
+        return ScenarioHarness.check(wrong, x -> new StatedAnswer(x == wrong ? s : x, Change.NONE), Setup.FULL);
+    }
+
+    /** The index of the first item of a list of {@code then} that the harness reads as the form wanted. */
+    private static int firstItem(Scenario s, String list, Predicate<JsonNode> form) {
+        List<JsonNode> items = Json.items(s.then().get(list));
+        for (int i = 0; i < items.size(); i++) {
+            if (form.test(items.get(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static Predicate<Scenario> hasOutput(java.util.function.BiPredicate<Scenario, ScenarioHarness.Output> form) {
+        return x -> Json.items(x.then().get("output_contains")).stream().anyMatch(c -> ScenarioHarness.output(x, c).stated().stream().anyMatch(o -> form.test(x, o)));
+    }
+
+    private static int outputItem(Scenario s, Class<? extends ScenarioHarness.Output> form, Predicate<JsonNode> also) {
+        return firstItem(s, "output_contains", c -> ScenarioHarness.output(s, c).stated().stream().anyMatch(form::isInstance) && also.test(c));
+    }
+
+    private static tools.jackson.databind.node.ObjectNode item(tools.jackson.databind.node.ObjectNode then, String list, int i) {
+        return (tools.jackson.databind.node.ObjectNode) then.get(list).get(i);
+    }
+
+    private static String other(String text) {
+        return (text.isEmpty() || text.charAt(0) != 'X' ? "X" : "Y") + (text.isEmpty() ? "" : text.substring(1));
+    }
+
+    /** {"text", "length"} in output_contains is a whole line of the job log: another text, or another length, is red (HO1). */
+    @Test
+    void a_whole_line_of_the_job_log_is_compared() {
+        Scenario s = first(hasOutput((x, o) -> o instanceof ScenarioHarness.Line));
+        int i = outputItem(s, ScenarioHarness.Line.class, c -> true);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> item(t, "output_contains", i).put("text", other(Json.text(item(t, "output_contains", i).get("text"))))))
+                .as(s.toString()).singleElement().asString().startsWith("job log: no line is ");
+        // the same text a character longer: a string item would still find it in the line, a whole line does not
+        assertThat(edited(s, t -> item(t, "output_contains", i).put("length", item(t, "output_contains", i).get("length").asInt() + 1)))
+                .as(s.toString()).singleElement().asString().startsWith("job log: no line is ");
+    }
+
+    /** {"command": "SEND", "count"} and screen.send_count: one SEND more expected is red (HO1). */
+    @Test
+    void the_number_of_sends_is_compared() {
+        Scenario s = first(hasOutput((x, o) -> o instanceof ScenarioHarness.SendCount));
+        int i = outputItem(s, ScenarioHarness.SendCount.class, c -> true);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> item(t, "output_contains", i).put("count", item(t, "output_contains", i).get("count").asInt() + 1)))
+                .as(s.toString()).singleElement().asString().startsWith("SEND: ");
+        Scenario c = first(x -> !x.batch() && x.then().path("screen").path("send_count").isInt());
+        assertThat(changed(c, Change.NONE, Setup.FULL)).as(c.toString()).isEmpty();
+        assertThat(edited(c, t -> ((tools.jackson.databind.node.ObjectNode) t.get("screen")).put("send_count", t.get("screen").get("send_count").asInt() + 1)))
+                .as(c.toString()).singleElement().asString().startsWith("screen send_count: ");
+    }
+
+    /** screen.sends and earlier_sends: another value in a field of a listed SEND, or one SEND more listed, is red (HO1). */
+    @Test
+    void the_sends_a_screen_lists_are_compared() {
+        Scenario s = first(x -> !x.batch() && ScenarioHarness.listedSends(x.then().get("screen")).stream()
+                .anyMatch(n -> n.fields().values().stream().anyMatch(v -> v != null && !v.isBlank() && v.chars().noneMatch(ch -> ch == 0))));
+        String list = s.then().get("screen").has("sends") ? "sends" : "earlier_sends";
+        ScenarioHarness.NthSend n = ScenarioHarness.listedSends(s.then().get("screen")).stream()
+                .filter(x -> x.fields().values().stream().anyMatch(v -> v != null && !v.isBlank() && v.chars().noneMatch(ch -> ch == 0))).findFirst().orElseThrow();
+        String field = n.fields().entrySet().stream().filter(e -> e.getValue() != null && !e.getValue().isBlank() && e.getValue().chars().noneMatch(ch -> ch == 0))
+                .findFirst().orElseThrow().getKey();
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> {
+            tools.jackson.databind.node.ObjectNode f = (tools.jackson.databind.node.ObjectNode) t.get("screen").get(list).get(n.ordinal() - 1).get("fields");
+            f.put(field, other(f.get(field).asString()));
+        })).as(s.toString()).anySatisfy(x -> assertThat(x).startsWith("SEND " + n.ordinal() + " field " + field + ": expected "));
+        Scenario c = first(x -> !x.batch() && ScenarioHarness.listedSendCount(x.then().get("screen")) != null && !x.then().path("screen").has("send_count"));
+        String l = c.then().get("screen").has("sends") ? "sends" : "earlier_sends";
+        assertThat(changed(c, Change.NONE, Setup.FULL)).as(c.toString()).isEmpty();
+        assertThat(edited(c, t -> ((tools.jackson.databind.node.ArrayNode) t.get("screen").get(l)).insert(0, JsonMapper.shared().createObjectNode())))
+                .as(c.toString()).anySatisfy(x -> assertThat(x).startsWith("screen sends: "));
+    }
+
+    /** {"command": "SEND", "ordinal", "fields"}: another value expected in a field of that SEND is red (HO1). */
+    @Test
+    void the_fields_of_an_earlier_send_are_compared() {
+        Scenario s = first(hasOutput((x, o) -> o instanceof ScenarioHarness.NthSend n && n.fields().values().stream().anyMatch(v -> v != null && !v.isBlank()
+                && v.chars().noneMatch(ch -> ch == 0))));
+        int i = outputItem(s, ScenarioHarness.NthSend.class, c -> true);
+        String field = ScenarioHarness.strings(s.then().get("output_contains").get(i).get("fields")).entrySet().stream()
+                .filter(e -> e.getValue() != null && !e.getValue().isBlank() && e.getValue().chars().noneMatch(ch -> ch == 0)).findFirst().orElseThrow().getKey();
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> {
+            tools.jackson.databind.node.ObjectNode f = (tools.jackson.databind.node.ObjectNode) item(t, "output_contains", i).get("fields");
+            f.put(field, other(f.get(field).asString()));
+        })).as(s.toString()).singleElement().asString().startsWith("SEND ").contains(" field " + field + ": expected ");
+    }
+
+    /** {"command", "store", "count"}: a command announced to the hook once more than the program did is red (HO1). */
+    @Test
+    void the_commands_announced_to_the_hook_are_counted() {
+        Scenario s = first(hasOutput((x, o) -> o instanceof ScenarioHarness.Announced a && a.count() != null && a.count() > 0));
+        int i = outputItem(s, ScenarioHarness.Announced.class, c -> c.path("count").asInt(0) > 0);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> item(t, "output_contains", i).put("count", item(t, "output_contains", i).get("count").asInt() + 1)))
+                .as(s.toString()).singleElement().asString().contains("announced to the hook");
+        // and a stand-in that announces nothing fails on every count it states
+        OnlineProgram silent = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                return new StatedAnswer(s, Change.NONE).handle(new Task(task.transactionId(), task.commarea(), task.stimulus(), task.clock(),
+                        task.database(), task.files(), task.unitOfWork(), (command, resource) -> java.util.Optional.empty(), task.state()));
+            }
+        };
+        assertThat(ScenarioHarness.check(s, x -> x == s ? silent : new StatedAnswer(x, Change.NONE), Setup.FULL)).as(s.toString())
+                .anySatisfy(l -> assertThat(l).contains("announced to the hook"));
+    }
+
+    /** A message body described as one text padded to a length is that text: another text is red (HO2). */
+    @Test
+    void a_body_described_as_padded_text_is_compared() {
+        Scenario s = first(x -> !x.batch() && firstItem(x, "messages", m -> m.path("body").isObject() && ScenarioHarness.padded(m.get("body")) != null
+                && !ScenarioHarness.failedCall(m)) >= 0);
+        int i = firstItem(s, "messages", m -> m.path("body").isObject() && ScenarioHarness.padded(m.get("body")) != null && !ScenarioHarness.failedCall(m));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> {
+            tools.jackson.databind.node.ObjectNode b = (tools.jackson.databind.node.ObjectNode) item(t, "messages", i).get("body");
+            String k = b.has("text") ? "text" : "prefix";
+            b.put(k, other(b.get(k).asString()));
+        })).as(s.toString()).singleElement().asString().startsWith("messages put: ");
+        assertThat(ScenarioHarness.padded(JsonMapper.shared().readTree("{\"prefix\": \"AB\", \"length\": 4, \"trailing_spaces\": 2}"))).isEqualTo("AB  ");
+        assertThat(ScenarioHarness.padded(JsonMapper.shared().readTree("{\"prefix\": \"AB\", \"length\": 4, \"trailing_spaces\": 1}")))
+                .as("spaces that disagree with the length").isNull();
+        assertThat(ScenarioHarness.padded(JsonMapper.shared().readTree("{\"layout\": \"X\", \"fields\": {}, \"length\": 4}"))).as("a layout").isNull();
+    }
+
+    /** A message put stated by its prefix and length, or a record of a transient data queue, is matched on each (HO3). */
+    @Test
+    void a_put_stated_by_prefix_length_or_records_is_compared() {
+        tools.jackson.databind.json.JsonMapper m = JsonMapper.shared();
+        Scenario online = first(x -> !x.batch());
+        List<ScenarioHarness.Said> p = ScenarioHarness.said(online, m.readTree("{\"queue\": \"Q\", \"length\": 6, \"body_prefix\": \"AB,\"}"));
+        assertThat(p).singleElement().isInstanceOfSatisfying(ScenarioHarness.Put.class, x -> {
+            assertThat(x.matches(new Reply.Message("Q", "AB,CD,"))).isTrue();
+            assertThat(x.matches(new Reply.Message("Q", "AB,CDE"))).isTrue();
+            assertThat(x.matches(new Reply.Message("Q", "AX,CD,"))).as("another prefix").isFalse();
+            assertThat(x.matches(new Reply.Message("Q", "AB,CD"))).as("another length").isFalse();
+            assertThat(x.matches(new Reply.Message("R", "AB,CD,"))).as("another queue").isFalse();
+        });
+        List<ScenarioHarness.Said> r = ScenarioHarness.said(online, m.readTree("{\"queue\": \"JOBS\", \"operation\": \"WRITEQ TD\", \"length\": 4, \"records\": [\"A\", \"B\"]}"));
+        assertThat(r).containsExactly(new ScenarioHarness.Put("JOBS", "A   "), new ScenarioHarness.Put("JOBS", "B   "));
+        assertThat(ScenarioHarness.reading(online, m.readTree("{\"queue\": \"CSSL\", \"length\": 9, \"fields\": {\"ERR-DATE\": \"1\"}}")).notCompared())
+                .as("the fields of the record are said not compared").anySatisfy(x -> assertThat(x).startsWith(".fields:"));
+        // on a scenario that has such an item and can be set up, if any: the stand-in passes, another prefix is red
+        runnable().stream().filter(x -> !x.batch() && firstItem(x, "messages", i -> i.has("body_prefix") && !ScenarioHarness.failedCall(i)) >= 0).findFirst().ifPresent(s -> {
+            int i = firstItem(s, "messages", it -> it.has("body_prefix") && !ScenarioHarness.failedCall(it));
+            assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+            assertThat(edited(s, t -> item(t, "messages", i).put("body_prefix", other(Json.text(item(t, "messages", i).get("body_prefix"))))))
+                    .as(s.toString()).anySatisfy(x -> assertThat(x).startsWith("messages put: "));
+        });
+    }
+
+    /** The fields of an area sent with SEND FROM are its text, laid out by the copybook: another value is red (HO4). */
+    @Test
+    void the_text_of_an_area_sent_from_its_fields_is_compared() {
+        Predicate<JsonNode> form = m -> m.path("fields").isObject() && !m.has("queue") && !m.has("map")
+                && Json.text(m.get("kind")) != null && Json.text(m.get("kind")).toUpperCase().contains("SEND");
+        Scenario s = first(x -> !x.batch() && firstItem(x, "messages", form) >= 0);
+        int i = firstItem(s, "messages", form);
+        assertThat(ScenarioHarness.said(s, s.then().get("messages").get(i))).singleElement().isInstanceOf(ScenarioHarness.Sent.class);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> {
+            tools.jackson.databind.node.ObjectNode f = (tools.jackson.databind.node.ObjectNode) item(t, "messages", i).get("fields");
+            String k = f.propertyNames().iterator().next();
+            f.put(k, other(f.get(k).asString()));
+        })).as(s.toString()).singleElement().asString().startsWith("text sent: expected ");
+        assertThat(ScenarioHarness.laidOut(JsonMapper.shared().readTree("{\"ABEND-CODE\": \"0001\", \"ABEND-CULPRIT\": \"X\"}"), 134))
+                .as("fields that leave part of the area unknown").isNull();
+    }
+
+    /** free_keyboard is the other spelling of freekb: the option expected and not sent is red (HO1). */
+    @Test
+    void free_keyboard_is_compared() {
+        Scenario s = first(x -> !x.batch() && x.then().path("screen").path("free_keyboard").isBoolean() && !x.then().path("screen").has("freekb"));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        assertThat(edited(s, t -> ((tools.jackson.databind.node.ObjectNode) t.get("screen")).put("free_keyboard", !t.get("screen").get("free_keyboard").asBoolean())))
+                .as(s.toString()).singleElement().asString().startsWith("screen option FREEKB");
+    }
+
+    /** What the harness does not compare is said, part by part (HO5): a call record, prose of an online program. */
+    @Test
+    void what_is_not_compared_is_listed() {
+        Scenario batch = first(x -> x.batch() && firstItem(x, "messages", m -> m.has("call")) >= 0);
+        assertThat(ScenarioHarness.notCompared(batch)).as(batch.toString()).anySatisfy(x -> assertThat(x).startsWith("then.messages[]: a record of a call"));
+        Scenario online = first(x -> !x.batch() && firstItem(x, "output_contains", JsonNode::isString) >= 0);
+        assertThat(ScenarioHarness.notCompared(online)).as(online.toString()).anySatisfy(x -> assertThat(x).startsWith("then.output_contains[]: text of an online program"));
+    }
+
+    /** A scenario that states only what the harness does not compare would pass anything: it cannot be set up (HO6). */
+    @Test
+    void a_scenario_that_states_nothing_compared_is_refused() {
+        Scenario s = first(x -> !x.batch() && Json.text(x.given().get("after")) == null);
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
+        copy.putObject("then").putArray("output_contains").add("a text an online program would DISPLAY");
+        Scenario only = new Scenario(s.program(), s.id() + "-prose-only", copy);
+        assertThat(ScenarioHarness.cannotSetUp(only)).as(only.toString()).anySatisfy(x -> assertThat(x).startsWith("then: nothing it states can be compared"));
+        ((tools.jackson.databind.node.ObjectNode) copy.get("then")).putObject("transfer").put("kind", "RETURN");
+        assertThat(ScenarioHarness.cannotSetUp(new Scenario(s.program(), s.id() + "-with-transfer", copy))).as("with a transfer stated").isEmpty();
     }
 
     @Test
