@@ -69,9 +69,16 @@ final class ScenarioHarness {
      */
     enum Setup { FULL, WITHOUT_AFTER, WITHOUT_SCREEN, WITHOUT_STATE }
 
-    /** The outcome of a run: what the program answered, or the abend, and the forced responses it never asked for. */
+    /**
+     * The outcome of a run: what the program answered, or the abend, the forced responses it never asked for, and the
+     * commands it announced to the hook of the contract ({@link Responses}), in order.
+     */
     record Outcome(Integer exit, Abend abend, List<String> log, Reply reply, Map<String, Dataset> datasets, Map<String, Place> places,
-            List<String> unusedResponses, Path work) {
+            List<String> unusedResponses, Path work, List<Call> calls) {
+    }
+
+    /** A command the program announced to the hook: verb and resource, without regard to case and trailing blanks. */
+    record Call(String command, String resource) {
     }
 
     /**
@@ -220,6 +227,9 @@ final class ScenarioHarness {
                 why.add("then: " + e.getMessage());
             }
         }
+        if (!comparesSomething(s)) {
+            why.add("then: nothing it states can be compared (" + String.join("; ", notCompared(s)) + ")");
+        }
         JsonNode w = s.when();
         if (w.has("aid")) {
             try {
@@ -233,7 +243,27 @@ final class ScenarioHarness {
             // text, or null when no message is there to get (a trigger on an empty queue); an object is not defined (PC9)
             why.add("when.message.body: not text (" + w.path("message").get("body") + "), a form the format does not define");
         }
+        if (w.has("sysin") && (!w.has("run") || !w.get("sysin").isString())) {
+            why.add("when.sysin: " + (w.has("run") ? "not text (the cards, one per line)" : "only a batch program (when.run) reads SYSIN"));
+        }
         return why.stream().distinct().toList();
+    }
+
+    /**
+     * Whether the harness compares anything the scenario states (HO6): an end ({@code exit}), a screen, a transfer, a
+     * commarea value, a data change, or an item of {@code messages} or {@code output_contains} it reads. A scenario that
+     * states only what is not compared would pass whatever the program did: it cannot be set up.
+     */
+    static boolean comparesSomething(Scenario s) {
+        JsonNode t = s.then();
+        if ((t.has("exit") && !t.get("exit").isNull()) || !Json.items(t.get("data_changes")).isEmpty()) {
+            return true;
+        }
+        if (!s.batch() && (t.has("screen") || t.has("transfer") || Json.fields(t.get("commarea")).values().stream().anyMatch(JsonNode::isValueNode))) {
+            return true;
+        }
+        return Json.items(t.get("messages")).stream().anyMatch(m -> failedCall(m) || !said(s, m).isEmpty())
+                || Json.items(t.get("output_contains")).stream().anyMatch(c -> !output(s, c).stated().isEmpty());
     }
 
     /** Fields of a row that are not in the layout of its store (a SQL table is checked when the row is inserted). */
@@ -341,12 +371,14 @@ final class ScenarioHarness {
                     datasets.put(f.dd(), Dataset.file(f.dd(), p));
                 }
             }
+            // when.parm is the PARM of the step, when.sysin its in-stream SYSIN, one card per line (PUR2)
             JobStep step = new JobStep(s.program(), Optional.ofNullable(Json.text(s.when().get("parm"))), clock,
-                    new BufferedReader(new StringReader("")), datasets, log::add, platform, Database.dataSource(), responses);
+                    new BufferedReader(new StringReader(Optional.ofNullable(Json.text(s.when().get("sysin"))).orElse(""))),
+                    datasets, log::add, platform, Database.dataSource(), responses);
             try {
-                return new Outcome(((BatchProgram) program).run(step), null, log, null, datasets, places, responses.unused(), work);
+                return new Outcome(((BatchProgram) program).run(step), null, log, null, datasets, places, responses.unused(), work, responses.calls());
             } catch (Abend a) {
-                return new Outcome(null, a, log, null, datasets, places, responses.unused(), work);
+                return new Outcome(null, a, log, null, datasets, places, responses.unused(), work, responses.calls());
             }
         }
         JsonNode w = s.when();
@@ -380,11 +412,11 @@ final class ScenarioHarness {
         try {
             Reply reply = ((OnlineProgram) program).handle(task);
             unitOfWork.end();
-            return new Outcome(null, null, log, reply, datasets, places, responses.unused(), work);
+            return new Outcome(null, null, log, reply, datasets, places, responses.unused(), work, responses.calls());
         } catch (Abend a) {
             unitOfWork.abandon();
             // what the task sent before it abended is compared as its reply (PC8)
-            return new Outcome(null, a, log, a.before().orElse(null), datasets, places, responses.unused(), work);
+            return new Outcome(null, a, log, a.before().orElse(null), datasets, places, responses.unused(), work, responses.calls());
         } finally {
             unitOfWork.abandon();       // anything else the program threw: nothing of the task stays
         }
@@ -442,6 +474,7 @@ final class ScenarioHarness {
         private final List<JsonNode> entries;
         private final boolean[] used;
         private final Map<String, Integer> count = new LinkedHashMap<>();
+        private final List<Call> calls = new ArrayList<>();
 
         ScriptedResponses(List<JsonNode> entries) {
             this.entries = entries;
@@ -456,6 +489,7 @@ final class ScenarioHarness {
         public Optional<Forced> at(String command, String resource) {
             String c = norm(command);
             String r = norm(resource);
+            calls.add(new Call(c, r));
             int n = count.merge(c + " " + r, 1, Integer::sum);
             for (int i = 0; i < entries.size(); i++) {
                 JsonNode e = entries.get(i);
@@ -467,6 +501,11 @@ final class ScenarioHarness {
                 }
             }
             return Optional.empty();
+        }
+
+        /** Every command announced, in order. */
+        List<Call> calls() {
+            return List.copyOf(calls);
         }
 
         List<String> unused() {
@@ -583,6 +622,15 @@ final class ScenarioHarness {
             return;
         }
         JsonNode sc = t.get("screen");
+        // send_count: how many SENDs the task made, maps and texts; sends and earlier_sends: what each held (HO1)
+        if (sc.path("send_count").isInt() && sc.get("send_count").asInt() != sends(o).size()) {
+            d.add("screen send_count: " + sc.get("send_count").asInt() + " sends expected, " + sends(o).size() + " made");
+        }
+        Integer listed = listedSendCount(sc);
+        if (listed != null && !sc.path("send_count").isInt() && listed != sends(o).size()) {
+            d.add("screen sends: " + listed + " sends expected (the sends the scenario lists), " + sends(o).size() + " made");
+        }
+        listedSends(sc).forEach(n -> compareNthSend(n, o, d));
         Optional<Reply.Screen> got = o.reply() == null ? Optional.empty() : o.reply().lastScreen();
         if (sc.isNull()) {
             got.ifPresent(g -> d.add("screen: no map expected, map " + g.map() + " sent"));
@@ -628,6 +676,48 @@ final class ScenarioHarness {
                 d.add("screen option " + opt.toUpperCase() + ": expected " + sc.get(opt).asBoolean() + ", options sent " + g.options());
             }
         }
+        // free_keyboard: the other spelling of freekb (HO1)
+        if (!sc.has("freekb") && sc.path("free_keyboard").isBoolean() && sc.get("free_keyboard").asBoolean() != g.options().contains("FREEKB")) {
+            d.add("screen option FREEKB (free_keyboard): expected " + sc.get("free_keyboard").asBoolean() + ", options sent " + g.options());
+        }
+    }
+
+    /**
+     * The SENDs a screen lists, by ordinal: {@code sends}, every SEND of the task, the map of {@code then.screen} the
+     * last; {@code earlier_sends}, the SENDs before that map. Only the fields of each are compared (as the terminal shows
+     * them); a list with an item that repeats ({@code count}) does not say which SEND is which, and is not compared (HO1).
+     */
+    static List<NthSend> listedSends(JsonNode sc) {
+        List<NthSend> out = new ArrayList<>();
+        for (String k : List.of("sends", "earlier_sends")) {
+            List<JsonNode> items = Json.items(sc == null ? null : sc.get(k));
+            if (items.stream().anyMatch(i -> !i.isObject() || i.has("count"))) {
+                continue;
+            }
+            for (int i = 0; i < items.size(); i++) {
+                Map<String, String> f = strings(items.get(i).get("fields"));
+                if (!f.isEmpty()) {
+                    out.add(new NthSend(i + 1, f));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** How many SENDs the lists of a screen imply: the length of {@code sends}, or of {@code earlier_sends} and one. */
+    static Integer listedSendCount(JsonNode sc) {
+        for (String k : List.of("sends", "earlier_sends")) {
+            List<JsonNode> items = Json.items(sc == null ? null : sc.get(k));
+            if (sc != null && sc.path(k).isArray() && items.stream().allMatch(i -> i.isObject() && !i.has("count"))) {
+                return items.size() + (k.equals("sends") ? 0 : 1);
+            }
+        }
+        return null;
+    }
+
+    /** Every SEND of the task, maps and texts, in order. */
+    static List<Reply.Send> sends(Outcome o) {
+        return o.reply() == null ? List.of() : o.reply().sends();
     }
 
     /**
@@ -705,48 +795,237 @@ final class ScenarioHarness {
         }
     }
 
-    /** What an item of {@code then.messages} states, in the forms the harness compares (P9, PC9). */
+    /** What an item of {@code then.messages} states, in the forms the harness compares (P9, PC9, HO2 to HO4). */
     sealed interface Said permits JobLine, Put, Sent {
     }
 
-    /** A line of the job log of a batch program. */
+    /** A line of the job log of a batch program, compared whole. */
     record JobLine(String text) implements Said {
     }
 
-    /** A message put on a queue; a {@code null} queue is not compared, a {@code null} body is not compared (PC9). */
-    record Put(String queue, String body) implements Said {
+    /**
+     * A message put on a queue (a record written to a transient data queue is one too). Each part is compared only when
+     * the item states it: {@code queue}; {@code body}, the whole text; {@code prefix}, what the text starts with;
+     * {@code length}, the length of the text (PC9, HO3).
+     */
+    record Put(String queue, String body, String prefix, Integer length) implements Said {
+
+        Put(String queue, String body) {
+            this(queue, body, null, null);
+        }
+
+        boolean matches(Reply.Message g) {
+            return (queue == null || queue.equals(g.queue())) && (body == null || body.equals(g.body()))
+                    && (prefix == null || g.body() != null && g.body().startsWith(prefix))
+                    && (length == null || g.body() != null && g.body().length() == length);
+        }
+
+        /** The text a stand-in puts for it: the body, or the prefix padded to the length. */
+        String text() {
+            return body != null ? body : Records.pad(prefix == null ? "" : prefix, length != null ? length : prefix == null ? 0 : prefix.length());
+        }
     }
 
     /** Text sent to the terminal without a map: SEND TEXT, or SEND FROM an area. */
     record Sent(String text) implements Said {
     }
 
+    /** What an item of {@code then.output_contains} states, in the forms the harness compares (P9, HO1). */
+    sealed interface Output permits InLine, Line, SendCount, NthSend, Announced {
+    }
+
+    /** A text some line of the job log contains (a string, batch). */
+    record InLine(String text) implements Output {
+    }
+
+    /** A whole line of the job log: {@code {"text", "length"}}, the text padded or cut to the length (batch). */
+    record Line(String text) implements Output {
+    }
+
+    /** How many SENDs the task made, maps and texts: {@code {"command": "SEND", "count"}}. */
+    record SendCount(int count) implements Output {
+    }
+
+    /** Fields of the n-th SEND, a map, as the terminal shows them: {@code {"command": "SEND", "ordinal", "fields"}}. */
+    record NthSend(int ordinal, Map<String, String> fields) implements Output {
+    }
+
     /**
-     * An item of {@code then.messages}: a string is a job log line (batch) or a message put (online); an item whose
-     * {@code kind} is a SEND and that names no queue is sent to the terminal, its {@code text} or {@code body} as text
-     * (with {@code fields} instead: not compared); an item with {@code body} is a message put, its body compared only if
-     * it is text; an item with {@code text} is a job log line (batch) or text sent (online). Anything else: not compared.
+     * How many times the program announced a command to the hook ({@link Responses}), on a resource when the item names
+     * a {@code store}: {@code {"command", "store", "count"}}; without a count, at least once.
      */
-    static Optional<Said> said(Scenario s, JsonNode m) {
+    record Announced(String command, String resource, Integer count) implements Output {
+    }
+
+    /**
+     * How the harness reads one item: what it compares, and the parts it does not compare, each with its reason
+     * (decision P9: the harness runs only what the format names and says what it does not). A part is {@code .KEY: why}
+     * for one key of the item, or {@code : why} for the whole item.
+     */
+    record Reading<T>(List<T> stated, List<String> notCompared) {
+
+        static <T> Reading<T> none(String why) {
+            return new Reading<>(List.of(), List.of(": " + why));
+        }
+    }
+
+    /** The keys of an item the harness does not read, as parts not compared, with the reason. */
+    private static List<String> unread(JsonNode item, String why, String... read) {
+        Set<String> r = Set.of(read);
+        return Json.fields(item).keySet().stream().filter(k -> !r.contains(k)).sorted().map(k -> "." + k + ": " + why).toList();
+    }
+
+    private static List<String> plus(List<String> a, List<String> b) {
+        List<String> out = new ArrayList<>(a);
+        out.addAll(b);
+        return out;
+    }
+
+    static final String NOT_DEFINED = "a form the format of the scenarios does not define";
+    static final String CALL = "a record of a call the program makes: not observable today (the hook sees a DL/I call only if the program"
+            + " announces it; the shared data access that will announce every DL/I call is issue #128)";
+
+    /** The keys of a message put that the harness reads: the queue, the body, the identity (M64), and the outcome of the call (CD1). */
+    private static final String[] PUT_KEYS = {"queue", "body", "kind", "api", "descriptor", "descriptor_at_call", "MQMD-MSGID",
+        "MQMD-CORRELID", "MQMD-REPLYTOQ", "accepted", "delivered", "result", "MQ-CONDITION-CODE"};
+
+    /** {@link #reading} without the parts not compared. */
+    static List<Said> said(Scenario s, JsonNode m) {
+        return reading(s, m).stated();
+    }
+
+    /**
+     * An item of {@code then.messages}: a string is a job log line (batch) or a message put (online); an item that
+     * records a failed call states that nothing was put (CD1); an item that records a call (DL/I and the like) is not
+     * observable; an item whose {@code kind} is a SEND and that names no queue is sent to the terminal, its {@code text}
+     * or {@code body}, or the {@code fields} of the area it was sent from laid out by their copybook (HO4); an item with
+     * {@code body} is a message put, the body compared when it is text or the description of one text padded to a
+     * length (HO2); an item with {@code body_prefix}, {@code records}, or a queue and a length is a message put (HO3);
+     * an item with {@code text} is a job log line (batch) or text sent (online), padded to its {@code length} if stated.
+     */
+    static Reading<Said> reading(Scenario s, JsonNode m) {
         if (failedCall(m)) {
-            return Optional.empty();
+            return new Reading<>(List.of(), List.of());
         }
         if (m.isString()) {
-            return Optional.of(s.batch() ? new JobLine(m.asString()) : new Put(null, m.asString()));
+            return new Reading<>(List.of(s.batch() ? new JobLine(m.asString()) : new Put(null, m.asString())), List.of());
+        }
+        if (!m.isObject()) {
+            return Reading.none(NOT_DEFINED + " (" + m + ")");
+        }
+        Integer len = m.path("length").isInt() ? Integer.valueOf(m.get("length").asInt()) : null;
+        if (m.has("call") || m.has("calls") || m.has("PCB") || m.has("segment") || (m.has("operation") && !m.has("queue"))) {
+            return Reading.none(CALL);
         }
         boolean send = Optional.ofNullable(Json.text(m.get("kind"))).map(k -> k.toUpperCase().contains("SEND")).orElse(false)
                 && !m.has("queue") && !m.has("api");
         if (send && !s.batch()) {
+            if (m.has("map")) {
+                return Reading.none("a SEND MAP listed as a message (the map sent last is compared under then.screen)");
+            }
             JsonNode x = m.path("text").isString() ? m.get("text") : m.get("body");
-            return x != null && x.isString() ? Optional.of(new Sent(x.asString())) : Optional.empty();
+            String text = x != null && x.isString() ? x.asString() : m.path("fields").isObject() ? laidOut(m.get("fields"), len) : null;
+            if (text == null) {
+                return Reading.none(m.has("fields") ? "the fields of a SEND FROM that no copybook lays out whole in that length" : "a SEND that states no text");
+            }
+            return new Reading<>(List.of(new Sent(len == null ? text : Records.pad(text, len))),
+                    unread(m, "an option of the SEND, not compared", "kind", "text", "body", "fields", "length"));
         }
+        String queue = Json.text(m.get("queue"));
         if (m.has("body")) {
-            return Optional.of(new Put(Json.text(m.get("queue")), m.get("body").isString() ? m.get("body").asString() : null));
+            JsonNode b = m.get("body");
+            String text = b.isString() ? b.asString() : padded(b);
+            List<String> rest = plus(unread(m, "a detail of the call, not compared", PUT_KEYS), otherDescriptorFields(m));
+            if (text == null) {
+                return new Reading<>(List.of(new Put(queue, null)), plus(List.of(".body: " + NOT_DEFINED + " (a description of the text: "
+                        + Json.fields(b).keySet() + "); its queue and its place among the messages are compared"), rest));
+            }
+            return new Reading<>(List.of(new Put(queue, text)), rest);
+        }
+        if (queue != null && m.has("records")) {
+            List<Said> puts = new ArrayList<>();
+            for (JsonNode r : Json.items(m.get("records"))) {
+                puts.add(new Put(queue, len == null ? r.asString() : Records.pad(r.asString(), len)));
+            }
+            return new Reading<>(puts, unread(m, "a detail of the write, not compared", "queue", "records", "length", "operation"));
+        }
+        if (m.has("body_prefix") || (queue != null && (len != null || m.has("fields")))) {
+            return new Reading<>(List.of(new Put(queue, null, Json.text(m.get("body_prefix")), len)),
+                    plus(unread(m, "not compared (the record is compared by its queue, length and prefix only)", PUT_KEYS).stream()
+                            .filter(x -> !x.startsWith(".body_prefix:") && !x.startsWith(".length:")).toList(), otherDescriptorFields(m)));
         }
         if (m.path("text").isString()) {
-            return Optional.of(s.batch() ? new JobLine(m.get("text").asString()) : new Sent(m.get("text").asString()));
+            if (m.has("repeat")) {
+                return Reading.none("a line repeated (" + m.get("repeat") + "): " + NOT_DEFINED);
+            }
+            String text = len == null ? m.get("text").asString() : Records.pad(m.get("text").asString(), len);
+            return new Reading<>(List.of(s.batch() ? new JobLine(text) : new Sent(text)), unread(m, NOT_DEFINED, "text", "length"));
         }
-        return Optional.empty();
+        return Reading.none(NOT_DEFINED + " (" + Json.fields(m).keySet() + ")");
+    }
+
+    /**
+     * A body described as one text padded with spaces to a length: {@code {"text" or "prefix", "length"}}, with
+     * {@code text_length}, {@code trailing_spaces} or {@code right_padding_spaces} when they agree with it (HO2). Null
+     * for any other description.
+     */
+    static String padded(JsonNode b) {
+        JsonNode t = b.has("text") ? b.get("text") : b.get("prefix");
+        if (t == null || !t.isString() || !b.path("length").isInt()
+                || !Set.of("text", "prefix", "length", "text_length", "trailing_spaces", "right_padding_spaces").containsAll(Json.fields(b).keySet())) {
+            return null;
+        }
+        int length = b.get("length").asInt();
+        String text = t.asString();
+        JsonNode spaces = b.has("trailing_spaces") ? b.get("trailing_spaces") : b.get("right_padding_spaces");
+        if (text.length() > length || (b.has("text_length") && b.get("text_length").asInt(-1) != text.length())
+                || (spaces != null && spaces.asInt(-1) != length - text.length())) {
+            return null;
+        }
+        return Records.pad(text, length);
+    }
+
+    /**
+     * The text of an area sent with SEND FROM, from its fields: each a character field of a copybook, together covering
+     * the length stated byte for byte (as {@code ABEND-DATA} of CSMSG02Y: ABEND-CODE, ABEND-CULPRIT, ABEND-REASON,
+     * ABEND-MSG, 134 bytes). Null when the fields do not lay out the whole area (HO4).
+     */
+    static String laidOut(JsonNode fields, Integer length) {
+        if (length == null) {
+            return null;
+        }
+        char[] area = new char[length];
+        boolean[] covered = new boolean[length];
+        for (Map.Entry<String, JsonNode> f : Json.fields(fields).entrySet()) {
+            Optional<Records.Field> fd = Records.anyField(f.getKey());
+            if (fd.isEmpty() || fd.get().numeric() || !f.getValue().isString() || fd.get().offset() + fd.get().length() > length) {
+                return null;
+            }
+            String v = Records.pad(f.getValue().asString(), fd.get().length());
+            for (int i = 0; i < v.length(); i++) {
+                if (covered[fd.get().offset() + i]) {
+                    return null;
+                }
+                covered[fd.get().offset() + i] = true;
+                area[fd.get().offset() + i] = v.charAt(i);
+            }
+        }
+        for (boolean c : covered) {
+            if (!c) {
+                return null;
+            }
+        }
+        return new String(area);
+    }
+
+    /** The fields of a descriptor other than its identity: stated as names of constants, not compared (M64). */
+    private static List<String> otherDescriptorFields(JsonNode m) {
+        List<String> out = new ArrayList<>();
+        for (String k : List.of("descriptor", "descriptor_at_call")) {
+            Json.fields(m.get(k)).keySet().stream().filter(f -> !IDENTITY.contains(f)).sorted()
+                    .forEach(f -> out.add("." + k + "." + f + ": a field of the descriptor other than its identity, not compared (M64)"));
+        }
+        return out;
     }
 
     /**
@@ -768,22 +1047,22 @@ final class ScenarioHarness {
                 || (m.path("delivered").isBoolean() && !m.get("delivered").asBoolean());
     }
 
-    /** messages: lines of the job log, messages put on queues, text sent to the terminal (see {@link #said}). */
+    /** messages: lines of the job log, messages put on queues, text sent to the terminal (see {@link #reading}). */
     private static void compareMessages(Scenario s, JsonNode t, Outcome o, List<String> d) {
         List<String> lines = new ArrayList<>();
         List<Put> puts = new ArrayList<>();
         List<String> texts = new ArrayList<>();
         for (JsonNode m : Json.items(t.get("messages"))) {
-            switch (said(s, m).orElse(null)) {
-                case JobLine l -> lines.add(l.text());
-                case Put p -> puts.add(p);
-                case Sent x -> texts.add(x.text());
-                case null -> { }
+            for (Said x : said(s, m)) {
+                switch (x) {
+                    case JobLine l -> lines.add(l.text());
+                    case Put p -> puts.add(p);
+                    case Sent st -> texts.add(st.text());
+                }
             }
         }
         // text sent to the terminal: in this order, other sends may come between (as job log lines, P9)
-        List<String> gotTexts = o.reply() == null ? List.of() : o.reply().sends().stream()
-                .filter(Reply.Text.class::isInstance).map(x -> ((Reply.Text) x).text()).toList();
+        List<String> gotTexts = sends(o).stream().filter(Reply.Text.class::isInstance).map(x -> ((Reply.Text) x).text()).toList();
         int next = 0;
         for (String x : texts) {
             int found = gotTexts.subList(next, gotTexts.size()).indexOf(x);
@@ -803,22 +1082,20 @@ final class ScenarioHarness {
             }
             at += found + 1;
         }
+        List<Reply.Message> put = o.reply() == null ? List.of() : o.reply().messages();
         if (!puts.isEmpty()) {
-            List<Reply.Message> got = o.reply() == null ? List.of() : o.reply().messages();
-            boolean same = got.size() == puts.size();
-            for (int i = 0; same && i < got.size(); i++) {
-                same = (puts.get(i).body() == null || puts.get(i).body().equals(got.get(i).body()))
-                        && (puts.get(i).queue() == null || puts.get(i).queue().equals(got.get(i).queue()));
+            boolean same = put.size() == puts.size();
+            for (int i = 0; same && i < put.size(); i++) {
+                same = puts.get(i).matches(put.get(i));
             }
             if (!same) {
-                d.add("messages put: expected " + puts + ", got " + got);
+                d.add("messages put: expected " + puts + ", got " + put);
             }
         }
         // the identity a scenario states for a message put (M64): some message put on that queue must carry it
-        List<Reply.Message> put = o.reply() == null ? List.of() : o.reply().messages();
         for (JsonNode m : Json.items(t.get("messages"))) {
-            // only for an item compared as a message put (it has a body, see said): the others state too little to be matched
-            Map<String, String> want = m.isObject() && m.has("body") && !failedCall(m) ? descriptor(m) : Map.of();
+            // only for an item compared as a message put: the others state too little to be matched
+            Map<String, String> want = said(s, m).stream().anyMatch(Put.class::isInstance) ? descriptor(m) : Map.of();
             String queue = m.isObject() ? Json.text(m.get("queue")) : null;
             if (!want.isEmpty() && put.stream().filter(g -> queue == null || queue.equals(g.queue())).noneMatch(g -> carries(g.descriptor(), want))) {
                 d.add("message put" + (queue == null ? "" : " on " + queue) + ": descriptor " + want + " expected, got "
@@ -854,16 +1131,172 @@ final class ScenarioHarness {
         return want.entrySet().stream().allMatch(e -> got.get(e.getKey()) != null && e.getValue().stripTrailing().equals(got.get(e.getKey()).stripTrailing()));
     }
 
-    /** output_contains: for a batch program, each text must be in a line of the job log; for an online program it is not compared (P9). */
-    private static void compareOutputContains(Scenario s, JsonNode t, Outcome o, List<String> d) {
-        if (!s.batch()) {
-            return;
+    /**
+     * An item of {@code then.output_contains}. Batch: a string is a text some line of the job log contains;
+     * {@code {"text", "length"}} a whole line, the text padded or cut to the length (HO1). Online: a string is prose or
+     * a DISPLAY, which no contract carries (P9); {@code {"command": ...}} counts what the task did: its SENDs (in the
+     * reply), the fields of its n-th SEND, or a command it announced to the hook (HO1).
+     */
+    static Reading<Output> output(Scenario s, JsonNode c) {
+        if (c.isString()) {
+            return s.batch() ? new Reading<>(List.of(new InLine(c.asString())), List.of())
+                    : Reading.none("text of an online program (prose, or a DISPLAY): no contract carries it (P9)");
         }
-        for (JsonNode c : Json.items(t.get("output_contains")).stream().filter(JsonNode::isString).toList()) {
-            if (o.log().stream().noneMatch(l -> l.contains(c.asString()))) {
-                d.add("job log: no line contains \"" + c.asString() + "\"");
+        if (!c.isObject()) {
+            return Reading.none(NOT_DEFINED + " (" + c + ")");
+        }
+        String command = Json.text(c.get("command"));
+        if (command == null && c.path("text").isString() && c.path("length").isInt()) {
+            if (!s.batch()) {
+                return Reading.none("a line an online program DISPLAYs: no contract carries it (P9)");
+            }
+            return new Reading<>(List.of(new Line(Records.pad(c.get("text").asString(), c.get("length").asInt()))), unread(c, NOT_DEFINED, "text", "length"));
+        }
+        if (command == null || s.batch()) {
+            return Reading.none(NOT_DEFINED + " (" + Json.fields(c).keySet() + ")");
+        }
+        String verb = command.strip().toUpperCase(java.util.Locale.ROOT);
+        String hook = "not carried by the hook, which announces a verb and a resource only";
+        if (verb.equals("SEND")) {
+            if (c.path("ordinal").isInt() && c.path("fields").isObject()) {
+                return new Reading<>(List.of(new NthSend(c.get("ordinal").asInt(), strings(c.get("fields")))), unread(c, NOT_DEFINED, "command", "ordinal", "fields"));
+            }
+            if (c.path("count").isInt()) {
+                return new Reading<>(List.of(new SendCount(c.get("count").asInt())), unread(c, NOT_DEFINED, "command", "count"));
+            }
+            return Reading.none("a SEND that states neither a count nor the fields of an ordinal (" + Json.fields(c).keySet() + ")");
+        }
+        Integer count = c.path("count").isInt() ? Integer.valueOf(c.get("count").asInt()) : null;
+        return new Reading<>(List.of(new Announced(verb, Json.text(c.get("store")), count)), unread(c, hook, "command", "store", "count"));
+    }
+
+    /** output_contains (see {@link #output}). */
+    private static void compareOutputContains(Scenario s, JsonNode t, Outcome o, List<String> d) {
+        for (JsonNode c : Json.items(t.get("output_contains"))) {
+            for (Output x : output(s, c).stated()) {
+                switch (x) {
+                    case InLine in -> {
+                        if (o.log().stream().noneMatch(l -> l.contains(in.text()))) {
+                            d.add("job log: no line contains \"" + in.text() + "\"");
+                        }
+                    }
+                    case Line l -> {
+                        if (!o.log().contains(l.text())) {
+                            d.add("job log: no line is \"" + l.text() + "\" (" + l.text().length() + " characters)");
+                        }
+                    }
+                    case SendCount n -> {
+                        if (sends(o).size() != n.count()) {
+                            d.add("SEND: " + n.count() + " sends expected, " + sends(o).size() + " made");
+                        }
+                    }
+                    case NthSend n -> compareNthSend(n, o, d);
+                    case Announced a -> {
+                        long got = o.calls().stream().filter(k -> a.command().equals(k.command())
+                                && (a.resource() == null || a.resource().strip().equalsIgnoreCase(k.resource() == null ? "" : k.resource()))).count();
+                        if (a.count() == null ? got == 0 : got != a.count()) {
+                            d.add(a.command() + (a.resource() == null ? "" : " on " + a.resource()) + ": " + (a.count() == null ? "at least 1" : a.count())
+                                    + " expected, " + got + " announced to the hook (Responses)");
+                        }
+                    }
+                }
             }
         }
+    }
+
+    /** The fields of the n-th SEND, compared as the terminal shows them, as {@code then.screen.fields} (P9). */
+    private static void compareNthSend(NthSend n, Outcome o, List<String> d) {
+        List<Reply.Send> all = sends(o);
+        if (n.ordinal() < 1 || n.ordinal() > all.size() || !(all.get(n.ordinal() - 1) instanceof Reply.Screen g)) {
+            d.add("SEND " + n.ordinal() + ": a map expected, " + (n.ordinal() >= 1 && n.ordinal() <= all.size() ? "text sent" : all.size() + " sends made"));
+            return;
+        }
+        Map<String, MethodData.MapField> inventory = g.map() == null ? Map.of() : MethodData.map(g.map());
+        boolean erased = g.options().contains("ERASE") || g.options().contains("MAPONLY");
+        n.fields().forEach((k, v) -> {
+            MethodData.MapField mf = inventory.get(k);
+            int len = mf == null ? (v == null ? 0 : v.length()) : mf.length();
+            String want = shown(v, mf, erased, len);
+            String shown = shown(g.fields().get(k), mf, erased, len);
+            if (!want.equals(shown)) {
+                d.add("SEND " + n.ordinal() + " field " + k + ": expected \"" + want + "\", shown \"" + shown + "\"");
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- what is not compared
+
+    /** The keys of {@code then} the format names; the parts of each that the harness compares are below. */
+    static final Set<String> THEN = Set.of("screen", "transfer", "commarea", "data_changes", "messages", "exit", "output_contains");
+    private static final Set<String> SCREEN = Set.of("map", "mapset", "fields", "map_data", "cursor", "erase", "alarm", "freekb", "free_keyboard", "send_count",
+            "sends", "earlier_sends");
+    private static final Set<String> TRANSFER = Set.of("kind", "program", "transid", "transaction");
+    private static final Set<String> EXIT = Set.of("abend", "code", "ABCODE", "RETURN-CODE", "return_code", "kind");
+    private static final Set<String> CHANGE = Set.of("store", "operation", "key", "fields", "dataset");
+
+    /**
+     * What {@code then} states that the harness does not compare, part by part, with the reason (decision P9, HO5):
+     * written next to the reasons a scenario cannot be set up, in {@code tests/cannot-set-up.json}. A scenario that can
+     * be set up runs, and only what is not listed here is judged. The same part in several items is listed once, with
+     * how many items state it.
+     */
+    static List<String> notCompared(Scenario s) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        java.util.function.BiConsumer<String, String> add = (where, why) -> out.merge("then." + where + why, 1, Integer::sum);
+        JsonNode t = s.then();
+        Json.fields(t).keySet().stream().filter(k -> !THEN.contains(k)).sorted().forEach(k -> add.accept(k, ": outside the format"));
+        if (s.batch()) {
+            for (String k : List.of("screen", "transfer", "commarea")) {
+                if (t.has(k) && !t.get(k).isNull()) {
+                    add.accept(k, ": a batch program sends no screen and passes no commarea");
+                }
+            }
+        } else {
+            JsonNode sc = t.get("screen");
+            Json.fields(sc).keySet().stream().filter(k -> !SCREEN.contains(k)).sorted()
+                    .forEach(k -> add.accept("screen." + k, ": not carried by the reply (a map is sent as fields, cursor and options)"));
+            for (String k : List.of("sends", "earlier_sends")) {
+                List<JsonNode> items = Json.items(sc == null ? null : sc.get(k));
+                if (items.stream().anyMatch(i -> !i.isObject() || i.has("count"))) {
+                    add.accept("screen." + k, ": a SEND repeated (count) leaves the ordinal of each one unknown");
+                } else {
+                    items.forEach(i -> unread(i, "not compared (a listed SEND is compared by its fields)", "fields").forEach(x -> add.accept("screen." + k + "[]", x)));
+                }
+            }
+            Json.fields(t.get("transfer")).keySet().stream().filter(k -> !TRANSFER.contains(k)).sorted()
+                    .forEach(k -> add.accept("transfer." + k, ": not carried by the transfer of the reply (kind, program, transaction)"));
+            Json.fields(t.get("commarea")).forEach((k, v) -> {
+                if (v.isContainer()) {
+                    add.accept("commarea." + k, ": not a value (" + (v.isArray() ? "a list" : "an object") + ")");
+                }
+            });
+        }
+        JsonNode exit = t.get("exit");
+        Json.fields(exit).keySet().stream().filter(k -> !EXIT.contains(k)).sorted().forEach(k -> add.accept("exit." + k, ": " + NOT_DEFINED));
+        String kind = exit != null ? Json.text(exit.get("kind")) : null;
+        if (kind != null && Set.of("abnormal", "does-not-return").contains(kind)) {
+            add.accept("exit.kind", ": \"" + kind + "\", " + NOT_DEFINED);
+        }
+        Optional<List<ReferenceCase.DdFile>> files = s.batch() ? MethodData.batchFiles(s.program()) : Optional.empty();
+        for (JsonNode ch : Json.items(t.get("data_changes"))) {
+            Object p = ScenarioData.place(Json.text(ch.get("store")), s.program(), files);
+            Json.fields(ch).keySet().stream().filter(k -> !CHANGE.contains(k) && !(p instanceof Segments && ScenarioSegments.ROW.contains(k))).sorted()
+                    .forEach(k -> add.accept("data_changes[]." + k, ": " + NOT_DEFINED));
+            if (!(p instanceof Segments)) {
+                Json.fields(ch.get("fields")).forEach((k, v) -> {
+                    if (v.isContainer()) {
+                        add.accept("data_changes[].fields." + k, ": not a value (" + Json.fields(v).keySet() + ")");
+                    }
+                });
+            }
+        }
+        for (JsonNode m : Json.items(t.get("messages"))) {
+            reading(s, m).notCompared().forEach(x -> add.accept("messages[]", x));
+        }
+        for (JsonNode c : Json.items(t.get("output_contains"))) {
+            output(s, c).notCompared().forEach(x -> add.accept("output_contains[]", x));
+        }
+        return out.entrySet().stream().map(e -> e.getKey() + (e.getValue() > 1 ? " (" + e.getValue() + " items)" : "")).toList();
     }
 
     private static final Pattern TIMESTAMP = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})(?:[ T-](\\d{2})[:.](\\d{2})[:.](\\d{2})(?:[.,](\\d{1,9}))?)?");

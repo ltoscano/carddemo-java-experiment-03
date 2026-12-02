@@ -1,10 +1,13 @@
 package org.carddemo.sharedcore.program;
 
 import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
+import org.carddemo.sharedcore.codec.Text;
 
 /**
  * What a job step gives the program: the launch contract of a batch program.
@@ -35,5 +38,19 @@ public record JobStep(String program, Optional<String> parm, Clock clock, Buffer
             throw new IllegalArgumentException(program + ": DD " + ddName + " is not bound in this step");
         }
         return d;
+    }
+
+    /**
+     * {@code ACCEPT field FROM SYSIN}, into an alphanumeric field (or a group) of {@code length} characters: the next
+     * card of {@link #sysin()}, cut or padded with spaces as a MOVE does; spaces when no card is left (decision CW1,
+     * what the reference runtime does). Each call takes one card.
+     */
+    public String acceptFromSysin(int length) {
+        try {
+            String card = sysin.readLine();
+            return card == null ? Text.spaces(length) : Text.move(card, length);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

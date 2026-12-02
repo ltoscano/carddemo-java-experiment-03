@@ -2333,3 +2333,87 @@ Answers recorded as given, with their limits:
   output not compared, DELETE on a sequential file, AVR1, PS2R1) plus BPR1, PUR1, AAR2-4 in the last two waves:
   the last third of the programs (IMS, MQ, DB2) is where the scenarios, written from the source by another model,
   meet the decisions the method took after they were written.
+
+### Wave 14: both units stop; three corrections in flight, one merged (2 Dec, 09:15Z)
+
+- **Wave 14** (8 agents, 37 min, **32.18 USD**, of which 14.77 the translation of COACTUPC alone; `attach_wave.py
+  --wave 14`: 3 files): nothing merged. #28 COACTUPC translated (4,236 COBOL lines), 162 of 164 runnable scenarios
+  green, two scenarios wrong (AUPR3: nulls sent with ERASE show the map's INITIAL `999-99-9999`, the scenarios
+  expect blanks). #38 CBTRN02C translated, 6 of 7 recorded cases red on TRANFILE only: OPEN OUTPUT of an indexed
+  file does not empty it in the shared core (decision BF12), while the recordings of the COBOL run show it emptied;
+  a shared part, owed to `next-wave` (overturns BF12). Queue unchanged: 65 units done, 36 of 44 programs.
+- This is the first wave with no merge. Every remaining program now waits on a correction: COBIL00C, COPAUS0C,
+  COPAUS1C on the output comparison (the user); CBPAUP0C on #163 (merged now); COPAUA0C on the AAR pull request
+  (agent still working); COACTUPC on #164 (checks running); CBTRN02C on a shared unit; COTRN02C behind them.
+- PUR3: #163 read and merged, #53 released. AUPR4: Codex asked again for COACTUPC, five values, #164.
+- For the paper: the last eight programs are stopped by eight different findings, none of them a translation
+  that could not be written. In every case the translation existed within minutes to an hour and what failed was
+  the agreement between scenarios, harness and decided rules. The cost of the tail is the cost of the judge.
+- A trap met: a probe that merges an agent's old branch on a fresh `main` conflicts in the record files
+  (`decision-log.md`, `issues/`), which every wave touches. The code merges cleanly; the run of the gate was valid,
+  the conformance step was not. Records written by many hands in one file are the recurring friction (M79).
+
+### #164 and #165 merged; COACTUPC and COPAUA0C released (2 Dec, 09:50Z)
+
+- #164 (AUPR4) green (17m22s) and merged; #28 COACTUPC released. #165 (AAR5) read, its check run again, merged;
+  #55 COPAUA0C released. Measures of the two method agents attached: `method-sysin` 7.04 USD, 2,411 s;
+  `method-aar` in `issues/metrics/method-aar.md.metrics.json`, 4,298 s, plus Codex 207,666 tokens.
+- For the paper, from #165: the model that translates does not write expected values, but it can refute them. The
+  agent ran the translation against Codex's restated scenario, found a 25-character value where the program keeps
+  24, and gave the lines back to the author, who corrected it. Two models, each checking the other with the source
+  as the only authority, is what kept a wrong expected value out of `main` twice in one pull request.
+- The loop (launched 09:17Z) is running; it takes #53, #28, #55 as they become ready.
+
+### The session ended while wave 15 ran; the loop relaunched on the same four units (2 Dec, 10:45Z)
+
+- The Claude Code process that ran the loop ended at some time after 09:50Z (not measured; the workflow has no
+  completion record). Wave 15 had been opened by `next-wave` (`issues/waves/15.md`: a new shared unit #166
+  `shared-indexed-open-output` for CBTRN02C's stop, and #53 CBPAUP0C), and its two agents died with it: no branch
+  for #166, the clone of #53 only brought up to date. Nothing half-written reached `main`, which is green
+  (`33dd8e6`). `attach_wave.py --since 09:17Z` finds no agent of that run: what the interrupted wave spent is
+  **not measured**.
+- Recovery: #166 and #53 relabelled `ready`; the loop launched again with the four ready units given by hand
+  (`units`: #166, #53, #28, #55), so `next-wave` is not run twice for the same wave. For the paper: the queue on
+  GitHub and one clone per unit made the interruption cost only the time lost; no state lived in the session.
+- Queue at relaunch: 65 units done of 82, 36 of 44 programs; stopped #33 (waits for the user's word on the output
+  comparison) and #38 (waits for #166); on hold COPAUS1C, COPAUS0C.
+
+### The user's word on the output comparison; committed and under its full run (2 Dec, 10:55Z)
+
+- The user, back: "ok procedi e sistemiamo e riprendiamo con la finalità di chiudere la migrazione", then "sistema
+  anche le cose che aspettano me" (M81). The branch `method-harness-output` is committed (the agent's own message),
+  rebased on `main`: 14 programs and five corrections of the judge were merged since it was written, and only the
+  generated file conflicted. Its full run is going, with the loop's four agents on the same machine.
+- Human time for the paper: the branch waited from about 01:40Z to 10:50Z, some nine hours, for one sentence. In
+  that time three programs queued behind it. The refusal came from the permission system, not from a review.
+
+### The output comparison is on `main`; nothing waits for the user any more (2 Dec, 11:15Z)
+
+- #169 merged (BPR3). The full run on the rebased branch found exactly the two red scenarios the agent had
+  predicted ten hours earlier, plus one of COMEN01C that stated nothing comparable. 14 programs translated while
+  the harness did not compare screens' sends, and all 14 pass now that it does: the false-green risk BPR1 named
+  (60 scenarios) did not hide a wrong translation among the merged programs.
+- COBIL00C is the first program the comparison judges before merge: 28 of 30, two scenarios disagree with the
+  translation on how many SENDs are made. Released to its agent with both cases.
+- The hold on COPAUS0C and COPAUS1C is lifted. Every one of the eight remaining programs is now either in the
+  loop's hands or waiting only for a unit the loop is working on.
+
+### Wave 15 done; one more correction of two scenario files; loop relaunched (2 Dec, 11:45Z)
+
+- **Wave 15** (the relaunch on four units; 6 agents measured, **6.04 USD**, 57 min): merged #166
+  `shared-indexed-open-output` (#170: OPEN OUTPUT of an indexed file empties it, decision BF12 overturned from the
+  recordings; with it CBTRN02C passes 7 of 7). #28 COACTUPC sent back (AUPR5): its pull request #167 is green on
+  parity, red on conformance, because a unit test reads the legacy, which the build service does not mount; for
+  its agent. #53 CBPAUP0C translated, stopped on its scenarios (PUR4, PUR5). #55 COPAUA0C: pull request #168 green
+  on a base older than #169; the reviewer brought it up to date before merging and one scenario went red (AAR6,
+  AAR7), and wrote AAR8: green checks older than a merged change of the judge are not a proof.
+- PUR6 (pull request #171, by this session, by script): CBPAUP0C's counters in the measured ten-digit form (54
+  strings; the review had counted 48), one unreached forced response dropped, two correlation ids of COPAUA0C cut
+  to 24. With both agents' branches on top: CBPAUP0C 22 passed / 4 cannot be set up / 0 failed, COPAUA0C 19 / 11 /
+  0; 38 programs green in that probe.
+- For the paper: the eight-digit counters are a case where the scenarios' author reasoned from the manual and the
+  method's oracle is a measured run (SMT4). Neither form is what z/OS prints (sign overpunched); the method judges
+  against its reference runtime and says so. This limit belongs in the threats to validity.
+- AAR8 is owed to the method: `review-unit` must re-run checks when `main` changed `tests/`, the parity tests or
+  `tools/` after they ran. Not yet written into the skill.
+- Correction of an earlier entry: the merge of #169 was at 11:13Z, not 12:10Z.

@@ -1914,6 +1914,18 @@
       "TRNID01": "0000000000000011"
      }
     },
+    "data": [
+     {
+      "store": "TRANSACT",
+      "key": "0000000000000020",
+      "fields": {
+       "TRAN-ID": "0000000000000020",
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
+     }
+    ],
     "responses": [
      {
       "command": "READNEXT",
@@ -3001,6 +3013,18 @@
       "TRNID01": "0000000000000021"
      }
     },
+    "data": [
+     {
+      "store": "TRANSACT",
+      "key": "0000000000000021",
+      "fields": {
+       "TRAN-ID": "0000000000000021",
+       "TRAN-DESC": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+       "TRAN-AMT": "+000000001.00",
+       "TRAN-ORIG-TS": "2022-06-09 01:02:03.123456"
+      }
+     }
+    ],
     "responses": [
      {
       "command": "READPREV",
