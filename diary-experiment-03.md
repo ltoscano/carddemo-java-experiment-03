@@ -2164,3 +2164,26 @@ Answers recorded as given, with their limits:
   returns only as the `detail` of the forced answer, with an empty database, while the rule taken from DBUNLDGS
   (DB3, DB4) does not apply a forced area. Left to the review of the loop, which is made to decide a stop; my
   reading, if it asks: the forced area should be returned, as for a forced MQGET and a forced RECEIVE.
+
+### The harness learns the hierarchical store; what that uncovered (2 Dec, about 01:45 local)
+
+- The agent of M78 ended after 37 minutes of measured work (51 minutes with the wait for the checks): pull
+  request #132, full run green, merged by this session (HR1; the diff was skimmed, not read line by line, and the
+  log says so). `ScenarioSegments` writes and reads segments through the module's own data access. Scenarios of
+  the authorizations module that cannot be set up: 102 before, 56 after; CBPAUP0C from 23 to 0 of 26. The 46 that
+  became runnable are green against the stand-in; the two of DBUNLDGS pass against the translation. Decisions H1
+  to H9 copied into the log.
+- **Second finding of the night on what judges the agents** (HR2): the harness never compared `output_contains`
+  items written as objects (`{text, length}`) nor the call records of `then.messages`. 66 scenarios use the object
+  form, among them those of CODATE01, COUSR00C and DBUNLDGS, all translated and all "green". A second agent was
+  launched for it (clone `.agents/method-harness-output`), told that scenarios of translated programs may go red
+  and that it touches neither program nor scenario: it reports who is wrong.
+- **Third consequence**: now that the eight scenarios of CBPAUP0C can be set up, three of them would run without
+  end against a faithful translation. The hold on #53 stays (HR1 overturns point (a) of AUR3, an hour after it was
+  written). Codex was asked to rewrite the eight under the two rules of the council
+  (`council-aur2/rewrite-prompt.md`): U1041 with backout for the three deletes; for runs that never end,
+  `exit: does-not-return` and a `given.platform` sentence, so that the harness lists them as impossible to set up
+  until a bounded run exists. Running.
+- For the paper: three defects of the judge in one night (record defaults stated in prose, a store the harness
+  did not know, stated output not compared), each found by an agent that stopped or reported instead of going
+  round it, none by the checks themselves.
