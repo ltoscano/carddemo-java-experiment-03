@@ -564,7 +564,9 @@
     "CN5",
     "UP6",
     "UPR1",
-    "TVR2"
+    "TVR2",
+    "ACT3",
+    "AV1"
    ],
    "depends_on": [
     "data-cards",
@@ -628,7 +630,9 @@
     "CN9",
     "UU2",
     "UL2",
-    "UL3"
+    "UL3",
+    "TLI4",
+    "AVR1"
    ],
    "depends_on": [
     "data-cards",
@@ -692,7 +696,10 @@
     "UP6",
     "UPR1",
     "TVR2",
-    "SS5"
+    "SS5",
+    "TUP1",
+    "TUP3",
+    "TUP4"
    ],
    "depends_on": [
     "data-cards",
@@ -1059,7 +1066,13 @@
     "TT2",
     "TT6",
     "TPR1",
-    "TPR2"
+    "TPR2",
+    "FMR4",
+    "TUP1",
+    "TUP2",
+    "TUP3",
+    "TUP4",
+    "TUP5"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -1127,7 +1140,14 @@
     "TT2",
     "TT3",
     "TT5",
-    "TT6"
+    "TT6",
+    "TLI1",
+    "TLI2",
+    "TLI3",
+    "TLI4",
+    "TLI5",
+    "TUP3",
+    "TUP5"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -1453,7 +1473,8 @@
     "UL7",
     "ULR1",
     "TLR1",
-    "TL1"
+    "TL1",
+    "AVR1"
    ],
    "depends_on": [
     "data-users",
@@ -1811,7 +1832,10 @@
     "CD5",
     "CDR1",
     "SMT1",
-    "ACR1"
+    "ACR1",
+    "ACT1",
+    "ACT2",
+    "ACT3"
    ],
    "depends_on": [
     "data-accounts",
@@ -1888,7 +1912,8 @@
     "STM6",
     "STM7",
     "STM8",
-    "STMR1"
+    "STMR1",
+    "CBI1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1958,7 +1983,12 @@
     "K8",
     "SA6",
     "UR1",
-    "LR1"
+    "LR1",
+    "AVR2",
+    "AVR1",
+    "AVR3",
+    "AV1",
+    "AV2"
    ],
    "depends_on": [
     "data-accounts",
@@ -2035,7 +2065,8 @@
     "SA6",
     "UPR1",
     "TPR1",
-    "TPR2"
+    "TPR2",
+    "FMR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -2163,7 +2194,8 @@
     "DC2",
     "DC4",
     "DC5",
-    "ADRR1"
+    "ADRR1",
+    "FMR1"
    ],
    "depends_on": [
     "data-transactions"
@@ -2499,7 +2531,8 @@
     "CD5",
     "UUR2",
     "TPR1",
-    "TPR2"
+    "TPR2",
+    "FMR1"
    ],
    "depends_on": [
     "data-transactions",
@@ -2882,7 +2915,13 @@
     "CUR1",
     "CBIR2",
     "RAR1",
-    "CBIR1"
+    "CBIR1",
+    "CBI1",
+    "CBI2",
+    "CBI3",
+    "CBI4",
+    "CBI5",
+    "CBIR3"
    ],
    "depends_on": [
     "data-export-import",
@@ -2947,7 +2986,10 @@
     "CUR1",
     "SBR1",
     "RAR1",
-    "AIR1"
+    "AIR1",
+    "CBI1",
+    "CBI2",
+    "CBIR3"
    ],
    "depends_on": [
     "data-accounts",
@@ -3398,7 +3440,9 @@
     "AUR4",
     "PDR1",
     "DLR1",
-    "DLR7"
+    "DLR7",
+    "DCS5",
+    "DCSR1"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3465,7 +3509,11 @@
     "PDR1",
     "ADRR1",
     "DLR1",
-    "DLR6"
+    "DLR6",
+    "DCS1",
+    "DCS4",
+    "DCSR1",
+    "AVR1"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3550,7 +3598,9 @@
     "SS4",
     "SSR1",
     "DLR1",
-    "ACR1"
+    "ACR1",
+    "DCS4",
+    "DCSR1"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3627,7 +3677,9 @@
     "DLR1",
     "DLR2",
     "DLR6",
-    "DLR8"
+    "DLR8",
+    "DCS1",
+    "DCS4"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3794,6 +3846,26 @@
    "order": 76
   },
   {
+   "id": "online-broker-failure",
+   "kind": "added",
+   "title": "online: a task that committed ends as committed when the broker refuses its messages (GR3)",
+   "context": "online",
+   "module": "online",
+   "stage": 4,
+   "needed_by": null,
+   "also": [],
+   "covers": [],
+   "body": "In `Region.run` (`destination/online/src/main/java/org/carddemo/online/Region.java`, the call `queues.put(List.copyOf(messages))` after `unitOfWork.end()`) the messages of a task are put on their queues only after its unit of work has committed (S13, G8). That call is outside any handler: if the broker refuses them, the exception reaches the HTTP client as a server error, and the terminal session keeps its previous next transaction and commarea although the task committed. Decision G8 already states that the messages are then lost (there is no XA manager and no outbox); what is owed (GR3, CR-R2) is that the task still **ends as committed**: catch the failure of `queues.put` in `Region.run`, log it with the transaction id and the queues concerned, and return the `Outcome` of the task as if the put had succeeded (its sends, its end, the next transaction and the commarea of its `RETURN`). Nothing else changes: no retry, no outbox, no change to what is put on a successful run, to the order of the sends, or to a task that does not commit (abend, ROLLBACK: nothing is put, as today).\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here (G8, GR3, CR-R2, S13 in `decision-log.md`). `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there, stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**The test that closes this unit does not exist yet: you write it**, in package `org.carddemo.online`, class `BrokerFailureIT`, as an integration test (suffix `IT`, run by `tools/ci.sh` against the real database), shown failing once before the change: a `Region.Queues` whose `put` throws; a task of a program that puts a message and returns (CORPT00C submitting a report to queue `JOBS`, or a program written in the test for that purpose) ends with its sends and its `RETURN` as on a successful run, its database changes committed (read them back from the database), and the next task of the same terminal session starts from the next transaction and commarea that `RETURN` set. A second test: the same task with a `put` that succeeds puts exactly the messages it put before this change. Expected values come from the decisions cited and from the program's source (`legacy/app/cbl/CORPT00C.cbl`), never from what the new code answers; list in the pull request every assertion and where its expected value comes from.\n\n**Where you may write.** Only `destination/online/` (`Region.java` and the new test). `TerminalGatewayIT` must stay green with no change. The acceptance command fails before the work: it requires `BrokerFailureIT` to have run green, and CORPT00C to stay translated and green.",
+   "acceptance": "R=destination/online/target/failsafe-reports/TEST-org.carddemo.online.BrokerFailureIT.xml; tools/ci.sh CORPT00C && grep -q 'tests=\"[1-9]' $R && grep -q 'failures=\"0\"' $R && grep -q 'errors=\"0\"' $R && grep -q 'skipped=\"0\"' $R",
+   "depends_on": [
+    "online-gateway",
+    "prog-CORPT00C"
+   ],
+   "reason": "owed since the review of #57 (decision-log.md, row GR3) and moved to a unit of the online module by the review of #35 (row CR-R2): a program unit may not write in destination/online/; with CORPT00C merged the path is reachable in a running region (queue JOBS, CORPT00C.cbl:517-518) (row NW12-2)",
+   "place": 2,
+   "order": 77
+  },
+  {
    "id": "online-queue-edges",
    "kind": "added",
    "title": "online: the queues that start CODATE01, COACCT01 and COPAUA0C",
@@ -3814,8 +3886,8 @@
     "prog-COPAUA0C"
    ],
    "reason": "decision-log.md, row I7, I14.",
-   "place": 2,
-   "order": 77
+   "place": 3,
+   "order": 78
   },
   {
    "id": "ui-terminal",
@@ -3834,7 +3906,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 78
+   "order": 79
   },
   {
    "id": "end-to-end",
@@ -3915,7 +3987,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 79
+   "order": 80
   }
  ],
  "decisions_applied": {
@@ -4479,6 +4551,19 @@
     "acceptance": "tools/ci.sh CODATE01 COCRDUPC COSGN00C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.FunctionsReferenceTest' .ci-test.log && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.MqCallsTest' .ci-test.log && grep -qE 'public static [a-z]+ testNumval\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ integerOfDate\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ dateOfInteger\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -q 'MQRC-NO-MSG-AVAILABLE' destination/shared-core/src/test/java/org/carddemo/sharedcore/mq/MqCallsTest.java",
     "reason": "the agents of #13 and #25 stopped on a missing shared part: TEST-NUMVAL (COTRTUPC, COACTUPC through CSUTLDPY) and INTEGER-OF-DATE (CORPT00C, COACTUPC) are not in Functions, and MqCalls does not read an MQRC-* name as COACCT01's scenarios force it (decision-log.md, rows TPR1, TPR2, ACR1, NW10-1)",
     "body": "The agents of #13 (`prog-COTRTUPC`) and #25 (`prog-COACCT01`) stopped because the shared core lacked something two programs need (decisions TPR1, TPR2 and ACR1 in `decision-log.md`; reviews `issues/reviews/prog-COTRTUPC.md`, `issues/reviews/prog-COACCT01.md`). The step that opened wave 10 made the two gaps one small unit (NW10-1). Provide them in the shared core, and nothing else: no program is translated or changed here.\n\n**(1) Intrinsic functions, in `org.carddemo.sharedcore.codec.Functions`** (`destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java`), beside `numval` and `numvalC`, each a public static method documented in one paragraph with the source lines it mirrors:\n- `testNumval(String)`: `FUNCTION TEST-NUMVAL`, 0 when the argument is a valid NUMVAL argument, otherwise the position of the first character in error (the length plus one when the argument ends too early). Users: `legacy/app/app-transaction-type-db2/cbl/COTRTUPC.cbl:934-949` (on `WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)`, the trimmed 2-character type code, `:671`, `:827-828`) and, through `legacy/app/cpy/CSUTLDPY.cpy:126, 170`, `legacy/app/cbl/COACTUPC.cbl` (`EDIT-MONTH`, `EDIT-DAY`, performed at `:1480, 1492, 1505, 1536`, copied at `:4232`). Shapes to cover at least: `01`, `9 `, ` 9`, `00`, `+1`, `-1`, `1-`, `1+`, `A1`, `1A`, `A!`, `. `, `1.`, `.5`, `1 2`, two spaces, LOW-VALUES.\n- `integerOfDate(int yyyymmdd)`: `FUNCTION INTEGER-OF-DATE`, the day number counted from 31 December 1600 (1 January 1601 is 1). Users: `legacy/app/cbl/CORPT00C.cbl:229-230` and, through `CSUTLDPY.cpy:346-348` (`EDIT-DATE-OF-BIRTH`, performed at `COACTUPC.cbl:1540`), COACTUPC. An argument that is not a valid date in 16010101-99991231: say what the reference runtime does, and what z/OS does (Enterprise COBOL Language Reference, INTEGER-OF-DATE), and choose z/OS where they differ, as the README of the reference vectors already does for LENGTH.\n- `dateOfInteger(int)`: `FUNCTION DATE-OF-INTEGER`, its inverse, used by CORPT00C in the same expression (`CORPT00C.cbl:229-230`). It is here although it has one user so that the day count has one definition (NW10-1).\n\n**Expected values come from executing COBOL**, not from the Java: add the three functions to the reference run `destination/shared-core/src/test/resources/functions/` (`FUNCS.cbl`, `inputs.txt`, `output.txt`, `README.md`, regenerated with the command of its README in the reference image) and have `FunctionsReferenceTest` compare every new line. For INTEGER-OF-DATE and DATE-OF-INTEGER cover 16010101, 16011231, 19000228, 19000301, 20000229, 20000301, 20231231, 20240101, 99991231 and the month ends CORPT00C reaches (the day before the first of a month, December to January included). Where GnuCOBOL and z/OS may differ (TEST-NUMVAL on trailing or embedded spaces, an invalid date), cite the Language Reference and say which the code follows; z/OS is not executed: say so.\n\n**(2) An MQ reason code forced by name, in `org.carddemo.sharedcore.mq.MqCalls`** (`destination/shared-core/src/main/java/org/carddemo/sharedcore/mq/MqCalls.java:185-208`). `answer` reads a forced reason code with `Integer.parseInt` only (`:193`), while `compCode` beside it reads `MQCC-*` names. Read the reason code either as a number or as the name of an `MQRC-*` constant held in `MqConstants` (`MQRC-NONE`, `MQRC-HOBJ-ERROR`, `MQRC-NO-MSG-AVAILABLE`, `MQRC-TRUNCATED-MSG-FAILED`), in the same way and spellings as `compCode`; an unknown name fails with a message naming the reason field and the value, not a `NumberFormatException`. The scenarios of COACCT01 force `\"MQ-REASON-CODE\": \"MQRC-NO-MSG-AVAILABLE\"` (`tests/scenarios/COACCT01/scenarios.json`), the name the source tests (`legacy/app/app-vsam-mq/cbl/COACCT01.cbl:377`); those of CODATE01 and COPAUA0C give the number 2033 and must keep working. Add to `MqCallsTest` a test that forces `MQRC-NO-MSG-AVAILABLE` on MQGET and expects 2033, one with an unknown `MQRC-` name, and one with the number.\n\n**Tests.** Each new test shown failing once without the change (say how in the pull request). Expected values from the COBOL run or from the IBM references cited, never from what the new code answers. Do not change any test or scenario of a context.\n\n**Where you may write.** Only the shared core: `Functions.java`, `MqCalls.java` (and `MqConstants.java` if a name lookup belongs there), their tests, and the reference run of `functions/`. CODATE01 (MQ), COCRDUPC and COSGN00C (users of `Functions`) are translated and green on `main` and must stay green with no change. Four units wait for this one: prog-COTRTUPC (#13) and prog-COACCT01 (#25), stopped and resuming on their branches, prog-COACTUPC and prog-CORPT00C. Names and behaviour are a contract for them. Not in scope: `TEST-NUMVAL-C` and `LOWER-CASE` (one user, COACTUPC), `MOD` (one user, CBTRN03C). The acceptance command fails before the work: it requires the three methods and the named MQ test."
+   },
+   {
+    "id": "online-broker-failure",
+    "title": "online: a task that committed ends as committed when the broker refuses its messages (GR3)",
+    "context": "online",
+    "after": [
+     "online-gateway",
+     "prog-CORPT00C"
+    ],
+    "covers": [],
+    "acceptance": "R=destination/online/target/failsafe-reports/TEST-org.carddemo.online.BrokerFailureIT.xml; tools/ci.sh CORPT00C && grep -q 'tests=\"[1-9]' $R && grep -q 'failures=\"0\"' $R && grep -q 'errors=\"0\"' $R && grep -q 'skipped=\"0\"' $R",
+    "reason": "owed since the review of #57 (decision-log.md, row GR3) and moved to a unit of the online module by the review of #35 (row CR-R2): a program unit may not write in destination/online/; with CORPT00C merged the path is reachable in a running region (queue JOBS, CORPT00C.cbl:517-518) (row NW12-2)",
+    "body": "In `Region.run` (`destination/online/src/main/java/org/carddemo/online/Region.java`, the call `queues.put(List.copyOf(messages))` after `unitOfWork.end()`) the messages of a task are put on their queues only after its unit of work has committed (S13, G8). That call is outside any handler: if the broker refuses them, the exception reaches the HTTP client as a server error, and the terminal session keeps its previous next transaction and commarea although the task committed. Decision G8 already states that the messages are then lost (there is no XA manager and no outbox); what is owed (GR3, CR-R2) is that the task still **ends as committed**: catch the failure of `queues.put` in `Region.run`, log it with the transaction id and the queues concerned, and return the `Outcome` of the task as if the put had succeeded (its sends, its end, the next transaction and the commarea of its `RETURN`). Nothing else changes: no retry, no outbox, no change to what is put on a successful run, to the order of the sends, or to a task that does not commit (abend, ROLLBACK: nothing is put, as today).\n\nThis module has no `CONTEXT.md` (it is not a bounded context): read instead `destination/compose.yaml`, the contracts of the shared core and the decisions named here (G8, GR3, CR-R2, S13 in `decision-log.md`). `destination/compose.yaml`, the parent `destination/pom.xml` and `destination/conformance/` are shared by every module: if you need a change there, stop and comment with the exact change, label `needs-attention`: the orchestration makes it (I15).\n\n**The test that closes this unit does not exist yet: you write it**, in package `org.carddemo.online`, class `BrokerFailureIT`, as an integration test (suffix `IT`, run by `tools/ci.sh` against the real database), shown failing once before the change: a `Region.Queues` whose `put` throws; a task of a program that puts a message and returns (CORPT00C submitting a report to queue `JOBS`, or a program written in the test for that purpose) ends with its sends and its `RETURN` as on a successful run, its database changes committed (read them back from the database), and the next task of the same terminal session starts from the next transaction and commarea that `RETURN` set. A second test: the same task with a `put` that succeeds puts exactly the messages it put before this change. Expected values come from the decisions cited and from the program's source (`legacy/app/cbl/CORPT00C.cbl`), never from what the new code answers; list in the pull request every assertion and where its expected value comes from.\n\n**Where you may write.** Only `destination/online/` (`Region.java` and the new test). `TerminalGatewayIT` must stay green with no change. The acceptance command fails before the work: it requires `BrokerFailureIT` to have run green, and CORPT00C to stay translated and green."
    }
   ],
   "exclusions": [

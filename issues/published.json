@@ -77,5 +77,6 @@
  "authorizations-dli-responses": 128,
  "shared-batch-helpers": 135,
  "authorizations-dli-command-statuses": 136,
- "shared-functions-mq-reasons": 141
+ "shared-functions-mq-reasons": 141,
+ "online-broker-failure": 154
 }
