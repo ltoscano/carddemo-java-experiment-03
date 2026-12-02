@@ -78,7 +78,9 @@ final class StatedAnswer implements BatchProgram, OnlineProgram {
         JsonNode exit = t.get("exit");
         String e = exit == null ? "" : exit.toString().toUpperCase();
         if (e.contains("ABEND") || e.contains("CEE3ABD")) {
-            throw step.platform().abend(999, 0);
+            // an abend the platform gives with a code of its own (IMS's U1041, decision AUR4) is stated with that code
+            String code = ScenarioHarness.abendCode(exit);
+            throw code == null ? step.platform().abend(999, 0) : new Abend(code, 0);
         }
         return exit == null || exit.isNull() ? 0 : exit.isInt() ? exit.asInt() : exit.path("RETURN-CODE").asInt(exit.path("return_code").asInt(0));
     }
