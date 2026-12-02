@@ -2576,3 +2576,14 @@ Answers recorded as given, with their limits:
   run of `main` that followed is green (21 rules, 0 failed, gate 44 of 44). So the commit of #186 failed
   three runs of five on GitHub and never locally. The next red run will name its rules and keep its logs.
 - Loop relaunched on the five units left (wave 21 next).
+
+### Wave 21, and the red of `main` has a name (3 Dec, 00:10Z)
+
+- Wave 21 (65 min): #58 `batch-dataset-jobs` merged with PR #188 (the 15 define and refresh jobs, IEBGENER, SDSF,
+  the IDCAMS functions; `DatasetJobsIT` 12 tests, two mutation runs red). 79 of 83. Owed, noted on #64: nothing
+  in the product puts the sample `.PS` files on the datasets volume.
+- `main` red again after the merge, and this time the log says why (EER5 paid back on its first use): the FTP
+  container of the test of #45 dies after its first session, about one run in two, on GitHub only (EER6).
+- An agent fixes the container setup; the proof asked is five green runs in a row on one commit.
+- For the paper: an intermittent test entered `main` because one green rerun was accepted as the answer to an
+  unexplained red, by the agent and by the review. The rule owed: an unexplained red is not cleared by a rerun.
