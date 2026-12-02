@@ -2454,3 +2454,28 @@ Answers recorded as given, with their limits:
   about a dozen corrections in the last third, each cheap, but a sign that step 6 should carry its conventions
   as data from the start; one case only (CardDemo), so "scalable" is argued, not shown; the end-to-end run and
   step 9 are still ahead and are the real test.
+
+### Wave 17: 42 programs of 44; four stops, three corrections under way (2 Dec, 15:10Z)
+
+- **Wave 17** (two waves of the loop, 23 agents, 2h03m, **40.41 USD**): merged #39 COTRN02C (#175, 52 of 52 at
+  the first run, 564 s), #53 CBPAUP0C (#174), #55 COPAUA0C (#168), #33 COBIL00C (#158, after #173) and the new
+  shared unit #176 `shared-table-records` (#177, opened by `next-wave` from the stop of #44). Queue: **73 units
+  done of 83, 42 of 44 programs**; `main` green (`a19823c`).
+- Four stops, none a translation that could not be written:
+  - #44 `batch-job-runner`: needed the loader's table codec in the shared core (JRR1). Answered inside the same
+    run by #176; released by this session, loop relaunched for it at 14:55Z.
+  - #56 COPAUS0C: translated (976 lines), 29 passed / 7 cannot be set up / 5 failed; the five give CUSTDAT and
+    ACCTDAT rows with only the key and expect blanks (PS0R1, the defect of AVR1 again; its scope count had missed
+    this program).
+  - #54 COPAUS1C: stopped before code on three facts (PS1R1): `{"hex"}` commarea values reach the program as
+    JSON text; five PF5 scenarios expect a LINK transfer where the task ends with RETURN TRANSID; no rule for a
+    forced LINK.
+  - #62 `online-queue-edges`: `MqCalls` ignores the syncpoint options (QER1); the reviewer found what the stop
+    missed (each MQ program issues SYNCPOINT inside its loop) and chose a different design from the agent's.
+- M83: the three corrections in parallel. PS0R1 by this session: `tests/scenarios/COPAUS0C/given-defaults.json`
+  (ACCTDAT 11 fields, CUSTDAT 17), `defaults --verify` 260 missing then 0, the count the reviewer gave; probe
+  with the agent's branch running. PS1R1 and QER1 by one Opus agent each, in `.agents/method-ps1r1` and
+  `.agents/method-qer1`.
+- For the paper: the fourth time a convention the author stated in prose did not reach `given` (LR1, TLR1, AVR1,
+  PS0R1); each costs one wave of delay for one program. The stops of this wave cost 15.71 USD of agents whose
+  files are not on `main` yet (stopped branches).
