@@ -17,6 +17,11 @@ maintains the method.
   (COPAUS1C `pf8-continues-after-selected-detail-not-found`: with FW kept on the unqualified GNP, the program displays
   a detail area it never wrote, whose packed amount is undefined); Codex accepted the objection and moved FW to the GU
   (118 s, 52,258 tokens). Applied with `apply.py answer rewrite-2-codex-answer.md`.
+- `rewrite-3-prompt.md`, `rewrite-3-codex-answer.md`, `rewrite-3-codex-run.log`: run against the translation of
+  COPAUA0C (branch `prog-COPAUA0C` merged on top, locally), `existing-summary-wins-and-tc-is-rescheduled` failed on
+  the reply's correlation id: the `body: null` Codex added makes the harness check the identity of the reply, and the
+  expected `MQMD-CORRELID` had 25 characters where the program keeps 24 (`WS-SAVE-CORRELID PIC X(24)`,
+  `COPAUA0C.cbl:45, 411-412, 745`). Codex restated it to the 24 characters the program puts (69 s, 36,393 tokens).
 - `check.py <base>`: the proof that only the named scenarios changed, and only in what the decisions name.
 
 What changed:
@@ -24,7 +29,8 @@ What changed:
 - **AAR3, a forced FW** (the harness does not perform a forced status other than spaces, `Dbpautp0.java` "Forced
   answers" (1)): where the call must take effect the forced status is now spaces, and FW stays on one call the program
   accepts as OK. COPAUA0C `existing-summary-wins-and-tc-is-rescheduled`: FW on the ISRT of PAUTDTL1, summary updated,
-  no detail insert, no error logged (`body: null` makes the harness check that only the reply is put). COPAUS0C
+  no detail insert, no error logged (`body: null` makes the harness check that only the reply is put, and its
+  correlation id). COPAUS0C
   `caller-entry-with-five-rows-and-lookahead`: FW on the second GNP, so rows 1 and 2 show the first authorization and
   the page ends at key 4. COPAUS0C `pf8-incoming-no-flag-despite-reposition-success` and
   `schedule-tc-terminates-and-retries`: FW on the reposition GNP (`then` unchanged). COPAUS1C
