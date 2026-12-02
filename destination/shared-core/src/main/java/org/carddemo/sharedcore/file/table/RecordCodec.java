@@ -1,13 +1,10 @@
-package org.carddemo.loader;
+package org.carddemo.sharedcore.file.table;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.carddemo.loader.TableMap.Column;
-import org.carddemo.loader.TableMap.Range;
-import org.carddemo.loader.TableMap.Table;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.codec.ColumnText;
 import org.carddemo.sharedcore.codec.Decoded;
@@ -16,16 +13,22 @@ import org.carddemo.sharedcore.codec.FieldType;
 import org.carddemo.sharedcore.codec.Picture;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.codec.Usage;
+import org.carddemo.sharedcore.file.table.TableMap.Column;
+import org.carddemo.sharedcore.file.table.TableMap.Range;
+import org.carddemo.sharedcore.file.table.TableMap.Table;
 import org.carddemo.sharedcore.profile.CompilerProfile;
 
 /**
- * One record of a table's file to the values of its columns, and back, with the codec of the shared core. Text in the
- * code page of the data, cp037 (decision S8), stored with {@link ColumnText}; numbers as {@link BigDecimal}; columns
- * of type bytea as the bytes; the bytes without a column (FILLER) as one byte array, the ranges in offset order
- * (decision D16).
+ * One fixed-length record of a keyed file (the record of the copybook named by {@link Table#layout()}, as a sequential
+ * file or a KSDS holds it) to the values of the columns of its table, and back, with the field codecs of the shared
+ * core. Text in the code page of the data, cp037 (decision S8), stored with {@link ColumnText}; numbers as
+ * {@link BigDecimal}; columns of type bytea as the bytes; the bytes without a column (FILLER) as one byte array, the
+ * ranges in offset order (decision D16). The columns and the FILLER ranges must cover the record exactly once.
  *
  * <p>Invalid numeric data is never repaired: a numeric field that holds LOW-VALUES and nothing else becomes null, which
- * only a column made nullable by a decision accepts (D15); any other bytes that are not a number stop the load.
+ * only a column made nullable by a decision accepts (D15; the last record of
+ * {@code legacy/app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT}); any other bytes that are not a number are refused.
+ * Moved from the loader (issue #176, decision JRR1): the record REPRO copies between a KSDS and a sequential file.
  */
 public final class RecordCodec {
 
@@ -127,7 +130,8 @@ public final class RecordCodec {
         return true;
     }
 
-    static FieldType numericType(Column c) {
+    /** The field type of a numeric column, for the codec; refuses a storage or a sign the codec does not handle. */
+    public static FieldType numericType(Column c) {
         Usage usage = switch (c.kind()) {
             case "zoned" -> Usage.DISPLAY;
             case "packed" -> Usage.COMP_3;

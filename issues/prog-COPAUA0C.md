@@ -48,7 +48,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2, CD1, CD6, CDR1, SMT1, SMT3, SMT6, SMTR1, AU5, AUR1, AUR3, HR1, M80, PDR1, SS1, SS4, SSR1, DLR1, ACR1, DCS4, DCSR1, AAR1, AAR2, AAR3, AAR4
+- Decisions that name this program (`decision-log.md`): M37, M38, M64, PC9, PC10, I7, I14, G14, SA2, CD1, CD6, CDR1, SMT1, SMT3, SMT6, SMTR1, AU5, AUR1, AUR3, HR1, M80, AAR5, PUR6, PDR1, SS1, SS4, SSR1, DLR1, ACR1, DCS4, DCSR1, AAR1, AAR2, AAR3, AAR4, AAR6, AAR7, AUPR6, AAD1, AAD2, AAD3, AAD4, AAD5, AAD6, AAR9
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

@@ -2431,3 +2431,26 @@ Answers recorded as given, with their limits:
   back once for a test that read the legacy; merged in wave 16. Four passes of an agent, one human sentence none.
 - Loop launched again at 12:47Z for #53, #55 and what `next-wave` can open (COTRN02C, COPAUS0C, COPAUS1C,
   the batch units).
+
+### #173 merged; 41 programs; the replay from zero waits for the user (2 Dec, 13:45Z)
+
+- #173 (BPR5) green (16m45s), merged; #33 COBIL00C released. At 13:38Z the queue says 71 units done of 83, 41 of 44
+  programs, `main` green (`98a98be`); the loop launched at 12:47Z is still running, so which units it merged is
+  read at its notification. Seen meanwhile: #44 `batch-job-runner` stopped; pull request #158 red on its full run
+  after it was brought up to date.
+- The user asked what is left after this run. Given: the last three programs; the final units (batch runner and
+  jobs, queue edges, end-to-end); the M55 criterion (clean clone, application running, batch cycle); step 9; the
+  debts of the night; the replay from zero; cleaning local paths before any publication.
+- M82: the replay from zero is started only when the user asks.
+
+### The user asks whether the approach is solid; the assessment given (2 Dec, 13:55Z)
+
+- Given as this session's judgement, not as a result. Solid: the judge is separate from the translator (scenarios
+  by another model, harness with proofs that fail), stops are results, a wrong correction is caught by the programs
+  already translated (PS2R2), state lives in the queue and the clones (the interrupted session lost only time).
+- Weak, to be said in the paper: the oracle is a GnuCOBOL run and scenarios read from the source, never a z/OS
+  run; online, IMS, MQ and DB2 behaviour is judged against scenarios nobody executed on the legacy; several
+  programs are judged mostly by tests their own agent wrote (PAUDBUNL, COBTUPDT, PAUDBLOD); the scenarios needed
+  about a dozen corrections in the last third, each cheap, but a sign that step 6 should carry its conventions
+  as data from the start; one case only (CardDemo), so "scalable" is argued, not shown; the end-to-end run and
+  step 9 are still ahead and are the real test.

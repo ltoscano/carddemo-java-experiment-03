@@ -21,6 +21,7 @@ This module has no `CONTEXT.md` (it is not a bounded context): read instead `des
 - `loader-batch-metadata`: loader: the tables of Spring Batch, as a migration
 - `prog-CBTRN02C`: CBTRN02C: translate (batch, 731 lines)
 - `prog-CBTRN03C`: CBTRN03C: translate (batch, 649 lines)
+- `shared-table-records`: shared core: any table as fixed-length legacy records and back (REPRO and SORT on a KSDS), moved from the loader
 
 Do not start before these are merged.
 
