@@ -16,9 +16,9 @@ import java.util.function.Function;
 /**
  * The resource definitions of the region: every {@code DEFINE TRANSACTION} and {@code DEFINE FILE} of the CSDs the
  * region installs ({@code legacy/app/csd/CARDDEMO.CSD}, {@code app-authorization-ims-db2-mq/csd/CRDDEMO2.csd},
- * {@code app-transaction-type-db2/csd/CRDDEMOD.csd}), as the two tables {@code csd-transactions.tsv} and
- * {@code csd-files.tsv} of this package carry them, each row with the file and line of its definition. The CSD of
- * {@code app-vsam-mq} belongs to the unit of the queue listeners (online-queue-edges), not to this one.
+ * {@code app-transaction-type-db2/csd/CRDDEMOD.csd}, and {@code app-vsam-mq/csd/CRDDEMOM.csd}, added by the unit of the
+ * queue listeners, online-queue-edges, decision G2), as the two tables {@code csd-transactions.tsv} and
+ * {@code csd-files.tsv} of this package carry them, each row with the file and line of its definition.
  */
 public final class Csd {
 

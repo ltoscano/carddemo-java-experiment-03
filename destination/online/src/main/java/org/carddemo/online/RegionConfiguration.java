@@ -1,7 +1,6 @@
 package org.carddemo.online;
 
 import jakarta.jms.ConnectionFactory;
-import jakarta.jms.MessageProducer;
 import jakarta.jms.Session;
 import java.time.Clock;
 import javax.sql.DataSource;
@@ -32,10 +31,11 @@ class RegionConfiguration {
     }
 
     /**
-     * The queues of the broker. The messages of one task are put in one transacted JMS session, committed after the
-     * task's database commit: all or none reach the broker, in order, and only for a committed task. If the broker
-     * fails after the database commit, the messages are lost and the failure is reported (no two-phase commit; the
-     * legacy's CICS and MQ shared one unit of work, which a database and a broker without XA cannot).
+     * The queues of the broker. The messages given at once are put in one transacted JMS session, committed after they
+     * are all sent: all or none reach the broker, in order. Each message carries the descriptor the program set
+     * ({@link MqMessages#send}: identity, reply-to queue, persistence, expiry, decision M64). If the broker fails, the
+     * messages are lost and the region reports it (no two-phase commit, G8; the legacy's CICS and MQ shared one unit of
+     * work, which a database and a broker without XA cannot).
      */
     @Bean
     Region.Queues queues(ConnectionFactory connectionFactory) {
@@ -43,13 +43,17 @@ class RegionConfiguration {
         jms.setSessionTransacted(true);
         return messages -> jms.execute((Session session) -> {
             for (Reply.Message m : messages) {
-                try (MessageProducer producer = session.createProducer(session.createQueue(m.queue().strip()))) {
-                    producer.send(session.createTextMessage(m.body()));
-                }
+                MqMessages.send(session, m);
             }
             session.commit();
             return null;
         }, true);
+    }
+
+    /** The listeners of the request queues: each message starts the transaction of its queue (unit online-queue-edges). */
+    @Bean(destroyMethod = "destroy")
+    QueueListeners queueListeners(ConnectionFactory connectionFactory, Region region, Csd csd) {
+        return new QueueListeners(connectionFactory, region, csd, QueueListeners.installed());
     }
 
     @Bean
