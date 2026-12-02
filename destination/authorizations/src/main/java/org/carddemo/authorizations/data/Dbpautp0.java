@@ -3,6 +3,7 @@ package org.carddemo.authorizations.data;
 import java.util.Arrays;
 import java.util.Optional;
 import javax.sql.DataSource;
+import org.carddemo.sharedcore.program.Responses;
 import org.carddemo.sharedcore.uow.UnitOfWork;
 
 /**
@@ -24,6 +25,25 @@ import org.carddemo.sharedcore.uow.UnitOfWork;
  * ({@link DliPcb}); the PSBs here have one database PCB on DBPAUTP0, PAUTBPCB, which sees both segments
  * ({@code ims/PSBPAUTB.psb:17-20}, {@code ims/PAUTBUNL.PSB:18-21}, {@code ims/DLIGSAMP.PSB:18-23}). The two GSAM
  * PCBs of DLIGSAMP belong to unit {@code batch-jobs-ims-db2} (decision I2), not here.
+ *
+ * <p><b>Forced answers</b> (decision PC1; the rule of decision ADRR1, which amends DB4 for get calls). The data access
+ * announces every DL/I call to the {@link Responses} of the step or task ({@link #batch(DataSource, Psb, UnitOfWork,
+ * Responses)}, {@link #online(DataSource, UnitOfWork, Responses)}), so that the program does not: GU, GN, GNP, REPL,
+ * DLET, ISRT with the name of the segment the call names last ({@code PAUTSUM0}, {@code PAUTDTL1}; ISRT under a
+ * qualified parent is ISRT PAUTDTL1), SCHD with the PSB name, TERM with the name of the PSB the task last named in a
+ * SCHD (TERM names none, {@code cbl/COPAUS0C.cbl:1008}), CHKP with the checkpoint id ({@code cbl/CBPAUP0C.cbl:355}).
+ * (1) A call is announced before it takes effect. A forced status other than spaces is not performed: the database,
+ * the position and the parentage stay as they were, the hold ends (a REPL or DLET then answers DJ), the status is the
+ * forced one, and {@code PAUT-KEYFB} in the detail fills the key feedback area ({@link DliPcb#keyFeedbackArea()};
+ * {@code PAUT-PCB-STATUS} in the detail is the status, the response itself). (2) A forced status of spaces is
+ * performed on the database, which keeps the position and hold that call leaves; the status the program sees is
+ * spaces whatever the database answered, and {@code PAUT-KEYFB} is applied as in (1). (3) Get calls only (GU, GN,
+ * GNP): when the detail of a forced status of spaces states the I/O area, the program receives that area
+ * ({@link ForcedIoArea}: {@code fields} over the segment the database returned or an initialized one, or the whole
+ * area in hex under {@link Segment#ioArea()}); the other keys ({@code where}, {@code ACCNTID}, {@code PAUT9CTS}: the
+ * qualification the program is expected to use) are not applied. (4) A REPL or DLET after a get answered by (3) with
+ * a segment the database does not hold acts on what the database holds: the hold is the one the database left.
+ * Outside tests the hook is {@link Responses#NONE} and every call answers what the database gives.
  */
 public final class Dbpautp0 {
 
@@ -35,17 +55,40 @@ public final class Dbpautp0 {
 
     /** The two segment types, as the programs name them in SEGMENT(...) or in their SSAs. */
     public enum Segment {
-        PAUTSUM0(1, "authorizations.pautsum0", "CIPAUSMY:CIPAUSMY", 6),
-        PAUTDTL1(2, "authorizations.pautdtl1", "CIPAUDTY:CIPAUDTY", 8);
+        PAUTSUM0(1, "authorizations.pautsum0", "CIPAUSMY:CIPAUSMY", 6, "PA-ACCT-ID", "PENDING-AUTH-SUMMARY"),
+        PAUTDTL1(2, "authorizations.pautdtl1", "CIPAUDTY:CIPAUDTY", 8, "PA-AUTHORIZATION-KEY", "PENDING-AUTH-DETAILS");
 
         private final int level;
         private final int keyLength;
         private final SegmentTable table;
+        private final String sequenceField;
+        private final String ioArea;
 
-        Segment(int level, String table, String layout, int keyLength) {
+        Segment(int level, String table, String layout, int keyLength, String sequenceField, String ioArea) {
             this.level = level;
             this.keyLength = keyLength;
             this.table = new SegmentTable(table, layout);
+            this.sequenceField = sequenceField;
+            this.ioArea = ioArea;
+        }
+
+        /**
+         * The COBOL name of the sequence field, the first {@link #keyLength()} bytes: PA-ACCT-ID
+         * ({@code cpy/CIPAUSMY.cpy:19}), the group PA-AUTHORIZATION-KEY ({@code cpy/CIPAUDTY.cpy:19-21}).
+         */
+        public String sequenceField() {
+            return sequenceField;
+        }
+
+        /**
+         * The name of the I/O area every program of the context reads this segment INTO and writes it FROM:
+         * {@code 01 PENDING-AUTH-SUMMARY. COPY CIPAUSMY.}, {@code 01 PENDING-AUTH-DETAILS. COPY CIPAUDTY.}
+         * ({@code cbl/CBPAUP0C.cbl:116-121}, {@code COPAUS0C.cbl:160-165}, {@code COPAUS1C.cbl:141-146},
+         * {@code COPAUA0C.cbl:192-197}, {@code PAUDBUNL.CBL:138-143}, {@code DBUNLDGS.CBL:142-147},
+         * {@code PAUDBLOD.CBL:148-153}).
+         */
+        public String ioArea() {
+            return ioArea;
         }
 
         /** The level in the hierarchy: 1 for the root, 2 for its child. */
@@ -110,11 +153,27 @@ public final class Dbpautp0 {
      *                   {@link BatchPsb#checkpoint()} commits it
      */
     public static BatchPsb batch(DataSource database, Psb psb, UnitOfWork unitOfWork) {
-        return new BatchPsb(new DliPcb(database, psb), unitOfWork);
+        return batch(database, psb, unitOfWork, Responses.NONE);
+    }
+
+    /**
+     * The PSB of a batch step whose DL/I calls are announced to {@code responses}, the step's
+     * ({@code JobStep.responses()}): see "Forced answers" above.
+     */
+    public static BatchPsb batch(DataSource database, Psb psb, UnitOfWork unitOfWork, Responses responses) {
+        return new BatchPsb(new DliPcb(database, psb, responses), unitOfWork);
     }
 
     /** The scheduling of PSBs by one online task (EXEC DLI SCHD and TERM), in the unit of work of the task (S13). */
     public static PsbScheduler online(DataSource database, UnitOfWork unitOfWork) {
-        return new PsbScheduler(database, unitOfWork);
+        return online(database, unitOfWork, Responses.NONE);
+    }
+
+    /**
+     * The scheduling of PSBs by one online task, whose DL/I calls (SCHD, TERM and the calls on the PCB) are announced
+     * to {@code responses}, the task's ({@code Task.responses()}): see "Forced answers" above.
+     */
+    public static PsbScheduler online(DataSource database, UnitOfWork unitOfWork, Responses responses) {
+        return new PsbScheduler(database, unitOfWork, responses);
     }
 }

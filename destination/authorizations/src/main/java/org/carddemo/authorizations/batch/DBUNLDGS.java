@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Optional;
-import java.util.function.Supplier;
 import org.carddemo.authorizations.data.Dbpautp0;
 import org.carddemo.authorizations.data.Dbpautp0.Psb;
 import org.carddemo.authorizations.data.Dbpautp0.Segment;
@@ -38,9 +37,10 @@ import org.carddemo.sharedcore.uow.StepUnitOfWork;
  * ({@code jcl/UNLDGSAM.JCL:26-27}): the region controller schedules PSB DLIGSAMP for the whole step.
  *
  * <p>Paragraph names are the COBOL ones. Each {@code CALL 'CBLTDLI'} is announced to {@link JobStep#responses()}
- * with the function and the segment or GSAM DD as its resource (GN PAUTSUM0, GNP PAUTDTL1, ISRT PASFILOP, ISRT
- * PADFILOP), before it takes effect: a forced status of spaces is performed, any other is not and is the status;
- * a forced {@code PAUT-KEYFB}, {@code PASFL-KEYFB} or {@code PADFL-KEYFB} is what the PCB's key feedback area holds.
+ * before it takes effect: those on PAUTBPCB (GN PAUTSUM0, GNP PAUTDTL1) by the data access of the context, which takes
+ * the step's responses ({@code Dbpautp0.batch}, the rule of its "Forced answers"); the GSAM inserts (ISRT PASFILOP,
+ * ISRT PADFILOP) here, as the GSAM PCBs are not part of it: a forced status of spaces is performed, any other is not
+ * and is the status; a forced {@code PASFL-KEYFB} or {@code PADFL-KEYFB} is what the PCB's key feedback area holds.
  *
  * <p>Oddities of the source kept as they are: SYSIN is not read ({@code ACCEPT PRM-INFO} commented out,
  * {@code :188}); the output files OPFILE1 and OPFILE2 are commented out, so OPFIL1-REC and OPFIL2-REC are moved to
@@ -75,7 +75,7 @@ public final class DBUNLDGS implements BatchProgram {
     public int run(JobStep step) {
         // the step's unit of work over DBPAUTP0 (F9); PROCOPT GOTP reads only, so it has nothing to commit
         return StepUnitOfWork.run(step.database(), unitOfWork -> {
-            Run run = new Run(step, Dbpautp0.batch(step.database(), Psb.DLIGSAMP, unitOfWork).pcb());
+            Run run = new Run(step, Dbpautp0.batch(step.database(), Psb.DLIGSAMP, unitOfWork, step.responses()).pcb());
             try {
                 return run.mainPara();
             } finally {
@@ -142,8 +142,9 @@ public final class DBUNLDGS implements BatchProgram {
         /** 2000-FIND-NEXT-AUTH-SUMMARY, {@code DBUNLDGS.CBL:216-259}; the RETURN-CODE if it ends the program. */
         private Integer findNextAuthSummary2000() {
             pautPcbStatus = DliStatus.OK;                                           // INITIALIZE PAUT-PCB-STATUS
-            dli("GN", "PAUTSUM0", () -> pautbpcb.getNext(Segment.PAUTSUM0))         // CALL 'CBLTDLI' USING FUNC-GN PAUTBPCB
-                    .ifPresent(s -> pendingAuthSummary = s);                         //   PENDING-AUTH-SUMMARY ROOT-UNQUAL-SSA
+            DliResult root = pautbpcb.getNext(Segment.PAUTSUM0);                   // CALL 'CBLTDLI' USING FUNC-GN PAUTBPCB
+            root.segment().ifPresent(s -> pendingAuthSummary = s);                  //   PENDING-AUTH-SUMMARY ROOT-UNQUAL-SSA
+            pcbFeedback();
             if (pautPcbStatus.equals(DliStatus.OK)) {
                 // ADD 1 TO WS-NO-SUMRY-READ, WS-AUTH-SMRY-PROC-CNT; MOVE PENDING-AUTH-SUMMARY TO OPFIL1-REC;
                 // INITIALIZE ROOT-SEG-KEY, CHILD-SEG-REC; MOVE PA-ACCT-ID TO ROOT-SEG-KEY (:234-240): counters and
@@ -176,8 +177,9 @@ public final class DBUNLDGS implements BatchProgram {
 
         /** 3000-FIND-NEXT-AUTH-DTL, {@code DBUNLDGS.CBL:263-297}; the RETURN-CODE if it ends the program. */
         private Integer findNextAuthDtl3000() {
-            dli("GNP", "PAUTDTL1", () -> pautbpcb.getNextWithinParent(Segment.PAUTDTL1))   // CALL 'CBLTDLI' USING FUNC-GNP
-                    .ifPresent(s -> pendingAuthDetails = s);                                // PAUTBPCB PENDING-AUTH-DETAILS
+            DliResult child = pautbpcb.getNextWithinParent(Segment.PAUTDTL1);      // CALL 'CBLTDLI' USING FUNC-GNP
+            child.segment().ifPresent(s -> pendingAuthDetails = s);                 //   PAUTBPCB PENDING-AUTH-DETAILS
+            pcbFeedback();
             if (pautPcbStatus.equals(DliStatus.OK)) {
                 // SET MORE-AUTHS TO TRUE; ADD 1 TO WS-NO-SUMRY-READ, WS-AUTH-SMRY-PROC-CNT; MOVE PENDING-AUTH-DETAILS
                 // TO CHILD-SEG-REC (:276-280): a flag, counters and a record that no statement reads or writes
@@ -233,28 +235,13 @@ public final class DBUNLDGS implements BatchProgram {
         }
 
         /**
-         * A {@code CALL 'CBLTDLI'} on PAUTBPCB: announced as (function, segment); performed unless a test forces a
-         * status other than spaces. PAUT-PCB-STATUS is the status of the call, or the one forced; after a successful
-         * call the key feedback area starts with the concatenated key of the segment reached (the bytes after it keep
-         * what they held). Returns the segment the call put into the I/O area, if it put one.
+         * What the program reads of PAUTBPCB after a call: PAUT-PCB-STATUS and PAUT-KEYFB, as the data access left them
+         * (the call's answer, or the one a test forced). The program keeps its own copy of the status, which it
+         * INITIALIZEs between calls ({@code DBUNLDGS.CBL:221}, {@code :295}).
          */
-        private Optional<byte[]> dli(String function, String segment, Supplier<DliResult> call) {
-            Optional<Forced> forced = step.responses().at(function, segment);
-            Optional<byte[]> got = Optional.empty();
-            if (forced.isEmpty() || Text.isSpaces(forced.get().response())) {
-                DliResult r = call.get();
-                pautPcbStatus = r.status();
-                got = r.segment();
-                if (r.ok()) {
-                    byte[] key = pautbpcb.keyFeedback();
-                    pautKeyfb = CodePage.CP037.decode(key) + pautKeyfb.substring(key.length);
-                }
-            }
-            forced.ifPresent(f -> {
-                pautPcbStatus = Text.move(f.response(), 2);
-                Optional.ofNullable(f.detail().get("PAUT-KEYFB")).ifPresent(k -> pautKeyfb = Text.move(k, PAUT_KEYFB_LENGTH));
-            });
-            return got;
+        private void pcbFeedback() {
+            pautPcbStatus = pautbpcb.status();
+            pautKeyfb = CodePage.CP037.decode(pautbpcb.keyFeedbackArea());
         }
 
         /** IF PA-ACCT-ID IS NUMERIC ({@code DBUNLDGS.CBL:241}): valid packed digits and sign. */
