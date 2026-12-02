@@ -1,6 +1,5 @@
 package org.carddemo.transactions.batch;
 
-import java.util.Locale;
 import org.carddemo.accounts.api.Account;
 import org.carddemo.accounts.api.Accounts;
 import org.carddemo.accounts.api.Customer;
@@ -15,6 +14,7 @@ import org.carddemo.sharedcore.batch.OpenMode;
 import org.carddemo.sharedcore.batch.RecordLayout;
 import org.carddemo.sharedcore.batch.SequentialFile;
 import org.carddemo.sharedcore.codec.CodePage;
+import org.carddemo.sharedcore.codec.NumericDisplay;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.program.BatchProgram;
 import org.carddemo.sharedcore.program.JobStep;
@@ -47,8 +47,8 @@ public final class CBTRN01C implements BatchProgram {
 
     /** DALYTRAN-RECORD of CVTRA06Y ({@code legacy/app/cpy/CVTRA06Y.cpy:4-18}), 350 bytes. */
     private static final RecordLayout DALYTRAN_RECORD = RecordLayout.of("CVTRA06Y:DALYTRAN-RECORD");
-    private static final RecordLayout.Element DALYTRAN_ID = element(DALYTRAN_RECORD, "DALYTRAN-ID");
-    private static final RecordLayout.Element DALYTRAN_CARD_NUM = element(DALYTRAN_RECORD, "DALYTRAN-CARD-NUM");
+    private static final RecordLayout.Element DALYTRAN_ID = DALYTRAN_RECORD.element("DALYTRAN-ID");
+    private static final RecordLayout.Element DALYTRAN_CARD_NUM = DALYTRAN_RECORD.element("DALYTRAN-CARD-NUM");
 
     /** FD-TRAN-RECORD of DALYTRAN-FILE: FD-TRAN-ID X(16) and FD-CUST-DATA X(334) ({@code CBTRN01C.cbl:67-69}). */
     private static final int FD_TRAN_RECORD_LENGTH = 16 + 334;
@@ -143,7 +143,7 @@ public final class CBTRN01C implements BatchProgram {
                         acctId = xrefAcctId;       // MOVE XREF-ACCT-ID TO ACCT-ID
                         readAccount3000();
                         if (wsAcctReadStatus != 0) {
-                            display("ACCOUNT " + nines(acctId, 11) + " NOT FOUND");
+                            display("ACCOUNT " + NumericDisplay.unsigned(acctId, 11) + " NOT FOUND");
                         }
                     } else {
                         display("CARD NUMBER " + dalytranCardNum()
@@ -195,10 +195,10 @@ public final class CBTRN01C implements BatchProgram {
         private void lookupXref2000() {
             // MOVE XREF-CARD-NUM TO FD-XREF-CARD-NUM; READ XREF-FILE RECORD INTO CARD-XREF-RECORD KEY IS FD-XREF-CARD-NUM
             xreffileStatus = xrefFile.read(xrefCardNum);
-            if (invalidKey(xreffileStatus)) {      // INVALID KEY: nothing moved INTO the record
+            if (FileStatus.invalidKey(xreffileStatus)) {      // INVALID KEY: nothing moved INTO the record
                 display("INVALID CARD NUMBER FOR XREF");
                 wsXrefReadStatus = 4;
-            } else if (FileStatus.successful(xreffileStatus)) {   // NOT INVALID KEY
+            } else if (FileStatus.notInvalidKey(xreffileStatus)) {   // NOT INVALID KEY
                 xrefFile.recordRead().ifPresent(x -> {     // the INTO; nothing when a forced answer read nothing
                     xrefCardNum = x.cardNumber();
                     xrefCustId = x.customerId();
@@ -206,8 +206,8 @@ public final class CBTRN01C implements BatchProgram {
                 });
                 display("SUCCESSFUL READ OF XREF");
                 display("CARD NUMBER: " + xrefCardNum);
-                display("ACCOUNT ID : " + nines(xrefAcctId, 11));
-                display("CUSTOMER ID: " + nines(xrefCustId, 9));
+                display("ACCOUNT ID : " + NumericDisplay.unsigned(xrefAcctId, 11));
+                display("CUSTOMER ID: " + NumericDisplay.unsigned(xrefCustId, 9));
             }
         }
 
@@ -215,10 +215,10 @@ public final class CBTRN01C implements BatchProgram {
         private void readAccount3000() {
             // MOVE ACCT-ID TO FD-ACCT-ID; READ ACCOUNT-FILE RECORD INTO ACCOUNT-RECORD KEY IS FD-ACCT-ID
             acctfileStatus = accountFile.read(acctId);
-            if (invalidKey(acctfileStatus)) {      // INVALID KEY
+            if (FileStatus.invalidKey(acctfileStatus)) {      // INVALID KEY
                 display("INVALID ACCOUNT NUMBER FOUND");
                 wsAcctReadStatus = 4;
-            } else if (FileStatus.successful(acctfileStatus)) {   // NOT INVALID KEY
+            } else if (FileStatus.notInvalidKey(acctfileStatus)) {   // NOT INVALID KEY
                 accountFile.recordRead().ifPresent(a -> accountRecord = a);
                 display("SUCCESSFUL READ OF ACCOUNT FILE");
             }
@@ -365,38 +365,16 @@ public final class CBTRN01C implements BatchProgram {
 
         /** DALYTRAN-ID X(16) of DALYTRAN-RECORD. */
         private String dalytranId() {
-            return field(dalytranRecord, DALYTRAN_ID);
+            return DALYTRAN_RECORD.field(dalytranRecord, DALYTRAN_ID);
         }
 
         /** DALYTRAN-CARD-NUM X(16) of DALYTRAN-RECORD. */
         private String dalytranCardNum() {
-            return field(dalytranRecord, DALYTRAN_CARD_NUM);
+            return DALYTRAN_RECORD.field(dalytranRecord, DALYTRAN_CARD_NUM);
         }
 
         private void display(String line) {
             step.log().line(line);
         }
-    }
-
-    /**
-     * INVALID KEY of a READ by key: a status of class 2 (for a READ, '23'). NOT INVALID KEY runs on a successful
-     * status ({@link FileStatus#successful}: '00', '02'); any other status runs neither phrase (no USE procedure).
-     */
-    private static boolean invalidKey(String status) {
-        return status.charAt(0) == '2';
-    }
-
-    /** A DISPLAY of an unsigned PIC 9(n) DISPLAY field: its n digits. */
-    private static String nines(long value, int digits) {
-        return String.format(Locale.ROOT, "%0" + digits + "d", value);
-    }
-
-    private static String field(String record, RecordLayout.Element e) {
-        return record.substring(e.offset(), e.offset() + e.length());
-    }
-
-    private static RecordLayout.Element element(RecordLayout layout, String name) {
-        return layout.elements().stream().filter(e -> e.name().equals(name)).findFirst()
-                .orElseThrow(() -> new IllegalStateException(layout.name() + ": no field " + name));
     }
 }
