@@ -1567,7 +1567,18 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       },
       "absent": false
      },
@@ -1667,7 +1678,18 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       },
       "absent": false
      }
@@ -1762,7 +1784,18 @@
       "store": "ACCTDAT",
       "key": "00000000001",
       "fields": {
-       "ACCT-ID": "00000000001"
+       "ACCT-ID": "00000000001",
+       "ACCT-ACTIVE-STATUS": " ",
+       "ACCT-CURR-BAL": "+0000000000.00",
+       "ACCT-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-CASH-CREDIT-LIMIT": "+0000000000.00",
+       "ACCT-OPEN-DATE": "          ",
+       "ACCT-EXPIRAION-DATE": "          ",
+       "ACCT-REISSUE-DATE": "          ",
+       "ACCT-CURR-CYC-CREDIT": "+0000000000.00",
+       "ACCT-CURR-CYC-DEBIT": "+0000000000.00",
+       "ACCT-ADDR-ZIP": "          ",
+       "ACCT-GROUP-ID": "          "
       },
       "absent": false
      },

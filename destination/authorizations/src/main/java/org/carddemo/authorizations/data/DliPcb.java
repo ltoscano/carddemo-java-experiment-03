@@ -4,9 +4,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 import javax.sql.DataSource;
 import org.carddemo.authorizations.data.Dbpautp0.Psb;
 import org.carddemo.authorizations.data.Dbpautp0.Segment;
+import org.carddemo.sharedcore.codec.CodePage;
+import org.carddemo.sharedcore.codec.Text;
+import org.carddemo.sharedcore.program.Responses;
+import org.carddemo.sharedcore.program.Responses.Forced;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -63,7 +69,17 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * <p><b>Feedback.</b> After a successful call: segment name and level of the segment reached, and the key feedback,
  * the concatenated key of its path (ACCNTID, then PAUT9CTS: 6 or 14 bytes, {@link #keyFeedbackLength()}). After an
  * unsuccessful call only the status changes (not verified by execution: IMS documents more detail on GE, which the
- * programs display only on paths that abend, {@code DBUNLDGS.CBL:255}).
+ * programs display only on paths that abend, {@code DBUNLDGS.CBL:255}). The key feedback area PAUT-KEYFB is 255
+ * bytes ({@code cpy/PAUTBPCB.CPY:26}): a call writes the concatenated key at its start and the bytes after it keep what
+ * they held (spaces before any call, as the translation of DBUNLDGS started it).
+ *
+ * <p><b>Forced answers.</b> Every call is announced to the {@link Responses} of the step or task before it takes
+ * effect, as (function, segment name), and a forced answer is taken as {@link Dbpautp0} says ("Forced answers").
+ *
+ * <p><b>Command mode.</b> A PCB obtained through {@link Dbpautp0#batchCommands} or {@link Dbpautp0#onlineCommands} is
+ * called with EXEC DLI commands: after each call, a status the command interface does not return ends the program
+ * ({@link CommandInterface}). A PCB obtained through {@link Dbpautp0#batch} or {@link Dbpautp0#online} is called with
+ * CALL 'CBLTDLI' and returns every status.
  */
 public final class DliPcb {
 
@@ -71,12 +87,18 @@ public final class DliPcb {
     public static final String PCB_NAME = "PAUTBPCB";
     /** Sensitive segments of the PCB: both. */
     public static final int SENSITIVE_SEGMENTS = 2;
+    /** PAUT-KEYFB X(255) ({@code cpy/PAUTBPCB.CPY:26}). */
+    public static final int KEY_FEEDBACK_AREA_LENGTH = 255;
+    /** The name of the key feedback area in the copybook, as a forced detail names it. */
+    static final String KEY_FEEDBACK_FIELD = "PAUT-KEYFB";
 
     private static final String ROOT_TABLE = Segment.PAUTSUM0.table().table();
     private static final String CHILD_TABLE = Segment.PAUTDTL1.table().table();
 
     private final JdbcTemplate jdbc;
     private final Psb psb;
+    private final Responses responses;
+    private final CommandInterface commands;    // null: CALL 'CBLTDLI', every status reaches the program
     private boolean scheduled;
 
     private byte[] positionRoot;      // null: the start of the database
@@ -86,7 +108,8 @@ public final class DliPcb {
 
     private String status = DliStatus.OK;
     private Segment segment;
-    private byte[] keyFeedback = new byte[0];
+    private final byte[] keyFeedbackArea = CodePage.CP037.encode(Text.spaces(KEY_FEEDBACK_AREA_LENGTH));
+    private int keyFeedbackLength;
 
     private record Held(Segment segment, byte[] root, byte[] child) {
     }
@@ -94,14 +117,21 @@ public final class DliPcb {
     private record Row(byte[] segment, byte[] root, byte[] child) {
     }
 
-    DliPcb(DataSource database, Psb psb) {
+    DliPcb(DataSource database, Psb psb, Responses responses) {
+        this(database, psb, responses, null);
+    }
+
+    /** A PCB called with EXEC DLI commands when {@code commands} is not null ({@link CommandInterface}). */
+    DliPcb(DataSource database, Psb psb, Responses responses, CommandInterface commands) {
         this.jdbc = new JdbcTemplate(database);
         this.psb = psb;
+        this.responses = responses;
+        this.commands = commands;
         this.scheduled = true;
     }
 
-    static DliPcb unscheduled(DataSource database) {
-        DliPcb pcb = new DliPcb(database, null);
+    static DliPcb unscheduled(DataSource database, Responses responses, CommandInterface commands) {
+        DliPcb pcb = new DliPcb(database, null, responses, commands);
         pcb.scheduled = false;
         return pcb;
     }
@@ -135,12 +165,21 @@ public final class DliPcb {
 
     /** The field the copybook names PAUT-KEYFB-NAME, the length of the key feedback: 6 or 14, 0 before any. */
     public int keyFeedbackLength() {
-        return keyFeedback.length;
+        return keyFeedbackLength;
     }
 
     /** PAUT-KEYFB: the concatenated key of the last segment reached (its first {@link #keyFeedbackLength()} bytes). */
     public byte[] keyFeedback() {
-        return keyFeedback.clone();
+        return Arrays.copyOf(keyFeedbackArea, keyFeedbackLength);
+    }
+
+    /**
+     * The whole key feedback area PAUT-KEYFB, {@value #KEY_FEEDBACK_AREA_LENGTH} bytes, as the program reads it: the
+     * concatenated key of the last segment reached at its start, the bytes after it as they were; or what a forced
+     * {@code PAUT-KEYFB} put there (moved: padded with spaces or cut).
+     */
+    public byte[] keyFeedbackArea() {
+        return keyFeedbackArea.clone();
     }
 
     /** PAUT-NUM-SENSEGS. */
@@ -158,6 +197,10 @@ public final class DliPcb {
     public DliResult getUnique(Segment s, byte[] accntid) {
         requireSegment(s, Segment.PAUTSUM0, "GU");
         byte[] key = key(accntid, Segment.PAUTSUM0);
+        return get("GU", s, () -> performGetUnique(key));
+    }
+
+    private DliResult performGetUnique(byte[] key) {
         if (!scheduled) {
             return none(DliStatus.NOT_SCHEDULED);
         }
@@ -175,6 +218,10 @@ public final class DliPcb {
     /** GN PAUTSUM0 (unqualified): the next root after the position, or GB at the end of the database. */
     public DliResult getNext(Segment s) {
         requireSegment(s, Segment.PAUTSUM0, "GN");
+        return get("GN", s, this::performGetNext);
+    }
+
+    private DliResult performGetNext() {
         if (!scheduled) {
             return none(DliStatus.NOT_SCHEDULED);
         }
@@ -192,13 +239,14 @@ public final class DliPcb {
     /** GNP PAUTDTL1 (unqualified): the next child of the parent after the position; GE when there is none, GP without parentage. */
     public DliResult getNextWithinParent(Segment s) {
         requireSegment(s, Segment.PAUTDTL1, "GNP");
-        return nextChild(null);
+        return get("GNP", s, () -> nextChild(null));
     }
 
     /** GNP PAUTDTL1 WHERE (PAUT9CTS = key): the child of that key after the position, under the parent; GE, GP as unqualified. */
     public DliResult getNextWithinParent(Segment s, byte[] paut9cts) {
         requireSegment(s, Segment.PAUTDTL1, "GNP");
-        return nextChild(key(paut9cts, Segment.PAUTDTL1));
+        byte[] key = key(paut9cts, Segment.PAUTDTL1);
+        return get("GNP", s, () -> nextChild(key));
     }
 
     private DliResult nextChild(byte[] equalTo) {
@@ -236,6 +284,10 @@ public final class DliPcb {
     /** REPL of the segment got by the call before (FROM the I/O area); DJ, DA, AM as the class says. */
     public String replace(Segment s, byte[] ioArea) {
         s.table().requireLength(ioArea);
+        return update("REPL", s, () -> performReplace(s, ioArea));
+    }
+
+    private String performReplace(Segment s, byte[] ioArea) {
         Held h = held;
         held = null;
         String refused = refusedUpdate('R', s, h, ioArea);
@@ -263,6 +315,10 @@ public final class DliPcb {
     /** DLET of the segment got by the call before; a root goes with its children. DJ, DA, AM as the class says. */
     public String delete(Segment s, byte[] ioArea) {
         s.table().requireLength(ioArea);
+        return update("DLET", s, () -> performDelete(s, ioArea));
+    }
+
+    private String performDelete(Segment s, byte[] ioArea) {
         Held h = held;
         held = null;
         String refused = refusedUpdate('D', s, h, ioArea);
@@ -289,6 +345,10 @@ public final class DliPcb {
      */
     public String insert(Segment s, byte[] ioArea) {
         s.table().requireLength(ioArea);
+        return update("ISRT", s, () -> performInsert(s, ioArea));
+    }
+
+    private String performInsert(Segment s, byte[] ioArea) {
         if (s == Segment.PAUTSUM0) {
             String refused = refusedInsert();
             if (refused != null) {
@@ -314,7 +374,8 @@ public final class DliPcb {
     public String insert(byte[] accntid, Segment child, byte[] ioArea) {
         requireSegment(child, Segment.PAUTDTL1, "ISRT under a qualified parent");
         child.table().requireLength(ioArea);
-        return insertChild(key(accntid, Segment.PAUTSUM0), ioArea);
+        byte[] root = key(accntid, Segment.PAUTSUM0);
+        return update("ISRT", child, () -> insertChild(root, ioArea));
     }
 
     private String insertChild(byte[] root, byte[] ioArea) {
@@ -338,6 +399,78 @@ public final class DliPcb {
         positionChild = child;
         reached(s, root, child);
         return answered(DliStatus.OK);
+    }
+
+    // ------------------------------------------------------------------ the hook (Responses, PC1)
+
+    /** Announces a DL/I call to the hook, before it takes effect: the answer a test forces, if any. */
+    Optional<Forced> announce(String function, String resource) {
+        return responses.at(function, resource);
+    }
+
+    /** Whether a call is performed: no forced answer, or a forced status of spaces (rules 1 and 2 of {@link Dbpautp0}). */
+    static boolean performed(Optional<Forced> forced) {
+        return forced.isEmpty() || forced.get().response() == null || Text.isSpaces(forced.get().response());
+    }
+
+    /** The status a forced answer gives: its response, as PIC X(02) holds it. */
+    static String forcedStatus(Forced forced) {
+        return Text.move(forced.response() == null ? "" : forced.response(), 2);
+    }
+
+    /** A forced answer applied to the feedback: the status, and the key feedback area if the detail names it. */
+    String forcedFeedback(Forced forced) {
+        String k = forced.detail().get(KEY_FEEDBACK_FIELD);
+        if (k != null) {
+            byte[] area = CodePage.CP037.encode(Text.move(k, KEY_FEEDBACK_AREA_LENGTH));
+            System.arraycopy(area, 0, keyFeedbackArea, 0, KEY_FEEDBACK_AREA_LENGTH);
+        }
+        return answered(forcedStatus(forced));
+    }
+
+    /** A get call: announced, then performed or not (rules 1 to 3); in command mode, its status checked. */
+    private DliResult get(String function, Segment s, Supplier<DliResult> call) {
+        DliResult r = answeredGet(function, s, call);
+        returned(r.status());
+        return r;
+    }
+
+    private DliResult answeredGet(String function, Segment s, Supplier<DliResult> call) {
+        Optional<Forced> forced = announce(function, s.name());
+        if (!performed(forced)) {
+            held = null;
+            return DliResult.none(forcedFeedback(forced.get()));
+        }
+        DliResult r = call.get();
+        if (forced.isEmpty()) {
+            return r;
+        }
+        String status = forcedFeedback(forced.get());
+        Optional<byte[]> area = ForcedIoArea.of(s, forced.get().detail(), r.segment());
+        return new DliResult(status, area.isPresent() ? area : r.segment());
+    }
+
+    /** An update call (REPL, DLET, ISRT): announced, then performed or not (rules 1 and 2); in command mode, its status checked. */
+    private String update(String function, Segment s, Supplier<String> call) {
+        return returned(answeredUpdate(function, s, call));
+    }
+
+    private String answeredUpdate(String function, Segment s, Supplier<String> call) {
+        Optional<Forced> forced = announce(function, s.name());
+        if (!performed(forced)) {
+            held = null;
+            return forcedFeedback(forced.get());
+        }
+        String status = call.get();
+        return forced.isPresent() ? forcedFeedback(forced.get()) : status;
+    }
+
+    /**
+     * The status a call gives the program: as it is for CALL 'CBLTDLI'; for EXEC DLI, as {@link CommandInterface}
+     * says (a status the command interface does not return rolls back and ends the program with an abend).
+     */
+    String returned(String status) {
+        return commands == null ? status : commands.returned(status, this);
     }
 
     // ------------------------------------------------------------------ state
@@ -378,7 +511,9 @@ public final class DliPcb {
     private void reached(Segment s, byte[] root, byte[] child) {
         status = DliStatus.OK;
         segment = s;
-        keyFeedback = child == null ? root.clone() : concat(root, child);
+        byte[] key = child == null ? root : concat(root, child);
+        System.arraycopy(key, 0, keyFeedbackArea, 0, key.length);
+        keyFeedbackLength = key.length;
     }
 
     private String refusedUpdate(char option, Segment s, Held h, byte[] ioArea) {

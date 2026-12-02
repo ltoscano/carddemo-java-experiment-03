@@ -68,6 +68,11 @@ final class SegmentTable {
         return table;
     }
 
+    /** The layout of the segment copybook. */
+    RecordLayout layout() {
+        return layout;
+    }
+
     /** The length of the segment: 100 for PAUTSUM0, 200 for PAUTDTL1 ({@code DBPAUTP0.dbd:28}, {@code :36}). */
     int length() {
         return layout.length();

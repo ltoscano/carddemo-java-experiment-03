@@ -43,7 +43,7 @@ decide; while working use the quick run, `tools/ci.sh --quick accounts <PROGRAM>
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M26, C6, S9, D1, D3, D4, R4, PC10, BF2, AR2, RAR1, SB1, SB3, SBR2, SBR3
+- Decisions that name this program (`decision-log.md`): M26, C6, S9, D1, D3, D4, R4, PC10, BF2, AR2, RAR1, SB1, SB3, SBR2, SBR3, STM1, STM2, STM3, STM4, STM5, STM6, STM7, STM8, STMR1
 
 - Before writing, read `destination/accounts/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

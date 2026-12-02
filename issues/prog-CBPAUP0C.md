@@ -29,7 +29,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `CBPAUP0C is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 26 (`tests/scenarios/CBPAUP0C/scenarios.json`), of which 26 can be run; the others cannot be set up and are not asked of you
+- Scenarios: 26 (`tests/scenarios/CBPAUP0C/scenarios.json`), of which 22 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats root 1 without end.); given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats roots 1 through 1000 without end and never reaches roots 1001 through 2000.); given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats roots 1 through 1000 without end.)
 
 ## Done when
 
@@ -43,7 +43,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): S2, F9, CW4, M74, IMS6, AU2, AU3, AUR1, AUR2, AUR3, H4, HR1, PDR1
+- Decisions that name this program (`decision-log.md`): S2, F9, CW4, M74, IMS6, AU2, AU3, AUR1, AUR2, AUR3, H4, HR1, AUR4, PDR1, DLR1, DLR7
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
