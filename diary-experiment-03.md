@@ -2523,3 +2523,22 @@ Answers recorded as given, with their limits:
 - Loop launched at 16:12Z with #44, #54, #56, #62. A clean local run of `main` is also going.
 - For the paper: the method's acceptance depends on a hosted runner; 100 runs of 16 minutes in a day used up a
   private account's quota. Say it in the cost section, with the two ways out (public repository, own runner).
+
+### Wave 19: all 44 programs translated (2 Dec, 17:30Z)
+
+- `main` at `1afcc0a` green on GitHub after the repository became public, and green in a clean local run (994
+  tests, 0 problems): #178, #179, #180 hold together.
+- **Wave 19** (the loop of 16:12Z, 14 agents, 73 min, **7.76 USD**): merged #56 COPAUS0C (#181, 34 passed / 7
+  cannot be set up / 0 failed), #54 COPAUS1C (#183, 33 of 33 runnable at the first run after PS1R2, 828 s),
+  #62 `online-queue-edges` (#184, the region now delivers MQ work through the unit of work, `QueueEdgesIT` 5
+  tests) and #44 `batch-job-runner` (#182, `JobRunnerIT` 13 tests, the proof run in the foreground this time).
+- **Queue: 77 units done of 83; 44 of 44 programs translated.** The last program entered about 26 hours after
+  the first wave of the migration proper. Left: `batch-external-edges` (#45, stopped), `batch-dataset-jobs`,
+  `batch-internal-reader`, `batch-jobs-ims-db2`, `batch-schedule`, `end-to-end`.
+- Stop of #45 (EER1): the unit needs a pinned FTP test image and two libraries Boot does not manage; the
+  allow-list and `compose.yaml` are protected, so the change is the orchestration's. Being made in
+  `.agents/method-eer1`: digest checked with `docker buildx imagetools inspect`, both versions found on Maven
+  Central; `conformance/check.sh` seen red without the lock line (rule `base-images`) and red without the
+  allow-list lines (rule `spring-boot`).
+- For the paper: of the 44 programs none was left untranslated and no stop was a translation an agent could
+  not write; every stop was the judge (scenarios, harness), a missing shared part, or a protected file.
