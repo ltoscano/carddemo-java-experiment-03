@@ -1,0 +1,57 @@
+{
+ "step": "implement-issue-34",
+ "output": "../prog-CBTRN03C/issues/metrics/prog-CBTRN03C.md",
+ "duration": {
+  "started_at": "2026-12-02T02:09:14+00:00",
+  "finished_at": "2026-12-02T02:18:39+00:00",
+  "seconds": 565.5
+ },
+ "phases": [
+  {
+   "phase": "0/6 take the issue",
+   "started_at": "2026-12-02T02:09:19+00:00",
+   "seconds": 11.0
+  },
+  {
+   "phase": "1/6 check dependencies and main",
+   "started_at": "2026-12-02T02:09:30+00:00",
+   "seconds": 9.0
+  },
+  {
+   "phase": "2/6 read before writing",
+   "started_at": "2026-12-02T02:09:39+00:00",
+   "seconds": 135.0
+  },
+  {
+   "phase": "3/6 translate",
+   "started_at": "2026-12-02T02:11:54+00:00",
+   "seconds": 237.0
+  },
+  {
+   "phase": "4/6 prove it from a clean state",
+   "started_at": "2026-12-02T02:15:51+00:00",
+   "seconds": 160.0
+  },
+  {
+   "phase": "5/6 open the pull request",
+   "started_at": "2026-12-02T02:18:31+00:00",
+   "seconds": 8.5
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
