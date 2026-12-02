@@ -1,17 +1,19 @@
-# Review of #55 `prog-COPAUA0C`: stopped after translating; a `method` pull request is owed first
+# Review of #55 `prog-COPAUA0C`: pull request #168 not merged; a `method` pull request on two scenarios is owed
 
-- **Checked**: `tools/queue.py review 55` found no pull request. Branch `prog-COPAUA0C` (`04ffcf8`) holds the translation (943 lines) and the agent's metrics note, and the issue is `needs-attention`. So this review was of a stop (step 4 of the skill).
-- **Verified, by reading**: every fact the agent gave holds. `PENDING-AUTH-SUMMARY` has no VALUE (`COPAUA0C.cbl:192-193`), and INITIALIZE sets only its numeric items (`:802-803`). `STATUS-OK` is `'  ', 'FW'` (`:86`). Rule (1) of `Dbpautp0.java:35-38` performs no forced non-blank status. `CommandInterface.RETURNABLE` holds FW and not DA. Nothing is missing from the shared core.
-- **Found besides**: DCSR1 misread `tests/cannot-set-up.json`. It lists every scenario, and `"reasons": []` means runnable. All eight GP/DA scenarios that DCSR1 deferred are runnable (CBPAUP0C 1, COPAUS1C 6, COPAUA0C 1).
-- **Counted**: 3 scenarios depend on undefined initial storage, all of them COPAUA0C's. 5 online scenarios read a forced FW as performed (COPAUA0C 1, COPAUS0C 3, COPAUS1C 1). The batch FW scenarios expect nothing performed, including those of PAUDBLOD and DBUNLDGS, which are merged and green.
-- **Decided**: AAR1 classes the stop as a defect of what judges the unit, in three items. AAR2 drops the two undefined fields from 3 expectations. AAR3 keeps rule (1) and restates the 5 online FW scenarios, and FW stays judged on one visible call. AAR4 restates the 8 GP/DA scenarios to the abend the command interface gives, as AUR3 did.
-- **Done**: a comment on #55 with the options, the choices and the proofs owed. The issue stays `needs-attention`. Nothing was merged, and the method was not changed here.
-- **Owed**: one `method` pull request that carries AAR2-AAR4. Its proofs, each shown failing once:
-  - a script check that only the named scenarios and fields change;
-  - `tools/ci.sh COPAUA0C` with the branch on top, green except for the marker;
-  - PAUDBLOD and DBUNLDGS still green;
-  - COPAUS0C, COPAUS1C and CBPAUP0C red only with `not translated yet`.
-
-  It overlaps PUR2's pull request on `tests/scenarios/CBPAUP0C/scenarios.json`. After the merge, #55 gets "May go on".
-- **Agent's run**: 800.1 s from start to the stop (`issues/metrics/prog-COPAUA0C.md.metrics.json` on the branch). Its cost is attached after the run and is not known here.
-- **Not run here**: the agent's quick run (14 passed, 11 cannot be set up, 5 failed) was not repeated. The defects were read in the source, the data access and the scenario files.
+- **Before**: the stop of the first run was reviewed as AAR1-AAR4, and #165 settled it (AAR5). That review is in this file's git history.
+- **Checked**: `tools/queue.py review 55` found pull request #168 (head `d48909b`). It has 7 files, 0 outside the unit, 0 missing, and both checks green (run 46865388124, 10:51-11:08 UTC). That run predates #169, which changed what the harness compares and was merged at 11:13, and #170.
+- **Ran**: I brought the branch up to date with `main` in `.agents/review-prog-COPAUA0C` (merge, no conflict, pushed as `3da3673`). `tools/ci.sh --quick authorizations COPAUA0C` gave COPAUA0C 30 tests: 18 passed, 11 cannot be set up, **1 failed** (`approve-account-boundary-and-insert-new-summary`, MQMD-CORRELID).
+- **Cause**: the scenario gives a 25-character correlation id and expects all 25 on the reply. The field is X(24) (`COPAUA0C.cbl:45, :412, :745`; `Mqmd.java:34`). A sibling scenario already expects the first 24 characters. The translation is right.
+- **Counted**: I checked every scenario file for MQ ids that are not 24 characters. COPAUA0C is the only program affected, in 2 scenarios (1 runnable).
+- **Read**:
+  - the whole description and the whole translation (943 lines), against `COPAUA0C.cbl:220-1026`;
+  - no test is touched and no scenario value is in the code;
+  - no shared-core helper is written a second time;
+  - C1-C6 are stated with their cost.
+- **Decided**: AAR6 (the scenario is wrong, so the pull request is not merged), AAR7 (a `method` pull request on the scenarios), AAR8 (re-run checks that predate a change of the harness; a rule for review-unit is owed).
+- **Done**: comments on #55 and #168. #55 is relabelled `in-review` -> `needs-attention`. The branch now carries `main`. The new checks on `3da3673` were still running when this file was written.
+- **Owed**:
+  - the `method` pull request of AAR7, with its proofs;
+  - after it is merged: update #168, wait for its checks, merge it, and copy C1-C6;
+  - the review-unit rule of AAR8.
+- **Agent's runs**: 800 s (first run) and 448 s (resumed), from `issues/metrics/prog-COPAUA0C*.md.metrics.json` on the branch. Their tokens and cost are attached after the workflow run.

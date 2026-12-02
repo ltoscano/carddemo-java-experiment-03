@@ -2,25 +2,25 @@
  "step": "review-unit-53",
  "output": "issues/reviews/prog-CBPAUP0C.md",
  "duration": {
-  "started_at": "2026-12-02T07:42:39+00:00",
-  "finished_at": "2026-12-02T07:44:46+00:00",
-  "seconds": 127.7
+  "started_at": "2026-12-02T11:26:46+00:00",
+  "finished_at": "2026-12-02T11:28:40+00:00",
+  "seconds": 114.1
  },
  "phases": [
   {
    "phase": "1/5 mechanical",
-   "started_at": "2026-12-02T07:42:40+00:00",
-   "seconds": 103.0
+   "started_at": "2026-12-02T11:26:50+00:00",
+   "seconds": 73.0
   },
   {
-   "phase": "4/5 the stop: decide and record",
-   "started_at": "2026-12-02T07:44:23+00:00",
-   "seconds": 23.0
+   "phase": "4/5 a stop: decide",
+   "started_at": "2026-12-02T11:28:03+00:00",
+   "seconds": 37.0
   },
   {
    "phase": "5/5 report",
-   "started_at": "2026-12-02T07:44:46+00:00",
-   "seconds": 0.7,
+   "started_at": "2026-12-02T11:28:40+00:00",
+   "seconds": 0.1,
    "duration_unreliable": true
   }
  ],
@@ -28,24 +28,24 @@
  "models": {
   "claude-opus-5-5": {
    "tokens": {
-    "requests": 22,
-    "input": 44,
-    "output": 14413,
-    "cache_read": 1511149,
-    "cache_write_5m": 66810,
+    "requests": 18,
+    "input": 36,
+    "output": 12449,
+    "cache_read": 1166205,
+    "cache_write_5m": 69802,
     "cache_write_1h": 0
    },
    "by_scope": {
     "agent": {
-     "requests": 22,
-     "input": 44,
-     "output": 14413,
-     "cache_read": 1511149,
-     "cache_write_5m": 66810,
+     "requests": 18,
+     "input": 36,
+     "output": 12449,
+     "cache_read": 1166205,
+     "cache_write_5m": 69802,
      "cache_write_1h": 0
     }
    },
-   "cost_usd": 0.9247,
+   "cost_usd": 0.8314,
    "cache_write_price_assumed": true
   }
  },
@@ -53,7 +53,7 @@
  "external_agents": [],
  "cost": {
   "currency": "USD",
-  "total_priced": 0.9247,
+  "total_priced": 0.8314,
   "complete": true,
   "not_priced": [],
   "pricing_checked_on": "2026-11-03"
@@ -67,11 +67,11 @@
  ],
  "tokens_from": {
   "transcripts": [
-   "agent-a27d5d86e75caf0de.jsonl"
+   "agent-aa79d30ab0a709648.jsonl"
   ],
   "whole_agent": true,
-  "first_at": "2026-12-02T07:42:33+00:00",
-  "last_at": "2026-12-02T07:44:58+00:00",
-  "seconds": 145.2
+  "first_at": "2026-12-02T11:26:42+00:00",
+  "last_at": "2026-12-02T11:28:48+00:00",
+  "seconds": 126.3
  }
 }
