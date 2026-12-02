@@ -2479,3 +2479,20 @@ Answers recorded as given, with their limits:
 - For the paper: the fourth time a convention the author stated in prose did not reach `given` (LR1, TLR1, AVR1,
   PS0R1); each costs one wave of delay for one program. The stops of this wave cost 15.71 USD of agents whose
   files are not on `main` yet (stopped branches).
+
+### Three corrections merged, four units released; GitHub stops running the checks (2 Dec, 15:50Z)
+
+- #178 (PS0R2, this session) green and merged. #179 (QER2, agent, 4.24 USD, 31 min) and #180 (PS1R2, agent,
+  11.58 USD, 40 min, council of 259 s with the author, no disagreement) read and merged (M84). Released: #62,
+  #54, #56.
+- **Wave 18** (the loop of 14:55Z, #44 alone, 42 min, 3.32 USD measured by the loop; the implementing agent's
+  9.23 USD is in its transcript, its file not written): the agent wrote the runner (commit `437a8f0`, 25 files,
+  3,136 lines, `JobRunnerIT` 13 of 13) but its turn ended with `tools/ci.sh` still running in the background, so
+  nothing was pushed (JRR2). Not a defect of the method's content, a defect of how an agent waits: released with
+  the instruction to run the proof in the foreground. Owed to the skill: say it there.
+- **Blocker (M85).** From 15:32Z GitHub does not start the jobs: "The job was not started because recent account
+  payments have failed or your spending limit needs to be increased". The run on `main` after #180 shows as
+  failed with zero steps; the two before it were cancelled by the next push, as usual. The loop stopped on "main
+  is not green". No pull request can be judged until the account is fixed. Local full run of `main` (`1afcc0a`)
+  started to know its real state. The user is asked.
+- State: 73 units of 83, 42 of 44 programs; ready: #44, #54, #56, #62. Spent since 14:50Z: 28.35 USD.
