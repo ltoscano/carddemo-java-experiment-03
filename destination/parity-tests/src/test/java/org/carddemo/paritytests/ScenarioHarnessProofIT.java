@@ -578,6 +578,37 @@ class ScenarioHarnessProofIT {
                 .as(c.toString()).anySatisfy(x -> assertThat(x).startsWith("screen sends: "));
     }
 
+    /**
+     * {@code then.screen.prefix_only}: the sends listed are the first ones. One SEND listed and more made is green with
+     * it and red without it; more listed than made is red with it too; a listed SEND is still compared (BPR4).
+     */
+    @Test
+    void under_prefix_only_the_sends_listed_are_the_first_ones() {
+        Scenario s = first(x -> !x.batch() && x.then().path("screen").path("prefix_only").asBoolean(false)
+                && ScenarioHarness.listedSendCount(x.then().get("screen")) != null && !x.then().path("screen").has("send_count"));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        // the same scenario stating two SENDs: its stand-in makes two
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
+        ((tools.jackson.databind.node.ArrayNode) copy.get("then").get("screen").get("sends")).add(copy.get("then").get("screen").get("sends").get(0).deepCopy());
+        Scenario two = new Scenario(s.program(), s.id() + "-two-sends", copy);
+        assertThat(changed(two, Change.NONE, Setup.FULL)).as("two sends stated and made").isEmpty();
+        assertThat(edited(two, t -> ((tools.jackson.databind.node.ArrayNode) t.get("screen").get("sends")).remove(1)))
+                .as("one listed, two made, prefix_only").isEmpty();
+        assertThat(edited(two, t -> {
+            ((tools.jackson.databind.node.ArrayNode) t.get("screen").get("sends")).remove(1);
+            ((tools.jackson.databind.node.ObjectNode) t.get("screen")).remove("prefix_only");
+        })).as("one listed, two made, no prefix_only").anySatisfy(x -> assertThat(x).startsWith("screen sends: 1 sends expected"));
+        assertThat(edited(two, t -> ((tools.jackson.databind.node.ArrayNode) t.get("screen").get("sends")).add(t.get("screen").get("sends").get(0).deepCopy())))
+                .as("three listed, two made").anySatisfy(x -> assertThat(x).startsWith("screen sends: at least 3 sends expected"));
+        String field = ScenarioHarness.strings(s.then().get("screen").get("sends").get(0).get("fields")).entrySet().stream()
+                .filter(e -> e.getValue() != null && !e.getValue().isBlank() && e.getValue().chars().noneMatch(ch -> ch == 0)).findFirst().orElseThrow().getKey();
+        assertThat(edited(two, t -> {
+            ((tools.jackson.databind.node.ArrayNode) t.get("screen").get("sends")).remove(1);
+            tools.jackson.databind.node.ObjectNode f = (tools.jackson.databind.node.ObjectNode) t.get("screen").get("sends").get(0).get("fields");
+            f.put(field, other(f.get(field).asString()));
+        })).as("the first SEND is still compared").anySatisfy(x -> assertThat(x).startsWith("SEND 1 field " + field + ": expected "));
+    }
+
     /** {"command": "SEND", "ordinal", "fields"}: another value expected in a field of that SEND is red (HO1). */
     @Test
     void the_fields_of_an_earlier_send_are_compared() {
