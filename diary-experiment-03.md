@@ -2558,3 +2558,14 @@ Answers recorded as given, with their limits:
 
 - PR #185 green in 9 min 57 s once its run existed; merged at `bb3dda7`. #45 has its "May go on" and is `ready`.
 - Loop relaunched (up to 4 waves, 5 units a wave) on the six units left; next wave is 20.
+
+### Wave 20: the external edges are in, and `main` is red for a reason nobody can see (2 Dec, 22:35Z)
+
+- Wave 20 (14.24 USD, 89 min): #45 `batch-external-edges` merged with PR #186 (`ExternalEdgesIT` 6 tests, the FTP
+  PUT against a real server, the PDF with PDFBox; the layout parity of the PDF declared unresolved). 78 of 83.
+- The loop stopped on "main is not green": two conformance rules failed on GitHub and the parity step gave no
+  report, on a commit that is green locally and was green on the rerun of the PR. Intermittent, cause unknown.
+- The checks could not say which rules: `ci.sh` shows the last six lines only and the log artifact was empty
+  (dot files). Corrected in PR #187 (EER5); `main` rerun in the meantime.
+- For the paper: a check that fails without saying why costs a full round each time; the agent of #45 saw
+  both defects and could not touch either file, which is the protection working and also its price.
