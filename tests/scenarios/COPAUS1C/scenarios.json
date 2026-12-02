@@ -2157,7 +2157,7 @@
   },
   {
    "id": "pf5-report-fraud-commits-returned-record",
-   "purpose": "Pass action F and the toggled record; replace the entire child with the returned record and commit. Incoming LINK status/message bytes are uninitialized and omitted.",
+   "purpose": "LINK to COPAUS2C, replace the entire child with the forced returned record and commit, then RETURN TRANSID CPVD.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -2251,46 +2251,8 @@
    },
    "then": {
     "transfer": {
-     "kind": "LINK",
-     "program": "COPAUS2C",
-     "commarea_name": "WS-FRAUD-DATA",
-     "length": 272,
-     "commarea": {
-      "WS-FRD-ACCT-ID": "00000000001",
-      "WS-FRD-CUST-ID": "000000123",
-      "WS-FRD-ACTION": "F",
-      "WS-FRAUD-AUTH-RECORD": {
-       "PA-AUTHORIZATION-KEY": {
-        "hex": "07766C000123456C"
-       },
-       "PA-AUTH-ORIG-DATE": "220609",
-       "PA-AUTH-ORIG-TIME": "123456",
-       "PA-CARD-NUM": "4111111111111111",
-       "PA-AUTH-TYPE": "    ",
-       "PA-CARD-EXPIRY-DATE": "    ",
-       "PA-MESSAGE-TYPE": "      ",
-       "PA-MESSAGE-SOURCE": "      ",
-       "PA-AUTH-ID-CODE": "      ",
-       "PA-AUTH-RESP-CODE": "05",
-       "PA-AUTH-RESP-REASON": "4300",
-       "PA-PROCESSING-CODE": "000000",
-       "PA-TRANSACTION-AMT": "+0000000000.00",
-       "PA-APPROVED-AMT": "+0000000000.00",
-       "PA-MERCHANT-CATAGORY-CODE": "    ",
-       "PA-ACQR-COUNTRY-CODE": "   ",
-       "PA-POS-ENTRY-MODE": "00",
-       "PA-MERCHANT-ID": "               ",
-       "PA-MERCHANT-NAME": "                      ",
-       "PA-MERCHANT-CITY": "             ",
-       "PA-MERCHANT-STATE": "  ",
-       "PA-MERCHANT-ZIP": "         ",
-       "PA-TRANSACTION-ID": "               ",
-       "PA-MATCH-STATUS": " ",
-       "PA-AUTH-FRAUD": "F",
-       "PA-FRAUD-RPT-DATE": "20220101",
-       "FILLER": "                 "
-      }
-     }
+     "kind": "RETURN",
+     "transid": "CPVD"
     },
     "screen": {
      "map": "COPAU1A",
@@ -2381,7 +2343,12 @@
      }
     ],
     "output_contains": [
-     "RPT DT: 20220610"
+     "RPT DT: 20220610",
+     {
+      "command": "LINK",
+      "store": "COPAUS2C",
+      "count": 1
+     }
     ],
     "exit": {
      "kind": "RETURN",
@@ -2402,7 +2369,7 @@
   },
   {
    "id": "pf5-remove-confirmed-fraud",
-   "purpose": "Toggle F to R, pass removal action, and commit the returned record; omit uninitialized incoming LINK status/message bytes.",
+   "purpose": "Remove confirmed fraud using the forced LINK result, commit the returned record, then RETURN TRANSID CPVD.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -2492,46 +2459,8 @@
    },
    "then": {
     "transfer": {
-     "kind": "LINK",
-     "program": "COPAUS2C",
-     "commarea_name": "WS-FRAUD-DATA",
-     "length": 272,
-     "commarea": {
-      "WS-FRD-ACCT-ID": "00000000001",
-      "WS-FRD-CUST-ID": "000000123",
-      "WS-FRD-ACTION": "R",
-      "WS-FRAUD-AUTH-RECORD": {
-       "PA-AUTHORIZATION-KEY": {
-        "hex": "07766C000123456C"
-       },
-       "PA-AUTH-ORIG-DATE": "220609",
-       "PA-AUTH-ORIG-TIME": "123456",
-       "PA-CARD-NUM": "4111111111111111",
-       "PA-AUTH-TYPE": "    ",
-       "PA-CARD-EXPIRY-DATE": "    ",
-       "PA-MESSAGE-TYPE": "      ",
-       "PA-MESSAGE-SOURCE": "      ",
-       "PA-AUTH-ID-CODE": "      ",
-       "PA-AUTH-RESP-CODE": "05",
-       "PA-AUTH-RESP-REASON": "4400",
-       "PA-PROCESSING-CODE": "000000",
-       "PA-TRANSACTION-AMT": "+0000000000.00",
-       "PA-APPROVED-AMT": "+0000000000.00",
-       "PA-MERCHANT-CATAGORY-CODE": "    ",
-       "PA-ACQR-COUNTRY-CODE": "   ",
-       "PA-POS-ENTRY-MODE": "00",
-       "PA-MERCHANT-ID": "               ",
-       "PA-MERCHANT-NAME": "                      ",
-       "PA-MERCHANT-CITY": "             ",
-       "PA-MERCHANT-STATE": "  ",
-       "PA-MERCHANT-ZIP": "         ",
-       "PA-TRANSACTION-ID": "               ",
-       "PA-MATCH-STATUS": " ",
-       "PA-AUTH-FRAUD": "R",
-       "PA-FRAUD-RPT-DATE": "20220601",
-       "FILLER": "                 "
-      }
-     }
+     "kind": "RETURN",
+     "transid": "CPVD"
     },
     "screen": {
      "map": "COPAU1A",
@@ -2622,7 +2551,12 @@
      }
     ],
     "output_contains": [
-     "RPT DT: 20220610"
+     "RPT DT: 20220610",
+     {
+      "command": "LINK",
+      "store": "COPAUS2C",
+      "count": 1
+     }
     ],
     "exit": {
      "kind": "RETURN",
@@ -2641,7 +2575,7 @@
   },
   {
    "id": "pf5-rereports-removed-fraud-and-accepts-fw",
-   "purpose": "Treat R as reportable again and accept FW at every DL/I success check; omit uninitialized incoming LINK status/message bytes.",
+   "purpose": "Treat R as reportable again and accept FW at every DL/I success check, then RETURN TRANSID CPVD after LINK.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -2729,46 +2663,8 @@
    },
    "then": {
     "transfer": {
-     "kind": "LINK",
-     "program": "COPAUS2C",
-     "commarea_name": "WS-FRAUD-DATA",
-     "length": 272,
-     "commarea": {
-      "WS-FRD-ACCT-ID": "00000000001",
-      "WS-FRD-CUST-ID": "000000123",
-      "WS-FRD-ACTION": "F",
-      "WS-FRAUD-AUTH-RECORD": {
-       "PA-AUTHORIZATION-KEY": {
-        "hex": "07766C000123456C"
-       },
-       "PA-AUTH-ORIG-DATE": "220609",
-       "PA-AUTH-ORIG-TIME": "123456",
-       "PA-CARD-NUM": "4111111111111111",
-       "PA-AUTH-TYPE": "    ",
-       "PA-CARD-EXPIRY-DATE": "    ",
-       "PA-MESSAGE-TYPE": "      ",
-       "PA-MESSAGE-SOURCE": "      ",
-       "PA-AUTH-ID-CODE": "      ",
-       "PA-AUTH-RESP-CODE": "05",
-       "PA-AUTH-RESP-REASON": "5100",
-       "PA-PROCESSING-CODE": "000000",
-       "PA-TRANSACTION-AMT": "+0000000000.00",
-       "PA-APPROVED-AMT": "+0000000000.00",
-       "PA-MERCHANT-CATAGORY-CODE": "    ",
-       "PA-ACQR-COUNTRY-CODE": "   ",
-       "PA-POS-ENTRY-MODE": "00",
-       "PA-MERCHANT-ID": "               ",
-       "PA-MERCHANT-NAME": "                      ",
-       "PA-MERCHANT-CITY": "             ",
-       "PA-MERCHANT-STATE": "  ",
-       "PA-MERCHANT-ZIP": "         ",
-       "PA-TRANSACTION-ID": "               ",
-       "PA-MATCH-STATUS": " ",
-       "PA-AUTH-FRAUD": "F",
-       "PA-FRAUD-RPT-DATE": "20220601",
-       "FILLER": "                 "
-      }
-     }
+     "kind": "RETURN",
+     "transid": "CPVD"
     },
     "screen": {
      "map": "COPAU1A",
@@ -2859,7 +2755,12 @@
      }
     ],
     "output_contains": [
-     "RPT DT: 20220610"
+     "RPT DT: 20220610",
+     {
+      "command": "LINK",
+      "store": "COPAUS2C",
+      "count": 1
+     }
     ],
     "exit": {
      "kind": "RETURN",
@@ -2881,7 +2782,7 @@
   },
   {
    "id": "pf5-linked-application-failure",
-   "purpose": "A normal LINK with non-success status copies its message, rolls back, skips REPL, and displays the locally toggled record as the source does; omit uninitialized incoming LINK status/message bytes.",
+   "purpose": "A normal LINK with non-success status copies its message, rolls back, skips REPL, and displays the locally toggled record, then RETURN TRANSID CPVD.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -2962,46 +2863,8 @@
    },
    "then": {
     "transfer": {
-     "kind": "LINK",
-     "program": "COPAUS2C",
-     "commarea_name": "WS-FRAUD-DATA",
-     "length": 272,
-     "commarea": {
-      "WS-FRD-ACCT-ID": "00000000001",
-      "WS-FRD-CUST-ID": "000000123",
-      "WS-FRD-ACTION": "F",
-      "WS-FRAUD-AUTH-RECORD": {
-       "PA-AUTHORIZATION-KEY": {
-        "hex": "07766C000123456C"
-       },
-       "PA-AUTH-ORIG-DATE": "220609",
-       "PA-AUTH-ORIG-TIME": "123456",
-       "PA-CARD-NUM": "4111111111111111",
-       "PA-AUTH-TYPE": "    ",
-       "PA-CARD-EXPIRY-DATE": "    ",
-       "PA-MESSAGE-TYPE": "      ",
-       "PA-MESSAGE-SOURCE": "      ",
-       "PA-AUTH-ID-CODE": "      ",
-       "PA-AUTH-RESP-CODE": "05",
-       "PA-AUTH-RESP-REASON": "5200",
-       "PA-PROCESSING-CODE": "000000",
-       "PA-TRANSACTION-AMT": "+0000000000.00",
-       "PA-APPROVED-AMT": "+0000000000.00",
-       "PA-MERCHANT-CATAGORY-CODE": "    ",
-       "PA-ACQR-COUNTRY-CODE": "   ",
-       "PA-POS-ENTRY-MODE": "00",
-       "PA-MERCHANT-ID": "               ",
-       "PA-MERCHANT-NAME": "                      ",
-       "PA-MERCHANT-CITY": "             ",
-       "PA-MERCHANT-STATE": "  ",
-       "PA-MERCHANT-ZIP": "         ",
-       "PA-TRANSACTION-ID": "               ",
-       "PA-MATCH-STATUS": " ",
-       "PA-AUTH-FRAUD": "F",
-       "PA-FRAUD-RPT-DATE": "20220101",
-       "FILLER": "                 "
-      }
-     }
+     "kind": "RETURN",
+     "transid": "CPVD"
     },
     "screen": {
      "map": "COPAU1A",
@@ -3052,7 +2915,14 @@
      "kind": "RETURN",
      "transid": "CPVD",
      "commarea_name": "CARDDEMO-COMMAREA"
-    }
+    },
+    "output_contains": [
+     {
+      "command": "LINK",
+      "store": "COPAUS2C",
+      "count": 1
+     }
+    ]
    },
    "evidence": [
     "app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:65",
@@ -3065,7 +2935,7 @@
   },
   {
    "id": "pf5-link-platform-failure",
-   "purpose": "A nonnormal LINK rolls back without a message or REPL but displays the locally toggled R as the source does; omit uninitialized incoming LINK status/message bytes.",
+   "purpose": "A nonnormal LINK rolls back without a message or REPL but displays the locally toggled R, then RETURN TRANSID CPVD.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -3133,46 +3003,8 @@
    },
    "then": {
     "transfer": {
-     "kind": "LINK",
-     "program": "COPAUS2C",
-     "commarea_name": "WS-FRAUD-DATA",
-     "length": 272,
-     "commarea": {
-      "WS-FRD-ACCT-ID": "00000000001",
-      "WS-FRD-CUST-ID": "000000123",
-      "WS-FRD-ACTION": "R",
-      "WS-FRAUD-AUTH-RECORD": {
-       "PA-AUTHORIZATION-KEY": {
-        "hex": "07766C000123456C"
-       },
-       "PA-AUTH-ORIG-DATE": "220609",
-       "PA-AUTH-ORIG-TIME": "123456",
-       "PA-CARD-NUM": "4111111111111111",
-       "PA-AUTH-TYPE": "    ",
-       "PA-CARD-EXPIRY-DATE": "    ",
-       "PA-MESSAGE-TYPE": "      ",
-       "PA-MESSAGE-SOURCE": "      ",
-       "PA-AUTH-ID-CODE": "      ",
-       "PA-AUTH-RESP-CODE": "05",
-       "PA-AUTH-RESP-REASON": "5300",
-       "PA-PROCESSING-CODE": "000000",
-       "PA-TRANSACTION-AMT": "+0000000000.00",
-       "PA-APPROVED-AMT": "+0000000000.00",
-       "PA-MERCHANT-CATAGORY-CODE": "    ",
-       "PA-ACQR-COUNTRY-CODE": "   ",
-       "PA-POS-ENTRY-MODE": "00",
-       "PA-MERCHANT-ID": "               ",
-       "PA-MERCHANT-NAME": "                      ",
-       "PA-MERCHANT-CITY": "             ",
-       "PA-MERCHANT-STATE": "  ",
-       "PA-MERCHANT-ZIP": "         ",
-       "PA-TRANSACTION-ID": "               ",
-       "PA-MATCH-STATUS": " ",
-       "PA-AUTH-FRAUD": "R",
-       "PA-FRAUD-RPT-DATE": "20220601",
-       "FILLER": "                 "
-      }
-     }
+     "kind": "RETURN",
+     "transid": "CPVD"
     },
     "screen": {
      "map": "COPAU1A",
@@ -3223,7 +3055,14 @@
      "kind": "RETURN",
      "transid": "CPVD",
      "commarea_name": "CARDDEMO-COMMAREA"
-    }
+    },
+    "output_contains": [
+     {
+      "command": "LINK",
+      "store": "COPAUS2C",
+      "count": 1
+     }
+    ]
    },
    "evidence": [
     "app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:66",

@@ -19,8 +19,12 @@ import org.carddemo.sharedcore.program.Task;
  * legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:262, 400, 758, 956}), over the interaction contract of the
  * shared core (decision M64): the message got is the one that started the task ({@link Task.MessageArrived}), the
  * messages put are given back in the {@link Reply} ({@link #messages()}). No queue manager runs inside the task: the
- * queues, their syncpoint, wait and conversion belong to whoever delivers the messages (unit {@code online-queue-edges},
- * decision I7). Written by the pathfinder CODATE01 (#10, decisions CD1, CD3, CD4) and moved here by issue #108.
+ * queues, their wait and conversion belong to whoever delivers the messages (unit {@code online-queue-edges}, decision
+ * I7). Their syncpoint belongs to the task's unit of work (decision QER1): each message got or put is handed to
+ * {@link Task#unitOfWork()} as the call is made, with whether the program asked for it under syncpoint (MQGMO-SYNCPOINT,
+ * MQPMO-SYNCPOINT; neither option set counts as under syncpoint, the default of MQ on z/OS); what is final, and when,
+ * is the unit of work's to say. Written by the pathfinder CODATE01 (#10, decisions CD1, CD3, CD4) and moved here by
+ * issue #108.
  *
  * <p>What a call answers when no test forces it:
  * <ul>
@@ -119,6 +123,9 @@ public final class MqCalls {
             data = m.body().length() > bufferLength ? m.body().substring(0, bufferLength) : m.body();
             dataLength = m.body().length();
             messageGot = forced.isPresent() || cc == MqConstants.MQCC_OK;
+            if (messageGot && task.unitOfWork() != null) {
+                task.unitOfWork().got(m, underSyncpoint(gmo == null ? 0 : gmo.options, MqConstants.MQGMO_NO_SYNCPOINT));
+            }
         }
         md.set(a.detail());
         return new Got(a, data, dataLength);
@@ -131,7 +138,7 @@ public final class MqCalls {
         Answer a = answer(forced, queue == null ? MqConstants.MQCC_FAILED : MqConstants.MQCC_OK,
                 queue == null ? MqConstants.MQRC_HOBJ_ERROR : MqConstants.MQRC_NONE);
         if (a.compCode() == MqConstants.MQCC_OK && queue != null) {
-            put.add(new Reply.Message(queue, buffer.substring(0, Math.min(bufferLength, buffer.length())), md.descriptor()));
+            put(new Reply.Message(queue, buffer.substring(0, Math.min(bufferLength, buffer.length())), md.descriptor()), pmo);
         }
         md.set(a.detail());
         return a;
@@ -146,7 +153,7 @@ public final class MqCalls {
         Optional<Responses.Forced> forced = forced("MQPUT1", queue);
         Answer a = answer(forced, MqConstants.MQCC_OK, MqConstants.MQRC_NONE);
         if (a.compCode() == MqConstants.MQCC_OK) {
-            put.add(new Reply.Message(queue, buffer.substring(0, Math.min(bufferLength, buffer.length())), md.descriptor()));
+            put(new Reply.Message(queue, buffer.substring(0, Math.min(bufferLength, buffer.length())), md.descriptor()), pmo);
         }
         md.set(a.detail());
         return a;
@@ -161,6 +168,23 @@ public final class MqCalls {
         }
         open.remove(hobj);
         return new Handled(a, MqConstants.MQHO_UNUSABLE_HOBJ);
+    }
+
+    /** A message put: given back in {@link #messages()}, and handed to the task's unit of work (QER1). */
+    private void put(Reply.Message message, Mqpmo pmo) {
+        put.add(message);
+        if (task.unitOfWork() != null) {
+            task.unitOfWork().put(message, underSyncpoint(pmo == null ? 0 : pmo.options, MqConstants.MQPMO_NO_SYNCPOINT));
+        }
+    }
+
+    /**
+     * Whether a get or put is under syncpoint: unless the program asked NO-SYNCPOINT. Neither SYNCPOINT nor NO-SYNCPOINT
+     * set is under syncpoint, as MQ does on z/OS (IBM MQ reference, MQGMO and MQPMO options); the three programs set one
+     * of the two every time ({@code CODATE01.cbl:296, 379}; {@code COPAUA0C.cbl:389, 753}).
+     */
+    private static boolean underSyncpoint(int options, int noSyncpoint) {
+        return (options & noSyncpoint) == 0;
     }
 
     /**

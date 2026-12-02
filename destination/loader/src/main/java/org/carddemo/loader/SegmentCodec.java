@@ -5,15 +5,16 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.carddemo.loader.TableMap.Column;
-import org.carddemo.loader.TableMap.Range;
-import org.carddemo.loader.TableMap.Table;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.codec.ColumnText;
 import org.carddemo.sharedcore.codec.Decoded;
 import org.carddemo.sharedcore.codec.FieldCodec;
 import org.carddemo.sharedcore.codec.FieldType;
 import org.carddemo.sharedcore.codec.Text;
+import org.carddemo.sharedcore.file.table.RecordCodec;
+import org.carddemo.sharedcore.file.table.TableMap.Column;
+import org.carddemo.sharedcore.file.table.TableMap.Range;
+import org.carddemo.sharedcore.file.table.TableMap.Table;
 import org.carddemo.sharedcore.profile.CompilerProfile;
 
 /**

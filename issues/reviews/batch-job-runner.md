@@ -1,10 +1,12 @@
-# Review of #44 `batch-job-runner`: stopped, a missing shared part
+# Review of #44 `batch-job-runner` (second review): sent back, the resumed run ended without a pull request
 
-- **Checked**: `tools/queue.py review 44` (no pull request; branch `batch-job-runner` at `9ed3303` with the agent's metrics only, no code); the issue and the agent's stop comment in full.
-- **Verified on `main` `213d34f`**: `loader` is an application module (`destination/conformance/modules/stack.json`); `ArchitectureTest.java:96-97` refuses any use of one; `TableMap` (84), `RecordCodec` (167), `KeyedFileLoader` (147) exist only in the loader; the shared core has no raw-record view of a table and no JSON reader; the cited JCL steps (`TRANREPT.jcl:23-27`, `CREASTMT.JCL:45, 57-61`, `COMBTRAN.jcl:44-48`) do REPRO and SORT on KSDS. The agent is right.
-- **Corrected**: `Dataset` does keep the allocated flag (`Dataset.java:27, 71-83`), per object only; where it lives between steps is the runner's decision.
-- **Decided**: a missing shared part (JRR1), owed to `next-wave`: move the loader's table codec into the shared core (agent's option (a)), `also: [loader, parity-tests]`. Needed by #44, `batch-dataset-jobs` (#58), `batch-internal-reader`, `batch-external-edges`, `end-to-end`. Not a change of the method.
-- **Done**: comment on #44; label `needs-attention` kept; JRR1 in `decision-log.md`. Nothing merged, no code changed.
-- **Agent's run**: 208.9 s up to the stop (`issues/metrics/batch-job-runner.md.metrics.json` on its branch); tokens and cost attached later from its transcript.
-- **Owed**: the shared unit of JRR1 (next-wave), with #44 depending on it; then #44 "May go on", `ready`, resumed on its branch.
-- `main` not checked here: the loop checks it after the last review of the wave.
+The first review of this unit (stopped, a missing shared part, JRR1) is in the history of this file (`git log -- issues/reviews/batch-job-runner.md`).
+
+- **Checked**: `tools/queue.py review 44`. There is no pull request, and `origin/batch-job-runner` is still at `9ed3303` (metrics of the first run). Issue #44 was `in-progress` after "May go on" (14:50 UTC).
+- **Found**: the resumed run's work is only in its clone `.agents/batch-job-runner`: a local commit `437a8f0` (25 files, 3136 lines, under `destination/batch/` plus 2 lines of `destination/lock/`) that was never pushed, and an untracked note `issues/metrics/batch-job-runner-resumed.md`. Its progress log ends at `4/6 prove it from a clean state` (15:16 UTC). Its `tools/ci.sh` log stops inside module `transactions` (15:17 UTC). No process or container of that run was alive at 15:29 UTC. The acceptance command never ran to the end.
+- **Read, not judged**: `Records` uses the shared `TableRecords` (JRR1), `GenerationDataGroup` implements the shared core's `GenerationGroup`, SORT compares through `Comparators`, and COND bypasses as the JCL rule says. The two oracle tests of `JobRunnerIT` take their expected values and the mask (offset 324, length 2) from `references/cases/CBTRN02C/posttran-step15` and `references/cases/CBTRN03C/tranrept-chain`. Nothing found to send back in what was read.
+- **Decided** (JRR2): send it back. The review did not push the commit or open the pull request: that is the agent's job, and its proof never finished. Comment on #44, label `needs-attention`, `in-progress` removed. Nothing was merged, and the branch and the clone were not touched.
+- **Agent's run**: its metrics file was not written (the run did not reach `finish`). The progress log gives 14:51:20 to 15:16:08 UTC for phases 1 to 3, and the CI log ends at 15:17 UTC. Tokens and cost were not measured here.
+- **Owed by the agent**: on branch `batch-job-runner`, the acceptance command run to the end in the foreground, the metrics note committed, push, then a pull request with `Closes #44`, the assertions of `JobRunnerIT` with their sources (I16) and the decisions JR1-JR10.
+- **Not a change of the method.** A note for the loop: a long `tools/ci.sh` that an agent starts in the background dies when the agent's turn ends.
+- `main` was not checked here: the loop checks it after the last review of the wave.

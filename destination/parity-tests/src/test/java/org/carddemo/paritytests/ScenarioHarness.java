@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.file.FileBarrier;
 import org.carddemo.sharedcore.uow.TaskUnitOfWork;
 import org.carddemo.paritytests.ScenarioData.KeyedTable;
@@ -114,6 +116,16 @@ final class ScenarioHarness {
             } else if (!cannotSetUp(pred.get(), chain).isEmpty()) {
                 why.add("given.after: " + after + " cannot be set up");
             }
+        }
+        // a commarea field is a value or the bytes of the field, {"hex": ...} (PS1R1); any other object would reach the
+        // program as its JSON text
+        for (String where : List.of("given.commarea", "when.link.commarea")) {
+            JsonNode area = where.startsWith("given") ? s.given().get("commarea") : s.when().path("link").get("commarea");
+            Json.fields(area).forEach((k, v) -> {
+                if (v.isContainer() && hexBytes(v).isEmpty()) {
+                    why.add(where + "." + k + ": neither a value nor the bytes of the field ({\"hex\": an even number of hexadecimal digits})");
+                }
+            });
         }
         JsonNode screen = s.given().get("screen");
         if (screen != null && !screen.isNull()) {
@@ -259,7 +271,7 @@ final class ScenarioHarness {
         if ((t.has("exit") && !t.get("exit").isNull()) || !Json.items(t.get("data_changes")).isEmpty()) {
             return true;
         }
-        if (!s.batch() && (t.has("screen") || t.has("transfer") || Json.fields(t.get("commarea")).values().stream().anyMatch(JsonNode::isValueNode))) {
+        if (!s.batch() && (t.has("screen") || t.has("transfer") || Json.fields(t.get("commarea")).values().stream().anyMatch(v -> v.isValueNode() || hexBytes(v).isPresent()))) {
             return true;
         }
         return Json.items(t.get("messages")).stream().anyMatch(m -> failedCall(m) || !said(s, m).isEmpty())
@@ -385,7 +397,7 @@ final class ScenarioHarness {
         Map<String, String> commarea = new LinkedHashMap<>();
         Optional<Reply> previous = Optional.ofNullable(before).map(Outcome::reply);
         previous.ifPresent(r -> commarea.putAll(r.commarea()));
-        commarea.putAll(strings(s.given().get("commarea")));
+        commarea.putAll(commareaFields(s.given().get("commarea")));
         Task.Stimulus stimulus;
         if (w.has("aid")) {
             String map = Optional.ofNullable(Json.text(w.get("map"))).orElse(Json.text(s.given().path("screen").get("map")));
@@ -394,7 +406,7 @@ final class ScenarioHarness {
             stimulus = new Task.MessageArrived(Json.text(w.get("message").get("queue")), Json.text(w.get("message").get("body")),
                     descriptor(w.get("message")));
         } else {
-            commarea.putAll(strings(w.path("link").get("commarea")));
+            commarea.putAll(commareaFields(w.path("link").get("commarea")));
             stimulus = new Task.Called();
         }
         boolean firstEntry = previous.map(r -> r.commarea().isEmpty()).orElse(true)
@@ -555,6 +567,28 @@ final class ScenarioHarness {
         Map<String, String> out = new LinkedHashMap<>();
         Json.fields(object).forEach((k, v) -> out.put(k, v.isNull() ? null : v.isValueNode() ? v.asString() : v.toString()));
         return out;
+    }
+
+    /**
+     * A commarea by field as the program receives or replies it (decision PS1R1): {@link #strings}, where a field given as
+     * {@code {"hex": ...}} (the bytes of a field that holds no text: a key of the hierarchical database, PIC X(08),
+     * {@code legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:112}) is held as one character of cp037 per byte,
+     * as a binary PIC X field is held in a commarea map ({@link org.carddemo.sharedcore.online.Commarea}): LOW-VALUES are
+     * U+0000 and spaces U+0020, as in any other field, and the text encodes back to the same bytes. Used for
+     * {@code given.commarea}, {@code when.link.commarea} and {@code then.commarea}.
+     */
+    static Map<String, String> commareaFields(JsonNode object) {
+        Map<String, String> out = new LinkedHashMap<>();
+        Json.fields(object).forEach((k, v) -> out.put(k, hexBytes(v).orElseGet(() -> v.isNull() ? null : v.isValueNode() ? v.asString() : v.toString())));
+        return out;
+    }
+
+    /** The text of {@code {"hex": "..."}} (an even number of hexadecimal digits and no other key): one cp037 character per byte. */
+    static Optional<String> hexBytes(JsonNode v) {
+        if (v == null || !v.isObject() || v.size() != 1 || !v.path("hex").isString() || !v.get("hex").asString().matches("([0-9A-Fa-f]{2})*")) {
+            return Optional.empty();
+        }
+        return Optional.of(CodePage.CP037.decode(HexFormat.of().parseHex(v.get("hex").asString())));
     }
 
     // ---------------------------------------------------------------- comparison
@@ -782,10 +816,12 @@ final class ScenarioHarness {
         given.addAll(strings(s.when().path("link").get("commarea")).keySet());
         Map<String, String> got = o.reply() == null ? Map.of() : o.reply().commarea();
         for (Map.Entry<String, JsonNode> f : Json.fields(t.get("commarea")).entrySet()) {
-            if (f.getValue().isNull() || !f.getValue().isValueNode()) {
+            // a value, or the bytes of the field ({"hex"}, PS1R1); a list or any other object is not compared
+            Optional<String> bytes = hexBytes(f.getValue());
+            if (f.getValue().isNull() || (!f.getValue().isValueNode() && bytes.isEmpty())) {
                 continue;
             }
-            String want = f.getValue().asString();
+            String want = bytes.orElseGet(() -> f.getValue().asString());
             Optional<Records.Field> field = Records.anyField(f.getKey());
             if (field.isPresent() && !field.get().numeric()) {
                 want = Records.pad(want, field.get().length());
@@ -1268,7 +1304,7 @@ final class ScenarioHarness {
             Json.fields(t.get("transfer")).keySet().stream().filter(k -> !TRANSFER.contains(k)).sorted()
                     .forEach(k -> add.accept("transfer." + k, ": not carried by the transfer of the reply (kind, program, transaction)"));
             Json.fields(t.get("commarea")).forEach((k, v) -> {
-                if (v.isContainer()) {
+                if (v.isContainer() && hexBytes(v).isEmpty()) {
                     add.accept("commarea." + k, ": not a value (" + (v.isArray() ? "a list" : "an object") + ")");
                 }
             });
