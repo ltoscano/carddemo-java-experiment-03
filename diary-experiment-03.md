@@ -2207,3 +2207,11 @@ Answers recorded as given, with their limits:
   timeout connecting to Postgres; the full run on GitHub passed. The machine is at its limit with six.
 - Measures attached with `tools/attach_wave.py`: 8 files, 20.46 USD.
 - Wave 9 launched on M77, same arguments. Docker's disk 63%.
+- 01:05Z to 01:20Z, two `method` pull requests by this session, each in a clone of its own:
+  - #133 (CBIR2): the harness honours an expected DELETE on a sequential file; proof added; with CBIMPORT on top
+    22 passed, 0 failed, as the review predicted.
+  - #134 (AUR4): the eight scenarios of CBPAUP0C rewritten by Codex under the two rules of the council. The first
+    full run found a defect of the stand-in used by the proofs (it always abended with 999, the scenarios now state
+    U1041): corrected, second full run green. Four scenarios describe runs that never end and are listed as
+    impossible to set up, with the reason; a bounded run is owed.
+- Two full runs of 13 minutes each were made locally for #134 while wave 9 was opening: the machine held.
