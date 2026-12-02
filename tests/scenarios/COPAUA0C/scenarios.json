@@ -527,7 +527,7 @@
       "queue": "REPLY.Q",
       "length": 64,
       "body_prefix": "4000000000000001,TX0000000000001,100000,00,0000,        100.00,",
-      "MQMD-CORRELID": "CORRELATION00000000000001"
+      "MQMD-CORRELID": "CORRELATION0000000000000"
      }
     ],
     "data_changes": [
@@ -941,7 +941,7 @@
       "queue": "REPLY.Q",
       "length": 127,
       "body_prefix": "4000000000000001,TX0000000000000,090000,00,0000,         25.00,4000000000000001,TX0000000000001,100000,05,4100,          0.00,",
-      "MQMD-CORRELID": "CORRELATION00000000000002"
+      "MQMD-CORRELID": "CORRELATION0000000000000"
      }
     ],
     "data_changes": [
