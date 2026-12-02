@@ -244,6 +244,8 @@ batch org.apiguardian:apiguardian-api:jar:1.1.2:test
 batch org.assertj:assertj-core:jar:3.27.7:test
 batch org.awaitility:awaitility:jar:4.3.0:test
 batch org.checkerframework:checker-qual:jar:3.55.1:runtime
+batch org.flywaydb:flyway-core:jar:12.11.0:test
+batch org.flywaydb:flyway-database-postgresql:jar:12.11.0:test
 batch org.hamcrest:hamcrest:jar:3.0:test
 batch org.hdrhistogram:HdrHistogram:jar:2.2.2:runtime
 batch org.jetbrains:annotations:jar:17.0.0:test

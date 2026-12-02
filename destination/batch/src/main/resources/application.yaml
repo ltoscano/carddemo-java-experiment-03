@@ -7,3 +7,15 @@ spring:
     url: ${DB_URL:jdbc:postgresql://postgres:5432/carddemo}
     username: ${DB_USER:carddemo}
     password: ${DB_PASSWORD:carddemo}
+  batch:
+    jdbc:
+      # The metadata tables are created by the loader's migration V5 in schema batch_metadata (decisions BM6, BR1):
+      # the application reaches them by this prefix and never creates a schema at start.
+      table-prefix: batch_metadata.BATCH_
+      initialize-schema: never
+
+carddemo:
+  batch:
+    # Sequential datasets and generations (volume datasets of the batch service) and the job logs.
+    datasets: ${DATASETS_DIR:/data/datasets}
+    spool: ${SPOOL_DIR:/data/datasets/.spool}
