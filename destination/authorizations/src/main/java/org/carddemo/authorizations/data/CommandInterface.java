@@ -43,8 +43,8 @@ import org.carddemo.sharedcore.uow.UnitOfWork;
  * takes the list as one set, as the sentence "are the only status codes returned to your program" does: DL/I itself
  * never gives a listed status to another command, so the two readings differ only for a status a test forces where
  * IMS could not give it, and that is a question for the scenario, not something to end the program on. Nor is
- * NI's exception for "a CICS program that does not log to disk" applied: DBPAUTP0 has no secondary index, so NI can
- * only be forced. Decisions C1 and C2 of the pull request.
+ * NI's exception for "a CICS program that does not log to disk" applied: DBPAUTP0 has no secondary index (its index
+ * DBPAUTX0 is the primary index of HIDAM on ACCNTID, {@code ims/DBPAUTP0.dbd:30-32}), so NI can only be forced. Decisions C1 and C2 of the pull request.
  *
  * <p>Not verified by execution, on either side: there is no IMS here.
  */
