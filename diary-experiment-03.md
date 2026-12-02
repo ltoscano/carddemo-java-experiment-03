@@ -2224,3 +2224,24 @@ Answers recorded as given, with their limits:
   (the small helpers the reviews of wave 8 found copied), COBTUPDT, COTRTUPC (1,702 lines, the first of the large
   ones), COACCT01, CBSTM03A. It also cut `authorizations-dli-command-statuses` (the U1041 rule, AUR3 b) and made
   CBPAUP0C and three online programs depend on it, so dropping the hold on #53 is harmless: the dependency holds it.
+
+### The output comparison is ready and not committed: left for the user (2 Dec, about 02:40 local)
+
+- The agent of HR2 finished the work in its clone (`.agents/method-harness-output`, branch `method-harness-output`,
+  files staged by name, pull request text in `.git/pr-body.md`, 1,872 s measured) and reported that the permission
+  system refused its `git commit` twice ("Destructive or Unwanted Actions", then "Unsanctioned Communication").
+  It did not go round the refusal, and neither does this session: an action refused to an agent is not done by
+  another in its place. **Nothing of it is on GitHub. It waits for the user**, who can run in that clone:
+  `git commit -F .git/commit-msg.txt`, then rebase, push and `gh pr create --label method --body-file .git/pr-body.md`.
+- What it reports (not verified by this session, the code is not on `main`): the harness would now compare the
+  `{text, length}` form of `output_contains`, the counts and contents of SENDs, command counts announced to the
+  forced answers, message bodies stated by prefix or length; 10 new proofs. A new field `not_compared` in
+  `tests/cannot-set-up.json` would list, per scenario, the parts still not compared (758 runnable scenarios have
+  at least one: DL/I call records, attributes and colours, commarea lengths). With the comparison on, two
+  scenarios of COTRN00C go red (`pf8-error-on-discard-keeps-old-page`, `pf7-endfile-on-discard-preserves-old-page`:
+  2 sends expected, 3 made); its reading is that the scenarios are wrong (no TRANSACT record given, so STARTBR
+  answers NOTFND and sends once more: `COTRN00C.cbl:591-611`). Every other translated program passes.
+- Consequence for the night: the migration goes on with the harness as it is on `main`; programs translated from
+  now on are judged without these comparisons until that branch is merged. Owed after the user's word: commit and
+  pull request, the two scenarios of COTRN00C through Codex, and a look at whether `tools/parity_gate.py` should
+  print the parts not compared (the agent's proposal HO5).
