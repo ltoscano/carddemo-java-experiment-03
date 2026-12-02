@@ -34,7 +34,7 @@ import org.carddemo.transactions.data.TransactionFiles;
  *       DALYTRAN: the READ ... INTO moved nothing, so the card number of the last record is looked up a second time
  *       (the last six lines of {@code references/cases/CBTRN01C/s6-contract/sysout.txt}).</li>
  *   <li>9000-DALYTRAN-CLOSE, on a CLOSE that fails, DISPLAYs 'ERROR CLOSING CUSTOMER FILE' and shows CUSTFILE-STATUS,
- *       not DALYTRAN-STATUS ({@code CBTRN01C.cbl:362-368}).</li>
+ *       not DALYTRAN-STATUS ({@code CBTRN01C.cbl:372-373}).</li>
  * </ul>
  *
  * <p>Paragraph names are the COBOL ones. DALYTRAN is a {@link SequentialFile} of the shared core; TRANFILE, the
@@ -50,7 +50,7 @@ public final class CBTRN01C implements BatchProgram {
     private static final RecordLayout.Element DALYTRAN_ID = element(DALYTRAN_RECORD, "DALYTRAN-ID");
     private static final RecordLayout.Element DALYTRAN_CARD_NUM = element(DALYTRAN_RECORD, "DALYTRAN-CARD-NUM");
 
-    /** FD-TRAN-RECORD of DALYTRAN-FILE: FD-TRAN-ID X(16) and FD-CUST-DATA X(334) ({@code CBTRN01C.cbl:67-70}). */
+    /** FD-TRAN-RECORD of DALYTRAN-FILE: FD-TRAN-ID X(16) and FD-CUST-DATA X(334) ({@code CBTRN01C.cbl:67-69}). */
     private static final int FD_TRAN_RECORD_LENGTH = 16 + 334;
 
     @Override
@@ -63,7 +63,7 @@ public final class CBTRN01C implements BatchProgram {
         return new Run(step).procedure();
     }
 
-    /** The WORKING-STORAGE of one execution ({@code CBTRN01C.cbl:97-152}). */
+    /** The WORKING-STORAGE of one execution ({@code CBTRN01C.cbl:96-151}). */
     private static final class Run {
 
         private final JobStep step;
@@ -118,7 +118,7 @@ public final class CBTRN01C implements BatchProgram {
             return applResult == 16;
         }
 
-        /** MAIN-PARA, {@code CBTRN01C.cbl:155-198}. */
+        /** MAIN-PARA, {@code CBTRN01C.cbl:155-197}. */
         int procedure() {
             display("START OF EXECUTION OF PROGRAM CBTRN01C");
             dalytranOpen0000();
@@ -134,7 +134,7 @@ public final class CBTRN01C implements BatchProgram {
                     if (endOfDailyTransFile.equals("N")) {
                         display(dalytranRecord);   // DISPLAY DALYTRAN-RECORD
                     }
-                    // from here on, also after the READ that reached the end (CBTRN01C.cbl:171-185)
+                    // from here on, also after the READ that reached the end (CBTRN01C.cbl:170-185)
                     wsXrefReadStatus = 0;
                     xrefCardNum = dalytranCardNum();   // MOVE DALYTRAN-CARD-NUM TO XREF-CARD-NUM
                     lookupXref2000();
@@ -164,7 +164,7 @@ public final class CBTRN01C implements BatchProgram {
             return 0;                              // GOBACK; RETURN-CODE is never set
         }
 
-        /** 1000-DALYTRAN-GET-NEXT, {@code CBTRN01C.cbl:202-224}. */
+        /** 1000-DALYTRAN-GET-NEXT, {@code CBTRN01C.cbl:202-225}. */
         private void dalytranGetNext1000() {
             dalytranStatus = dalytranFile.read();  // READ DALYTRAN-FILE INTO DALYTRAN-RECORD
             dalytranFile.recordRead().ifPresent(r -> dalytranRecord = CodePage.CP037.decode(r));
@@ -191,7 +191,7 @@ public final class CBTRN01C implements BatchProgram {
             }
         }
 
-        /** 2000-LOOKUP-XREF, {@code CBTRN01C.cbl:226-239}. */
+        /** 2000-LOOKUP-XREF, {@code CBTRN01C.cbl:227-239}. */
         private void lookupXref2000() {
             // MOVE XREF-CARD-NUM TO FD-XREF-CARD-NUM; READ XREF-FILE RECORD INTO CARD-XREF-RECORD KEY IS FD-XREF-CARD-NUM
             xreffileStatus = xrefFile.read(xrefCardNum);
