@@ -2387,7 +2387,7 @@ Answers recorded as given, with their limits:
 - Human time for the paper: the branch waited from about 01:40Z to 10:50Z, some nine hours, for one sentence. In
   that time three programs queued behind it. The refusal came from the permission system, not from a review.
 
-### The output comparison is on `main`; nothing waits for the user any more (2 Dec, 12:10Z)
+### The output comparison is on `main`; nothing waits for the user any more (2 Dec, 11:15Z)
 
 - #169 merged (BPR3). The full run on the rebased branch found exactly the two red scenarios the agent had
   predicted ten hours earlier, plus one of COMEN01C that stated nothing comparable. 14 programs translated while
@@ -2397,3 +2397,23 @@ Answers recorded as given, with their limits:
   translation on how many SENDs are made. Released to its agent with both cases.
 - The hold on COPAUS0C and COPAUS1C is lifted. Every one of the eight remaining programs is now either in the
   loop's hands or waiting only for a unit the loop is working on.
+
+### Wave 15 done; one more correction of two scenario files; loop relaunched (2 Dec, 11:45Z)
+
+- **Wave 15** (the relaunch on four units; 6 agents measured, **6.04 USD**, 57 min): merged #166
+  `shared-indexed-open-output` (#170: OPEN OUTPUT of an indexed file empties it, decision BF12 overturned from the
+  recordings; with it CBTRN02C passes 7 of 7). #28 COACTUPC sent back (AUPR5): its pull request #167 is green on
+  parity, red on conformance, because a unit test reads the legacy, which the build service does not mount; for
+  its agent. #53 CBPAUP0C translated, stopped on its scenarios (PUR4, PUR5). #55 COPAUA0C: pull request #168 green
+  on a base older than #169; the reviewer brought it up to date before merging and one scenario went red (AAR6,
+  AAR7), and wrote AAR8: green checks older than a merged change of the judge are not a proof.
+- PUR6 (pull request #171, by this session, by script): CBPAUP0C's counters in the measured ten-digit form (54
+  strings; the review had counted 48), one unreached forced response dropped, two correlation ids of COPAUA0C cut
+  to 24. With both agents' branches on top: CBPAUP0C 22 passed / 4 cannot be set up / 0 failed, COPAUA0C 19 / 11 /
+  0; 38 programs green in that probe.
+- For the paper: the eight-digit counters are a case where the scenarios' author reasoned from the manual and the
+  method's oracle is a measured run (SMT4). Neither form is what z/OS prints (sign overpunched); the method judges
+  against its reference runtime and says so. This limit belongs in the threats to validity.
+- AAR8 is owed to the method: `review-unit` must re-run checks when `main` changed `tests/`, the parity tests or
+  `tools/` after they ran. Not yet written into the skill.
+- Correction of an earlier entry: the merge of #169 was at 11:13Z, not 12:10Z.
