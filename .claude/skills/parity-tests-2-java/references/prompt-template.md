@@ -70,7 +70,9 @@ Do not invent other keys in `given`: a scenario with one cannot be run. `then.ou
 The `body` of a message, received or put, is its text exactly as the program reads or builds it, never an object
 that describes it; `state` is only for a program called by another (`when.link`).
  `when` is one of: `{"aid", "map", "fields"}` (a key pressed on a
-screen; keys are ENTER, CLEAR, PA1, PA2, PF1 to PF24), `{"run": true, "parm": "..."}` (a batch program),
+screen; keys are ENTER, CLEAR, PA1, PA2, PF1 to PF24), `{"run": true, "parm": "...", "sysin": "..."}` (a batch program: `parm` is the
+PARM of its job step, given only to a program that takes one; `sysin` is its in-stream SYSIN, the cards it reads with
+`ACCEPT ... FROM SYSIN`, one per line),
 `{"message": {"queue", "body"}}` (a program started by a message), `{"link": {"commarea": {...}}}` (a
 program called by another). In `then`, give only what applies: `screen`, `transfer` (kind XCTL, LINK, RETURN
 with `transid`, or START), `commarea`, `data_changes` (operation WRITE, REWRITE, DELETE, INSERT, UPDATE),

@@ -41,7 +41,7 @@ decide; while working use the quick run, `tools/ci.sh --quick export-import <PRO
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M7, M15, C10, D6, D7, R4, R7, X1, X2, X3, X4, X5, CUR1, CBIR2, RAR1, CBIR1, CBI1, CBI2, CBI3, CBI4, CBI5, CBIR3
+- Decisions that name this program (`decision-log.md`): M7, M15, C10, D6, D7, R4, R7, X1, X2, X3, X4, X5, CUR1, CBIR2, RAR1, CBIR1, CBI1, CBI2, CBI3, CBI4, CBI5, CBIR3, CBX3, CBX5, CBXR2, PUR1
 
 - Before writing, read `destination/export-import/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

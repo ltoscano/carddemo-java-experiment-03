@@ -42,9 +42,9 @@
       "AADDGRP": "          ",
       "ACRCYDB": "               ",
       "ACSTNUM": "         ",
-      "ACTSSN1": "   ",
-      "ACTSSN2": "  ",
-      "ACTSSN3": "    ",
+      "ACTSSN1": "999",
+      "ACTSSN2": "99",
+      "ACTSSN3": "9999",
       "DOBYEAR": "    ",
       "DOBMON": "  ",
       "DOBDAY": "  ",
@@ -115,7 +115,8 @@
     "app/cpy/COCOM01Y.cpy:19-44",
     "app/cpy/COTTL01Y.cpy:17-22",
     "app/cpy-bms/COACTUP.CPY:17-342",
-    "app/bms/COACTUP.bms:493-507"
+    "app/bms/COACTUP.bms:493-507",
+    "app/bms/COACTUP.bms:264-284"
    ]
   },
   {
@@ -4588,8 +4589,8 @@
      "map": "CACTUPA",
      "fields": {
       "ACTSSN1": "12A",
-      "ACTSSN2": "  ",
-      "ACTSSN3": "    ",
+      "ACTSSN2": "99",
+      "ACTSSN3": "9999",
       "ERRMSG": "SSN: First 3 chars must be all numeric.                                       "
      },
      "cursor": "ACTSSN1",
@@ -4604,7 +4605,8 @@
    },
    "evidence": [
     "app/cbl/COACTUPC.cbl:2439-2488",
-    "app/cbl/COACTUPC.cbl:2135-2151"
+    "app/cbl/COACTUPC.cbl:2135-2151",
+    "app/bms/COACTUP.bms:264-284"
    ]
   },
   {

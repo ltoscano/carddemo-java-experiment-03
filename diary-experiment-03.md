@@ -2333,3 +2333,47 @@ Answers recorded as given, with their limits:
   output not compared, DELETE on a sequential file, AVR1, PS2R1) plus BPR1, PUR1, AAR2-4 in the last two waves:
   the last third of the programs (IMS, MQ, DB2) is where the scenarios, written from the source by another model,
   meet the decisions the method took after they were written.
+
+### Wave 14: both units stop; three corrections in flight, one merged (2 Dec, 09:15Z)
+
+- **Wave 14** (8 agents, 37 min, **32.18 USD**, of which 14.77 the translation of COACTUPC alone; `attach_wave.py
+  --wave 14`: 3 files): nothing merged. #28 COACTUPC translated (4,236 COBOL lines), 162 of 164 runnable scenarios
+  green, two scenarios wrong (AUPR3: nulls sent with ERASE show the map's INITIAL `999-99-9999`, the scenarios
+  expect blanks). #38 CBTRN02C translated, 6 of 7 recorded cases red on TRANFILE only: OPEN OUTPUT of an indexed
+  file does not empty it in the shared core (decision BF12), while the recordings of the COBOL run show it emptied;
+  a shared part, owed to `next-wave` (overturns BF12). Queue unchanged: 65 units done, 36 of 44 programs.
+- This is the first wave with no merge. Every remaining program now waits on a correction: COBIL00C, COPAUS0C,
+  COPAUS1C on the output comparison (the user); CBPAUP0C on #163 (merged now); COPAUA0C on the AAR pull request
+  (agent still working); COACTUPC on #164 (checks running); CBTRN02C on a shared unit; COTRN02C behind them.
+- PUR3: #163 read and merged, #53 released. AUPR4: Codex asked again for COACTUPC, five values, #164.
+- For the paper: the last eight programs are stopped by eight different findings, none of them a translation
+  that could not be written. In every case the translation existed within minutes to an hour and what failed was
+  the agreement between scenarios, harness and decided rules. The cost of the tail is the cost of the judge.
+- A trap met: a probe that merges an agent's old branch on a fresh `main` conflicts in the record files
+  (`decision-log.md`, `issues/`), which every wave touches. The code merges cleanly; the run of the gate was valid,
+  the conformance step was not. Records written by many hands in one file are the recurring friction (M79).
+
+### #164 and #165 merged; COACTUPC and COPAUA0C released (2 Dec, 09:50Z)
+
+- #164 (AUPR4) green (17m22s) and merged; #28 COACTUPC released. #165 (AAR5) read, its check run again, merged;
+  #55 COPAUA0C released. Measures of the two method agents attached: `method-sysin` 7.04 USD, 2,411 s;
+  `method-aar` in `issues/metrics/method-aar.md.metrics.json`, 4,298 s, plus Codex 207,666 tokens.
+- For the paper, from #165: the model that translates does not write expected values, but it can refute them. The
+  agent ran the translation against Codex's restated scenario, found a 25-character value where the program keeps
+  24, and gave the lines back to the author, who corrected it. Two models, each checking the other with the source
+  as the only authority, is what kept a wrong expected value out of `main` twice in one pull request.
+- The loop (launched 09:17Z) is running; it takes #53, #28, #55 as they become ready.
+
+### The session ended while wave 15 ran; the loop relaunched on the same four units (2 Dec, 10:45Z)
+
+- The Claude Code process that ran the loop ended at some time after 09:50Z (not measured; the workflow has no
+  completion record). Wave 15 had been opened by `next-wave` (`issues/waves/15.md`: a new shared unit #166
+  `shared-indexed-open-output` for CBTRN02C's stop, and #53 CBPAUP0C), and its two agents died with it: no branch
+  for #166, the clone of #53 only brought up to date. Nothing half-written reached `main`, which is green
+  (`33dd8e6`). `attach_wave.py --since 09:17Z` finds no agent of that run: what the interrupted wave spent is
+  **not measured**.
+- Recovery: #166 and #53 relabelled `ready`; the loop launched again with the four ready units given by hand
+  (`units`: #166, #53, #28, #55), so `next-wave` is not run twice for the same wave. For the paper: the queue on
+  GitHub and one clone per unit made the interruption cost only the time lost; no state lived in the session.
+- Queue at relaunch: 65 units done of 82, 36 of 44 programs; stopped #33 (waits for the user's word on the output
+  comparison) and #38 (waits for #166); on hold COPAUS1C, COPAUS0C.

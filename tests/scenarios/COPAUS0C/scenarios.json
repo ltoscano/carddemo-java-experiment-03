@@ -111,7 +111,7 @@
   },
   {
    "id": "caller-entry-with-five-rows-and-lookahead",
-   "purpose": "Display five authorizations and use the sixth only for lookahead; arbitrary date/time components pass through, and ACCSTAT is never populated, as the source does.",
+   "purpose": "Display five rows while forced FW on the second GNP leaves the first detail in the I/O area and does not advance position. STATUS-OK accepts it, so rows 1 and 2 repeat the first authorization, rows 3 through 5 show authorizations 2 through 4, and the sixth GNP reads authorization 5 only for lookahead. The last displayed key is 4 and next-page is Y.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -391,34 +391,34 @@
       "PAPRV01": "A",
       "PSTAT01": "P",
       "PAMT001": "       25.50",
-      "TRNID02": "TXN000000000002 ",
-      "PDATE02": "12/31/99",
-      "PTIME02": "23:59:59",
-      "PTYPE02": "CASH",
-      "PAPRV02": "D",
-      "PSTAT02": "D",
-      "PAMT002": "        0.00",
-      "TRNID03": "TXN000000000003 ",
-      "PDATE03": "00/00/00",
-      "PTIME03": "24:61:99",
-      "PTYPE03": "TEST",
-      "PAPRV03": "A",
-      "PSTAT03": "E",
-      "PAMT003": "-       1.25",
-      "TRNID04": "TXN000000000004 ",
-      "PDATE04": "06/10/22",
-      "PTIME04": "10:00:04",
-      "PTYPE04": "ABCD",
-      "PAPRV04": "D",
-      "PSTAT04": "M",
-      "PAMT004": " 12345678.90",
-      "TRNID05": "TXN000000000005 ",
+      "TRNID02": "TXN000000000001 ",
+      "PDATE02": "06/10/22",
+      "PTIME02": "10:00:01",
+      "PTYPE02": "PURC",
+      "PAPRV02": "A",
+      "PSTAT02": "P",
+      "PAMT002": "       25.50",
+      "TRNID03": "TXN000000000002 ",
+      "PDATE03": "12/31/99",
+      "PTIME03": "23:59:59",
+      "PTYPE03": "CASH",
+      "PAPRV03": "D",
+      "PSTAT03": "D",
+      "PAMT003": "        0.00",
+      "TRNID04": "TXN000000000003 ",
+      "PDATE04": "00/00/00",
+      "PTIME04": "24:61:99",
+      "PTYPE04": "TEST",
+      "PAPRV04": "A",
+      "PSTAT04": "E",
+      "PAMT004": "-       1.25",
+      "TRNID05": "TXN000000000004 ",
       "PDATE05": "06/10/22",
-      "PTIME05": "10:00:05",
-      "PTYPE05": "    ",
-      "PAPRV05": "A",
-      "PSTAT05": "X",
-      "PAMT005": "        7.00",
+      "PTIME05": "10:00:04",
+      "PTYPE05": "ABCD",
+      "PAPRV05": "D",
+      "PSTAT05": "M",
+      "PAMT005": " 12345678.90",
       "ERRMSG": "                                                                              "
      }
     },
@@ -436,32 +436,33 @@
       "hex": "00001C000000001C"
      },
      "CDEMO-CPVS-PAUKEY-LAST": {
-      "hex": "00001C000000005C"
+      "hex": "00001C000000004C"
      },
      "CDEMO-CPVS-AUTH-KEYS(1)": {
       "hex": "00001C000000001C"
      },
      "CDEMO-CPVS-AUTH-KEYS(2)": {
-      "hex": "00001C000000002C"
+      "hex": "00001C000000001C"
      },
      "CDEMO-CPVS-AUTH-KEYS(3)": {
-      "hex": "00001C000000003C"
+      "hex": "00001C000000002C"
      },
      "CDEMO-CPVS-AUTH-KEYS(4)": {
-      "hex": "00001C000000004C"
+      "hex": "00001C000000003C"
      },
      "CDEMO-CPVS-AUTH-KEYS(5)": {
-      "hex": "00001C000000005C"
+      "hex": "00001C000000004C"
      }
     },
     "data_changes": []
    },
    "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:79-85",
     "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:202-219",
     "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:342-357",
-    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:415-454",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:415-484",
     "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:522-605",
-    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:750-831",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:750-807",
     "app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy:19-45",
     "app/app-authorization-ims-db2-mq/cpy-bms/COPAU00.cpy:55-192"
    ]
@@ -1780,7 +1781,7 @@
   },
   {
    "id": "pf8-incoming-no-flag-despite-reposition-success",
-   "purpose": "Incoming next-page N prevents paging despite successful reposition; the received list remains, as the source does.",
+   "purpose": "Forced FW on the qualified reposition GNP performs no read and leaves the saved key in the detail I/O area; STATUS-OK accepts it without an error. Incoming next-page N still prevents paging, so the old row and navigation key remain and the bottom-of-page message is sent.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -1850,9 +1851,11 @@
     "data_changes": []
    },
    "evidence": [
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:79-85",
     "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:181-200",
-    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:391-411",
-    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:499-505"
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:388-411",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:488-517",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:969-982"
    ]
   },
   {
@@ -2948,7 +2951,7 @@
   },
   {
    "id": "schedule-tc-terminates-and-retries",
-   "purpose": "TC triggers TERM and one SCHD retry; TERM status is ignored and FW is accepted for scheduling, summary and reposition.",
+   "purpose": "TC triggers TERM, whose BA is ignored, then a performed SCHD retry and GU return spaces. Forced FW on the qualified reposition GNP performs no read and leaves the saved key in the I/O area, but STATUS-OK accepts it. Incoming next-page N prevents paging, so the saved navigation key remains and the bottom-of-page message is sent.",
    "label": "not verified by execution",
    "given": {
     "commarea": {
@@ -2977,13 +2980,13 @@
       "command": "SCHD",
       "resource": "PSBPAUTB",
       "occurrence": 2,
-      "response": "FW"
+      "response": "  "
      },
      {
       "command": "GU",
       "resource": "PAUTSUM0",
       "occurrence": 1,
-      "response": "FW"
+      "response": "  "
      },
      {
       "command": "GNP",
@@ -3029,7 +3032,8 @@
    },
    "evidence": [
     "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:79-85",
-    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:394-410",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:388-411",
+    "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:488-517",
     "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:969-982",
     "app/app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:1001-1018"
    ]

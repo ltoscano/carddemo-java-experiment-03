@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.function.Predicate;
 import org.carddemo.paritytests.ScenarioHarness.Setup;
 import org.carddemo.paritytests.StatedAnswer.Change;
+import org.carddemo.sharedcore.program.BatchProgram;
+import org.carddemo.sharedcore.program.JobStep;
 import org.carddemo.sharedcore.program.OnlineProgram;
 import org.carddemo.sharedcore.program.Programs;
 import org.carddemo.sharedcore.program.Reply;
@@ -74,6 +76,13 @@ class ScenarioHarnessProofIT {
                         instanceof ScenarioData.Segments);
     }
 
+    /** The first character field (not numeric in the segment's layout) a segment change states with a non-empty text. */
+    private static java.util.Optional<String> characterField(JsonNode change) {
+        Records.Layout layout = ScenarioSegments.layout(org.carddemo.authorizations.data.Dbpautp0.Segment.valueOf(Json.text(change.get("segment"))));
+        return Json.fields(change.get("fields")).entrySet().stream().filter(e -> e.getValue().isString() && !e.getValue().asString().isEmpty()
+                && layout.field(e.getKey()).map(f -> !f.numeric()).orElse(false)).map(java.util.Map.Entry::getKey).findFirst();
+    }
+
     /** A scenario whose given data names segments of the hierarchical database. */
     private static boolean givesSegments(Scenario x) {
         return Json.items(x.given().get("data")).stream().anyMatch(r -> ScenarioData.place(Json.text(r.get("store")), x.program(),
@@ -112,17 +121,16 @@ class ScenarioHarnessProofIT {
      */
     @Test
     void a_segment_written_otherwise_than_expected_fails() {
-        Scenario s = first(x -> firstSegmentChange(x).map(c -> !"DELETE".equalsIgnoreCase(Json.text(c.get("operation"))) && c.path("fields").size() > 0).orElse(false));
+        // the first scenario whose first segment change states a character field (decision AAR2 left one of COPAUA0C
+        // with numeric fields only: picking it made this proof fail for want of a field to change, not of the harness)
+        Scenario s = first(x -> firstSegmentChange(x).map(c -> !"DELETE".equalsIgnoreCase(Json.text(c.get("operation"))) && characterField(c).isPresent()).orElse(false));
         String store = Json.text(s.then().get("data_changes").get(0).get("store"));
         assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
         assertThat(changed(s, Change.ONE_DATA_CHANGE_MISSING, Setup.FULL)).as(s.toString()).isNotEmpty().first().asString().startsWith(store + " ");
         // the same scenario expecting another value in one character field of that segment
         tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
         tools.jackson.databind.node.ObjectNode fields = (tools.jackson.databind.node.ObjectNode) copy.get("then").get("data_changes").get(0).get("fields");
-        Records.Layout layout = ScenarioSegments.layout(org.carddemo.authorizations.data.Dbpautp0.Segment.valueOf(Json.text(copy.get("then").get("data_changes").get(0).get("segment"))));
-        String field = Json.fields(fields).entrySet().stream().filter(e -> e.getValue().isString() && !e.getValue().asString().isEmpty()
-                && layout.field(e.getKey()).map(f -> !f.numeric()).orElse(false)).map(java.util.Map.Entry::getKey).findFirst()
-                .orElseThrow(() -> new AssertionError("no character field stated in " + s));
+        String field = characterField(copy.get("then").get("data_changes").get(0)).orElseThrow();
         String was = fields.get(field).asString();
         fields.put(field, (was.charAt(0) == 'X' ? "Y" : "X") + was.substring(1));
         Scenario wrong = new Scenario(s.program(), s.id() + "-wrong-expected", copy);
@@ -413,6 +421,56 @@ class ScenarioHarnessProofIT {
         } finally {
             jdbc.execute("DROP TABLE IF EXISTS public.m62_kept, public.m62_undone, public.m62_left");
         }
+    }
+
+    /** What a batch stand-in read from SYSIN, card by card, until none was left. */
+    private static final class Read extends RuntimeException {
+        final List<String> cards;
+
+        Read(List<String> cards) {
+            this.cards = cards;
+        }
+    }
+
+    private static List<String> cardsRead(Scenario s) {
+        BatchProgram echo = new BatchProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public int run(JobStep step) {
+                List<String> cards = new java.util.ArrayList<>();
+                for (String card = step.acceptFromSysin(80); !card.isBlank(); card = step.acceptFromSysin(80)) {
+                    cards.add(card.stripTrailing());
+                }
+                throw new Read(cards);
+            }
+        };
+        try {
+            ScenarioHarness.run(s, x -> echo, Setup.FULL);
+            throw new AssertionError("the program of " + s + " was not run");
+        } catch (Read r) {
+            return r.cards;
+        }
+    }
+
+    /** The cards of {@code when.sysin} are what a batch program ACCEPTs from SYSIN, one per line, in order (PUR2). */
+    @Test
+    void a_batch_program_reads_the_cards_the_scenario_gives_on_sysin() {
+        Scenario s = first(x -> x.batch() && x.when().path("sysin").isString());
+        assertThat(cardsRead(s)).as(s.toString()).containsExactly(Json.text(s.when().get("sysin")));
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) s.json().deepCopy();
+        ((tools.jackson.databind.node.ObjectNode) copy.get("when")).put("sysin", "FIRST CARD\nSECOND CARD");
+        Scenario two = new Scenario(s.program(), s.id() + "-two-cards", copy);
+        assertThat(ScenarioHarness.cannotSetUp(two)).as(two.toString()).isEmpty();
+        assertThat(cardsRead(two)).as(two.toString()).containsExactly("FIRST CARD", "SECOND CARD");
+        ((tools.jackson.databind.node.ObjectNode) copy.get("when")).putArray("sysin").add("FIRST CARD");
+        assertThat(ScenarioHarness.cannotSetUp(new Scenario(s.program(), s.id() + "-cards-as-a-list", copy))).as("sysin not text")
+                .anySatisfy(x -> assertThat(x).startsWith("when.sysin: not text"));
+        ((tools.jackson.databind.node.ObjectNode) copy.get("when")).remove("sysin");
+        assertThat(cardsRead(new Scenario(s.program(), s.id() + "-no-card", copy))).as("no when.sysin: no card").isEmpty();
     }
 
     /** A program entered by a link that carries no commarea has EIBCALEN = 0; one whose link carries fields has them. */

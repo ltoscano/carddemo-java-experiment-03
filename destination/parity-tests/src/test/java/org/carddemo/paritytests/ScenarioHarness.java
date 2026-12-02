@@ -233,6 +233,9 @@ final class ScenarioHarness {
             // text, or null when no message is there to get (a trigger on an empty queue); an object is not defined (PC9)
             why.add("when.message.body: not text (" + w.path("message").get("body") + "), a form the format does not define");
         }
+        if (w.has("sysin") && (!w.has("run") || !w.get("sysin").isString())) {
+            why.add("when.sysin: " + (w.has("run") ? "not text (the cards, one per line)" : "only a batch program (when.run) reads SYSIN"));
+        }
         return why.stream().distinct().toList();
     }
 
@@ -341,8 +344,10 @@ final class ScenarioHarness {
                     datasets.put(f.dd(), Dataset.file(f.dd(), p));
                 }
             }
+            // when.parm is the PARM of the step, when.sysin its in-stream SYSIN, one card per line (PUR2)
             JobStep step = new JobStep(s.program(), Optional.ofNullable(Json.text(s.when().get("parm"))), clock,
-                    new BufferedReader(new StringReader("")), datasets, log::add, platform, Database.dataSource(), responses);
+                    new BufferedReader(new StringReader(Optional.ofNullable(Json.text(s.when().get("sysin"))).orElse(""))),
+                    datasets, log::add, platform, Database.dataSource(), responses);
             try {
                 return new Outcome(((BatchProgram) program).run(step), null, log, null, datasets, places, responses.unused(), work);
             } catch (Abend a) {
