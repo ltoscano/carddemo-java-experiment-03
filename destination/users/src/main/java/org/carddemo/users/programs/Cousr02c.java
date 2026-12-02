@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.carddemo.sharedcore.codec.StringStatement;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.codec.Usage;
 import org.carddemo.sharedcore.file.FileCondition;
@@ -375,11 +376,9 @@ public final class Cousr02c implements OnlineProgram {
                 wsMessage = Text.spaces(80);                       // MOVE SPACES TO WS-MESSAGE
                 cousr2a.setAttribute("ERRMSG", SymbolicMap.Attribute.C, Dfhbmsca.DFHGREEN);
                 // STRING 'User ' DELIMITED BY SIZE, SEC-USR-ID DELIMITED BY SPACE, ' has been updated ...' DELIMITED BY
-                // SIZE INTO WS-MESSAGE: written from the first position, the rest of WS-MESSAGE left as it was (STRING
-                // does not pad); SEC-USR-ID is taken up to its first space.
-                int space = secUsrId.indexOf(' ');
-                String built = "User " + (space < 0 ? secUsrId : secUsrId.substring(0, space)) + " has been updated ...";
-                wsMessage = built + wsMessage.substring(built.length());
+                // SIZE INTO WS-MESSAGE (COUSR02C.cbl:372-375)
+                wsMessage = StringStatement.string().delimitedBySize("User ").delimitedBySpace(secUsrId)
+                        .delimitedBySize(" has been updated ...").into(wsMessage);
                 sendUsrupdScreen();
             } else if (wsRespCd == Dfhresp.NOTFND) {
                 wsErrFlg = "Y";

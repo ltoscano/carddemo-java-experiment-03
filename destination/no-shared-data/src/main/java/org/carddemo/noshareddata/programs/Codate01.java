@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.carddemo.sharedcore.codec.NumericEdit;
+import org.carddemo.sharedcore.codec.StringStatement;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.mq.MqCalls;
 import org.carddemo.sharedcore.mq.MqConstants;
@@ -172,7 +173,9 @@ public final class Codate01 implements OnlineProgram {
                 mqErrorPara = Text.move("CICS RETRIEVE", 25);
                 wsCicsResp1CdD = unsigned(wsCicsResp1Cd, 8);       // MOVE WS-CICS-RESP1-CD TO WS-CICS-RESP1-CD-D
                 // MOVE WS-CICS-RESP2-CD TO WS-CICS-RESP2-CD (:151): to itself, WS-CICS-RESP2-CD-D keeps its zeros
-                mqApplReturnMessage = string(mqApplReturnMessage, "RESP: " + wsCicsResp1CdD + wsCicsResp2CdD + "END");
+                // STRING 'RESP: ', WS-CICS-RESP1-CD-D, WS-CICS-RESP2-CD-D, 'END' DELIMITED BY SIZE INTO MQ-APPL-RETURN-MESSAGE
+                mqApplReturnMessage = StringStatement.string().delimitedBySize("RESP: ", wsCicsResp1CdD, wsCicsResp2CdD, "END")
+                        .into(mqApplReturnMessage);
                 error9000();
                 termination8000();
             }
@@ -323,7 +326,9 @@ public final class Codate01 implements OnlineProgram {
             wsMmddyyyy = Text.move(t.mmddyyyy(), 10);              // WS-MMDDYYYY PIC X(10)
             wsTime = Text.move(t.time(), 8);                       // WS-TIME PIC X(8); TIMESEP without a value: ':'
 
-            replyMessage = string(replyMessage, "SYSTEM DATE : " + wsMmddyyyy + "SYSTEM TIME : " + wsTime);
+            // STRING 'SYSTEM DATE : ' WS-MMDDYYYY 'SYSTEM TIME : ' WS-TIME DELIMITED BY SIZE INTO REPLY-MESSAGE
+            replyMessage = StringStatement.string().delimitedBySize("SYSTEM DATE : ", wsMmddyyyy, "SYSTEM TIME : ", wsTime)
+                    .into(replyMessage);
             putReply4100();
         }
 
@@ -455,13 +460,5 @@ public final class Codate01 implements OnlineProgram {
     /** MOVE of a binary number to an unsigned PIC 9(n) DISPLAY: the sign dropped, the low-order n digits. */
     static String unsigned(long value, int digits) {
         return NumericEdit.format(BigDecimal.valueOf(Math.abs(value) % BigDecimal.TEN.pow(digits).longValueExact()), "9(" + digits + ")");
-    }
-
-    /**
-     * STRING ... DELIMITED BY SIZE INTO target (no POINTER): the text is written from the first position, as much as fits;
-     * the rest of the target keeps what it held.
-     */
-    static String string(String target, String text) {
-        return text.length() >= target.length() ? text.substring(0, target.length()) : text + target.substring(text.length());
     }
 }

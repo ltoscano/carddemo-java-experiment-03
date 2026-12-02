@@ -18,6 +18,25 @@
    "order": 1
   },
   {
+   "id": "shared-batch-helpers",
+   "kind": "added",
+   "title": "shared core: the small helpers the reviews owed (a field of a record layout by name, INVALID KEY, DISPLAY of an unsigned PIC 9(n), SPACES OR LOW-VALUES)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [
+    "transactions"
+   ],
+   "covers": [],
+   "body": "The reviews of #32 (`prog-CBTRN01C`) and #31 accepted private helpers that carry nothing of their program and owed them to the shared core (decisions CBR2 and TVR2 in `decision-log.md`); the step that opened wave 9 made them a unit (NW9-1), so that CBTRN02C, CBTRN03C and CBACT04C, which read files by key and display numeric fields, do not copy them again. Provide them once, in the shared core, make CBTRN01C use them, and nothing else.\n\n**What to provide**, each a public method documented in one paragraph with the source lines it mirrors:\n1. in `org.carddemo.sharedcore.batch.RecordLayout` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/RecordLayout.java`): a field of the layout by its copybook name (an unknown name is a programming error naming the layout and the field), and the characters of that field in a record held as a string. Today `CBTRN01C.element` and `CBTRN01C.field` (`destination/transactions/src/main/java/org/carddemo/transactions/batch/CBTRN01C.java:394-401`). `RecordLayout.values(byte[])` already gives typed values by name and stays as it is;\n2. in `org.carddemo.sharedcore.batch.FileStatus`: the INVALID KEY condition of a statement with a key, a status of class 2, and NOT INVALID KEY, a successful status (`FileStatus.successful`); any other status runs neither phrase. Today `CBTRN01C.invalidKey` (`CBTRN01C.java:385-387`); the phrases as the legacy uses them: `legacy/app/cbl/CBTRN01C.cbl:229-250`, `legacy/app/cbl/CBTRN02C.cbl:383-402, 475, 555`;\n3. the DISPLAY of an unsigned PIC 9(n) DISPLAY item: its n digits with leading zeros; a negative value or one with more than n digits is a programming error (the item cannot hold it). Today `CBTRN01C.nines` (`CBTRN01C.java:390-392`), used for `DISPLAY 'ACCOUNT ID : ' XREF-ACCT-ID`. Put it in `org.carddemo.sharedcore.codec` beside the other conversions and say in its documentation why there;\n4. in `org.carddemo.sharedcore.codec.Text`: `isSpacesOrLowValues(String)`, the condition `field = SPACES OR LOW-VALUES` over `isSpaces` and `isLowValues`. Eight translated programs hold it as a private `empty(String)` (`git grep -n \"static boolean empty(String\" -- destination`); they are of contexts other agents may be working in: leave them as they are.\n\n**Tests.** One class, `org.carddemo.sharedcore.batch.SharedHelpersTest`, covering the four, each test shown failing once: a field found and one not found, the characters of a field at the start, middle and end of a record; INVALID KEY on 23 and 22 and 21, NOT INVALID KEY on 00 and 02, neither on 10, 35, 46; DISPLAY of 0, of a value that fills n digits, of a negative value and of one too long; spaces, low-values, a mix of the two (not equal to either figurative constant: false) and an empty string. Expected values come from the COBOL semantics cited, never from what the new code answers.\n\n**Where you may write.** In the shared core anything this needs. In `transactions`, only `batch/CBTRN01C.java`, to replace its four private helpers by the shared ones: CBTRN01C is translated and green on `main` and must stay green with no change to any test. Do not change any test of a context. Three units wait for this one (prog-CBTRN02C, prog-CBTRN03C, prog-CBACT04C): its names and behaviour are a contract for them. The acceptance command fails before the work: it requires `SharedHelpersTest` to have run green and the four private helpers of CBTRN01C to be gone.",
+   "acceptance": "tools/ci.sh CBTRN01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.batch\\.SharedHelpersTest' .ci-test.log && ! grep -qE 'private static (String nines|boolean invalidKey|String field|RecordLayout\\.Element element)\\(' destination/transactions/src/main/java/org/carddemo/transactions/batch/CBTRN01C.java",
+   "depends_on": [],
+   "reason": "the reviews of #32 and #31 accepted private helpers that carry nothing of their program and owed them to the shared core; three batch programs still to translate would copy them again (decision-log.md, rows CBR2, TVR2, NW9-1)",
+   "place": 2,
+   "order": 2
+  },
+  {
    "id": "shared-commarea-numeric",
    "kind": "added",
    "title": "shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)",
@@ -33,8 +52,25 @@
    "acceptance": "tools/ci.sh COCRDLIC COCRDSLC COADM01C COMEN01C COUSR01C COSGN00C && ! grep -rqE 'static long numericValue\\(|boolean numericZero\\(' destination/cards/src/main",
    "depends_on": [],
    "reason": "the review of #5 settled by execution how a PIC 9 commarea field holding LOW-VALUES or spaces compares, and found two different readings in two programs of cards and a third, as text, in Commarea.is; seven waiting online programs compare or move such fields (decision-log.md, rows LR2, LR3; NW3-1, NW3-2)",
-   "place": 2,
-   "order": 2
+   "place": 3,
+   "order": 3
+  },
+  {
+   "id": "shared-functions-mq-reasons",
+   "kind": "added",
+   "title": "shared core: what the stops of #13 and #25 owed (FUNCTION TEST-NUMVAL, INTEGER-OF-DATE and DATE-OF-INTEGER; an MQ reason code forced by name)",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [],
+   "covers": [],
+   "body": "The agents of #13 (`prog-COTRTUPC`) and #25 (`prog-COACCT01`) stopped because the shared core lacked something two programs need (decisions TPR1, TPR2 and ACR1 in `decision-log.md`; reviews `issues/reviews/prog-COTRTUPC.md`, `issues/reviews/prog-COACCT01.md`). The step that opened wave 10 made the two gaps one small unit (NW10-1). Provide them in the shared core, and nothing else: no program is translated or changed here.\n\n**(1) Intrinsic functions, in `org.carddemo.sharedcore.codec.Functions`** (`destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java`), beside `numval` and `numvalC`, each a public static method documented in one paragraph with the source lines it mirrors:\n- `testNumval(String)`: `FUNCTION TEST-NUMVAL`, 0 when the argument is a valid NUMVAL argument, otherwise the position of the first character in error (the length plus one when the argument ends too early). Users: `legacy/app/app-transaction-type-db2/cbl/COTRTUPC.cbl:934-949` (on `WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)`, the trimmed 2-character type code, `:671`, `:827-828`) and, through `legacy/app/cpy/CSUTLDPY.cpy:126, 170`, `legacy/app/cbl/COACTUPC.cbl` (`EDIT-MONTH`, `EDIT-DAY`, performed at `:1480, 1492, 1505, 1536`, copied at `:4232`). Shapes to cover at least: `01`, `9 `, ` 9`, `00`, `+1`, `-1`, `1-`, `1+`, `A1`, `1A`, `A!`, `. `, `1.`, `.5`, `1 2`, two spaces, LOW-VALUES.\n- `integerOfDate(int yyyymmdd)`: `FUNCTION INTEGER-OF-DATE`, the day number counted from 31 December 1600 (1 January 1601 is 1). Users: `legacy/app/cbl/CORPT00C.cbl:229-230` and, through `CSUTLDPY.cpy:346-348` (`EDIT-DATE-OF-BIRTH`, performed at `COACTUPC.cbl:1540`), COACTUPC. An argument that is not a valid date in 16010101-99991231: say what the reference runtime does, and what z/OS does (Enterprise COBOL Language Reference, INTEGER-OF-DATE), and choose z/OS where they differ, as the README of the reference vectors already does for LENGTH.\n- `dateOfInteger(int)`: `FUNCTION DATE-OF-INTEGER`, its inverse, used by CORPT00C in the same expression (`CORPT00C.cbl:229-230`). It is here although it has one user so that the day count has one definition (NW10-1).\n\n**Expected values come from executing COBOL**, not from the Java: add the three functions to the reference run `destination/shared-core/src/test/resources/functions/` (`FUNCS.cbl`, `inputs.txt`, `output.txt`, `README.md`, regenerated with the command of its README in the reference image) and have `FunctionsReferenceTest` compare every new line. For INTEGER-OF-DATE and DATE-OF-INTEGER cover 16010101, 16011231, 19000228, 19000301, 20000229, 20000301, 20231231, 20240101, 99991231 and the month ends CORPT00C reaches (the day before the first of a month, December to January included). Where GnuCOBOL and z/OS may differ (TEST-NUMVAL on trailing or embedded spaces, an invalid date), cite the Language Reference and say which the code follows; z/OS is not executed: say so.\n\n**(2) An MQ reason code forced by name, in `org.carddemo.sharedcore.mq.MqCalls`** (`destination/shared-core/src/main/java/org/carddemo/sharedcore/mq/MqCalls.java:185-208`). `answer` reads a forced reason code with `Integer.parseInt` only (`:193`), while `compCode` beside it reads `MQCC-*` names. Read the reason code either as a number or as the name of an `MQRC-*` constant held in `MqConstants` (`MQRC-NONE`, `MQRC-HOBJ-ERROR`, `MQRC-NO-MSG-AVAILABLE`, `MQRC-TRUNCATED-MSG-FAILED`), in the same way and spellings as `compCode`; an unknown name fails with a message naming the reason field and the value, not a `NumberFormatException`. The scenarios of COACCT01 force `\"MQ-REASON-CODE\": \"MQRC-NO-MSG-AVAILABLE\"` (`tests/scenarios/COACCT01/scenarios.json`), the name the source tests (`legacy/app/app-vsam-mq/cbl/COACCT01.cbl:377`); those of CODATE01 and COPAUA0C give the number 2033 and must keep working. Add to `MqCallsTest` a test that forces `MQRC-NO-MSG-AVAILABLE` on MQGET and expects 2033, one with an unknown `MQRC-` name, and one with the number.\n\n**Tests.** Each new test shown failing once without the change (say how in the pull request). Expected values from the COBOL run or from the IBM references cited, never from what the new code answers. Do not change any test or scenario of a context.\n\n**Where you may write.** Only the shared core: `Functions.java`, `MqCalls.java` (and `MqConstants.java` if a name lookup belongs there), their tests, and the reference run of `functions/`. CODATE01 (MQ), COCRDUPC and COSGN00C (users of `Functions`) are translated and green on `main` and must stay green with no change. Four units wait for this one: prog-COTRTUPC (#13) and prog-COACCT01 (#25), stopped and resuming on their branches, prog-COACTUPC and prog-CORPT00C. Names and behaviour are a contract for them. Not in scope: `TEST-NUMVAL-C` and `LOWER-CASE` (one user, COACTUPC), `MOD` (one user, CBTRN03C). The acceptance command fails before the work: it requires the three methods and the named MQ test.",
+   "acceptance": "tools/ci.sh CODATE01 COCRDUPC COSGN00C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.FunctionsReferenceTest' .ci-test.log && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.MqCallsTest' .ci-test.log && grep -qE 'public static [a-z]+ testNumval\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ integerOfDate\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ dateOfInteger\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -q 'MQRC-NO-MSG-AVAILABLE' destination/shared-core/src/test/java/org/carddemo/sharedcore/mq/MqCallsTest.java",
+   "depends_on": [],
+   "reason": "the agents of #13 and #25 stopped on a missing shared part: TEST-NUMVAL (COTRTUPC, COACTUPC through CSUTLDPY) and INTEGER-OF-DATE (CORPT00C, COACTUPC) are not in Functions, and MqCalls does not read an MQRC-* name as COACCT01's scenarios force it (decision-log.md, rows TPR1, TPR2, ACR1, NW10-1)",
+   "place": 4,
+   "order": 4
   },
   {
    "id": "shared-keyed-table",
@@ -57,8 +93,8 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/data/KeyedTable.java destination/cards/src/main/java/org/carddemo/cards/data/TableBrowse.java 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the two data units of the pilot each wrote their own keyed file on a table, with different choices (M44, M47); five more data units would each write a third",
-   "place": 3,
-   "order": 3
+   "place": 5,
+   "order": 5
   },
   {
    "id": "shared-batch-files",
@@ -86,8 +122,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of CBACT02C had to write locally what every batch program needs (M48); 16 more batch programs would each write it again",
-   "place": 4,
-   "order": 4
+   "place": 6,
+   "order": 6
   },
   {
    "id": "shared-keyed-table-gaps",
@@ -108,8 +144,8 @@
    "acceptance": "tools/ci.sh CBACT02C CBACT03C COSGN00C COUSR01C COCRDSLC && test \"$(grep -rlE 'implements FileBarrier|new FileBarrier\\(' destination/*/src/test | wc -l | tr -d ' ')\" -le 1",
    "depends_on": [],
    "reason": "the review of the data units #21 and #29 found two gaps of the shared keyed table needed by four online programs and a test helper written five times (decision-log.md, rows TR1, AR1, AR3; NW2-1)",
-   "place": 5,
-   "order": 5
+   "place": 7,
+   "order": 7
   },
   {
    "id": "shared-mq-time-display",
@@ -127,8 +163,8 @@
    "acceptance": "tools/ci.sh CODATE01 && test -z \"$(ls destination/no-shared-data/src/main/java/org/carddemo/noshareddata/mq 2>/dev/null)\" && ! grep -q 'static void display(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.' .ci-test.log",
    "depends_on": [],
    "reason": "the pathfinder CODATE01 (#10, pull request #107) wrote locally the MQ side that COACCT01 and COPAUA0C copy, ASKTIME/FORMATTIME that three more online programs use, and DISPLAY in an online task that ten more online programs use (decision-log.md, rows CD5, CD6, CDR1; NW5-1)",
-   "place": 6,
-   "order": 6
+   "place": 8,
+   "order": 8
   },
   {
    "id": "shared-online-abend-keys",
@@ -146,8 +182,8 @@
    "acceptance": "tools/ci.sh COCRDSLC && test -z \"$(ls destination/cards/src/main/java/org/carddemo/cards/online/pathfinder 2>/dev/null)\"",
    "depends_on": [],
    "reason": "the pathfinder COCRDSLC (#4, pull request #83) wrote locally the abend routine and the key handling that six more online programs copy (M59); four intrinsic functions are used by three to four online programs of different contexts and nothing provides them (NW1-1)",
-   "place": 7,
-   "order": 7
+   "place": 9,
+   "order": 9
   },
   {
    "id": "shared-online-pieces",
@@ -174,8 +210,8 @@
     "shared-keyed-table"
    ],
    "reason": "the translation of COSGN00C needed six pieces that every online program needs and the shared core did not hold (issue #16, M48); 24 more online programs would each write them again",
-   "place": 8,
-   "order": 8
+   "place": 10,
+   "order": 10
   },
   {
    "id": "shared-sql-statement",
@@ -191,8 +227,8 @@
    "acceptance": "tools/ci.sh CBACT02C COSGN00C COUSR01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.sql\\.' .ci-test.log",
    "depends_on": [],
    "reason": "the agent of #11 stopped before writing code: nothing in the shared core runs an SQL statement that leaves the unit of work usable after a failure and answers a DB2 SQLCODE; two data units and four programs of two contexts need it (decision-log.md, row TTR1; NW4-1)",
-   "place": 9,
-   "order": 9
+   "place": 11,
+   "order": 11
   },
   {
    "id": "shared-string-statement",
@@ -212,8 +248,8 @@
    "acceptance": "tools/ci.sh COADM01C CODATE01 COMEN01C COUSR01C COUSR02C COUSR03C COCRDUPC && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.StringStatementTest' .ci-test.log && ! grep -q 'String delimitedBy(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java && ! grep -q 'static String string(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java",
    "depends_on": [],
    "reason": "the review of #19 found STRING written inline for the third time; seven translated programs hold a copy and sixteen programs still to translate use it (decision-log.md, rows UUR2, NW7-2)",
-   "place": 10,
-   "order": 10
+   "place": 12,
+   "order": 12
   },
   {
    "id": "shared-test-database",
@@ -238,8 +274,8 @@
     "shared-keyed-table"
    ],
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
-   "place": 11,
-   "order": 11
+   "place": 13,
+   "order": 13
   },
   {
    "id": "data-cards",
@@ -356,7 +392,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 12
+   "order": 14
   },
   {
    "id": "prog-CBACT02C",
@@ -401,7 +437,9 @@
     "BF2",
     "BF11",
     "CU1",
-    "SBR1"
+    "SBR1",
+    "AIR1",
+    "CB1"
    ],
    "depends_on": [
     "data-cards",
@@ -409,7 +447,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 13
+   "order": 15
   },
   {
    "id": "prog-CBACT03C",
@@ -448,7 +486,9 @@
     "K6",
     "CU1",
     "CU3",
-    "CUR1"
+    "CUR1",
+    "AIR1",
+    "CB1"
    ],
    "depends_on": [
     "data-cards",
@@ -456,7 +496,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 14
+   "order": 16
   },
   {
    "id": "prog-COCRDSLC",
@@ -523,7 +563,8 @@
     "LR3",
     "CN5",
     "UP6",
-    "UPR1"
+    "UPR1",
+    "TVR2"
    ],
    "depends_on": [
     "data-cards",
@@ -532,7 +573,7 @@
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
    "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
-   "order": 15
+   "order": 17
   },
   {
    "id": "prog-COCRDLIC",
@@ -585,7 +626,9 @@
     "CN3",
     "CN8",
     "CN9",
-    "UU2"
+    "UU2",
+    "UL2",
+    "UL3"
    ],
    "depends_on": [
     "data-cards",
@@ -594,7 +637,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "order": 16
+   "order": 18
   },
   {
    "id": "prog-COCRDUPC",
@@ -647,7 +690,9 @@
     "UP4",
     "UP5",
     "UP6",
-    "UPR1"
+    "UPR1",
+    "TVR2",
+    "SS5"
    ],
    "depends_on": [
     "data-cards",
@@ -657,7 +702,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "order": 17
+   "order": 19
   },
   {
    "id": "prog-COBSWAIT",
@@ -703,7 +748,7 @@
    ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 18
+   "order": 20
   },
   {
    "id": "prog-COADM01C",
@@ -750,14 +795,16 @@
     "M57",
     "PC10",
     "I5",
-    "CN5"
+    "CN5",
+    "TL9",
+    "SS5"
    ],
    "depends_on": [
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 19
+   "order": 21
   },
   {
    "id": "prog-COMEN01C",
@@ -807,14 +854,16 @@
     "CM1",
     "CM2",
     "CM3",
-    "CN5"
+    "CN5",
+    "ULR1",
+    "TL9"
    ],
    "depends_on": [
     "shared-online-pieces"
    ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 20
+   "order": 22
   },
   {
    "id": "prog-CODATE01",
@@ -864,7 +913,10 @@
     "CD7",
     "CDR1",
     "SMT1",
-    "SMT6"
+    "SMT6",
+    "HR1",
+    "SS1",
+    "ACR1"
    ],
    "depends_on": [
     "shared-online-pieces"
@@ -872,7 +924,7 @@
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
    "pathfinder": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)",
-   "order": 21
+   "order": 23
   },
   {
    "id": "data-transaction-types",
@@ -896,7 +948,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 22
+   "order": 24
   },
   {
    "id": "prog-COBTUPDT",
@@ -936,7 +988,15 @@
     "SQ6",
     "SQ9",
     "TT2",
-    "TT7"
+    "TT7",
+    "TU1",
+    "TU2",
+    "TU3",
+    "TU4",
+    "TU5",
+    "TU6",
+    "TUR1",
+    "TUR2"
    ],
    "depends_on": [
     "data-transaction-types",
@@ -945,7 +1005,7 @@
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 23
+   "order": 25
   },
   {
    "id": "prog-COTRTUPC",
@@ -997,18 +1057,21 @@
     "SQ2",
     "SQ9",
     "TT2",
-    "TT6"
+    "TT6",
+    "TPR1",
+    "TPR2"
    ],
    "depends_on": [
     "data-transaction-types",
     "shared-commarea-numeric",
+    "shared-functions-mq-reasons",
     "shared-online-abend-keys",
     "shared-online-pieces",
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "order": 24
+   "order": 26
   },
   {
    "id": "prog-COTRTLIC",
@@ -1075,7 +1138,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "order": 25
+   "order": 27
   },
   {
    "id": "data-users",
@@ -1096,7 +1159,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 26
+   "order": 28
   },
   {
    "id": "prog-COSGN00C",
@@ -1154,7 +1217,8 @@
     "GR1",
     "CSR1",
     "G4",
-    "DU1"
+    "DU1",
+    "ULR1"
    ],
    "depends_on": [
     "data-users",
@@ -1162,7 +1226,7 @@
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 27
+   "order": 29
   },
   {
    "id": "prog-COUSR01C",
@@ -1215,7 +1279,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 28
+   "order": 30
   },
   {
    "id": "prog-COUSR03C",
@@ -1257,7 +1321,9 @@
     "M74",
     "DU1",
     "DU2",
-    "UUR2"
+    "UUR2",
+    "UL5",
+    "TL9"
    ],
    "depends_on": [
     "data-users",
@@ -1266,7 +1332,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 29
+   "order": 31
   },
   {
    "id": "prog-COUSR02C",
@@ -1324,7 +1390,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 30
+   "order": 32
   },
   {
    "id": "prog-COUSR00C",
@@ -1376,7 +1442,18 @@
     "UR2",
     "KR1",
     "KG1",
-    "CD5"
+    "CD5",
+    "HR1",
+    "UL1",
+    "UL2",
+    "UL3",
+    "UL4",
+    "UL5",
+    "UL6",
+    "UL7",
+    "ULR1",
+    "TLR1",
+    "TL1"
    ],
    "depends_on": [
     "data-users",
@@ -1386,7 +1463,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 31
+   "order": 33
   },
   {
    "id": "data-accounts",
@@ -1517,7 +1594,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 32
+   "order": 34
   },
   {
    "id": "prog-CBCUS01C",
@@ -1557,7 +1634,10 @@
     "CU3",
     "CU4",
     "CUR1",
-    "SBR1"
+    "SBR1",
+    "AIR1",
+    "SBR2",
+    "CB1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1565,7 +1645,7 @@
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 33
+   "order": 35
   },
   {
    "id": "prog-CBSTM03B",
@@ -1608,7 +1688,20 @@
     "PC4",
     "A7",
     "M74",
-    "SBR1"
+    "SBR1",
+    "AIR1",
+    "TLR1",
+    "SB1",
+    "SB2",
+    "SB3",
+    "SB4",
+    "SB5",
+    "SBR2",
+    "SBR3",
+    "TUR2",
+    "STM2",
+    "STM3",
+    "STMR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1617,7 +1710,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 34
+   "order": 36
   },
   {
    "id": "prog-CBACT01C",
@@ -1667,7 +1760,9 @@
     "RA5",
     "RA6",
     "RA7",
-    "RAR1"
+    "RAR1",
+    "AIR1",
+    "CB1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1675,7 +1770,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 35
+   "order": 37
   },
   {
    "id": "prog-COACCT01",
@@ -1715,17 +1810,19 @@
     "CD1",
     "CD5",
     "CDR1",
-    "SMT1"
+    "SMT1",
+    "ACR1"
    ],
    "depends_on": [
     "data-accounts",
+    "shared-functions-mq-reasons",
     "shared-mq-time-display",
     "shared-online-pieces",
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
-   "order": 36
+   "order": 38
   },
   {
    "id": "prog-CBSTM03A",
@@ -1778,7 +1875,20 @@
     "PC10",
     "BF2",
     "AR2",
-    "RAR1"
+    "RAR1",
+    "SB1",
+    "SB3",
+    "SBR2",
+    "SBR3",
+    "STM1",
+    "STM2",
+    "STM3",
+    "STM4",
+    "STM5",
+    "STM6",
+    "STM7",
+    "STM8",
+    "STMR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -1788,7 +1898,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 37
+   "order": 39
   },
   {
    "id": "prog-COACTVWC",
@@ -1860,7 +1970,7 @@
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "order": 38
+   "order": 40
   },
   {
    "id": "prog-COACTUPC",
@@ -1923,19 +2033,58 @@
     "T11",
     "SA4",
     "SA6",
-    "UPR1"
+    "UPR1",
+    "TPR1",
+    "TPR2"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "shared-commarea-numeric",
+    "shared-functions-mq-reasons",
     "shared-online-abend-keys",
     "shared-online-pieces",
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "order": 39
+   "order": 41
+  },
+  {
+   "id": "authorizations-dli-responses",
+   "kind": "added",
+   "title": "authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer",
+   "context": "authorizations",
+   "module": "authorizations",
+   "stage": 3,
+   "needed_by": null,
+   "also": [],
+   "covers": [],
+   "body": "The agent of #50 (`prog-PAUDBUNL`) stopped before writing code, and the review confirmed the stop (decision PDR1 in `decision-log.md`): the DL/I calls of the authorizations data are not announced to the test hook, so a translated program cannot be judged on the answers its scenarios force. Provide the announcement once, in the data package of `authorizations`, and nothing else.\n\n**What is known.** `org.carddemo.sharedcore.program.Responses` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/program/Responses.java`) is where a translated program announces every command whose answer it tests (decision PC1): `at(command, resource)` returns the answer a test forces, a `Forced(response, detail)`; outside tests it is `Responses.NONE`. A batch step carries it as `JobStep.responses()`, an online task as `Task.responses()`. SQL, CICS, MQ and batch files announce through the shared core; DL/I announces nowhere: nothing in `destination/authorizations/src/main/java/org/carddemo/authorizations/data/` names `Responses`. The DL/I calls are made there: `DliPcb` (GU, GN, GNP, REPL, DLET, ISRT on the segments PAUTSUM0 and PAUTDTL1), `BatchPsb.checkpoint()` (CHKP), `PsbScheduler.schedule(String)` and `terminate()` (EXEC DLI SCHD and TERM), all built through `Dbpautp0.batch(DataSource, Psb, UnitOfWork)` and `Dbpautp0.online(DataSource, UnitOfWork)`.\n\n**What the scenarios force** (`given.responses` of `tests/scenarios/<PROGRAM>/scenarios.json`, as `command` and `resource`, counted by the step that opened wave 8): COPAUS0C SCHD PSBPAUTB 28, GU PAUTSUM0 26, GNP PAUTDTL1 48, TERM PSBPAUTB 2; COPAUS1C SCHD 25, GU PAUTSUM0 23, GNP PAUTDTL1 26, TERM 2, REPL PAUTDTL1 4; COPAUA0C SCHD 27, GU PAUTSUM0 15, ISRT PAUTSUM0 7, ISRT PAUTDTL1 11, REPL PAUTSUM0 6; PAUDBUNL GN PAUTSUM0 20, GNP PAUTDTL1 14; DBUNLDGS GN PAUTSUM0 11, GNP PAUTDTL1 6 (and ISRT on its two GSAM PCBs, out of this unit); PAUDBLOD GU PAUTSUM0 11, ISRT PAUTSUM0 4, ISRT PAUTDTL1 7; CBPAUP0C GN PAUTSUM0 4, GNP PAUTDTL1 2, DLET PAUTDTL1 1, DLET PAUTSUM0 1, CHKP RMAD0000 2. Read each program's `detail` keys before fixing the rule (PCB fields such as `PAUT-KEYFB`, an I/O area in hex).\n\n**The rule to start from** is the one the translation of DBUNLDGS wrote locally (decisions DB3 and DB4; `destination/authorizations/src/main/java/org/carddemo/authorizations/batch/DBUNLDGS.java`, method `dli`, about line 241): a call is announced as (function, segment or PSB name as the source names it) before it takes effect; a forced status other than spaces is not performed, the status is the forced one and PCB fields named in `detail` fill the feedback the program reads; a forced status of spaces is performed and the database's answer kept, an I/O area given in `detail` not applied. If a runnable scenario of the seven programs contradicts this rule, stop and say which: do not bend the rule to one program.\n\n**What to provide**: the hook in the data package (`DliPcb`, `BatchPsb`, `PsbScheduler`, through `Dbpautp0.batch` and `Dbpautp0.online` taking the step's or task's `Responses`; keep their present signatures, which `Dbpautp0IT` calls, as answering nothing), documented in one paragraph with PC1 and the rule; its tests in class `org.carddemo.authorizations.data.DliResponsesIT` against the real database, each shown failing once: a forced failure not performed (the database unchanged, the position kept), a forced normal answer performed, a field of `detail` read back from the PCB, `Responses.NONE` changing nothing. Then DBUNLDGS uses it and its local `dli` method is gone; the GSAM ISRT of DBUNLDGS stays where it is (the GSAM PCBs of DLIGSAMP belong to unit `batch-jobs-ims-db2`, `destination/authorizations/src/main/java/org/carddemo/authorizations/data/Dbpautp0.java:26`).\n\n**Where you may write.** Only `destination/authorizations/`: its `data` package, its tests, and `batch/DBUNLDGS.java` to replace the local copy. Do not change an existing test of the context (add yours beside them): DBUNLDGS is translated and green on `main` and must stay green with no change to its tests. Six units wait for this one (PAUDBUNL #50, PAUDBLOD, CBPAUP0C, COPAUA0C, COPAUS0C, COPAUS1C): its names and behaviour are a contract for them. The acceptance command fails before the work: it requires `DliResponsesIT` to have run green and the local `dli` method of DBUNLDGS to be gone.",
+   "acceptance": "tools/ci.sh DBUNLDGS && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.authorizations\\.data\\.DliResponsesIT' .ci-test.log && ! grep -q 'Optional<byte\\[\\]> dli(' destination/authorizations/src/main/java/org/carddemo/authorizations/batch/DBUNLDGS.java",
+   "depends_on": [],
+   "reason": "the agent of #50 stopped before writing code: no DL/I call of the authorizations data is announced to Responses (PC1), and seven programs force 341 DL/I answers in their scenarios (decision-log.md, rows PDR1, NW8-1)",
+   "place": 1,
+   "order": 42
+  },
+  {
+   "id": "authorizations-dli-command-statuses",
+   "kind": "added",
+   "title": "authorizations data: a DL/I status the EXEC DLI command interface does not return ends the program as IMS does",
+   "context": "authorizations",
+   "module": "authorizations",
+   "stage": 3,
+   "needed_by": null,
+   "also": [],
+   "covers": [],
+   "body": "The council held on the IMS behaviour of CBPAUP0C (decision AUR3 in `decision-log.md`; prompt, full answer and log in `tests/scenarios/CBPAUP0C/council-aur2/`) found that a program using EXEC DLI commands does not receive every DL/I status: IBM's topic *Specifying the DL/I interface block (DIB)* (IMS Application Programming; https://www.ibm.com/docs/en/ims/15.5.0?topic=elements-specifying-dli-interface-block-dib) lists the statuses returned in DIBSTAT, and for any other status the program is ended by IMS: \"Batch BMP programs abend with abend 1041\", the changes since the last commit point backed out. A program that calls `CBLTDLI` receives every status in its PCB. AUR3 owed this rule to the data package of `authorizations`, written once, with or after `authorizations-dli-responses` (NW9-2). Provide it, and nothing else.\n\n**Who is concerned.** EXEC DLI callers: CBPAUP0C (batch BMP; `legacy/app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl`), COPAUA0C, COPAUS0C, COPAUS1C (CICS online). `CBLTDLI` callers, which keep receiving every status: DBUNLDGS (translated), PAUDBLOD, PAUDBUNL. Count each program's EXEC DLI commands from its source before writing (AUR3 counted 5, 8, 6 and 7).\n\n**What to provide**, in `destination/authorizations/src/main/java/org/carddemo/authorizations/data/`, over the hook of `authorizations-dli-responses` (read its merged code and its issue first; do not change its rule for forced answers): a way for an EXEC DLI caller to obtain the data access (a PCB, the PSB scheduling) in command mode, where (1) a status in IBM's returnable list reaches the program as today; (2) any other status, whether the database answered it or a test forced it, ends the program: in batch with `org.carddemo.sharedcore.program.Abend` and code U1041, after backing out what the unit of work did since the last checkpoint (`BatchPsb.checkpoint()`); online with the abend IBM documents for a CICS program in the same topic, after a rollback of the task's unit of work. Take the returnable list and the online abend from IBM's topic and cite it in the documentation, with the sentence quoted; `DliStatus` (`data/DliStatus.java`) names the statuses the module knows. If the topic cannot be read, or says something else than the council quoted, stop and say so rather than choose. The `CBLTDLI` access stays as it is, and so do the present signatures of `Dbpautp0.batch` and `Dbpautp0.online`, which `Dbpautp0IT` and DBUNLDGS call.\n\n**Tests.** Class `org.carddemo.authorizations.data.DliCommandStatusesIT`, against the real database, each test shown failing once: in command mode a returnable status (GE on a GU of a key not there) reaches the caller; a DLET with no preceding get (DJ) ends a batch caller with U1041 and the child segment deleted before it since the last checkpoint is back; the same forced through `Responses` ends it the same way; the same DLET through the `CBLTDLI` access returns DJ. Expected outcomes come from IBM's sentences cited, never from what the new code answers.\n\n**Where you may write.** Only `destination/authorizations/`: its `data` package and its tests. Do not change an existing test of the context; DBUNLDGS must stay green with no change to its tests. Four units wait for this one (prog-CBPAUP0C, prog-COPAUA0C, prog-COPAUS0C, prog-COPAUS1C): its names and behaviour are a contract for them. Not verified by execution on either side: there is no IMS here; say so in the documentation. The acceptance command fails before the work: it requires `DliCommandStatusesIT` to have run green.",
+   "acceptance": "tools/ci.sh DBUNLDGS && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.authorizations\\.data\\.DliCommandStatusesIT' .ci-test.log",
+   "depends_on": [
+    "authorizations-dli-responses"
+   ],
+   "reason": "the council on IMS in CBPAUP0C found that a program using EXEC DLI commands never receives a status like DJ: IMS ends it (U1041 in batch); four programs of the module use EXEC DLI and would each write that rule (decision-log.md, rows AUR3, NW9-2)",
+   "place": 2,
+   "order": 43
   },
   {
    "id": "data-transactions",
@@ -1981,7 +2130,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 40
+   "order": 44
   },
   {
    "id": "prog-CSUTLDTC",
@@ -2013,14 +2162,15 @@
     "DC1",
     "DC2",
     "DC4",
-    "DC5"
+    "DC5",
+    "ADRR1"
    ],
    "depends_on": [
     "data-transactions"
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 41
+   "order": 45
   },
   {
    "id": "prog-COTRN01C",
@@ -2060,7 +2210,13 @@
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
-    "GR1"
+    "GR1",
+    "TV1",
+    "TV2",
+    "TV3",
+    "TVR1",
+    "TL6",
+    "TL9"
    ],
    "depends_on": [
     "data-transactions",
@@ -2069,7 +2225,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 42
+   "order": 46
   },
   {
    "id": "prog-CBTRN01C",
@@ -2123,7 +2279,20 @@
     "R13",
     "R15",
     "I8",
-    "A7"
+    "A7",
+    "AI3",
+    "AIR1",
+    "CB1",
+    "CB2",
+    "CB3",
+    "CB4",
+    "CB5",
+    "CBR1",
+    "CBR2",
+    "SBH2",
+    "SBH3",
+    "SBH4",
+    "SBHR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -2134,7 +2303,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 43
+   "order": 47
   },
   {
    "id": "prog-COBIL00C",
@@ -2205,7 +2374,7 @@
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 44
+   "order": 48
   },
   {
    "id": "prog-CBTRN03C",
@@ -2264,17 +2433,22 @@
     "R15",
     "P6",
     "I8",
-    "RAR1"
+    "RAR1",
+    "AIR1",
+    "CB1",
+    "CBR2",
+    "TPR2"
    ],
    "depends_on": [
     "data-cards",
     "data-transactions",
     "shared-batch-api-input",
-    "shared-batch-files"
+    "shared-batch-files",
+    "shared-batch-helpers"
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 45
+   "order": 49
   },
   {
    "id": "prog-CORPT00C",
@@ -2323,11 +2497,14 @@
     "SA2",
     "DC3",
     "CD5",
-    "UUR2"
+    "UUR2",
+    "TPR1",
+    "TPR2"
    ],
    "depends_on": [
     "data-transactions",
     "prog-CSUTLDTC",
+    "shared-functions-mq-reasons",
     "shared-mq-time-display",
     "shared-online-abend-keys",
     "shared-online-pieces",
@@ -2335,7 +2512,7 @@
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 46
+   "order": 50
   },
   {
    "id": "prog-CBACT04C",
@@ -2391,7 +2568,10 @@
     "R7",
     "K8",
     "A2",
-    "A7"
+    "A7",
+    "AIR1",
+    "CB1",
+    "CBR2"
    ],
    "depends_on": [
     "data-accounts",
@@ -2399,11 +2579,12 @@
     "data-transactions",
     "shared-batch-api-input",
     "shared-batch-files",
+    "shared-batch-helpers",
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 47
+   "order": 51
   },
   {
    "id": "prog-COTRN00C",
@@ -2451,7 +2632,20 @@
     "TR1",
     "LR1",
     "KG1",
-    "CD5"
+    "CD5",
+    "TLR1",
+    "TL1",
+    "TL2",
+    "TL3",
+    "TL4",
+    "TL5",
+    "TL6",
+    "TL7",
+    "TL8",
+    "TL9",
+    "TL10",
+    "TLR2",
+    "TLR3"
    ],
    "depends_on": [
     "data-transactions",
@@ -2461,7 +2655,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 48
+   "order": 52
   },
   {
    "id": "prog-CBTRN02C",
@@ -2527,18 +2721,23 @@
     "A6",
     "A7",
     "TX1",
-    "RAR1"
+    "RAR1",
+    "AIR1",
+    "CB1",
+    "CBR2",
+    "SBH2"
    ],
    "depends_on": [
     "data-accounts",
     "data-cards",
     "data-transactions",
     "shared-batch-api-input",
-    "shared-batch-files"
+    "shared-batch-files",
+    "shared-batch-helpers"
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 49
+   "order": 53
   },
   {
    "id": "prog-COTRN02C",
@@ -2602,7 +2801,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 50
+   "order": 54
   },
   {
    "id": "data-export-import",
@@ -2630,7 +2829,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 51
+   "order": 55
   },
   {
    "id": "prog-CBIMPORT",
@@ -2681,7 +2880,9 @@
     "X4",
     "X5",
     "CUR1",
-    "RAR1"
+    "CBIR2",
+    "RAR1",
+    "CBIR1"
    ],
    "depends_on": [
     "data-export-import",
@@ -2689,7 +2890,7 @@
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 52
+   "order": 56
   },
   {
    "id": "prog-CBEXPORT",
@@ -2745,7 +2946,8 @@
     "M74",
     "CUR1",
     "SBR1",
-    "RAR1"
+    "RAR1",
+    "AIR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -2758,7 +2960,7 @@
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 53
+   "order": 57
   },
   {
    "id": "loader-batch-metadata",
@@ -2775,7 +2977,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 54
+   "order": 58
   },
   {
    "id": "batch-job-runner",
@@ -2814,7 +3016,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 55
+   "order": 59
   },
   {
    "id": "batch-external-edges",
@@ -2836,7 +3038,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 56
+   "order": 60
   },
   {
    "id": "loader-db2-sample-rows",
@@ -2858,7 +3060,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 57
+   "order": 61
   },
   {
    "id": "loader-ims-database",
@@ -2881,7 +3083,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 58
+   "order": 62
   },
   {
    "id": "data-authorizations",
@@ -2907,8 +3109,8 @@
    ],
    "programs": [],
    "acceptance": "tools/ci.sh",
-   "place": 1,
-   "order": 59
+   "place": 3,
+   "order": 63
   },
   {
    "id": "prog-COPAUS2C",
@@ -2950,7 +3152,9 @@
     "SMTR1",
     "AU6",
     "AU7",
-    "AUR1"
+    "AUR1",
+    "AUR3",
+    "HR1"
    ],
    "depends_on": [
     "data-authorizations",
@@ -2959,8 +3163,8 @@
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
-   "place": 2,
-   "order": 60
+   "place": 4,
+   "order": 64
   },
   {
    "id": "prog-PAUDBUNL",
@@ -3003,15 +3207,20 @@
     "PC10",
     "CW4",
     "IMS1",
-    "IMS3"
+    "IMS3",
+    "AUR3",
+    "HR1",
+    "PDR1",
+    "DLR1"
    ],
    "depends_on": [
+    "authorizations-dli-responses",
     "data-authorizations",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
-   "place": 3,
-   "order": 61
+   "place": 5,
+   "order": 65
   },
   {
    "id": "prog-DBUNLDGS",
@@ -3042,29 +3251,48 @@
    "tests": {
     "recorded_cases": [],
     "scenarios": 8,
-    "scenarios_runnable": 2,
+    "scenarios_runnable": 4,
     "cannot_set_up": [
-     "given.data[].parent (outside the format)",
-     "given.data[].segment (outside the format)",
      "given.platform: a condition of the platform that no test can create (On entry, the IMS-supplied PAUTBPCB control block has PAUT-PCB-STATUS = \"BA\"; this pre-call control-block condition cannot be set by a command response.)",
-     "given: store IMS is in the hierarchical database, which has no tables yet (D13)",
      "given: store SYSIN is not a store the destination knows for DBUNLDGS",
-     "then: store PADFILOP is not a store the destination knows for DBUNLDGS"
+     "then: store PADFILOP is not a store the destination knows for DBUNLDGS",
+     "then: store PASFILOP is not a store the destination knows for DBUNLDGS"
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
     "PC10",
     "CW4",
-    "AU10"
+    "M78",
+    "AU10",
+    "AUR3",
+    "H5",
+    "H6",
+    "HR1",
+    "PDR1",
+    "DB1",
+    "DB2",
+    "DB3",
+    "DB4",
+    "DB5",
+    "DB6",
+    "DB7",
+    "DB8",
+    "DBR1",
+    "ADRR1",
+    "DLR1",
+    "DLR4",
+    "DLR5",
+    "DLR9",
+    "ADRR2"
    ],
    "depends_on": [
     "data-authorizations",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
-   "place": 4,
-   "order": 62
+   "place": 6,
+   "order": 66
   },
   {
    "id": "prog-PAUDBLOD",
@@ -3093,13 +3321,10 @@
    "tests": {
     "recorded_cases": [],
     "scenarios": 18,
-    "scenarios_runnable": 2,
+    "scenarios_runnable": 3,
     "cannot_set_up": [
-     "given.data[].parent (outside the format)",
-     "given.data[].segment (outside the format)",
      "given.platform: a condition of the platform that no test can create (Every READ of INFILE1 returns file status \"30\", starting at occurrence 1 and repeating forever.)",
      "given.platform: a condition of the platform that no test can create (Every READ of INFILE2 returns file status \"30\", starting at occurrence 1 and repeating forever.)",
-     "given: store IMS is in the hierarchical database, which has no tables yet (D13)",
      "given: store INFILE2 has no field layout (null): its records cannot be built from fields"
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
@@ -3107,15 +3332,22 @@
    "decisions": [
     "D5",
     "PC7",
-    "PC10"
+    "PC10",
+    "AUR3",
+    "H2",
+    "HR1",
+    "PDR1",
+    "DLR1",
+    "DLR5"
    ],
    "depends_on": [
+    "authorizations-dli-responses",
     "data-authorizations",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
-   "place": 5,
-   "order": 63
+   "place": 7,
+   "order": 67
   },
   {
    "id": "prog-CBPAUP0C",
@@ -3142,11 +3374,11 @@
    "tests": {
     "recorded_cases": [],
     "scenarios": 26,
-    "scenarios_runnable": 3,
+    "scenarios_runnable": 22,
     "cannot_set_up": [
-     "given.data[].segment (outside the format)",
-     "given: store IMS is in the hierarchical database, which has no tables yet (D13)",
-     "then: store IMS is in the hierarchical database, which has no tables yet (D13)"
+     "given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats root 1 without end.)",
+     "given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats roots 1 through 1000 without end and never reaches roots 1001 through 2000.)",
+     "given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats roots 1 through 1000 without end.)"
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
@@ -3159,16 +3391,24 @@
     "AU2",
     "AU3",
     "AUR1",
-    "AUR2"
+    "AUR2",
+    "AUR3",
+    "H4",
+    "HR1",
+    "AUR4",
+    "PDR1",
+    "DLR1",
+    "DLR7"
    ],
    "depends_on": [
+    "authorizations-dli-command-statuses",
+    "authorizations-dli-responses",
     "data-authorizations",
     "shared-batch-files"
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
-   "place": 6,
-   "hold": "six scenarios of CBPAUP0C contradict IMS's documented behaviour on DLET after a not-found and on the position after a checkpoint; a pull request labelled `method` correcting them, with a council with Codex and a proof that fails against a lenient `DliPcb`, comes first (decision-log.md, rows AUR2, NW7-3)",
-   "order": 64
+   "place": 8,
+   "order": 68
   },
   {
    "id": "prog-COPAUS1C",
@@ -3205,11 +3445,9 @@
    "tests": {
     "recorded_cases": [],
     "scenarios": 34,
-    "scenarios_runnable": 25,
+    "scenarios_runnable": 33,
     "cannot_set_up": [
-     "given.data[].segment (outside the format)",
-     "given: store IMS is in the hierarchical database, which has no tables yet (D13)",
-     "then: store IMS is in the hierarchical database, which has no tables yet (D13)"
+     "then: UPDATE of segment PAUTDTL1 ACCNTID X'00000000001C' PAUT9CTS X'07766C000123456C', which the given data does not hold: the format does not say how the forced responses that stand for it would put it in the database"
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
@@ -3220,9 +3458,18 @@
     "CD5",
     "AU1",
     "AU4",
-    "AUR1"
+    "AUR1",
+    "AUR3",
+    "H8",
+    "HR1",
+    "PDR1",
+    "ADRR1",
+    "DLR1",
+    "DLR6"
    ],
    "depends_on": [
+    "authorizations-dli-command-statuses",
+    "authorizations-dli-responses",
     "data-authorizations",
     "prog-COPAUS2C",
     "shared-commarea-numeric",
@@ -3232,8 +3479,8 @@
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
-   "place": 7,
-   "order": 65
+   "place": 9,
+   "order": 69
   },
   {
    "id": "prog-COPAUA0C",
@@ -3269,13 +3516,10 @@
    "tests": {
     "recorded_cases": [],
     "scenarios": 30,
-    "scenarios_runnable": 12,
+    "scenarios_runnable": 19,
     "cannot_set_up": [
-     "given.data[].parent (outside the format)",
-     "given.data[].segment (outside the format)",
      "given.platform: a condition of the platform that no test can create (Normal CICS RETURN commits successful IMS changes.)",
      "given.state: only a called program (when: link) keeps working storage between calls",
-     "given: store IMS is in the hierarchical database, which has no tables yet (D13)",
      "given: store REQUEST.Q is not a store the destination knows for COPAUA0C"
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
@@ -3298,9 +3542,19 @@
     "SMT6",
     "SMTR1",
     "AU5",
-    "AUR1"
+    "AUR1",
+    "AUR3",
+    "HR1",
+    "PDR1",
+    "SS1",
+    "SS4",
+    "SSR1",
+    "DLR1",
+    "ACR1"
    ],
    "depends_on": [
+    "authorizations-dli-command-statuses",
+    "authorizations-dli-responses",
     "data-accounts",
     "data-authorizations",
     "data-cards",
@@ -3310,8 +3564,8 @@
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
-   "place": 8,
-   "order": 66
+   "place": 10,
+   "order": 70
   },
   {
    "id": "prog-COPAUS0C",
@@ -3353,22 +3607,31 @@
    "tests": {
     "recorded_cases": [],
     "scenarios": 41,
-    "scenarios_runnable": 29,
+    "scenarios_runnable": 34,
     "cannot_set_up": [
-     "given.data[].parent (outside the format)",
-     "given.data[].segment (outside the format)",
      "given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {\"ACCOUNT-RECORD\":{\"ACCT-CREDIT-LIMIT\":\"25.00\",\"ACCT-CASH-CREDIT-LIMIT\":\"-5.25\"}}. Empty objects preserve the original fixture with no explicit field values.)",
      "given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {\"ACCOUNT-RECORD\":{},\"CUSTOMER-RECORD\":{\"CUST-ID\":\"000000002\"}}. Empty objects preserve the original fixture with no explicit field values.)",
      "given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {\"ACCOUNT-RECORD\":{}}. Empty objects preserve the original fixture with no explicit field values.)",
-     "given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {\"CARD-XREF-RECORD\":{\"XREF-ACCT-ID\":\"00000000001\",\"XREF-CUST-ID\":\"000000001\",\"XREF-CARD-NUM\":\"4111111111111111\"}}. Empty objects preserve the original fixture with no explicit field values.)"
+     "given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {\"CARD-XREF-RECORD\":{\"XREF-ACCT-ID\":\"00000000001\",\"XREF-CUST-ID\":\"000000001\",\"XREF-CARD-NUM\":\"4111111111111111\"}}. Empty objects preserve the original fixture with no explicit field values.)",
+     "given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {\"CUSTOMER-RECORD\":{\"CUST-ID\":\"000000002\"}}. Empty objects preserve the original fixture with no explicit field values.)"
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
    "decisions": [
     "PC10",
-    "K8"
+    "K8",
+    "AUR3",
+    "HR1",
+    "PDR1",
+    "ADRR1",
+    "DLR1",
+    "DLR2",
+    "DLR6",
+    "DLR8"
    ],
    "depends_on": [
+    "authorizations-dli-command-statuses",
+    "authorizations-dli-responses",
     "data-accounts",
     "data-authorizations",
     "data-cards",
@@ -3378,8 +3641,8 @@
     "shared-string-statement"
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
-   "place": 9,
-   "order": 67
+   "place": 11,
+   "order": 71
   },
   {
    "id": "online-gateway",
@@ -3406,7 +3669,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 68
+   "order": 72
   },
   {
    "id": "batch-dataset-jobs",
@@ -3442,7 +3705,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 69
+   "order": 73
   },
   {
    "id": "batch-internal-reader",
@@ -3466,7 +3729,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 70
+   "order": 74
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -3498,7 +3761,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 71
+   "order": 75
   },
   {
    "id": "batch-schedule",
@@ -3528,7 +3791,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 72
+   "order": 76
   },
   {
    "id": "online-queue-edges",
@@ -3552,7 +3815,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 2,
-   "order": 73
+   "order": 77
   },
   {
    "id": "ui-terminal",
@@ -3571,7 +3834,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 74
+   "order": 78
   },
   {
    "id": "end-to-end",
@@ -3652,7 +3915,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 75
+   "order": 79
   }
  ],
  "decisions_applied": {
@@ -4162,6 +4425,60 @@
     "acceptance": "tools/ci.sh COADM01C CODATE01 COMEN01C COUSR01C COUSR02C COUSR03C COCRDUPC && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.StringStatementTest' .ci-test.log && ! grep -q 'String delimitedBy(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java && ! grep -q 'static String string(' destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Codate01.java",
     "reason": "the review of #19 found STRING written inline for the third time; seven translated programs hold a copy and sixteen programs still to translate use it (decision-log.md, rows UUR2, NW7-2)",
     "body": "The review of #19 found the COBOL `STRING` statement written inline for the third time and left to the step that opens the next wave whether it becomes a shared unit (decision UUR2 in `decision-log.md`); that step made it one (NW7-2). 23 legacy programs use STRING, about 120 statements; 7 are translated and each has its own copy: `Comen01c.delimitedBy` (`destination/no-shared-data/src/main/java/org/carddemo/noshareddata/programs/Comen01c.java:255`), `Codate01.string` (`.../noshareddata/programs/Codate01.java:461`), inline code in `Coadm01c` (`.../noshareddata/programs/Coadm01c.java:184, 282, 295`), `Cousr01c` (`destination/users/src/main/java/org/carddemo/users/programs/Cousr01c.java:260`), `Cousr02c` (`:377`), `Cousr03c` (`:349`) and `COCRDUPC` (`destination/cards/src/main/java/org/carddemo/cards/online/COCRDUPC.java:1041`). Sixteen programs still to translate use it: COACTUPC, CBSTM03A, COPAUS0C, COTRTUPC, COBTUPDT, COPAUS1C, COTRTLIC, COACTVWC, COACCT01, CORPT00C, CBACT04C, CBEXPORT, COPAUS2C, COPAUA0C, COBIL00C, COTRN02C. Provide STRING once, in the shared core, make the seven use it and delete their copies, and nothing else.\n\n**What the legacy uses** (scan of every STRING of `legacy/app/**/cbl` made by the step that opened wave 7; list the statements again with `grep -n -i -A8 'STRING ' ` on the sources): sending items that are literals or identifiers (alphanumeric, numeric DISPLAY, reference-modified), each phrase `DELIMITED BY SIZE` (the large majority), `SPACE` or `SPACES`, or a literal (`'*'`, `','` and others), one phrase often shared by several sending items; the receiving field written from its first position, what is not written keeping what it held; one `WITH POINTER` (`legacy/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:722-731`); no `ON OVERFLOW`. Cover exactly that, including: a sending item that starts with the delimiter or does not hold it; a text longer than the receiving field (the statement stops: say what is written); with POINTER, its starting value, its value after the statement, and the overflow condition when the text does not fit. A numeric DISPLAY sending item is taken as its characters; the receiving field is alphanumeric.\n\n**Expected values come from executing COBOL**, not from the Java: as for `Functions` (`destination/shared-core/src/test/resources/functions/`: `FUNCS.cbl`, `inputs.txt`, `output.txt`), write a small COBOL program under `destination/shared-core/src/test/resources/string/` that applies STRING to the inputs of your tests, compile and run it in the reference image with the options of `destination/tools/cobol-reference/vectors.sh` (`docker compose --profile tools run --rm cobol-reference ...`), keep its output beside it, and have the tests read it; put the command in the pull request. `destination/tools/` is protected: do not change it.\n\n**What to provide**: one public type in `org.carddemo.sharedcore.codec`, beside `Functions` (suggested name `StringStatement`), its names close to the COBOL vocabulary, documented in one paragraph with the source lines it mirrors; its tests in class `org.carddemo.sharedcore.codec.StringStatementTest`, each shown failing once. Then the seven translated programs use it, and their copies are gone.\n\n**Where you may write.** In the shared core anything this needs. In `no-shared-data`, `users` and `cards`, only the files of the seven programs named above: other agents may be translating programs of those contexts at the same time, and their units do not touch those files. Do not change any test of a context: the seven programs are translated and green on `main` and must stay green with no change to any test. Sixteen units wait for this one: its names and behaviour are a contract for them. The acceptance command fails before the work: it requires `StringStatementTest` to have run green and the two private helpers of `Comen01c` and `Codate01` to be gone."
+   },
+   {
+    "id": "authorizations-dli-responses",
+    "title": "authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer",
+    "context": "authorizations",
+    "module": "authorizations",
+    "also": [],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh DBUNLDGS && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.authorizations\\.data\\.DliResponsesIT' .ci-test.log && ! grep -q 'Optional<byte\\[\\]> dli(' destination/authorizations/src/main/java/org/carddemo/authorizations/batch/DBUNLDGS.java",
+    "reason": "the agent of #50 stopped before writing code: no DL/I call of the authorizations data is announced to Responses (PC1), and seven programs force 341 DL/I answers in their scenarios (decision-log.md, rows PDR1, NW8-1)",
+    "body": "The agent of #50 (`prog-PAUDBUNL`) stopped before writing code, and the review confirmed the stop (decision PDR1 in `decision-log.md`): the DL/I calls of the authorizations data are not announced to the test hook, so a translated program cannot be judged on the answers its scenarios force. Provide the announcement once, in the data package of `authorizations`, and nothing else.\n\n**What is known.** `org.carddemo.sharedcore.program.Responses` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/program/Responses.java`) is where a translated program announces every command whose answer it tests (decision PC1): `at(command, resource)` returns the answer a test forces, a `Forced(response, detail)`; outside tests it is `Responses.NONE`. A batch step carries it as `JobStep.responses()`, an online task as `Task.responses()`. SQL, CICS, MQ and batch files announce through the shared core; DL/I announces nowhere: nothing in `destination/authorizations/src/main/java/org/carddemo/authorizations/data/` names `Responses`. The DL/I calls are made there: `DliPcb` (GU, GN, GNP, REPL, DLET, ISRT on the segments PAUTSUM0 and PAUTDTL1), `BatchPsb.checkpoint()` (CHKP), `PsbScheduler.schedule(String)` and `terminate()` (EXEC DLI SCHD and TERM), all built through `Dbpautp0.batch(DataSource, Psb, UnitOfWork)` and `Dbpautp0.online(DataSource, UnitOfWork)`.\n\n**What the scenarios force** (`given.responses` of `tests/scenarios/<PROGRAM>/scenarios.json`, as `command` and `resource`, counted by the step that opened wave 8): COPAUS0C SCHD PSBPAUTB 28, GU PAUTSUM0 26, GNP PAUTDTL1 48, TERM PSBPAUTB 2; COPAUS1C SCHD 25, GU PAUTSUM0 23, GNP PAUTDTL1 26, TERM 2, REPL PAUTDTL1 4; COPAUA0C SCHD 27, GU PAUTSUM0 15, ISRT PAUTSUM0 7, ISRT PAUTDTL1 11, REPL PAUTSUM0 6; PAUDBUNL GN PAUTSUM0 20, GNP PAUTDTL1 14; DBUNLDGS GN PAUTSUM0 11, GNP PAUTDTL1 6 (and ISRT on its two GSAM PCBs, out of this unit); PAUDBLOD GU PAUTSUM0 11, ISRT PAUTSUM0 4, ISRT PAUTDTL1 7; CBPAUP0C GN PAUTSUM0 4, GNP PAUTDTL1 2, DLET PAUTDTL1 1, DLET PAUTSUM0 1, CHKP RMAD0000 2. Read each program's `detail` keys before fixing the rule (PCB fields such as `PAUT-KEYFB`, an I/O area in hex).\n\n**The rule to start from** is the one the translation of DBUNLDGS wrote locally (decisions DB3 and DB4; `destination/authorizations/src/main/java/org/carddemo/authorizations/batch/DBUNLDGS.java`, method `dli`, about line 241): a call is announced as (function, segment or PSB name as the source names it) before it takes effect; a forced status other than spaces is not performed, the status is the forced one and PCB fields named in `detail` fill the feedback the program reads; a forced status of spaces is performed and the database's answer kept, an I/O area given in `detail` not applied. If a runnable scenario of the seven programs contradicts this rule, stop and say which: do not bend the rule to one program.\n\n**What to provide**: the hook in the data package (`DliPcb`, `BatchPsb`, `PsbScheduler`, through `Dbpautp0.batch` and `Dbpautp0.online` taking the step's or task's `Responses`; keep their present signatures, which `Dbpautp0IT` calls, as answering nothing), documented in one paragraph with PC1 and the rule; its tests in class `org.carddemo.authorizations.data.DliResponsesIT` against the real database, each shown failing once: a forced failure not performed (the database unchanged, the position kept), a forced normal answer performed, a field of `detail` read back from the PCB, `Responses.NONE` changing nothing. Then DBUNLDGS uses it and its local `dli` method is gone; the GSAM ISRT of DBUNLDGS stays where it is (the GSAM PCBs of DLIGSAMP belong to unit `batch-jobs-ims-db2`, `destination/authorizations/src/main/java/org/carddemo/authorizations/data/Dbpautp0.java:26`).\n\n**Where you may write.** Only `destination/authorizations/`: its `data` package, its tests, and `batch/DBUNLDGS.java` to replace the local copy. Do not change an existing test of the context (add yours beside them): DBUNLDGS is translated and green on `main` and must stay green with no change to its tests. Six units wait for this one (PAUDBUNL #50, PAUDBLOD, CBPAUP0C, COPAUA0C, COPAUS0C, COPAUS1C): its names and behaviour are a contract for them. The acceptance command fails before the work: it requires `DliResponsesIT` to have run green and the local `dli` method of DBUNLDGS to be gone."
+   },
+   {
+    "id": "shared-batch-helpers",
+    "title": "shared core: the small helpers the reviews owed (a field of a record layout by name, INVALID KEY, DISPLAY of an unsigned PIC 9(n), SPACES OR LOW-VALUES)",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "transactions"
+    ],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh CBTRN01C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.batch\\.SharedHelpersTest' .ci-test.log && ! grep -qE 'private static (String nines|boolean invalidKey|String field|RecordLayout\\.Element element)\\(' destination/transactions/src/main/java/org/carddemo/transactions/batch/CBTRN01C.java",
+    "reason": "the reviews of #32 and #31 accepted private helpers that carry nothing of their program and owed them to the shared core; three batch programs still to translate would copy them again (decision-log.md, rows CBR2, TVR2, NW9-1)",
+    "body": "The reviews of #32 (`prog-CBTRN01C`) and #31 accepted private helpers that carry nothing of their program and owed them to the shared core (decisions CBR2 and TVR2 in `decision-log.md`); the step that opened wave 9 made them a unit (NW9-1), so that CBTRN02C, CBTRN03C and CBACT04C, which read files by key and display numeric fields, do not copy them again. Provide them once, in the shared core, make CBTRN01C use them, and nothing else.\n\n**What to provide**, each a public method documented in one paragraph with the source lines it mirrors:\n1. in `org.carddemo.sharedcore.batch.RecordLayout` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/RecordLayout.java`): a field of the layout by its copybook name (an unknown name is a programming error naming the layout and the field), and the characters of that field in a record held as a string. Today `CBTRN01C.element` and `CBTRN01C.field` (`destination/transactions/src/main/java/org/carddemo/transactions/batch/CBTRN01C.java:394-401`). `RecordLayout.values(byte[])` already gives typed values by name and stays as it is;\n2. in `org.carddemo.sharedcore.batch.FileStatus`: the INVALID KEY condition of a statement with a key, a status of class 2, and NOT INVALID KEY, a successful status (`FileStatus.successful`); any other status runs neither phrase. Today `CBTRN01C.invalidKey` (`CBTRN01C.java:385-387`); the phrases as the legacy uses them: `legacy/app/cbl/CBTRN01C.cbl:229-250`, `legacy/app/cbl/CBTRN02C.cbl:383-402, 475, 555`;\n3. the DISPLAY of an unsigned PIC 9(n) DISPLAY item: its n digits with leading zeros; a negative value or one with more than n digits is a programming error (the item cannot hold it). Today `CBTRN01C.nines` (`CBTRN01C.java:390-392`), used for `DISPLAY 'ACCOUNT ID : ' XREF-ACCT-ID`. Put it in `org.carddemo.sharedcore.codec` beside the other conversions and say in its documentation why there;\n4. in `org.carddemo.sharedcore.codec.Text`: `isSpacesOrLowValues(String)`, the condition `field = SPACES OR LOW-VALUES` over `isSpaces` and `isLowValues`. Eight translated programs hold it as a private `empty(String)` (`git grep -n \"static boolean empty(String\" -- destination`); they are of contexts other agents may be working in: leave them as they are.\n\n**Tests.** One class, `org.carddemo.sharedcore.batch.SharedHelpersTest`, covering the four, each test shown failing once: a field found and one not found, the characters of a field at the start, middle and end of a record; INVALID KEY on 23 and 22 and 21, NOT INVALID KEY on 00 and 02, neither on 10, 35, 46; DISPLAY of 0, of a value that fills n digits, of a negative value and of one too long; spaces, low-values, a mix of the two (not equal to either figurative constant: false) and an empty string. Expected values come from the COBOL semantics cited, never from what the new code answers.\n\n**Where you may write.** In the shared core anything this needs. In `transactions`, only `batch/CBTRN01C.java`, to replace its four private helpers by the shared ones: CBTRN01C is translated and green on `main` and must stay green with no change to any test. Do not change any test of a context. Three units wait for this one (prog-CBTRN02C, prog-CBTRN03C, prog-CBACT04C): its names and behaviour are a contract for them. The acceptance command fails before the work: it requires `SharedHelpersTest` to have run green and the four private helpers of CBTRN01C to be gone."
+   },
+   {
+    "id": "authorizations-dli-command-statuses",
+    "title": "authorizations data: a DL/I status the EXEC DLI command interface does not return ends the program as IMS does",
+    "context": "authorizations",
+    "module": "authorizations",
+    "also": [],
+    "after": [
+     "authorizations-dli-responses"
+    ],
+    "covers": [],
+    "acceptance": "tools/ci.sh DBUNLDGS && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.authorizations\\.data\\.DliCommandStatusesIT' .ci-test.log",
+    "reason": "the council on IMS in CBPAUP0C found that a program using EXEC DLI commands never receives a status like DJ: IMS ends it (U1041 in batch); four programs of the module use EXEC DLI and would each write that rule (decision-log.md, rows AUR3, NW9-2)",
+    "body": "The council held on the IMS behaviour of CBPAUP0C (decision AUR3 in `decision-log.md`; prompt, full answer and log in `tests/scenarios/CBPAUP0C/council-aur2/`) found that a program using EXEC DLI commands does not receive every DL/I status: IBM's topic *Specifying the DL/I interface block (DIB)* (IMS Application Programming; https://www.ibm.com/docs/en/ims/15.5.0?topic=elements-specifying-dli-interface-block-dib) lists the statuses returned in DIBSTAT, and for any other status the program is ended by IMS: \"Batch BMP programs abend with abend 1041\", the changes since the last commit point backed out. A program that calls `CBLTDLI` receives every status in its PCB. AUR3 owed this rule to the data package of `authorizations`, written once, with or after `authorizations-dli-responses` (NW9-2). Provide it, and nothing else.\n\n**Who is concerned.** EXEC DLI callers: CBPAUP0C (batch BMP; `legacy/app/app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl`), COPAUA0C, COPAUS0C, COPAUS1C (CICS online). `CBLTDLI` callers, which keep receiving every status: DBUNLDGS (translated), PAUDBLOD, PAUDBUNL. Count each program's EXEC DLI commands from its source before writing (AUR3 counted 5, 8, 6 and 7).\n\n**What to provide**, in `destination/authorizations/src/main/java/org/carddemo/authorizations/data/`, over the hook of `authorizations-dli-responses` (read its merged code and its issue first; do not change its rule for forced answers): a way for an EXEC DLI caller to obtain the data access (a PCB, the PSB scheduling) in command mode, where (1) a status in IBM's returnable list reaches the program as today; (2) any other status, whether the database answered it or a test forced it, ends the program: in batch with `org.carddemo.sharedcore.program.Abend` and code U1041, after backing out what the unit of work did since the last checkpoint (`BatchPsb.checkpoint()`); online with the abend IBM documents for a CICS program in the same topic, after a rollback of the task's unit of work. Take the returnable list and the online abend from IBM's topic and cite it in the documentation, with the sentence quoted; `DliStatus` (`data/DliStatus.java`) names the statuses the module knows. If the topic cannot be read, or says something else than the council quoted, stop and say so rather than choose. The `CBLTDLI` access stays as it is, and so do the present signatures of `Dbpautp0.batch` and `Dbpautp0.online`, which `Dbpautp0IT` and DBUNLDGS call.\n\n**Tests.** Class `org.carddemo.authorizations.data.DliCommandStatusesIT`, against the real database, each test shown failing once: in command mode a returnable status (GE on a GU of a key not there) reaches the caller; a DLET with no preceding get (DJ) ends a batch caller with U1041 and the child segment deleted before it since the last checkpoint is back; the same forced through `Responses` ends it the same way; the same DLET through the `CBLTDLI` access returns DJ. Expected outcomes come from IBM's sentences cited, never from what the new code answers.\n\n**Where you may write.** Only `destination/authorizations/`: its `data` package and its tests. Do not change an existing test of the context; DBUNLDGS must stay green with no change to its tests. Four units wait for this one (prog-CBPAUP0C, prog-COPAUA0C, prog-COPAUS0C, prog-COPAUS1C): its names and behaviour are a contract for them. Not verified by execution on either side: there is no IMS here; say so in the documentation. The acceptance command fails before the work: it requires `DliCommandStatusesIT` to have run green."
+   },
+   {
+    "id": "shared-functions-mq-reasons",
+    "title": "shared core: what the stops of #13 and #25 owed (FUNCTION TEST-NUMVAL, INTEGER-OF-DATE and DATE-OF-INTEGER; an MQ reason code forced by name)",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh CODATE01 COCRDUPC COSGN00C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.codec\\.FunctionsReferenceTest' .ci-test.log && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.mq\\.MqCallsTest' .ci-test.log && grep -qE 'public static [a-z]+ testNumval\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ integerOfDate\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -qE 'public static [a-z]+ dateOfInteger\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java && grep -q 'MQRC-NO-MSG-AVAILABLE' destination/shared-core/src/test/java/org/carddemo/sharedcore/mq/MqCallsTest.java",
+    "reason": "the agents of #13 and #25 stopped on a missing shared part: TEST-NUMVAL (COTRTUPC, COACTUPC through CSUTLDPY) and INTEGER-OF-DATE (CORPT00C, COACTUPC) are not in Functions, and MqCalls does not read an MQRC-* name as COACCT01's scenarios force it (decision-log.md, rows TPR1, TPR2, ACR1, NW10-1)",
+    "body": "The agents of #13 (`prog-COTRTUPC`) and #25 (`prog-COACCT01`) stopped because the shared core lacked something two programs need (decisions TPR1, TPR2 and ACR1 in `decision-log.md`; reviews `issues/reviews/prog-COTRTUPC.md`, `issues/reviews/prog-COACCT01.md`). The step that opened wave 10 made the two gaps one small unit (NW10-1). Provide them in the shared core, and nothing else: no program is translated or changed here.\n\n**(1) Intrinsic functions, in `org.carddemo.sharedcore.codec.Functions`** (`destination/shared-core/src/main/java/org/carddemo/sharedcore/codec/Functions.java`), beside `numval` and `numvalC`, each a public static method documented in one paragraph with the source lines it mirrors:\n- `testNumval(String)`: `FUNCTION TEST-NUMVAL`, 0 when the argument is a valid NUMVAL argument, otherwise the position of the first character in error (the length plus one when the argument ends too early). Users: `legacy/app/app-transaction-type-db2/cbl/COTRTUPC.cbl:934-949` (on `WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)`, the trimmed 2-character type code, `:671`, `:827-828`) and, through `legacy/app/cpy/CSUTLDPY.cpy:126, 170`, `legacy/app/cbl/COACTUPC.cbl` (`EDIT-MONTH`, `EDIT-DAY`, performed at `:1480, 1492, 1505, 1536`, copied at `:4232`). Shapes to cover at least: `01`, `9 `, ` 9`, `00`, `+1`, `-1`, `1-`, `1+`, `A1`, `1A`, `A!`, `. `, `1.`, `.5`, `1 2`, two spaces, LOW-VALUES.\n- `integerOfDate(int yyyymmdd)`: `FUNCTION INTEGER-OF-DATE`, the day number counted from 31 December 1600 (1 January 1601 is 1). Users: `legacy/app/cbl/CORPT00C.cbl:229-230` and, through `CSUTLDPY.cpy:346-348` (`EDIT-DATE-OF-BIRTH`, performed at `COACTUPC.cbl:1540`), COACTUPC. An argument that is not a valid date in 16010101-99991231: say what the reference runtime does, and what z/OS does (Enterprise COBOL Language Reference, INTEGER-OF-DATE), and choose z/OS where they differ, as the README of the reference vectors already does for LENGTH.\n- `dateOfInteger(int)`: `FUNCTION DATE-OF-INTEGER`, its inverse, used by CORPT00C in the same expression (`CORPT00C.cbl:229-230`). It is here although it has one user so that the day count has one definition (NW10-1).\n\n**Expected values come from executing COBOL**, not from the Java: add the three functions to the reference run `destination/shared-core/src/test/resources/functions/` (`FUNCS.cbl`, `inputs.txt`, `output.txt`, `README.md`, regenerated with the command of its README in the reference image) and have `FunctionsReferenceTest` compare every new line. For INTEGER-OF-DATE and DATE-OF-INTEGER cover 16010101, 16011231, 19000228, 19000301, 20000229, 20000301, 20231231, 20240101, 99991231 and the month ends CORPT00C reaches (the day before the first of a month, December to January included). Where GnuCOBOL and z/OS may differ (TEST-NUMVAL on trailing or embedded spaces, an invalid date), cite the Language Reference and say which the code follows; z/OS is not executed: say so.\n\n**(2) An MQ reason code forced by name, in `org.carddemo.sharedcore.mq.MqCalls`** (`destination/shared-core/src/main/java/org/carddemo/sharedcore/mq/MqCalls.java:185-208`). `answer` reads a forced reason code with `Integer.parseInt` only (`:193`), while `compCode` beside it reads `MQCC-*` names. Read the reason code either as a number or as the name of an `MQRC-*` constant held in `MqConstants` (`MQRC-NONE`, `MQRC-HOBJ-ERROR`, `MQRC-NO-MSG-AVAILABLE`, `MQRC-TRUNCATED-MSG-FAILED`), in the same way and spellings as `compCode`; an unknown name fails with a message naming the reason field and the value, not a `NumberFormatException`. The scenarios of COACCT01 force `\"MQ-REASON-CODE\": \"MQRC-NO-MSG-AVAILABLE\"` (`tests/scenarios/COACCT01/scenarios.json`), the name the source tests (`legacy/app/app-vsam-mq/cbl/COACCT01.cbl:377`); those of CODATE01 and COPAUA0C give the number 2033 and must keep working. Add to `MqCallsTest` a test that forces `MQRC-NO-MSG-AVAILABLE` on MQGET and expects 2033, one with an unknown `MQRC-` name, and one with the number.\n\n**Tests.** Each new test shown failing once without the change (say how in the pull request). Expected values from the COBOL run or from the IBM references cited, never from what the new code answers. Do not change any test or scenario of a context.\n\n**Where you may write.** Only the shared core: `Functions.java`, `MqCalls.java` (and `MqConstants.java` if a name lookup belongs there), their tests, and the reference run of `functions/`. CODATE01 (MQ), COCRDUPC and COSGN00C (users of `Functions`) are translated and green on `main` and must stay green with no change. Four units wait for this one: prog-COTRTUPC (#13) and prog-COACCT01 (#25), stopped and resuming on their branches, prog-COACTUPC and prog-CORPT00C. Names and behaviour are a contract for them. Not in scope: `TEST-NUMVAL-C` and `LOWER-CASE` (one user, COACTUPC), `MOD` (one user, CBTRN03C). The acceptance command fails before the work: it requires the three methods and the named MQ test."
    }
   ],
   "exclusions": [
@@ -4620,6 +4937,91 @@
     "unit": "prog-COTRN02C",
     "on": "shared-string-statement",
     "reason": "it uses the STRING statement; STRING is put once in the shared core by that unit, so that it does not write its own (UUR2, NW7-2)"
+   },
+   {
+    "unit": "prog-PAUDBUNL",
+    "on": "authorizations-dli-responses",
+    "reason": "it makes DL/I calls whose answers its scenarios force; their announcement to Responses is written once by that unit, so that it does not write its own (PDR1, NW8-1)"
+   },
+   {
+    "unit": "prog-PAUDBLOD",
+    "on": "authorizations-dli-responses",
+    "reason": "it makes DL/I calls whose answers its scenarios force; their announcement to Responses is written once by that unit, so that it does not write its own (PDR1, NW8-1)"
+   },
+   {
+    "unit": "prog-CBPAUP0C",
+    "on": "authorizations-dli-responses",
+    "reason": "it makes DL/I calls whose answers its scenarios force; their announcement to Responses is written once by that unit, so that it does not write its own (PDR1, NW8-1)"
+   },
+   {
+    "unit": "prog-COPAUA0C",
+    "on": "authorizations-dli-responses",
+    "reason": "it makes DL/I calls whose answers its scenarios force; their announcement to Responses is written once by that unit, so that it does not write its own (PDR1, NW8-1)"
+   },
+   {
+    "unit": "prog-COPAUS0C",
+    "on": "authorizations-dli-responses",
+    "reason": "it makes DL/I calls whose answers its scenarios force; their announcement to Responses is written once by that unit, so that it does not write its own (PDR1, NW8-1)"
+   },
+   {
+    "unit": "prog-COPAUS1C",
+    "on": "authorizations-dli-responses",
+    "reason": "it makes DL/I calls whose answers its scenarios force; their announcement to Responses is written once by that unit, so that it does not write its own (PDR1, NW8-1)"
+   },
+   {
+    "unit": "prog-CBTRN02C",
+    "on": "shared-batch-helpers",
+    "reason": "it reads files by key and displays unsigned numeric fields; the helpers CBTRN01C wrote locally are written once by that unit, so that it does not copy them (CBR2, NW9-1)"
+   },
+   {
+    "unit": "prog-CBTRN03C",
+    "on": "shared-batch-helpers",
+    "reason": "it reads files by key and displays unsigned numeric fields; the helpers CBTRN01C wrote locally are written once by that unit, so that it does not copy them (CBR2, NW9-1)"
+   },
+   {
+    "unit": "prog-CBACT04C",
+    "on": "shared-batch-helpers",
+    "reason": "it reads files by key and displays unsigned numeric fields; the helpers CBTRN01C wrote locally are written once by that unit, so that it does not copy them (CBR2, NW9-1)"
+   },
+   {
+    "unit": "prog-CBPAUP0C",
+    "on": "authorizations-dli-command-statuses",
+    "reason": "it uses EXEC DLI commands; what IMS does with a status the command interface does not return is written once by that unit, so that it does not write its own (AUR3, NW9-2)"
+   },
+   {
+    "unit": "prog-COPAUA0C",
+    "on": "authorizations-dli-command-statuses",
+    "reason": "it uses EXEC DLI commands; what IMS does with a status the command interface does not return is written once by that unit, so that it does not write its own (AUR3, NW9-2)"
+   },
+   {
+    "unit": "prog-COPAUS0C",
+    "on": "authorizations-dli-command-statuses",
+    "reason": "it uses EXEC DLI commands; what IMS does with a status the command interface does not return is written once by that unit, so that it does not write its own (AUR3, NW9-2)"
+   },
+   {
+    "unit": "prog-COPAUS1C",
+    "on": "authorizations-dli-command-statuses",
+    "reason": "it uses EXEC DLI commands; what IMS does with a status the command interface does not return is written once by that unit, so that it does not write its own (AUR3, NW9-2)"
+   },
+   {
+    "unit": "prog-COTRTUPC",
+    "on": "shared-functions-mq-reasons",
+    "reason": "it calls FUNCTION TEST-NUMVAL (COTRTUPC.cbl:934-949); the function is written once by that unit, so that it does not write its own (TPR1, NW10-1)"
+   },
+   {
+    "unit": "prog-COACTUPC",
+    "on": "shared-functions-mq-reasons",
+    "reason": "through CSUTLDPY it calls FUNCTION TEST-NUMVAL and INTEGER-OF-DATE (CSUTLDPY.cpy:126, 170, 346-348); written once by that unit, so that it does not write its own (TPR1, NW10-1)"
+   },
+   {
+    "unit": "prog-CORPT00C",
+    "on": "shared-functions-mq-reasons",
+    "reason": "it calls FUNCTION INTEGER-OF-DATE and DATE-OF-INTEGER (CORPT00C.cbl:229-230); written once by that unit, so that it does not write its own (TPR1, NW10-1)"
+   },
+   {
+    "unit": "prog-COACCT01",
+    "on": "shared-functions-mq-reasons",
+    "reason": "its scenarios force an MQ reason code by name (MQRC-NO-MSG-AVAILABLE, COACCT01.cbl:377); MqCalls reads it after that unit, so that it does not work around it locally (ACR1, NW10-1)"
    }
   ],
   "pathfinders": [
@@ -4632,13 +5034,6 @@
     "for": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)"
    }
   ],
-  "hold": [
-   {
-    "units": [
-     "prog-CBPAUP0C"
-    ],
-    "reason": "six scenarios of CBPAUP0C contradict IMS's documented behaviour on DLET after a not-found and on the position after a checkpoint; a pull request labelled `method` correcting them, with a council with Codex and a proof that fails against a lenient `DliPcb`, comes first (decision-log.md, rows AUR2, NW7-3)"
-   }
-  ]
+  "hold": []
  }
 }

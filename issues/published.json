@@ -73,5 +73,9 @@
  "shared-sql-statement": 102,
  "shared-mq-time-display": 108,
  "shared-batch-api-input": 119,
- "shared-string-statement": 120
+ "shared-string-statement": 120,
+ "authorizations-dli-responses": 128,
+ "shared-batch-helpers": 135,
+ "authorizations-dli-command-statuses": 136,
+ "shared-functions-mq-reasons": 141
 }

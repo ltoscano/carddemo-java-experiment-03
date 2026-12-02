@@ -22,16 +22,20 @@ import tools.jackson.databind.JsonNode;
 /**
  * The data of a scenario: where a store it names is kept in the destination, the records it gives (built through the
  * codec from the legacy sample when the key exists there, otherwise from an empty record), and the records found
- * after the run. A store with no place in the destination yet (the hierarchical database, D13; a file without a field
- * layout) cannot be set up: the scenario says so (decision P9).
+ * after the run. The hierarchical database is the segment tables of its data access ({@link ScenarioSegments}). A
+ * store with no place in the destination (a file without a field layout) cannot be set up: the scenario says so
+ * (decision P9).
  */
 final class ScenarioData {
 
     private ScenarioData() {
     }
 
-    /** Where a store is: a table of a keyed file, a legacy SQL table, or a sequential file of a batch step. */
-    sealed interface Place permits KeyedTable, SqlTable, SeqFile {
+    /**
+     * Where a store is: a table of a keyed file, a legacy SQL table, a sequential file of a batch step, or the segment
+     * tables of the hierarchical database.
+     */
+    sealed interface Place permits KeyedTable, SqlTable, SeqFile, Segments {
     }
 
     record KeyedTable(Store store, Table table, Layout layout) implements Place {
@@ -43,6 +47,10 @@ final class ScenarioData {
     record SeqFile(Store store, String dd, Layout layout) implements Place {
     }
 
+    /** The hierarchical database DBPAUTP0: the segment a row names is in the row ({@link ScenarioSegments}). */
+    record Segments(Store store) implements Place {
+    }
+
     /** The place of a store, or the reason it has none. */
     static Object place(String storeName, String program, Optional<List<ReferenceCase.DdFile>> batchFiles) {
         if (storeName == null) {
@@ -51,13 +59,15 @@ final class ScenarioData {
         Optional<ReferenceCase.DdFile> dd = batchFiles.flatMap(fs -> fs.stream().filter(f -> f.dd().equals(storeName)).findFirst());
         Optional<Store> st = dd.isPresent() && dd.get().entity() != null
                 ? MethodData.stores().stream().filter(s -> s.entity().equals(dd.get().entity())).findFirst()
+                : storeName.equals(ScenarioSegments.DATABASE_DD)
+                ? MethodData.stores().stream().filter(s -> "hierarchical".equals(s.kind())).findFirst()
                 : MethodData.store(storeName, program);
         if (st.isEmpty()) {
             return "store " + storeName + " is not a store the destination knows for " + program;
         }
         Store s = st.get();
         if ("hierarchical".equals(s.kind())) {
-            return "store " + storeName + " is in the hierarchical database, which has no tables yet (D13)";
+            return new Segments(s);
         }
         if ("table".equals(s.kind())) {
             return sqlTable(s).<Object>map(t -> new SqlTable(s, t)).orElse("SQL table " + s.entity() + " not found in the database");

@@ -1,8 +1,10 @@
        IDENTIFICATION DIVISION.
-      *> Applies the intrinsic functions TRIM, LENGTH, NUMVAL and NUMVAL-C to the inputs of inputs.txt and
-      *> displays each result, so that the tests of org.carddemo.sharedcore.codec.Functions read expected values
+      *> Applies the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL, INTEGER-OF-DATE and
+      *> DATE-OF-INTEGER to the inputs of inputs.txt and displays each result, so that the tests of org.carddemo.sharedcore.codec.Functions read expected values
       *> produced by COBOL. One input per line, fixed columns:
-      *>   1-8   the function: TRIM, LENGTH, LENGTHV, NUMVAL, NUMVAL-C
+      *>   1-8   the function: TRIM, LENGTH, LENGTHV, NUMVAL, NUMVAL-C, TESTNUMV (TEST-NUMVAL),
+      *>         INTOFDAT (INTEGER-OF-DATE), DATOFINT (DATE-OF-INTEGER), PREVDAY (the expression of
+      *>         CORPT00C.cbl:229-230, DATE-OF-INTEGER(INTEGER-OF-DATE(date) - 1))
       *>   10-11 the width w: the argument is IN-TEXT(1:w), a reference modification as the programs pass
       *>         WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)
       *>   13-52 the text; <LOW-VALUES> stands for w bytes of LOW-VALUES
@@ -11,6 +13,11 @@
       *>   LENGTH    FUNCTION LENGTH of a field of w characters, w = 1, 7, 10 or 40
       *>   LENGTHV   FUNCTION LENGTH of WS-ARG(1:WS-W), the length a variable
       *>   NUMVAL... the value through COMPUTE into S9(18)V9(9), edited -9(18).9(9)
+      *>   TESTNUMV  FUNCTION TEST-NUMVAL of IN-TEXT(1:w), in 4 digits
+      *>   INTOFDAT  FUNCTION INTEGER-OF-DATE of the 8 digits of columns 13-20, in 7 digits
+      *>   DATOFINT  FUNCTION DATE-OF-INTEGER of the 7 digits of columns 13-19, in 8 digits
+      *>   PREVDAY   the date before the 8 digits of columns 13-20, in 8 digits (PIC 9(08), as
+      *>             WS-CURDATE-N of CSDAT01Y.cpy:23 that CORPT00C computes into)
        PROGRAM-ID. FUNCS.
        ENVIRONMENT DIVISION.
        INPUT-OUTPUT SECTION.
@@ -38,6 +45,13 @@
        01  WS-NUM                       PIC S9(18)V9(9).
        01  WS-NUM-E                     PIC -9(18).9(9).
        01  WS-OUT                       PIC X(60).
+       01  WS-DATE-X                    PIC X(8).
+       01  WS-DATE-N REDEFINES WS-DATE-X
+                                        PIC 9(8).
+       01  WS-INT-X                     PIC X(7).
+       01  WS-INT-N REDEFINES WS-INT-X  PIC 9(7).
+       01  WS-INT                       PIC 9(7).
+       01  WS-DATE                      PIC 9(8).
        PROCEDURE DIVISION.
            OPEN INPUT IN-FILE
            PERFORM UNTIL IN-STATUS NOT = '00'
@@ -88,5 +102,21 @@
                COMPUTE WS-NUM = FUNCTION NUMVAL-C(WS-ARG(1:WS-W))
                MOVE WS-NUM TO WS-NUM-E
                MOVE WS-NUM-E TO WS-OUT
+             WHEN 'TESTNUMV'
+               MOVE FUNCTION TEST-NUMVAL(WS-ARG(1:WS-W)) TO WS-LEN
+               MOVE WS-LEN TO WS-OUT
+             WHEN 'INTOFDAT'
+               MOVE IN-TEXT(1:8) TO WS-DATE-X
+               COMPUTE WS-INT = FUNCTION INTEGER-OF-DATE(WS-DATE-N)
+               MOVE WS-INT TO WS-OUT
+             WHEN 'DATOFINT'
+               MOVE IN-TEXT(1:7) TO WS-INT-X
+               COMPUTE WS-DATE = FUNCTION DATE-OF-INTEGER(WS-INT-N)
+               MOVE WS-DATE TO WS-OUT
+             WHEN 'PREVDAY'
+               MOVE IN-TEXT(1:8) TO WS-DATE-X
+               COMPUTE WS-DATE = FUNCTION DATE-OF-INTEGER(
+                       FUNCTION INTEGER-OF-DATE(WS-DATE-N) - 1)
+               MOVE WS-DATE TO WS-OUT
            END-EVALUATE
            DISPLAY IN-RECORD '|' WS-OUT.

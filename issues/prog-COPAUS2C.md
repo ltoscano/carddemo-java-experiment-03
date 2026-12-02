@@ -1,6 +1,6 @@
 # COPAUS2C: translate (online, 244 lines)
 
-*Unit `prog-COPAUS2C` · context `authorizations` · module `destination/authorizations` · stage 3, place 2 in its context*
+*Unit `prog-COPAUS2C` · context `authorizations` · module `destination/authorizations` · stage 3, place 4 in its context*
 
 ## What to do
 
@@ -43,7 +43,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): PC7, PC10, I13, TTR1, SQ9, CD6, SMTR1, AU6, AU7, AUR1
+- Decisions that name this program (`decision-log.md`): PC7, PC10, I13, TTR1, SQ9, CD6, SMTR1, AU6, AU7, AUR1, AUR3, HR1
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

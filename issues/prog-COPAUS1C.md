@@ -1,6 +1,6 @@
 # COPAUS1C: translate (online, 604 lines)
 
-*Unit `prog-COPAUS1C` · context `authorizations` · module `destination/authorizations` · stage 3, place 7 in its context*
+*Unit `prog-COPAUS1C` · context `authorizations` · module `destination/authorizations` · stage 3, place 9 in its context*
 
 ## What to do
 
@@ -18,6 +18,8 @@ Translate the legacy program **COPAUS1C** (`legacy/app/app-authorization-ims-db2
 
 ## Depends on
 
+- `authorizations-dli-command-statuses`: authorizations data: a DL/I status the EXEC DLI command interface does not return ends the program as IMS does
+- `authorizations-dli-responses`: authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
 - `prog-COPAUS2C`: COPAUS2C: translate (online, 244 lines)
 - `shared-commarea-numeric`: shared core: one reading of a numeric commarea field that holds non-digits (comparison, condition name, numeric MOVE)
@@ -32,7 +34,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `COPAUS1C is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 34 (`tests/scenarios/COPAUS1C/scenarios.json`), of which 25 can be run; the others cannot be set up and are not asked of you: given.data[].segment (outside the format); given: store IMS is in the hierarchical database, which has no tables yet (D13); then: store IMS is in the hierarchical database, which has no tables yet (D13)
+- Scenarios: 34 (`tests/scenarios/COPAUS1C/scenarios.json`), of which 33 can be run; the others cannot be set up and are not asked of you: then: UPDATE of segment PAUTDTL1 ACCNTID X'00000000001C' PAUT9CTS X'07766C000123456C', which the given data does not hold: the format does not say how the forced responses that stand for it would put it in the database
 
 ## Done when
 
@@ -46,7 +48,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): P13, I5, LR1, CD5, AU1, AU4, AUR1
+- Decisions that name this program (`decision-log.md`): P13, I5, LR1, CD5, AU1, AU4, AUR1, AUR3, H8, HR1, PDR1, ADRR1, DLR1, DLR6
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

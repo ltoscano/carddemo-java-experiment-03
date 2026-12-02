@@ -1,6 +1,6 @@
 # DBUNLDGS: translate (batch, 366 lines)
 
-*Unit `prog-DBUNLDGS` · context `authorizations` · module `destination/authorizations` · stage 3, place 4 in its context*
+*Unit `prog-DBUNLDGS` · context `authorizations` · module `destination/authorizations` · stage 3, place 6 in its context*
 
 ## What to do
 
@@ -27,7 +27,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `DBUNLDGS is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 8 (`tests/scenarios/DBUNLDGS/scenarios.json`), of which 2 can be run; the others cannot be set up and are not asked of you: given.data[].parent (outside the format); given.data[].segment (outside the format); given.platform: a condition of the platform that no test can create (On entry, the IMS-supplied PAUTBPCB control block has PAUT-PCB-STATUS = "BA"; this pre-call control-block condition cannot be set by a command response.)
+- Scenarios: 8 (`tests/scenarios/DBUNLDGS/scenarios.json`), of which 4 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (On entry, the IMS-supplied PAUTBPCB control block has PAUT-PCB-STATUS = "BA"; this pre-call control-block condition cannot be set by a command response.); given: store SYSIN is not a store the destination knows for DBUNLDGS; then: store PADFILOP is not a store the destination knows for DBUNLDGS
 
 ## Done when
 
@@ -41,7 +41,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): PC10, CW4, AU10
+- Decisions that name this program (`decision-log.md`): PC10, CW4, M78, AU10, AUR3, H5, H6, HR1, PDR1, DB1, DB2, DB3, DB4, DB5, DB6, DB7, DB8, DBR1, ADRR1, DLR1, DLR4, DLR5, DLR9, ADRR2
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

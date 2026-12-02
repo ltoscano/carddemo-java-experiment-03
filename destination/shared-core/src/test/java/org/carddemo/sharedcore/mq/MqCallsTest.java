@@ -1,6 +1,7 @@
 package org.carddemo.sharedcore.mq;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -161,6 +162,41 @@ class MqCallsTest {
         assertThat(h.answer().reason()).isEqualTo(2085);
         assertThat(h.hobj()).isEqualTo(MqConstants.MQHO_UNUSABLE_HOBJ);
         assertThat(s.used).hasSize(1);
+    }
+
+    @Test
+    void a_reason_code_forced_by_its_mqrc_name_is_the_value_of_the_constant() {
+        // tests/scenarios/COACCT01/scenarios.json:21-26: MQGET on TEST.ACCT.REQUEST, response 2,
+        // "MQ-REASON-CODE": "MQRC-NO-MSG-AVAILABLE", the name COACCT01.cbl:377 tests; MQRC_NO_MSG_AVAILABLE is 2033
+        // (WebSphere MQ Constants V7.0.1.4, p. 152)
+        Scripted s = new Scripted().force("MQGET", "TEST.ACCT.REQUEST", 1, "2", Map.of("MQ-REASON-CODE", "MQRC-NO-MSG-AVAILABLE"));
+        MqCalls mq = new MqCalls(task(new Task.MessageArrived("TEST.ACCT.REQUEST", "REQ"), s), "MQ-REASON-CODE");
+        int h = mq.mqopen(0, od("TEST.ACCT.REQUEST"), MqConstants.MQOO_INPUT_SHARED).hobj();
+        MqCalls.Got got = mq.mqget(0, h, new Mqmd(), new Mqgmo(), 1000);
+        assertThat(got.answer().compCode()).isEqualTo(2);
+        assertThat(got.answer().reason()).isEqualTo(2033);
+        assertThat(got.data()).isNull();
+        assertThat(s.used).hasSize(1);
+    }
+
+    @Test
+    void a_reason_code_forced_by_number_still_reads_as_the_number() {
+        // tests/scenarios/CODATE01/scenarios.json:26 and COPAUA0C/scenarios.json:32 give 2033 as a number
+        Scripted s = new Scripted().force("MQGET", "CARD.DEMO.REQUEST.DATE", 1, "2", Map.of("MQ-REASON-CODE", "2033"));
+        MqCalls mq = new MqCalls(task(new Task.MessageArrived("CARD.DEMO.REQUEST.DATE", "REQ"), s), "MQ-REASON-CODE");
+        int h = mq.mqopen(0, od("CARD.DEMO.REQUEST.DATE"), 0).hobj();
+        assertThat(mq.mqget(0, h, new Mqmd(), new Mqgmo(), 1000).answer().reason()).isEqualTo(2033);
+    }
+
+    @Test
+    void an_unknown_mqrc_name_is_refused_naming_the_field_and_the_value() {
+        Scripted s = new Scripted().force("CALL", "MQOPEN", 1, "2", Map.of("WS-REASON", "MQRC-NO-SUCH-REASON"));
+        MqCalls mq = new MqCalls(task(new Task.MessageArrived(null, null), s), "WS-REASON");
+        assertThatThrownBy(() -> mq.mqopen(0, new Mqod(), MqConstants.MQOO_INPUT_SHARED))
+                .isInstanceOf(IllegalArgumentException.class)
+                .isNotInstanceOf(NumberFormatException.class)
+                .hasMessageContaining("WS-REASON")
+                .hasMessageContaining("MQRC-NO-SUCH-REASON");
     }
 
     @Test

@@ -46,7 +46,8 @@ import org.carddemo.sharedcore.program.Task;
  * as in COPAUA0C). Both are asked at every call, so that the occurrences of each spelling count every call; if a test
  * forces both for the same call, the verb on the queue wins (it names more). A forced completion code {@code 0} is
  * performed, with its effects; any other is not, and a failed put is not a message put (decisions PC1, CD1). The reason
- * code a test forces is read under the name the program gives its reason parameter ({@code reasonField}); the fields of
+ * code a test forces is read under the name the program gives its reason parameter ({@code reasonField}), as a number or
+ * as the name of an {@code MQRC-*} constant (issue #141); the fields of
  * the message descriptor ({@code MQMD-...}) a test gives are what the call leaves in the descriptor; other names of the
  * detail (the buffer, the data length, under the program's names) are left to the program ({@link Answer#detail()}).
  */
@@ -190,8 +191,37 @@ public final class MqCalls {
         Responses.Forced f = forced.get();
         int fcc = compCode(f.response());
         String reason = f.detail().get(reasonField);
-        int frc = reason != null ? Integer.parseInt(reason.strip().replaceFirst("^\\+", "")) : fcc == MqConstants.MQCC_OK ? MqConstants.MQRC_NONE : rc;
+        int frc = reason != null ? reasonCode(reason) : fcc == MqConstants.MQCC_OK ? MqConstants.MQRC_NONE : rc;
         return new Answer(fcc, frc, f.detail());
+    }
+
+    /**
+     * A reason code as a test gives it, under {@code reasonField}: a number ({@code 2033}, as the scenarios of CODATE01 and
+     * COPAUA0C give it), or the name of an {@code MQRC-*} constant of {@link MqConstants} written as {@link #compCode}
+     * reads {@code MQCC-*} ({@code MQRC-NO-MSG-AVAILABLE}, as the scenarios of COACCT01 give it, the name
+     * {@code legacy/app/app-vsam-mq/cbl/COACCT01.cbl:377} tests). Anything else is refused with a message that names the
+     * field and the value.
+     */
+    private int reasonCode(String reason) {
+        String r = reason.strip().toUpperCase(Locale.ROOT).replace('_', '-');
+        switch (r) {
+            case "MQRC-NONE":
+                return MqConstants.MQRC_NONE;
+            case "MQRC-HOBJ-ERROR":
+                return MqConstants.MQRC_HOBJ_ERROR;
+            case "MQRC-NO-MSG-AVAILABLE":
+                return MqConstants.MQRC_NO_MSG_AVAILABLE;
+            case "MQRC-TRUNCATED-MSG-FAILED":
+                return MqConstants.MQRC_TRUNCATED_MSG_FAILED;
+            default:
+                try {
+                    return Integer.parseInt(r.replaceFirst("^\\+", ""));
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("forced reason code " + reasonField + " = \"" + reason
+                            + "\": neither a number nor an MQRC name known to MqConstants (MQRC-NONE, MQRC-HOBJ-ERROR,"
+                            + " MQRC-NO-MSG-AVAILABLE, MQRC-TRUNCATED-MSG-FAILED)", e);
+                }
+        }
     }
 
     /** A completion code as a test gives it: a number, or MQCC-OK, MQCC-WARNING, MQCC-FAILED. */

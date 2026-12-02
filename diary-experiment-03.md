@@ -1998,3 +1998,282 @@ Answers recorded as given, with their limits:
 - The user asked what the run of `main` is for; explained in the reply (the base every agent starts from is checked in full once, after the merges, not by each agent). Wave 7 still running.
 - The user wants to start the paper while wave 7 runs: first in Italian (his choice: an exception to "everything on disk in English", to be recorded in the log when the file is created), for Zenodo. He asked which sections; an outline of ten sections and four appendices was proposed in the reply. Nothing written yet: it waits for his choices on the outline.
 - The user asked for a comparison with the `code-modernization` plugin of `anthropics/claude-plugins-official` (README read through `gh api`, 1 Dec). Given in the reply: the plugin is stronger on the proof of one module (inputs invented after the build, a deliberate break that must turn tests red, human gates, hostile-source handling, any language); this method is stronger on what the plugin does not address (cutting a whole estate for parallel agents, shared units before the family, stop protocol, measured cost per step, replicable record). Its CardDemo trial (one batch job, five rounds of independent checks, ended NOT PROVEN on malformed inputs) is a warning for our green tests: step 9 should take from it fresh inputs and a per-program canary. Proposed, not decided.
+
+### The paper started (1 Dec, night; wave 7 running)
+
+- The user approved recording the design of step 9 (M75: inputs invented after the translation and one deliberate
+  break per sampled program, taken from the `code-modernization` plugin, cited as related work).
+- The user asked to start the paper: Italian first, a Word file with the layout of a preprint in one column, in a
+  folder `paper/`, no abstract for now, first the section "Il problema e il caso" with the position (a total
+  migration, actually done and replicable, where others indicate a path and test pieces), then CardDemo described
+  in detail with the focus on COBOL and its ecosystem, archives and data dumps included, and what that teaches on
+  how to organise the content to migrate. M76.
+- Written: `paper/build.js` (layout, numbering of sections and tables), `paper/chapters/01-problema-e-caso.js`
+  (eight subsections, four tables: programs by module, data dumps with record lengths and counts, technologies
+  with measured presence, the classes of the manifest), `paper/chapters/references.js`, `paper/package.json`,
+  `paper/INSTRUCTIONS.md` (for another session: outline, state, rules of style and content), `paper/paper-it.docx`
+  (about 3,800 words). Installed: `docx` 9.5.1 with `npm install` inside `paper/` (git-ignored).
+- Looked at for the chapter, read-only: the two archives under `legacy/samples/m2/` (`unzip -l`: 30 compiled
+  programs of the core each, adapted jobs, keyed files in the format of the runtime; in the Micro Focus one a
+  transaction master of 131,904 bytes and five backup generations), the sizes of the EBCDIC files (record counts
+  by division: 50 accounts, customers, cards; 300 daily transactions; 10 users; 500 export records).
+- A mistake of mine corrected before the build: a class of the manifest counted 57 files where the manifest gives
+  55 (the classes now sum to 329). The style was reworked after the user's rule on colons.
+- Not verified: only the first page was looked at as rendered. Not done: sections 2 to 9, the abstract.
+
+### The paper: section 2 written (2 Dec, a new session started for the paper)
+
+- The user asked to read `paper/INSTRUCTIONS.md` and go on writing. A session other than the orchestration one
+  wrote `paper/chapters/02-principi-del-metodo.js` (section 2, "I principi del metodo", about 3,500 words: ten
+  principles, each with the failure it came from, and Table 5, principle by mechanism), added it to `CHAPTERS` in
+  `paper/build.js`, rebuilt `paper/paper-it.docx` (about 7,500 words) and updated `paper/INSTRUCTIONS.md`.
+- Numbers checked on their sources before writing: `tests/REPORT.md` section 3 (sample of 139 scenarios),
+  `tests/COMPLETION-2.md` (1,187 tests, 43 cases, 1,144 scenarios), `foundation/evidence/prove-checks.json` (22
+  rules, 30 fixtures caught), `data/REPORT.md` (86 records against the compiler), `issues/common.json` through M50.
+  The count of the decision log ("more than five hundred rows") is a count of table rows on 2 Dec.
+- No decision taken: the division of the section into ten principles follows the outline and waits for the user's
+  review. Not verified: the rendered pages were not looked at, only the text (`pandoc -t plain`). Not done:
+  sections 3 to 9, the abstract.
+
+### The paper: section 3 written, section 1 corrected (2 Dec, the session of the paper)
+
+- The user said to go on. Written: `paper/chapters/03-preparazione.js` (section 3, "La preparazione, passo per
+  passo", about 4,900 words: one subsection per step 0 to 7, Table 6 with the steps and Table 7 with duration, cost
+  and Codex tokens of the ten runs, summed from the metrics files: 21,682 s, 98.59 USD, 8,456,801 tokens). Added to
+  `CHAPTERS`; `paper/paper-it.docx` rebuilt (about 12,400 words).
+- **A mistake of section 1 found and corrected.** It had been written from `pre-analysis/inventory.json`, the
+  evidence of the first run of step 0, whose census read one line at a time: 207 CICS commands (240), SYNCPOINT 7
+  (16), 13 batch programs and 6 subprograms (17 and 2), two batch programs run by no job and four subprograms not
+  called (only CBTRN01C), three programs with a dynamic call (none: matches inside literals). Corrected from
+  `program-cards/evidence/inventory.json`, which a rerun of `tools/inventory.py legacy` reproduces byte for byte
+  (checked with `cmp`). The section now names that file and says the first census was wrong; `INSTRUCTIONS.md` warns
+  the next session.
+- Checked on the sources: every figure of section 3 against the report of its step and its metrics file. Not
+  verified: the rendered pages (text only, `pandoc -t plain`). No decision taken.
+- Not done: sections 4 to 9, the abstract.
+
+- The user asked to remember and note the purpose of the paper: to give, through it, a replicable, scalable and
+  proven method for migrating legacy COBOL. Written in `paper/INSTRUCTIONS.md` ("What the paper is") for every
+  session that continues it. No text of the chapters changed; sections 1 to 3 are to be reread against it when the
+  user reviews them.
+- Wave 7 asked about at 23:17Z, before the loop ended (it was waiting for the run of `main`): opened #119 `shared-batch-api-input`, #50, #51, #20, #31, #37; merged #119 (PR #124), #51 DBUNLDGS (#123), #20 COUSR00C (#122), #31 COTRN01C (#121); stopped #50 PAUDBUNL (missing shared part: DL/I calls not announced to the forced answers, PDR1, for next-wave) and #37 COTRN00C (defect of the scenarios: 254 record values stated only in prose, TLR1, a `method` change owed by this session). 19 of 44 programs. Another session of the user now writes the paper.
+
+### The user asks to go on alone until the end (2 Dec, 00:25 local)
+
+- Instruction of the user: "portami in autonomia avanti tutto fino alla conclusione ... domattina voglio svegliarmi
+  con la migrazione completa". Taken as the explicit word to launch the loop wave after wave without asking, and
+  to make the `method` corrections between waves (M77). Still his alone: what cannot be undone or leaves the
+  folder. Said to him: 25 programs are left, 8 to 10 waves of about 80 minutes plus the corrections, so the end by
+  the morning is not promised.
+- The user repeated: always keep the diary and the traces up to date, they are the material of the paper.
+- TLR1 made by this session while wave 7 waited for `main`: `scenarios.py defaults` extended to the records of a
+  store (`data: [{store, values}]` in `given-defaults.json`); `tests/scenarios/COTRN00C/given-defaults.json` written
+  from `codex-answer.md:3`; 254 values added to 87 TRANSACT records (the review had counted 254: `--verify` failed
+  with exactly that number, then passed). Proof with `prog-COTRN00C` on top, quick run: `COTRN00C: 41 tests, 39
+  passed, 2 cannot be set up, 0 failed` (11 failed before). Pull request #125, labelled `method`, checks running.
+  Done in a clone of its own (`.agents/method-tlr1`): the paper session and the loop write in the main copy.
+- AUR2 started: prompt of the council written (`tests/scenarios/CBPAUP0C/council-aur2/prompt.md`, in the clone
+  `.agents/method-aur2`), Codex launched read-only with standard input closed. Two questions: DLET of the root
+  after a GNP that answered GE (AU2: DJ), and the position after CHKP in a BMP (AU3: lost). Seen while writing it:
+  the job runs the program as a BMP (`CBPAUP0J.jcl:25`), and if the position is lost a run that takes the periodic
+  checkpoint with nothing deleted reads the same roots again and never ends, so three scenarios could not state an
+  end at all. Two web searches on IBM's documentation agree with AU2 and AU3 in substance (status table: DJ, "no
+  preceding successful GHU or GHN call"); the exact sentences are left to the council.
+- The user asked whether waves run one or two at a time. Answer: one wave at a time (six agents fill the 8 GB of the Docker VM, and two waves would start from the same `main` and want the same units), but the loop is launched with `maxWaves: 3` from wave 8 on, so that a wave with no stop that needs a `method` change is followed by the next without waiting for this session.
+
+### Wave 7 closed, wave 8 launched (2 Dec, about 00:45 local)
+
+- Wave 7 (run `wf_094e2ccb-d53`): 85 minutes, 15 agents, 32.54 USD (`run_metrics.py session-agents`). Six units
+  opened by `next-wave` (20 minutes, of which most waiting for the run of `main` after the merge of #118): the
+  shared unit #119 `shared-batch-api-input` (SBR1, cut by the wave itself) and five programs. Four merged (#119,
+  #51 DBUNLDGS, #20 COUSR00C, #31 COTRN01C), two stopped with a stop the review confirmed: #50 PAUDBUNL (a shared
+  part is missing: DL/I calls are not announced to the forced answers; PDR1, seven programs need it) and #37
+  COTRN00C (defect of the scenarios, TLR1). 19 of 44 programs translated. `main` green after the wave (the loop
+  waited 17 minutes for it and read it right this time).
+- New tool `tools/attach_wave.py`: maps each agent of a run to its metrics file and attaches tokens and cost from
+  the transcript; written because this is now done after every wave. Wave 7: 11 files attached (25.60 USD), 4
+  agents without a file (6.94 USD: the two stopped agents, whose files are on their branches, and the two service
+  steps of the loop).
+- Wave 8 launched on the user's standing word (M77): `{"maxWaves":3,"maxUnits":6,"perContext":2,"model":"opus"}`.
+  Pull request #125 (TLR1) still waits for its checks in GitHub's queue; when green it is merged and COTRN00C is
+  opened as a pull request by this session.
+
+- The user gave notes to keep in `paper/INSTRUCTIONS.md` for section 5: why two waves are not run together (memory
+  of the Docker machine; the same base and the shared parts), and the change from wave 8 (up to three waves in a
+  row, the loop stops only when a correction is needed; six units per wave, two programs per context). Recorded as
+  given, to be checked on the sources when the section is written.
+
+### The council on IMS in CBPAUP0C, and a limit it uncovered (2 Dec, about 00:50 local)
+
+- Codex answered in 333 s (205,961 tokens), with IBM's sentences quoted. It confirmed AU3 (position lost after
+  CHKP), amended AU2 (the refused delete does not come back to an EXEC DLI program as DJ: abend U1041 and backout),
+  and found two more scenarios concerned (eight, not six). Record: `tests/scenarios/CBPAUP0C/council-aur2/`, pull
+  request #126 (`method`, record only). Decision AUR3.
+- **What I found while preparing the correction, and had not seen before**: none of the eight scenarios runs
+  today. The harness cannot set up scenarios whose data are segments of the hierarchical database
+  (`tests/cannot-set-up.json`, written at step 6 when that store had no tables): CBPAUP0C 23 of 26, PAUDBUNL 15 of
+  15, PAUDBLOD 16 of 18, DBUNLDGS 6 of 8, and a third to a half of the online authorization programs. The issues
+  say it honestly ("26, of which 3 can be run") and the reviews repeated it, but nobody had drawn the consequence:
+  the authorizations module is the least judged part of the migration. For the paper: a number to show next to
+  "translated", and the reason (the store came late, the harness was not extended when it came).
+- Decided (AUR3): rewrite nothing now; drop the hold on #53; a shared unit for the command-level rule (U1041) to
+  be cut by `next-wave`; the harness for the hierarchical store, then the eight scenarios, owed by this session
+  before the migration is called finished. My earlier plan (rewrite six scenarios tonight) was wrong on the facts:
+  the proof it needed could not exist.
+- Wave 8 is running (launched 23:28Z). Pull request #125 still in GitHub's queue.
+- 23:33Z: pull request #125 (TLR1) green on the full run (10 min) and merged. COTRN00C resumed in the agent's
+  clone: `main` merged, `destination/translated/COTRN00C` added, quick run `COTRN00C: 41 tests, 39 passed, 2
+  cannot be set up, 0 failed` (20 programs, 366 tests). Pull request #127 opened, issue #37 `in-review`.
+- Unlike COUSR03C (DU2), the translation of COTRN00C was never read against the source (the review of the stop
+  only confirmed the stop), and the loop does not review a pull request it did not open: a review agent (Opus,
+  the skill `review-unit`, issue 37) was launched by this session outside the loop. Its measure will be attached
+  from its transcript like the others.
+- 23:40Z: part (c) of AUR3 given to an agent (M78): teach the scenario harness the hierarchical store, regenerate
+  `tests/cannot-set-up.json`, a proof that can fail, a pull request labelled `method`, no merge. Running in
+  `.agents/method-harness-ims`. Three things now run at once besides this session: the loop (wave 8), the review
+  of #127, the harness agent. The checks of GitHub are the shared queue (each full run about 10 to 13 minutes).
+- A push of the diary was refused: the agent of `next-wave` had uncommitted files in the main copy, so a rebase
+  was not possible; the commit stays local and goes up with the next push. Seen for the third time: the
+  orchestration session and the loop's agents share one working copy. Not fixed tonight.
+- A mistake of mine, 23:42Z: the commit of M78 added `decision-log.md` by name while the agent of `next-wave` had
+  three rows of its own in it, not yet committed (NW8-1, NW8-2, NW8-3): they went into my commit. Nothing is lost
+  (the rows are the agent's, whole), but the commit says M78 and carries more. "By name" is not enough for the two
+  files every session writes; before adding one of them I now look at `git diff` of it and wait if it holds
+  someone else's lines.
+
+### COTRN00C merged; wave 8 opened (2 Dec, 01:05 local)
+
+- The review of #127 (agent outside the loop, `review-unit`) read all 684 lines of `Cotrn00c.java` against the
+  source, merged it (`b939d19`) and closed #37: **20 of 44 programs**. It wrote the agent's choices as TL1 to TL10
+  and found one divergence nobody had stated (TLR3): the date of the low-values record of TRANSACT, where a MOVE
+  from an alphanumeric item to a PIC 9 field gives digits in the reference image (a probe it ran with GnuCOBOL,
+  kept as `issues/reviews/prog-COTRN00C.probe.cbl`) and raw bytes in the translation; no scenario lists that
+  record. Owed: a change of the shared core with a test from the reference image, then a scenario. Also noted:
+  line numbers in the comments of the translation off by up to 14, and the two-line helper `empty(field)` copied
+  for the eighth time (TVR2).
+- Two crossings in the shared working copy, both reported by that agent: the commit of `next-wave` swept its
+  uncommitted rows (as mine had swept `next-wave`'s an hour before), and the marks of its clock
+  (`.metrics/review-unit-37.progress.log`) hold phases it says it did not write, so its metrics file (306 s) is
+  not reliable. Cause not found. The agents' work is in clones; the records are not, and that is where sessions
+  collide. For the paper: a real cost of running several sessions on one copy, seen three times in one night.
+- Wave 8 (run `wf_c23b15d6-c03`) opened five units: two shared ones cut by `next-wave` from what the reviews owed
+  (#128 `authorizations-dli-responses`, PDR1; #120 `shared-string-statement`, UUR2), #23 CBSTM03B released after
+  SBR1, #32 CBTRN01C, #41 CBIMPORT. 76 units in the plan now.
+- #128 stopped within minutes, before writing code, on the clause its own issue gave it ("if a runnable scenario
+  contradicts this rule, stop"): twelve runnable scenarios of COPAUS0C and COPAUS1C give the segment a forced get
+  returns only as the `detail` of the forced answer, with an empty database, while the rule taken from DBUNLDGS
+  (DB3, DB4) does not apply a forced area. Left to the review of the loop, which is made to decide a stop; my
+  reading, if it asks: the forced area should be returned, as for a forced MQGET and a forced RECEIVE.
+
+### The harness learns the hierarchical store; what that uncovered (2 Dec, about 01:45 local)
+
+- The agent of M78 ended after 37 minutes of measured work (51 minutes with the wait for the checks): pull
+  request #132, full run green, merged by this session (HR1; the diff was skimmed, not read line by line, and the
+  log says so). `ScenarioSegments` writes and reads segments through the module's own data access. Scenarios of
+  the authorizations module that cannot be set up: 102 before, 56 after; CBPAUP0C from 23 to 0 of 26. The 46 that
+  became runnable are green against the stand-in; the two of DBUNLDGS pass against the translation. Decisions H1
+  to H9 copied into the log.
+- **Second finding of the night on what judges the agents** (HR2): the harness never compared `output_contains`
+  items written as objects (`{text, length}`) nor the call records of `then.messages`. 66 scenarios use the object
+  form, among them those of CODATE01, COUSR00C and DBUNLDGS, all translated and all "green". A second agent was
+  launched for it (clone `.agents/method-harness-output`), told that scenarios of translated programs may go red
+  and that it touches neither program nor scenario: it reports who is wrong.
+- **Third consequence**: now that the eight scenarios of CBPAUP0C can be set up, three of them would run without
+  end against a faithful translation. The hold on #53 stays (HR1 overturns point (a) of AUR3, an hour after it was
+  written). Codex was asked to rewrite the eight under the two rules of the council
+  (`council-aur2/rewrite-prompt.md`): U1041 with backout for the three deletes; for runs that never end,
+  `exit: does-not-return` and a `given.platform` sentence, so that the harness lists them as impossible to set up
+  until a bounded run exists. Running.
+- For the paper: three defects of the judge in one night (record defaults stated in prose, a store the harness
+  did not know, stated output not compared), each found by an agent that stopped or reported instead of going
+  round it, none by the checks themselves.
+
+### Wave 8 closed, wave 9 launched (2 Dec, 01:50 local)
+
+- Wave 8 (run `wf_c23b15d6-c03`, asked for three waves, stopped after one): 81 minutes, 13 agents, about 32.2 USD
+  (50.36 USD for the session since its launch, less the three agents this session started outside the loop: the
+  review of #127 3.83, the harness for the hierarchical store 8.66, the output comparison 5.68 so far). Five units:
+  merged #120 `shared-string-statement` (twelve STRING statements of seven programs moved to one class, expected
+  values from a COBOL program run in the reference image), #23 CBSTM03B (resumed on the unit of wave 7: the
+  pattern stop, shared unit, resume worked end to end), #32 CBTRN01C. **22 of 44 programs.**
+- #128 `authorizations-dli-responses`: stopped in three minutes on the clause of its issue, the review amended
+  the rule (ADRR1: a forced get returns the area its `detail` states, over the segment returned or an initialized
+  one) and released it: `ready`, resumes in wave 9.
+- #41 CBIMPORT stopped at 21 of 24: **fourth defect of the judge tonight** (CBIR1): the harness ignores an expected
+  DELETE on a sequential file, so a scenario can pass only if OPEN OUTPUT does not empty the file. The loop stopped
+  there, as it must (a change of the method is owed). To be made by this session with the pull request of the
+  eight scenarios, which already touches the harness.
+- Seen by two agents: with five agents building at once, a test of the authorizations module failed locally on a
+  timeout connecting to Postgres; the full run on GitHub passed. The machine is at its limit with six.
+- Measures attached with `tools/attach_wave.py`: 8 files, 20.46 USD.
+- Wave 9 launched on M77, same arguments. Docker's disk 63%.
+- 01:05Z to 01:20Z, two `method` pull requests by this session, each in a clone of its own:
+  - #133 (CBIR2): the harness honours an expected DELETE on a sequential file; proof added; with CBIMPORT on top
+    22 passed, 0 failed, as the review predicted.
+  - #134 (AUR4): the eight scenarios of CBPAUP0C rewritten by Codex under the two rules of the council. The first
+    full run found a defect of the stand-in used by the proofs (it always abended with 999, the scenarios now state
+    U1041): corrected, second full run green. Four scenarios describe runs that never end and are listed as
+    impossible to set up, with the reason; a bounded run is owed.
+- Two full runs of 13 minutes each were made locally for #134 while wave 9 was opening: the machine held.
+- 01:25Z, **the same mistake a second time**: my commit of AUR4 and CBIR2 added `decision-log.md` while the agent
+  of `next-wave` had four rows of its own in it (NW9-1 to NW9-4); they went into my commit. I had printed the
+  diff and not read it. Decision M79: this session now writes diary and log in a clone of its own
+  (`.agents/orchestration`) and commits nothing in the shared copy. For the paper: a rule that depends on someone
+  remembering fails under load, also when the someone is the orchestrator; the fix is a place, not a promise.
+- Wave 9 opened by `next-wave` (NW9-1 to NW9-4): six units: #128 resumed, a new shared unit `shared-batch-helpers`
+  (the small helpers the reviews of wave 8 found copied), COBTUPDT, COTRTUPC (1,702 lines, the first of the large
+  ones), COACCT01, CBSTM03A. It also cut `authorizations-dli-command-statuses` (the U1041 rule, AUR3 b) and made
+  CBPAUP0C and three online programs depend on it, so dropping the hold on #53 is harmless: the dependency holds it.
+
+### The output comparison is ready and not committed: left for the user (2 Dec, about 02:40 local)
+
+- The agent of HR2 finished the work in its clone (`.agents/method-harness-output`, branch `method-harness-output`,
+  files staged by name, pull request text in `.git/pr-body.md`, 1,872 s measured) and reported that the permission
+  system refused its `git commit` twice ("Destructive or Unwanted Actions", then "Unsanctioned Communication").
+  It did not go round the refusal, and neither does this session: an action refused to an agent is not done by
+  another in its place. **Nothing of it is on GitHub. It waits for the user**, who can run in that clone:
+  `git commit -F .git/commit-msg.txt`, then rebase, push and `gh pr create --label method --body-file .git/pr-body.md`.
+- What it reports (not verified by this session, the code is not on `main`): the harness would now compare the
+  `{text, length}` form of `output_contains`, the counts and contents of SENDs, command counts announced to the
+  forced answers, message bodies stated by prefix or length; 10 new proofs. A new field `not_compared` in
+  `tests/cannot-set-up.json` would list, per scenario, the parts still not compared (758 runnable scenarios have
+  at least one: DL/I call records, attributes and colours, commarea lengths). With the comparison on, two
+  scenarios of COTRN00C go red (`pf8-error-on-discard-keeps-old-page`, `pf7-endfile-on-discard-preserves-old-page`:
+  2 sends expected, 3 made); its reading is that the scenarios are wrong (no TRANSACT record given, so STARTBR
+  answers NOTFND and sends once more: `COTRN00C.cbl:591-611`). Every other translated program passes.
+- Consequence for the night: the migration goes on with the harness as it is on `main`; programs translated from
+  now on are judged without these comparisons until that branch is merged. Owed after the user's word: commit and
+  pull request, the two scenarios of COTRN00C through Codex, and a look at whether `tools/parity_gate.py` should
+  print the parts not compared (the agent's proposal HO5).
+- 01:55Z: both `method` pull requests of this session green on the full run (12m28s, 12m49s) and merged: #133
+  (DELETE on a sequential file) and #134 (the eight scenarios of CBPAUP0C). #41 CBIMPORT released with "May go on"
+  and `ready`: the next opening of a wave resumes it. Owed and open after this: the bounded run for the four
+  scenarios that never end; SBR3 (eight scenarios of CBSTM03B name fields the store layouts do not have); TLR3
+  (the MOVE from alphanumeric to PIC 9 in the shared core); UR2; the output comparison waiting for the user.
+
+### Waves 9 and 10 done by the loop; one stop, a defect of the scenarios again (2 Dec, 03:10Z)
+
+- One launch of the loop (`maxWaves` 3, `maxUnits` 6, `perContext` 2) ran two waves and stopped itself on a
+  method change owed: 30 agents, 140 min, **75.05 USD** measured from the transcripts (complete). Measures attached
+  with `tools/attach_wave.py --since 2026-12-02T00:49:17Z --wave 9`: 22 files, 61.83 USD; 8 agents without a file,
+  13.22 USD (service steps of the loop, and the three stopped agents whose metrics file is on their branch).
+- **Wave 9** (six units): merged #128 `authorizations-dli-responses` (resumed after ADRR1; pull request #140),
+  #135 `shared-batch-helpers` (#138), #12 COBTUPDT (#137), #26 CBSTM03A; stopped #13 COTRTUPC
+  (`FUNCTION TEST-NUMVAL` not in the shared core, needed by COACTUPC too: TPR1) and #25 COACCT01 (`MqCalls` reads a
+  forced reason code only as a number, the scenarios give `MQRC-*` names: ACR1). Both stops are a missing shared
+  part, not a change of the method: `next-wave` cut one unit for the two (#141, NW10-1) and the loop went on alone.
+- **Wave 10** (six units): merged #141 `shared-functions-mq-reasons` (#145), #136
+  `authorizations-dli-command-statuses` (#146, the U1041 rule of AUR3), #34 CBTRN03C (#143), #14 COTRTLIC (#144,
+  60 of 60 scenarios), #41 CBIMPORT (resumed after #133); #13 and #25 released "May go on". Stopped: #27 COACTVWC,
+  3 of 34 scenarios red because the record defaults stated in prose never reached `given` (AVR1). `main` green
+  after both waves (run 46798950623).
+- Queue: **54 units done of 79, 27 of 44 programs translated**; ready #13, #25; stopped #27.
+- What the two waves show for the paper: (a) a stop for a missing shared part is absorbed by the loop in one
+  wave, with no person (stop in wave 9, shared unit and release in wave 10); (b) only a defect of what judges
+  the agents stops the loop, and it is the third of the same kind (LR1, TLR1, AVR1): scenarios written before the
+  rule "a convention is a file, not a sentence"; (c) COBTUPDT has 21 scenarios and none can be set up (INPFILE has
+  a text layout), so only the agent's own 12 tests judge it: recorded as owed (TUR2), with the 54-against-53 bytes
+  of INPFILE in `data/stores.json` and the false MISSING of `queue.py review` on the word "transcript".
+- Correction made by this session (AVR2): pull request #147, `given-defaults.json` for COACTVWC, 33 values. Proof
+  with the agent's branch on top: 30 passed, 4 cannot be set up, 0 failed; before 27/4/3. When it is merged, #27
+  gets "May go on" and the loop is launched again.
