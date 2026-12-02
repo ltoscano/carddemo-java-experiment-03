@@ -27,3 +27,8 @@ carddemo:
       port: ${FTP_PORT:21}
       user: ${FTP_USER:}
       password: ${FTP_PASSWORD:}
+    # The online region the SDSF steps send their operator commands to (CEMT SET FIL(...) CLO|OPE around a refresh,
+    # legacy/app/jcl/CARDFILE.jcl:26-27, decision S5): the online service of compose.yaml, POST /api/operator/commands.
+    # Empty: no region, and an SDSF step ends with return code 8.
+    online:
+      url: ${ONLINE_URL:http://online:8080}
