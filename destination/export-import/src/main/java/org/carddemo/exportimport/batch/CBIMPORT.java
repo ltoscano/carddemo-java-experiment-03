@@ -467,7 +467,7 @@ public final class CBIMPORT implements BatchProgram {
         private void move(Map<String, ExportRecordData.Field> reading, String from, RecordLayout layout, byte[] record, String to) {
             ExportRecordData.Field source = reading.get(from);
             byte[] recordData = Arrays.copyOfRange(exportRecord, EXPORT_RECORD_DATA_OFFSET, EXPORT_RECORD_LENGTH);
-            RecordLayout.Element target = element(layout, to);
+            RecordLayout.Element target = layout.element(to);
             byte[] value = source.numeric()
                     ? moveNumeric(source.bytes(recordData), source.type(), target.type())
                     : moveAlphanumeric(source.bytes(recordData), target.length());
@@ -542,12 +542,6 @@ public final class CBIMPORT implements BatchProgram {
         int zone = !to.picture().signed() ? 0xF0 : sign == 0xD || sign == 0xB ? 0xD0 : 0xC0;
         out[n - 1] = (byte) (zone | (out[n - 1] & 0x0F));
         return out;
-    }
-
-    /** A field of an FD record by name. */
-    private static RecordLayout.Element element(RecordLayout layout, String name) {
-        return layout.elements().stream().filter(e -> e.name().equals(name)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(layout.name() + ": no field " + name));
     }
 
     /** WS-ERROR-RECORD as WORKING-STORAGE starts it: its FILLERs with their VALUE clauses, the named fields LOW-VALUES. */
