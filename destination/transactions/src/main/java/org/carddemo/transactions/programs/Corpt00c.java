@@ -12,6 +12,7 @@ import org.carddemo.sharedcore.codec.Store;
 import org.carddemo.sharedcore.codec.StringStatement;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.codec.Usage;
+import org.carddemo.sharedcore.compare.Comparators;
 import org.carddemo.sharedcore.online.CardDemoCommarea;
 import org.carddemo.sharedcore.online.CcWorkArea;
 import org.carddemo.sharedcore.online.CcdaCommonMessages;
@@ -282,19 +283,19 @@ public final class Corpt00c implements OnlineProgram {
             corpt0a.move("EDTYYYY", numvalC(corpt0a.get("EDTYYYY"), WS_NUM_9999));
 
             // CORPT00C.cbl:329-379: an alphanumeric comparison with '12' and '31'
-            if (!CcWorkArea.isNumeric(corpt0a.get("SDTMM")) || corpt0a.get("SDTMM").compareTo("12") > 0) {
+            if (!CcWorkArea.isNumeric(corpt0a.get("SDTMM")) || greaterThan(corpt0a.get("SDTMM"), "12")) {
                 fieldError("Start Date - Not a valid Month...", "SDTMM");
             }
-            if (!CcWorkArea.isNumeric(corpt0a.get("SDTDD")) || corpt0a.get("SDTDD").compareTo("31") > 0) {
+            if (!CcWorkArea.isNumeric(corpt0a.get("SDTDD")) || greaterThan(corpt0a.get("SDTDD"), "31")) {
                 fieldError("Start Date - Not a valid Day...", "SDTDD");
             }
             if (!CcWorkArea.isNumeric(corpt0a.get("SDTYYYY"))) {
                 fieldError("Start Date - Not a valid Year...", "SDTYYYY");
             }
-            if (!CcWorkArea.isNumeric(corpt0a.get("EDTMM")) || corpt0a.get("EDTMM").compareTo("12") > 0) {
+            if (!CcWorkArea.isNumeric(corpt0a.get("EDTMM")) || greaterThan(corpt0a.get("EDTMM"), "12")) {
                 fieldError("End Date - Not a valid Month...", "EDTMM");
             }
-            if (!CcWorkArea.isNumeric(corpt0a.get("EDTDD")) || corpt0a.get("EDTDD").compareTo("31") > 0) {
+            if (!CcWorkArea.isNumeric(corpt0a.get("EDTDD")) || greaterThan(corpt0a.get("EDTDD"), "31")) {
                 fieldError("End Date - Not a valid Day...", "EDTDD");
             }
             if (!CcWorkArea.isNumeric(corpt0a.get("EDTYYYY"))) {
@@ -595,6 +596,11 @@ public final class Corpt00c implements OnlineProgram {
         /** {@code field = SPACES OR LOW-VALUES}: a figurative constant compares with every character of the field. */
         private static boolean empty(String field) {
             return Text.isSpaces(field) || Text.isLowValues(field);
+        }
+
+        /** {@code field > 'literal'}: an alphanumeric comparison, in the collating sequence of the shared core (S3). */
+        private static boolean greaterThan(String field, String literal) {
+            return Comparators.characters().compare(field, literal) > 0;
         }
 
         /** {@code field NOT = SPACES AND LOW-VALUES}: neither all spaces nor all LOW-VALUES. */
