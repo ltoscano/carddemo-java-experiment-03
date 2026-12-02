@@ -57,6 +57,16 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-batch-jdbc</artifactId>
     </dependency>
+    <!-- The external edges of the jobs (decision S15): the FTP PUT of FTPJCL and the PDF of TXT2PDF1. Their versions
+         are managed by the parent POM (decision EER1). -->
+    <dependency>
+      <groupId>commons-net</groupId>
+      <artifactId>commons-net</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
