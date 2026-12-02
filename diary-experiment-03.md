@@ -2215,3 +2215,12 @@ Answers recorded as given, with their limits:
     U1041): corrected, second full run green. Four scenarios describe runs that never end and are listed as
     impossible to set up, with the reason; a bounded run is owed.
 - Two full runs of 13 minutes each were made locally for #134 while wave 9 was opening: the machine held.
+- 01:25Z, **the same mistake a second time**: my commit of AUR4 and CBIR2 added `decision-log.md` while the agent
+  of `next-wave` had four rows of its own in it (NW9-1 to NW9-4); they went into my commit. I had printed the
+  diff and not read it. Decision M79: this session now writes diary and log in a clone of its own
+  (`.agents/orchestration`) and commits nothing in the shared copy. For the paper: a rule that depends on someone
+  remembering fails under load, also when the someone is the orchestrator; the fix is a place, not a promise.
+- Wave 9 opened by `next-wave` (NW9-1 to NW9-4): six units: #128 resumed, a new shared unit `shared-batch-helpers`
+  (the small helpers the reviews of wave 8 found copied), COBTUPDT, COTRTUPC (1,702 lines, the first of the large
+  ones), COACCT01, CBSTM03A. It also cut `authorizations-dli-command-statuses` (the U1041 rule, AUR3 b) and made
+  CBPAUP0C and three online programs depend on it, so dropping the hold on #53 is harmless: the dependency holds it.
