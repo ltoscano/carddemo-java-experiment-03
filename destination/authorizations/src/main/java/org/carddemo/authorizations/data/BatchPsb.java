@@ -33,9 +33,14 @@ public final class BatchPsb {
      * GN starts from the first root, and a GNP has no parentage until a GU or GN. Decision A3 of the pull request; not
      * verified by execution. Answers {@link DliStatus#OK}; the checkpoint id is only logged by IMS, so it is not kept
      * here. A forced status other than spaces is not performed (no commit, the position kept) and is the status; a
-     * forced status of spaces is performed (rules 1 and 2 of {@link Dbpautp0}).
+     * forced status of spaces is performed (rules 1 and 2 of {@link Dbpautp0}). From {@link Dbpautp0#batchCommands},
+     * a status the command interface does not return ends the step ({@link CommandInterface}).
      */
     public String checkpoint(String checkpointId) {
+        return pcb.returned(answeredCheckpoint(checkpointId));
+    }
+
+    private String answeredCheckpoint(String checkpointId) {
         Optional<Forced> forced = pcb.announce("CHKP", checkpointId);
         if (!DliPcb.performed(forced)) {
             return pcb.answered(DliPcb.forcedStatus(forced.get()));

@@ -3,6 +3,8 @@ package org.carddemo.sharedcore.codec;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Clock;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 
 /**
@@ -18,7 +20,8 @@ import java.time.ZonedDateTime;
  *       {@code +hhmm} or {@code -hhmm} (COBOL 2002, 15.12; Enterprise COBOL Language Reference, CURRENT-DATE). The
  *       programs move it to {@code WS-CURDATE-DATA} of {@code legacy/app/cpy/CSDAT01Y.cpy:18-29}, which keeps the
  *       first 16.</li>
- *   <li>{@code FUNCTION TRIM}, {@code FUNCTION LENGTH}, {@code FUNCTION NUMVAL}, {@code FUNCTION NUMVAL-C} (issue #85):
+ *   <li>{@code FUNCTION TRIM}, {@code FUNCTION LENGTH}, {@code FUNCTION NUMVAL}, {@code FUNCTION NUMVAL-C} (issue #85),
+ *       {@code FUNCTION TEST-NUMVAL}, {@code FUNCTION INTEGER-OF-DATE}, {@code FUNCTION DATE-OF-INTEGER} (issue #141):
  *       see each method. Their expected values come from executing COBOL: the program
  *       {@code src/test/resources/functions/FUNCS.cbl}, run in the reference image with the options of the reference
  *       runs, and its output {@code functions/output.txt}, read by {@code FunctionsReferenceTest}.</li>
@@ -111,6 +114,143 @@ public final class Functions {
      */
     public static BigDecimal numvalC(String argument) {
         return numericValue(argument);
+    }
+
+    /**
+     * FUNCTION TEST-NUMVAL(argument): 0 when the argument is a valid argument of {@link #numval}, otherwise the position
+     * (from 1) of the first character in error, or the length of the argument plus one when the argument ends before it
+     * is complete (spaces only, a sign or a decimal point without a digit, a {@code C} without its {@code R}). The valid
+     * forms are those of the Enterprise COBOL Language Reference, NUMVAL: spaces, then a sign {@code +} or {@code -}
+     * and spaces, then the digits with at most one decimal point ({@code 1.}, {@code .5} and {@code 1.5}), then spaces;
+     * or, with no leading sign, the digits, spaces, then {@code +}, {@code -}, {@code CR} or {@code DB} and spaces. A space
+     * inside the number is an error at the first character after the spaces ({@code "0 1"} is 3, the example of the
+     * Language Reference, TEST-NUMVAL). Every answer here was produced by executing COBOL ({@code
+     * src/test/resources/functions/}, function {@code TESTNUMV}): {@code CR} and {@code DB} only in capitals
+     * ({@code "1cr"} is 2), LOW-VALUES an error at 1, {@code ". "} 2. Where the Language Reference documents an answer
+     * ({@code "0 1"}, spaces only, {@code " +."}, a zero length) the reference runtime gives the same; z/OS is not
+     * executed. Not here: the limit on the number of digits (18 under ARITH(COMPAT): the position of the 19th digit),
+     * which no argument of the programs reaches (they pass 2 characters).
+     * Users: {@code legacy/app/app-transaction-type-db2/cbl/COTRTUPC.cbl:934-935}, on
+     * {@code WS-EDIT-ALPHANUM-ONLY(1:WS-EDIT-ALPHANUM-LENGTH)} (the caller cuts it), and {@code legacy/app/cpy/CSUTLDPY.cpy:126, 170}
+     * ({@code EDIT-MONTH}, {@code EDIT-DAY}), copied by COACTUPC ({@code COACTUPC.cbl:4232}). Both only test it for 0.
+     */
+    public static int testNumval(String argument) {
+        final int lead = 0;        // leading spaces, nothing else yet
+        final int leadSign = 1;    // after a leading sign and its spaces
+        final int point = 2;       // a decimal point with no digit yet
+        final int number = 3;      // in the digits (integer or decimals)
+        final int after = 4;       // spaces after the digits
+        final int end = 5;         // after a trailing sign, CR or DB, only spaces may follow
+        int state = lead;
+        boolean signed = false;
+        boolean decimals = false;
+        int n = argument.length();
+        for (int i = 0; i < n; i++) {
+            char c = argument.charAt(i);
+            boolean digit = c >= '0' && c <= '9';
+            switch (state) {
+                case lead, leadSign -> {
+                    if (c == ' ') {
+                        continue;
+                    } else if (state == lead && (c == '+' || c == '-')) {
+                        signed = true;
+                        state = leadSign;
+                    } else if (digit) {
+                        state = number;
+                    } else if (c == '.') {
+                        decimals = true;
+                        state = point;
+                    } else {
+                        return i + 1;
+                    }
+                }
+                case point -> {
+                    if (!digit) {
+                        return i + 1;
+                    }
+                    state = number;
+                }
+                case number, after -> {
+                    if (c == ' ') {
+                        state = after;
+                    } else if (state == number && digit) {
+                        continue;
+                    } else if (state == number && c == '.' && !decimals) {
+                        decimals = true;
+                    } else if (!signed && (c == '+' || c == '-')) {
+                        state = end;
+                    } else if (!signed && (c == 'C' || c == 'D')) {
+                        if (i + 1 == n) {
+                            return n + 1;
+                        }
+                        if (argument.charAt(i + 1) != (c == 'C' ? 'R' : 'B')) {
+                            return i + 2;
+                        }
+                        i++;
+                        state = end;
+                    } else {
+                        return i + 1;
+                    }
+                }
+                default -> {
+                    if (c != ' ') {
+                        return i + 1;
+                    }
+                }
+            }
+        }
+        return state == number || state == after || state == end ? 0 : n + 1;
+    }
+
+    /** The day before 1 January 1601, from which INTEGER-OF-DATE counts (INTDATE(ANSI), the default of the compiler). */
+    private static final LocalDate DAY_ZERO = LocalDate.of(1600, 12, 31);
+
+    /** The largest integer date, 31 December 9999. */
+    private static final int LAST_DAY = 3_067_671;
+
+    /**
+     * FUNCTION INTEGER-OF-DATE(yyyymmdd): the number of days from 31 December 1600 to the date, in the Gregorian
+     * calendar, 1 January 1601 being 1 and 31 December 9999 being 3,067,671 (Enterprise COBOL Language Reference,
+     * INTEGER-OF-DATE, under INTDATE(ANSI), the default; INTDATE(LILIAN) would count from 15 October 1582, and nothing in
+     * the legacy sets it). An argument that is not a date of 16010101-99991231 is refused with an
+     * {@link IllegalArgumentException}: the reference runtime answers 0 and goes on (exception EC-ARGUMENT-FUNCTION),
+     * z/OS ends the run unit with IGZ0160S for an argument below 16010101 or above 99991231 (z/OS Language Environment
+     * messages, IGZ0160S; not executed here); for a month or a day that does not exist in a year of the range no runtime
+     * message was found, and the same refusal is chosen, the Language Reference requiring a valid date. No program
+     * reaches it: CORPT00C passes the first day of a month built from the clock, COACTUPC a date of birth that
+     * {@code EDIT-DATE-CCYYMMDD} validated (century 19 or 20, {@code CSUTLDPY.cpy:70-84}; CSUTLDTC) and the clock.
+     * Users: {@code legacy/app/cbl/CORPT00C.cbl:229-230}, {@code legacy/app/cpy/CSUTLDPY.cpy:345-348}
+     * ({@code EDIT-DATE-OF-BIRTH}, performed at {@code COACTUPC.cbl:1540}).
+     */
+    public static int integerOfDate(int yyyymmdd) {
+        if (yyyymmdd < 16010101 || yyyymmdd > 99991231) {
+            throw new IllegalArgumentException("IGZ0160S Argument-1 for function INTEGER-OF-DATE was less than 16010101 or greater than 99991231: "
+                    + yyyymmdd);
+        }
+        LocalDate date;
+        try {
+            date = LocalDate.of(yyyymmdd / 10000, yyyymmdd / 100 % 100, yyyymmdd % 100);
+        } catch (DateTimeException e) {
+            throw new IllegalArgumentException("Argument-1 for function INTEGER-OF-DATE is not a valid date: " + yyyymmdd, e);
+        }
+        return (int) (date.toEpochDay() - DAY_ZERO.toEpochDay());
+    }
+
+    /**
+     * FUNCTION DATE-OF-INTEGER(days): the date, as the integer {@code yyyymmdd}, that is {@code days} days after
+     * 31 December 1600; the inverse of {@link #integerOfDate}, which holds the one definition of the day count.
+     * CORPT00C takes the last day of the month with it, {@code DATE-OF-INTEGER(INTEGER-OF-DATE(first of next month) - 1)}
+     * ({@code legacy/app/cbl/CORPT00C.cbl:229-230}). An argument outside 1-3,067,671 is refused with an
+     * {@link IllegalArgumentException}: the reference runtime answers 0, z/OS ends the run unit with IGZ0159S (z/OS
+     * Language Environment messages, IGZ0159S; not executed here); no program reaches it.
+     */
+    public static int dateOfInteger(int days) {
+        if (days < 1 || days > LAST_DAY) {
+            throw new IllegalArgumentException("IGZ0159S Argument-1 for function DATE-OF-INTEGER was less than 1 or greater than 3067671: "
+                    + days);
+        }
+        LocalDate date = DAY_ZERO.plusDays(days);
+        return date.getYear() * 10000 + date.getMonthValue() * 100 + date.getDayOfMonth();
     }
 
     private static BigDecimal numericValue(String argument) {

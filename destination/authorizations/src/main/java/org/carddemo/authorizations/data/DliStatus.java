@@ -33,4 +33,31 @@ public final class DliStatus {
     public static final String CANNOT_SCHEDULE = "TE";
     /** TH: a DL/I call while no PSB is scheduled (after TERM or a syncpoint). */
     public static final String NOT_SCHEDULED = "TH";
+
+    // The other statuses IBM lists as returned in DIBSTAT to a program that uses EXEC DLI commands
+    // ({@link CommandInterface#RETURNABLE}). The data access never answers them by itself: they reach a program only
+    // when a test forces them. Meanings quoted from IBM's topic "Specifying the DL/I interface block (DIB)".
+
+    /** BA: "Data was unavailable." */
+    public static final String DATA_UNAVAILABLE = "BA";
+    /** BC: "A deadlock was detected." */
+    public static final String DEADLOCK = "BC";
+    /** FH: "The DEDB was inaccessible." */
+    public static final String DEDB_INACCESSIBLE = "FH";
+    /** FW: "More buffer space is required than normally allowed." */
+    public static final String MORE_BUFFER_SPACE = "FW";
+    /** GA: an unqualified GN or GNP returned a segment at a higher level than the last one returned. */
+    public static final String HIGHER_LEVEL = "GA";
+    /** GD: an ISRT without SEGMENT options for all levels above the segment inserted. */
+    public static final String NO_PATH_FOR_INSERT = "GD";
+    /** GG: a get with PROCOPT GOT or GON reached a segment with an invalid pointer. */
+    public static final String INVALID_POINTER = "GG";
+    /** GK: an unqualified GN or GNP returned a segment of another type at the same level. */
+    public static final String OTHER_SEGMENT_TYPE = "GK";
+    /** LB: a LOAD of a segment that exists already. */
+    public static final String LOAD_DUPLICATE = "LB";
+    /** NI: an ISRT or REPL that needs a duplicate entry in a secondary index that does not allow one. */
+    public static final String DUPLICATE_INDEX_ENTRY = "NI";
+    /** TG: "The program tried to terminate a PSB when one was not scheduled." */
+    public static final String TERM_NOT_SCHEDULED = "TG";
 }

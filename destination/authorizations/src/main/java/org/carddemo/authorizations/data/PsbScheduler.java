@@ -27,20 +27,28 @@ public final class PsbScheduler {
     private final DataSource database;
     private final UnitOfWork unitOfWork;
     private final Responses responses;
+    private final CommandInterface commands;    // null: CALL 'CBLTDLI'
     private DliPcb pcb;
     private String psbName = "";    // the PSB named by the last SCHD, the resource of TERM
 
     PsbScheduler(DataSource database, UnitOfWork unitOfWork, Responses responses) {
+        this(database, unitOfWork, responses, null);
+    }
+
+    /** The scheduling of a task that uses EXEC DLI commands when {@code commands} is not null ({@link CommandInterface}). */
+    PsbScheduler(DataSource database, UnitOfWork unitOfWork, Responses responses, CommandInterface commands) {
         this.database = database;
         this.unitOfWork = unitOfWork;
         this.responses = responses;
-        this.pcb = DliPcb.unscheduled(database, responses);
+        this.commands = commands;
+        this.pcb = DliPcb.unscheduled(database, responses, commands);
     }
 
     /**
      * {@code EXEC DLI SCHD PSB(name) NODHABEND}: {@link DliStatus#OK} and a new PCB with no position;
      * {@link DliStatus#ALREADY_SCHEDULED} if a PSB is scheduled in the task (it stays scheduled, with its position);
-     * {@link DliStatus#CANNOT_SCHEDULE} for a name that is not a PSB of DBPAUTP0.
+     * {@link DliStatus#CANNOT_SCHEDULE} for a name that is not a PSB of DBPAUTP0. With NODHABEND every status reaches
+     * the program, from {@link Dbpautp0#onlineCommands} too ({@link CommandInterface}).
      */
     public String schedule(String psbName) {
         this.psbName = psbName == null ? "" : psbName;
@@ -60,12 +68,20 @@ public final class PsbScheduler {
         if (psb.isEmpty()) {
             return DliStatus.CANNOT_SCHEDULE;
         }
-        pcb = new DliPcb(database, psb.get(), responses);
+        pcb = new DliPcb(database, psb.get(), responses, commands);
         return DliStatus.OK;
     }
 
-    /** {@code EXEC DLI TERM}: a syncpoint (the unit of work of the task is committed) that releases the PSB. */
+    /**
+     * {@code EXEC DLI TERM}: a syncpoint (the unit of work of the task is committed) that releases the PSB. From
+     * {@link Dbpautp0#onlineCommands}, a status the command interface does not return ends the task
+     * ({@link CommandInterface}).
+     */
     public String terminate() {
+        return pcb.returned(answeredTerminate());
+    }
+
+    private String answeredTerminate() {
         Optional<Forced> forced = responses.at("TERM", psbName);
         if (!DliPcb.performed(forced)) {
             return DliPcb.forcedStatus(forced.get());
