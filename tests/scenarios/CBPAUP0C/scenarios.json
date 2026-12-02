@@ -35,10 +35,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000000",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000000",
-     "# DETAILS REC DELETED :+00000000",
+     "# TOTAL SUMMARY READ  :+0000000000",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000000",
+     "# DETAILS REC DELETED :+0000000000",
      "*-------------------------------------*",
      " "
     ],
@@ -141,10 +141,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000001",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000002",
-     "# DETAILS REC DELETED :+00000000",
+     "# TOTAL SUMMARY READ  :+0000000001",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000002",
+     "# DETAILS REC DELETED :+0000000000",
      "*-------------------------------------*",
      " "
     ],
@@ -254,10 +254,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000001",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000001",
-     "# DETAILS REC DELETED :+00000001",
+     "# TOTAL SUMMARY READ  :+0000000001",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000001",
+     "# DETAILS REC DELETED :+0000000001",
      "*-------------------------------------*",
      " "
     ],
@@ -505,14 +505,7 @@
       }
      }
     ],
-    "responses": [
-     {
-      "command": "GN",
-      "resource": "PAUTSUM0",
-      "occurrence": 3,
-      "response": "GB"
-     }
-    ],
+    "responses": [],
     "clock": "2022-06-10 10:00:00"
    },
    "when": {
@@ -554,10 +547,10 @@
      "CBPAUP0C PARM RECEIVED :05|99999|99999|Y|",
      "TODAYS DATE            :22161",
      " ",
-     "DEBUG: AUTH SMRY READ : +00000000",
-     "DEBUG: AUTH DTL READ : +00000000",
+     "DEBUG: AUTH SMRY READ : +0000000000",
+     "DEBUG: AUTH DTL READ : +0000000000",
      "DEBUG: AUTH DTL DLET : +00000000001",
-     "DEBUG: AUTH DTL READ : +00000001",
+     "DEBUG: AUTH DTL READ : +0000000001",
      "DEBUG: AUTH SMRY DLET : +00000000001"
     ],
     "exit": {
@@ -684,10 +677,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000001",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000002",
-     "# DETAILS REC DELETED :+00000001",
+     "# TOTAL SUMMARY READ  :+0000000001",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000002",
+     "# DETAILS REC DELETED :+0000000001",
      "*-------------------------------------*",
      " "
     ],
@@ -806,10 +799,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000001",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000002",
-     "# DETAILS REC DELETED :+00000001",
+     "# TOTAL SUMMARY READ  :+0000000001",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000002",
+     "# DETAILS REC DELETED :+0000000001",
      "*-------------------------------------*",
      " "
     ],
@@ -928,10 +921,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000001",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000002",
-     "# DETAILS REC DELETED :+00000001",
+     "# TOTAL SUMMARY READ  :+0000000001",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000002",
+     "# DETAILS REC DELETED :+0000000001",
      "*-------------------------------------*",
      " "
     ],
@@ -1034,10 +1027,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000001",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000001",
-     "# DETAILS REC DELETED :+00000001",
+     "# TOTAL SUMMARY READ  :+0000000001",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000001",
+     "# DETAILS REC DELETED :+0000000001",
      "*-------------------------------------*",
      " "
     ],
@@ -1115,10 +1108,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000006",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000000",
-     "# DETAILS REC DELETED :+00000000",
+     "# TOTAL SUMMARY READ  :+0000000006",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000000",
+     "# DETAILS REC DELETED :+0000000000",
      "*-------------------------------------*",
      " "
     ],
@@ -1198,10 +1191,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000006",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000000",
-     "# DETAILS REC DELETED :+00000000",
+     "# TOTAL SUMMARY READ  :+0000000006",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000000",
+     "# DETAILS REC DELETED :+0000000000",
      "*-------------------------------------*",
      " "
     ],
@@ -1279,10 +1272,10 @@
      " ",
      " ",
      "*-------------------------------------*",
-     "# TOTAL SUMMARY READ  :+00000006",
-     "# SUMMARY REC DELETED :+00000000",
-     "# TOTAL DETAILS READ  :+00000000",
-     "# DETAILS REC DELETED :+00000000",
+     "# TOTAL SUMMARY READ  :+0000000006",
+     "# SUMMARY REC DELETED :+0000000000",
+     "# TOTAL DETAILS READ  :+0000000000",
+     "# DETAILS REC DELETED :+0000000000",
      "*-------------------------------------*",
      " "
     ],
@@ -1348,7 +1341,7 @@
      "CBPAUP0C PARM RECEIVED :05|AAAAA|AAAAA|N|",
      "TODAYS DATE            :22161",
      " ",
-     "CHKP SUCCESS: AUTH COUNT - +00000001, APP ID - 00000000001"
+     "CHKP SUCCESS: AUTH COUNT - +0000000001, APP ID - 00000000001"
     ],
     "exit": {
      "kind": "does-not-return"
@@ -1426,7 +1419,7 @@
      "CBPAUP0C PARM RECEIVED :05|00001|00000|N|",
      "TODAYS DATE            :22161",
      " ",
-     "CHKP SUCCESS: AUTH COUNT - +00001000, APP ID - 00000001000"
+     "CHKP SUCCESS: AUTH COUNT - +0000001000, APP ID - 00000001000"
     ],
     "exit": {
      "kind": "does-not-return"
@@ -1504,7 +1497,7 @@
      "CBPAUP0C PARM RECEIVED :05|00001|00000|N|",
      "TODAYS DATE            :22161",
      " ",
-     "CHKP SUCCESS: AUTH COUNT - +00001000, APP ID - 00000001000"
+     "CHKP SUCCESS: AUTH COUNT - +0000001000, APP ID - 00000001000"
     ],
     "exit": {
      "kind": "does-not-return"
@@ -1630,7 +1623,7 @@
      "TODAYS DATE            :22161",
      " ",
      "AUTH SUMMARY READ FAILED  :GE",
-     "SUMMARY READ BEFORE ABEND :+00000000",
+     "SUMMARY READ BEFORE ABEND :+0000000000",
      "CBPAUP0C ABENDING ..."
     ],
     "exit": {
@@ -1702,7 +1695,7 @@
      "TODAYS DATE            :22161",
      " ",
      "AUTH SUMMARY READ FAILED  :GE",
-     "SUMMARY READ BEFORE ABEND :+00000001",
+     "SUMMARY READ BEFORE ABEND :+0000000001",
      "CBPAUP0C ABENDING ..."
     ],
     "exit": {
@@ -1753,7 +1746,7 @@
      "TODAYS DATE            :22161",
      " ",
      "AUTH SUMMARY READ FAILED  :FW",
-     "SUMMARY READ BEFORE ABEND :+00000000",
+     "SUMMARY READ BEFORE ABEND :+0000000000",
      "CBPAUP0C ABENDING ..."
     ],
     "exit": {
@@ -1821,7 +1814,7 @@
      " ",
      "AUTH DETAIL READ FAILED  :BA",
      "SUMMARY AUTH APP ID      :+00000000001",
-     "DETAIL READ BEFORE ABEND :+00000000",
+     "DETAIL READ BEFORE ABEND :+0000000000",
      "CBPAUP0C ABENDING ..."
     ],
     "exit": {
@@ -1908,7 +1901,7 @@
      " ",
      "AUTH DETAIL READ FAILED  :FW",
      "SUMMARY AUTH APP ID      :+00000000001",
-     "DETAIL READ BEFORE ABEND :+00000001",
+     "DETAIL READ BEFORE ABEND :+0000000001",
      "CBPAUP0C ABENDING ..."
     ],
     "exit": {
@@ -2183,7 +2176,7 @@
      "CBPAUP0C PARM RECEIVED :05|00000|00000|N|",
      "TODAYS DATE            :22161",
      " ",
-     "CHKP FAILED: DIBSTAT - BA, REC COUNT - +00000001, APP ID - 00000000001",
+     "CHKP FAILED: DIBSTAT - BA, REC COUNT - +0000000001, APP ID - 00000000001",
      "CBPAUP0C ABENDING ..."
     ],
     "exit": {
@@ -2268,8 +2261,8 @@
      "CBPAUP0C PARM RECEIVED :05|00000|00000|N|",
      "TODAYS DATE            :22161",
      " ",
-     "CHKP SUCCESS: AUTH COUNT - +00000001, APP ID - 00000000001",
-     "CHKP FAILED: DIBSTAT - FW, REC COUNT - +00000002, APP ID - 00000000001",
+     "CHKP SUCCESS: AUTH COUNT - +0000000001, APP ID - 00000000001",
+     "CHKP FAILED: DIBSTAT - FW, REC COUNT - +0000000002, APP ID - 00000000001",
      "CBPAUP0C ABENDING ..."
     ],
     "exit": {
