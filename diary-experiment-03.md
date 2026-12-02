@@ -2333,3 +2333,22 @@ Answers recorded as given, with their limits:
   output not compared, DELETE on a sequential file, AVR1, PS2R1) plus BPR1, PUR1, AAR2-4 in the last two waves:
   the last third of the programs (IMS, MQ, DB2) is where the scenarios, written from the source by another model,
   meet the decisions the method took after they were written.
+
+### Wave 14: both units stop; three corrections in flight, one merged (2 Dec, 09:15Z)
+
+- **Wave 14** (8 agents, 37 min, **32.18 USD**, of which 14.77 the translation of COACTUPC alone; `attach_wave.py
+  --wave 14`: 3 files): nothing merged. #28 COACTUPC translated (4,236 COBOL lines), 162 of 164 runnable scenarios
+  green, two scenarios wrong (AUPR3: nulls sent with ERASE show the map's INITIAL `999-99-9999`, the scenarios
+  expect blanks). #38 CBTRN02C translated, 6 of 7 recorded cases red on TRANFILE only: OPEN OUTPUT of an indexed
+  file does not empty it in the shared core (decision BF12), while the recordings of the COBOL run show it emptied;
+  a shared part, owed to `next-wave` (overturns BF12). Queue unchanged: 65 units done, 36 of 44 programs.
+- This is the first wave with no merge. Every remaining program now waits on a correction: COBIL00C, COPAUS0C,
+  COPAUS1C on the output comparison (the user); CBPAUP0C on #163 (merged now); COPAUA0C on the AAR pull request
+  (agent still working); COACTUPC on #164 (checks running); CBTRN02C on a shared unit; COTRN02C behind them.
+- PUR3: #163 read and merged, #53 released. AUPR4: Codex asked again for COACTUPC, five values, #164.
+- For the paper: the last eight programs are stopped by eight different findings, none of them a translation
+  that could not be written. In every case the translation existed within minutes to an hour and what failed was
+  the agreement between scenarios, harness and decided rules. The cost of the tail is the cost of the judge.
+- A trap met: a probe that merges an agent's old branch on a fresh `main` conflicts in the record files
+  (`decision-log.md`, `issues/`), which every wave touches. The code merges cleanly; the run of the gate was valid,
+  the conformance step was not. Records written by many hands in one file are the recurring friction (M79).
