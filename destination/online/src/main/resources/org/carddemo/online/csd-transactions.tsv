@@ -1,4 +1,4 @@
-# transaction	program	source: every DEFINE TRANSACTION of the three CSDs of the region, in their order (TerminalGatewayIT checks this table against the CSDs)
+# transaction	program	source: every DEFINE TRANSACTION of the four CSDs of the region, in their order (TerminalGatewayIT checks this table against the CSDs)
 CAUP	COACTUPC	app/csd/CARDDEMO.CSD:306
 CAVW	COACTVWC	app/csd/CARDDEMO.CSD:317
 CA00	COADM01C	app/csd/CARDDEMO.CSD:327
@@ -22,3 +22,5 @@ CPVS	COPAUS0C	app/app-authorization-ims-db2-mq/csd/CRDDEMO2.csd:49
 CP00	COPAUA0C	app/app-authorization-ims-db2-mq/csd/CRDDEMO2.csd:59
 CTLI	COTRTLIC	app/app-transaction-type-db2/csd/CRDDEMOD.csd:25
 CTTU	COTRTUPC	app/app-transaction-type-db2/csd/CRDDEMOD.csd:35
+CDRA	COACCT01	app/app-vsam-mq/csd/CRDDEMOM.csd:17
+CDRD	CODATE01	app/app-vsam-mq/csd/CRDDEMOM.csd:27

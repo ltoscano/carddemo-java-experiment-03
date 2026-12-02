@@ -74,9 +74,12 @@ class TerminalGatewayIT {
     /** The clock the scenarios of COSGN00C give ({@code given.clock}, "2022-06-10 10:00:00"), as the parity harness reads it (UTC). */
     static final Instant SCENARIO_CLOCK = Instant.parse("2022-06-10T10:00:00Z");
 
-    /** The CSDs the region installs (the issue: CARDDEMO.CSD and those of the two optional modules). */
+    /**
+     * The CSDs the region installs (the issue: CARDDEMO.CSD and those of the two optional modules; and the CSD of the MQ
+     * extension, which unit online-queue-edges added, decision G2).
+     */
     static final List<String> CSDS = List.of("app/csd/CARDDEMO.CSD", "app/app-authorization-ims-db2-mq/csd/CRDDEMO2.csd",
-            "app/app-transaction-type-db2/csd/CRDDEMOD.csd");
+            "app/app-transaction-type-db2/csd/CRDDEMOD.csd", "app/app-vsam-mq/csd/CRDDEMOM.csd");
 
     @Container
     @ServiceConnection
