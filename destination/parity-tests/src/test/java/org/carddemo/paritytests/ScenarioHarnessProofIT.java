@@ -488,6 +488,139 @@ class ScenarioHarnessProofIT {
         assertThat(receivesACommarea(some)).as(some.toString()).isTrue();
     }
 
+    // ---------------------------------------------------------------- bytes in a commarea, a LINK inside the task (PS1R1)
+
+    /** The commarea a probe program received from the harness. */
+    private static java.util.Map<String, String> commareaReceived(Scenario s) {
+        java.util.List<java.util.Map<String, String>> got = new java.util.ArrayList<>();
+        OnlineProgram probe = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                got.add(task.commarea().orElse(java.util.Map.of()));
+                return new Reply(List.of(), java.util.Optional.empty(), java.util.Map.of(), List.of(), 0);
+            }
+        };
+        ScenarioHarness.run(s, x -> probe, Setup.FULL);
+        return got.get(0);
+    }
+
+    /** The text a binary field holds in a commarea map: one cp037 character per byte (PS1R1). */
+    private static String cp037(String hex) {
+        return org.carddemo.sharedcore.codec.CodePage.CP037.decode(java.util.HexFormat.of().parseHex(hex));
+    }
+
+    private static boolean statesHex(JsonNode commarea, Predicate<String> hex) {
+        return Json.fields(commarea).values().stream().anyMatch(v -> v.isObject() && v.path("hex").isString() && hex.test(v.get("hex").asString()));
+    }
+
+    /**
+     * A commarea field given as {@code {"hex": ...}} reaches the program as its bytes, one cp037 character per byte:
+     * {@code 0000000000000000} as eight LOW-VALUES, {@code 07766C000123456C} as the eight characters that encode back to
+     * those bytes; in {@code given.commarea} and in {@code when.link.commarea}. Any other object there cannot be set up.
+     */
+    @Test
+    void a_commarea_field_given_in_hex_reaches_the_program_as_its_bytes() {
+        Scenario low = first(x -> !x.batch() && statesHex(x.given().get("commarea"), h -> h.equals("0000000000000000")));
+        Scenario some = first(x -> !x.batch() && statesHex(x.given().get("commarea"), h -> h.equalsIgnoreCase("07766C000123456C")));
+        for (Scenario s : List.of(low, some)) {
+            java.util.Map<String, String> got = commareaReceived(s);
+            Json.fields(s.given().get("commarea")).forEach((k, v) -> {
+                if (v.isObject()) {
+                    assertThat(got.get(k)).as(s + " " + k).isEqualTo(cp037(v.get("hex").asString()));
+                    assertThat(java.util.HexFormat.of().withUpperCase().formatHex(org.carddemo.sharedcore.codec.CodePage.CP037.encode(got.get(k))))
+                            .as(s + " " + k + ", encoded back").isEqualTo(v.get("hex").asString().toUpperCase());
+                }
+            });
+        }
+        String lowField = Json.fields(low.given().get("commarea")).entrySet().stream().filter(e -> e.getValue().isObject()).findFirst().orElseThrow().getKey();
+        assertThat(commareaReceived(low).get(lowField)).as("eight LOW-VALUES").isEqualTo("\0".repeat(8));
+        // the same in the commarea a called program is entered with
+        Scenario link = first(x -> !x.batch() && x.when().path("link").path("commarea").size() > 0 && Json.text(x.given().get("after")) == null);
+        tools.jackson.databind.node.ObjectNode copy = (tools.jackson.databind.node.ObjectNode) link.json().deepCopy();
+        ((tools.jackson.databind.node.ObjectNode) copy.get("when").get("link").get("commarea")).putObject("PS1R1-PROBE").put("hex", "00C140");
+        Scenario hexLink = new Scenario(link.program(), link.id() + "-hex", copy);
+        assertThat(ScenarioHarness.cannotSetUp(hexLink)).as(hexLink.toString()).isEmpty();
+        assertThat(commareaReceived(hexLink).get("PS1R1-PROBE")).as("when.link.commarea").isEqualTo("\0A ");
+        // an object that is not the bytes of a field is refused, not passed as its JSON text
+        ((tools.jackson.databind.node.ObjectNode) copy.get("when").get("link").get("commarea")).putObject("PS1R1-PROBE").put("hex", "0G");
+        assertThat(ScenarioHarness.cannotSetUp(new Scenario(link.program(), link.id() + "-bad-hex", copy)))
+                .anySatisfy(x -> assertThat(x).startsWith("when.link.commarea.PS1R1-PROBE: "));
+        tools.jackson.databind.node.ObjectNode other = (tools.jackson.databind.node.ObjectNode) some.json().deepCopy();
+        ((tools.jackson.databind.node.ObjectNode) other.get("given").get("commarea")).putObject("PS1R1-PROBE").put("text", "A");
+        assertThat(ScenarioHarness.cannotSetUp(new Scenario(some.program(), some.id() + "-object", other)))
+                .anySatisfy(x -> assertThat(x).startsWith("given.commarea.PS1R1-PROBE: "));
+    }
+
+    /**
+     * A commarea field expected as {@code {"hex": ...}} is compared as its bytes: the stand-in that replies them passes,
+     * another byte expected is red on that field, and the field is no longer listed as not compared.
+     */
+    @Test
+    void a_commarea_field_expected_in_hex_is_compared_as_its_bytes() {
+        Scenario s = first(x -> !x.batch() && statesHex(x.then().get("commarea"), h -> !h.matches("0*")));
+        String field = Json.fields(s.then().get("commarea")).entrySet().stream()
+                .filter(e -> e.getValue().isObject() && e.getValue().path("hex").isString() && !e.getValue().get("hex").asString().matches("0*")).findFirst().orElseThrow().getKey();
+        assertThat(ScenarioHarness.notCompared(s)).as(s.toString()).noneSatisfy(x -> assertThat(x).startsWith("then.commarea." + field + ":"));
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        String hex = s.then().get("commarea").get(field).get("hex").asString();
+        String another = hex.substring(0, hex.length() - 2) + (hex.endsWith("C1") ? "C2" : "C1");
+        assertThat(edited(s, t -> ((tools.jackson.databind.node.ObjectNode) t.get("commarea").get(field)).put("hex", another)))
+                .as(s.toString()).singleElement().asString().startsWith("commarea " + field + ": expected ");
+    }
+
+    private static boolean forcesLink(Scenario x) {
+        return Json.items(x.given().get("responses")).stream().anyMatch(r -> "LINK".equalsIgnoreCase(Json.text(r.get("command"))));
+    }
+
+    /**
+     * A LINK is not how a task ends (I5): no runnable scenario states it as the transfer of the reply, a reply that ends
+     * with LINK fails where the scenario states the RETURN, and a forced LINK answer the program never asks for fails the
+     * scenario (PC1), which is how the LINK itself is judged (PS1R1).
+     */
+    @Test
+    void a_task_that_links_is_judged_on_the_link_it_asks_for_and_on_how_it_ends() {
+        List<Scenario> links = runnable().stream().filter(x -> !x.batch() && forcesLink(x) && x.then().path("transfer").isObject()).toList();
+        assertThat(links).isNotEmpty();
+        links.forEach(x -> assertThat(Json.text(x.then().get("transfer").get("kind"))).as(x + ": then.transfer").isNotEqualTo("LINK"));
+        Scenario s = links.get(0);
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        OnlineProgram endsWithLink = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                Reply r = new StatedAnswer(s, Change.NONE).handle(task);
+                return new Reply(r.sends(), java.util.Optional.of(new Reply.Transfer(Reply.Transfer.Kind.LINK, java.util.Optional.of("COPAUS2C"),
+                        java.util.Optional.empty())), r.commarea(), r.messages(), r.returnCode());
+            }
+        };
+        assertThat(ScenarioHarness.check(s, x -> x == s ? endsWithLink : new StatedAnswer(x, Change.NONE), Setup.FULL)).as(s.toString())
+                .anySatisfy(x -> assertThat(x).startsWith("transfer: RETURN expected, got LINK"));
+        OnlineProgram neverLinks = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                return new StatedAnswer(s, Change.NONE).handle(new Task(task.transactionId(), task.commarea(), task.stimulus(), task.clock(),
+                        task.database(), task.files(), task.unitOfWork(),
+                        (command, resource) -> "LINK".equalsIgnoreCase(command) ? java.util.Optional.empty() : task.responses().at(command, resource), task.state()));
+            }
+        };
+        assertThat(ScenarioHarness.check(s, x -> x == s ? neverLinks : new StatedAnswer(x, Change.NONE), Setup.FULL)).as(s.toString())
+                .anySatisfy(x -> assertThat(x).startsWith("given.responses: the program never issued LINK COPAUS2C"));
+    }
+
     // ---------------------------------------------------------------- forms compared since HO1 to HO4
 
     /**

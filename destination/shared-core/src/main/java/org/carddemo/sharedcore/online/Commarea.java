@@ -22,7 +22,11 @@ import org.carddemo.sharedcore.codec.Usage;
  * <p>Values are text as the legacy field holds it: a PIC X field padded with spaces to its length; an unsigned DISPLAY
  * numeric field its digits with leading zeros ({@code CDEMO-ACCT-ID}, 11 digits); a signed or binary numeric field
  * ({@code CDEMO-CPVD-PAGE-NUM PIC S9(04) COMP}) the plain decimal value ({@code 1}, {@code -3}), the form in which the
- * scenarios state it. An element of an OCCURS is named {@code NAME(i)}, from 1, as the scenarios name it.
+ * scenarios state it. A PIC X field that holds bytes which are not text (a key of the hierarchical database:
+ * {@code CDEMO-CPVD-PAU-SELECTED PIC X(08)}, {@code legacy/app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:112}) holds one
+ * character of cp037 per byte ({@link org.carddemo.sharedcore.codec.CodePage#CP037}, which decodes and encodes every
+ * byte one to one), LOW-VALUES being U+0000 and spaces U+0020 as in any other field; a scenario states such a value as
+ * {@code {"hex": ...}} (decision PS1R1). An element of an OCCURS is named {@code NAME(i)}, from 1, as the scenarios name it.
  *
  * <p>A new area holds each field's VALUE clause, or LOW-VALUES where it has none (working storage without VALUE,
  * the model taken by the translations). {@link #receive} is {@code MOVE DFHCOMMAREA(1:EIBCALEN) TO ...}: the fields the

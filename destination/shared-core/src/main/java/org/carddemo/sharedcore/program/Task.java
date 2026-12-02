@@ -11,7 +11,8 @@ import javax.sql.DataSource;
  * What an online task receives: the interaction contract, input side. Every name is a name of the legacy: map and
  * field names as in the BMS map without the I/O/L/F/A suffix, commarea fields as in the copybook that describes
  * the commarea, transaction ids as in the CSD. Values are text as the legacy field holds it (its length, its
- * padding).
+ * padding); a field that holds bytes which are not text, one cp037 character per byte
+ * ({@link org.carddemo.sharedcore.online.Commarea}, decision PS1R1).
  *
  * @param transactionId the transaction that started the task (EIBTRNID)
  * @param commarea      the commarea received, by field; empty on first entry (EIBCALEN = 0)
@@ -58,7 +59,10 @@ public record Task(String transactionId, Optional<Map<String, String>> commarea,
         }
     }
 
-    /** A LINK or CALL from another program: the input is the commarea (or the USING parameters, by field). */
+    /**
+     * A LINK or CALL from another program: the input is the commarea (or the USING parameters, by field). A LINK is
+     * carried out inside the caller's task ({@code org.carddemo.sharedcore.online.Cics#link}, decision PS1R1).
+     */
     public record Called() implements Stimulus {
     }
 }
