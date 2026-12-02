@@ -1,0 +1,47 @@
+{
+ "step": "review-unit-34",
+ "output": "issues/reviews/prog-CBTRN03C.md",
+ "duration": {
+  "started_at": "2026-12-02T02:54:13+00:00",
+  "finished_at": "2026-12-02T02:55:54+00:00",
+  "seconds": 101.9
+ },
+ "phases": [
+  {
+   "phase": "1/5 mechanical checks",
+   "started_at": "2026-12-02T02:54:17+00:00",
+   "seconds": 8.0
+  },
+  {
+   "phase": "2/5 reading the pull request",
+   "started_at": "2026-12-02T02:54:25+00:00",
+   "seconds": 19.0
+  },
+  {
+   "phase": "3/5 merge and record",
+   "started_at": "2026-12-02T02:54:44+00:00",
+   "seconds": 58.0
+  },
+  {
+   "phase": "5/5 report",
+   "started_at": "2026-12-02T02:55:42+00:00",
+   "seconds": 12.9
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
