@@ -288,6 +288,25 @@
    "order": 14
   },
   {
+   "id": "shared-table-records",
+   "kind": "added",
+   "title": "shared core: any table as fixed-length legacy records and back (REPRO and SORT on a KSDS), moved from the loader",
+   "context": "shared-core",
+   "module": "shared-core",
+   "stage": 0,
+   "needed_by": null,
+   "also": [
+    "loader"
+   ],
+   "covers": [],
+   "body": "The agent of #44 (`batch-job-runner`) stopped before writing any code: several steps of the jobs it runs copy a keyed file to a sequential file or back, and only the loader can do that (review `issues/reviews/batch-job-runner.md`, row JRR1 of `decision-log.md`; the step that opened wave 18 made it this unit, NW18-1). Move that code into the shared core, and nothing else: no job, no program, no utility step is written here.\n\n**What is known.** REPRO from a KSDS (`legacy/app/proc/REPROC.prc:21-28` with `REPROCT.ctl`; `legacy/app/jcl/TRANREPT.jcl:23-27`, `PRTCATBL.jcl:29-33`, `TRANBKP.jcl:23-27`), REPRO into a KSDS (`COMBTRAN.jcl:44-48`, `CREASTMT.JCL:57-61`) and SORT with a KSDS as SORTIN (`CREASTMT.JCL:45`) need any table of `data/tables.json` as fixed-length cp037 records in key order, and records turned back into rows. That code is in module `loader` only: `TableMap` (84 lines: the records `Table`, `Column`, `Range`, `fromResource()` and `parse(InputStream)`, the packaged copy `destination/loader/src/main/resources/tables.json`, identical to `data/tables.json`, decision D17), `RecordCodec` (167 lines: `decode`, `encode`, `numericType`, decision D16 for FILLER) and `KeyedFileLoader` (147 lines: `load(Table, Path)` at `:45`, `unload(Table, OutputStream)` at `:62`, rows ordered by key type, decision D18; `count`; `FILLER_COLUMN`), all under `destination/loader/src/main/java/org/carddemo/loader/`. `loader` is an application module (`destination/conformance/modules/stack.json`) and `ArchitectureTest.java:96-97` forbids every module to use one, so `batch` cannot reach it. The shared core has the field codecs and `KeyedTable` over a `TableLayout` written per record class (`org.carddemo.sharedcore.file.table`), no raw-record view of a table, and no JSON reader.\n\n**What to provide.** In the shared core, package `org.carddemo.sharedcore.file.table` beside `KeyedTable` (or a sub-package of it): (1) the table map read from `tables.json`, packaged unchanged once, in the shared core, at a resource path the shared core owns (no second copy in the loader; still byte-identical to `data/tables.json`, D17), and a `parse` that the IMS segment map `dbpautp0.json` keeps using (`ImsDatabaseLoader.segmentMap`, decision IMS7); (2) the record codec (one fixed-length cp037 record to its column values and back, the FILLER ranges as today); (3) the unload of a table to records in key order (D18) and the load of records into a table, from a file and from any sequence of records, over the `JdbcTemplate` the caller gives, for example a class `TableRecords` with `unload(table, OutputStream)` and `load(table, records)`. The JSON reader the shared core then needs is the one the loader already uses (Jackson 3, `tools.jackson`, version managed by the Spring Boot parent: no `<version>`); rewrite `destination/lock/` with `./conformance/check.sh --write-lock` and say in the pull request what it added. Behaviour does not change: same records, same order, same rows, same errors.\n\n**The loader after the move.** `LoaderApplication`, `SegmentCodec`, `ImsDatabaseLoader` and `Db2InsertCards` use the shared core; `RecordCodec.java` and the loader's `tables.json` are gone. Two callers cannot be changed here: the tests of `destination/parity-tests` are protected (`tools/protected_paths.py`) and import `org.carddemo.loader.TableMap`, `TableMap.Table` and `KeyedFileLoader` (`Database.java:4-5, 16, 46-47`, `ScenarioData.java:14`, `MethodData.java:17`, `ReferenceHarness.java:21`, `ScenarioHarness.java:356`), and the loader's `RoundTripIT` must stay unchanged (it is the proof that nothing moved in the bytes). So `org.carddemo.loader.TableMap` (with `Table`, `Column`, `Range`, `fromResource`, `parse`) and `KeyedFileLoader` (constructor on a `JdbcTemplate`, `load`, `unload`, `count`, `FILLER_COLUMN`) keep their names and signatures, as thin adapters over the shared core: no parsing, no codec, no key order and no SQL of their own. Say in the pull request, in a section of its own, the exact change of `parity-tests` that would let the adapters go (for the orchestration, decision I15). If the adapters cannot be written without changing a protected file or `RoundTripIT`, stop: comment with the reason and the exact change needed, label `needs-attention`.\n\n**Tests.** Move to the shared core the tests of the moved code that are not about the loader's application; add unit tests of the codec and of the unload order in the shared core whose expected values come from the legacy samples and sources (file and line cited), never from what the code answers; each shown failing once (say how in the pull request). Where a test needs the real database, use the test database the shared core already has (`shared-test-database`).\n\n**Where you may write.** `destination/shared-core/`, `destination/loader/` (only to replace the local copies by the shared ones, as above) and `destination/lock/`. Not `destination/batch/` (#44 resumes on its branch after this merge and uses what you provide), not `parity-tests`, `references/`, `tests/`, `data/` or the harness. Other agents will build on this without seeing you: keep names close to the legacy vocabulary (REPRO, unload, KSDS), document each public type in one paragraph with the source lines it mirrors, and say in the pull request how #44 calls it for REPRO in each direction and for a SORTIN on a KSDS. Every translated program must stay green with no change to any test; the acceptance command names the batch programs and checks that `RoundTripIT` and `ReferenceHarnessProofIT` ran green, that `RecordCodec.java` and the loader's `tables.json` are gone, and that `RoundTripIT` is unchanged.",
+   "acceptance": "tools/ci.sh CBACT01C CBACT02C CBACT03C CBACT04C CBCUS01C CBEXPORT CBIMPORT CBPAUP0C CBSTM03A CBSTM03B CBTRN01C CBTRN02C CBTRN03C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, .* in org\\.carddemo\\.loader\\.RoundTripIT' .ci-test.log && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, .* in org\\.carddemo\\.paritytests\\.ReferenceHarnessProofIT' .ci-test.log && test ! -e destination/loader/src/main/java/org/carddemo/loader/RecordCodec.java && test ! -e destination/loader/src/main/resources/tables.json && test -n \"$(grep -rlE 'unload\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/file/table)\" && git diff --quiet origin/main -- destination/loader/src/test/java/org/carddemo/loader/RoundTripIT.java",
+   "depends_on": [],
+   "reason": "the agent of #44 (batch-job-runner) stopped: REPRO from and into a KSDS and SORT with a KSDS as SORTIN need a raw-record view of any table, which only the loader has and no module may use; the review decided to move it into the shared core (decision-log.md, rows JRR1, NW18-1)",
+   "place": 15,
+   "order": 15
+  },
+  {
    "id": "shared-test-database",
    "kind": "added",
    "title": "shared core: one test database for the integration tests of every context",
@@ -310,8 +329,8 @@
     "shared-keyed-table"
    ],
    "reason": "three modules each start PostgreSQL with the loader's migrations in their own test helper (pull request #73, M51); five more data units would each write another",
-   "place": 15,
-   "order": 15
+   "place": 16,
+   "order": 16
   },
   {
    "id": "data-cards",
@@ -428,7 +447,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 16
+   "order": 17
   },
   {
    "id": "prog-CBACT02C",
@@ -483,7 +502,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT02C",
    "place": 2,
-   "order": 17
+   "order": 18
   },
   {
    "id": "prog-CBACT03C",
@@ -532,7 +551,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT03C",
    "place": 3,
-   "order": 18
+   "order": 19
   },
   {
    "id": "prog-COCRDSLC",
@@ -611,7 +630,7 @@
    "acceptance": "tools/ci.sh COCRDSLC",
    "place": 4,
    "pathfinder": "the abend routine with `CSMSG02Y` (ABEND-DATA, HANDLE ABEND, SEND and ABEND), the key handling of `CSSTRPFY` with `CVCRD01Y`, and the intrinsic functions TRIM, LENGTH, NUMVAL, NUMVAL-C, TEST-NUMVAL where this program uses them (7 online programs copy the first two; listed as missing by the agent of #72)",
-   "order": 19
+   "order": 20
   },
   {
    "id": "prog-COCRDLIC",
@@ -677,7 +696,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDLIC",
    "place": 5,
-   "order": 20
+   "order": 21
   },
   {
    "id": "prog-COCRDUPC",
@@ -735,7 +754,10 @@
     "SS5",
     "TUP1",
     "TUP3",
-    "TUP4"
+    "TUP4",
+    "AUD3",
+    "AUD6",
+    "AUPR6"
    ],
    "depends_on": [
     "data-cards",
@@ -745,7 +767,7 @@
    ],
    "acceptance": "tools/ci.sh COCRDUPC",
    "place": 6,
-   "order": 21
+   "order": 22
   },
   {
    "id": "prog-COBSWAIT",
@@ -793,7 +815,7 @@
    ],
    "acceptance": "tools/ci.sh COBSWAIT",
    "place": 1,
-   "order": 22
+   "order": 23
   },
   {
    "id": "prog-COADM01C",
@@ -849,7 +871,7 @@
    ],
    "acceptance": "tools/ci.sh COADM01C",
    "place": 2,
-   "order": 23
+   "order": 24
   },
   {
    "id": "prog-COMEN01C",
@@ -901,6 +923,7 @@
     "CM2",
     "CM3",
     "CN5",
+    "BPR3",
     "ULR1",
     "TL9"
    ],
@@ -909,7 +932,7 @@
    ],
    "acceptance": "tools/ci.sh COMEN01C",
    "place": 3,
-   "order": 24
+   "order": 25
   },
   {
    "id": "prog-CODATE01",
@@ -970,7 +993,7 @@
    "acceptance": "tools/ci.sh CODATE01",
    "place": 4,
    "pathfinder": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)",
-   "order": 25
+   "order": 26
   },
   {
    "id": "data-transaction-types",
@@ -994,7 +1017,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 26
+   "order": 27
   },
   {
    "id": "prog-COBTUPDT",
@@ -1051,7 +1074,7 @@
    ],
    "acceptance": "tools/ci.sh COBTUPDT",
    "place": 2,
-   "order": 27
+   "order": 28
   },
   {
    "id": "prog-COTRTUPC",
@@ -1123,7 +1146,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTUPC",
    "place": 3,
-   "order": 28
+   "order": 29
   },
   {
    "id": "prog-COTRTLIC",
@@ -1198,7 +1221,7 @@
    ],
    "acceptance": "tools/ci.sh COTRTLIC",
    "place": 4,
-   "order": 29
+   "order": 30
   },
   {
    "id": "data-users",
@@ -1219,7 +1242,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 30
+   "order": 31
   },
   {
    "id": "prog-COSGN00C",
@@ -1287,7 +1310,7 @@
    ],
    "acceptance": "tools/ci.sh COSGN00C",
    "place": 2,
-   "order": 31
+   "order": 32
   },
   {
    "id": "prog-COUSR01C",
@@ -1340,7 +1363,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR01C",
    "place": 3,
-   "order": 32
+   "order": 33
   },
   {
    "id": "prog-COUSR03C",
@@ -1393,7 +1416,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR03C",
    "place": 4,
-   "order": 33
+   "order": 34
   },
   {
    "id": "prog-COUSR02C",
@@ -1437,6 +1460,7 @@
     "GR1",
     "M74",
     "BPR2",
+    "BPR3",
     "UU1",
     "UU2",
     "UU3",
@@ -1453,7 +1477,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR02C",
    "place": 5,
-   "order": 34
+   "order": 35
   },
   {
    "id": "prog-COUSR00C",
@@ -1527,7 +1551,7 @@
    ],
    "acceptance": "tools/ci.sh COUSR00C",
    "place": 6,
-   "order": 35
+   "order": 36
   },
   {
    "id": "data-accounts",
@@ -1658,7 +1682,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 36
+   "order": 37
   },
   {
    "id": "prog-CBCUS01C",
@@ -1709,7 +1733,7 @@
    ],
    "acceptance": "tools/ci.sh CBCUS01C",
    "place": 2,
-   "order": 37
+   "order": 38
   },
   {
    "id": "prog-CBSTM03B",
@@ -1774,7 +1798,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03B",
    "place": 3,
-   "order": 38
+   "order": 39
   },
   {
    "id": "prog-CBACT01C",
@@ -1834,7 +1858,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT01C",
    "place": 4,
-   "order": 39
+   "order": 40
   },
   {
    "id": "prog-COACCT01",
@@ -1878,7 +1902,9 @@
     "ACR1",
     "ACT1",
     "ACT2",
-    "ACT3"
+    "ACT3",
+    "AAR6",
+    "AAR9"
    ],
    "depends_on": [
     "data-accounts",
@@ -1889,7 +1915,7 @@
    ],
    "acceptance": "tools/ci.sh COACCT01",
    "place": 5,
-   "order": 40
+   "order": 41
   },
   {
    "id": "prog-CBSTM03A",
@@ -1969,7 +1995,7 @@
    ],
    "acceptance": "tools/ci.sh CBSTM03A",
    "place": 6,
-   "order": 41
+   "order": 42
   },
   {
    "id": "prog-COACTVWC",
@@ -2034,7 +2060,8 @@
     "AVR1",
     "AVR3",
     "AV1",
-    "AV2"
+    "AV2",
+    "TAD5"
    ],
    "depends_on": [
     "data-accounts",
@@ -2046,7 +2073,7 @@
    ],
    "acceptance": "tools/ci.sh COACTVWC",
    "place": 7,
-   "order": 42
+   "order": 43
   },
   {
    "id": "prog-COACTUPC",
@@ -2116,7 +2143,20 @@
     "FMR1",
     "AUPR1",
     "AUPR2",
-    "AUPR3"
+    "AUPR3",
+    "AUPR5",
+    "AUD1",
+    "AUD2",
+    "AUD3",
+    "AUD4",
+    "AUD5",
+    "AUD6",
+    "AUD7",
+    "AUD8",
+    "AUD9",
+    "AUD10",
+    "AUPR6",
+    "TAD4"
    ],
    "depends_on": [
     "data-accounts",
@@ -2130,7 +2170,7 @@
    ],
    "acceptance": "tools/ci.sh COACTUPC",
    "place": 8,
-   "order": 43
+   "order": 44
   },
   {
    "id": "authorizations-dli-responses",
@@ -2147,7 +2187,7 @@
    "depends_on": [],
    "reason": "the agent of #50 stopped before writing code: no DL/I call of the authorizations data is announced to Responses (PC1), and seven programs force 341 DL/I answers in their scenarios (decision-log.md, rows PDR1, NW8-1)",
    "place": 1,
-   "order": 44
+   "order": 45
   },
   {
    "id": "authorizations-dli-command-statuses",
@@ -2166,7 +2206,7 @@
    ],
    "reason": "the council on IMS in CBPAUP0C found that a program using EXEC DLI commands never receives a status like DJ: IMS ends it (U1041 in batch); four programs of the module use EXEC DLI and would each write that rule (decision-log.md, rows AUR3, NW9-2)",
    "place": 2,
-   "order": 45
+   "order": 46
   },
   {
    "id": "data-transactions",
@@ -2212,7 +2252,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 46
+   "order": 47
   },
   {
    "id": "prog-CSUTLDTC",
@@ -2249,14 +2289,19 @@
     "FMR1",
     "AUPR1",
     "AUPR2",
-    "AUPR3"
+    "AUPR3",
+    "AUD1",
+    "AUD2",
+    "TAD3",
+    "TAD4",
+    "TAR1"
    ],
    "depends_on": [
     "data-transactions"
    ],
    "acceptance": "tools/ci.sh CSUTLDTC",
    "place": 2,
-   "order": 47
+   "order": 48
   },
   {
    "id": "prog-COTRN01C",
@@ -2311,7 +2356,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN01C",
    "place": 3,
-   "order": 48
+   "order": 49
   },
   {
    "id": "prog-CBTRN01C",
@@ -2390,7 +2435,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN01C",
    "place": 4,
-   "order": 49
+   "order": 50
   },
   {
    "id": "prog-COBIL00C",
@@ -2450,8 +2495,12 @@
     "SMTR1",
     "BPR2",
     "M81",
+    "BPR3",
+    "BPR5",
     "UUR2",
-    "BPR1"
+    "BPR1",
+    "BPR4",
+    "AAR9"
    ],
    "depends_on": [
     "data-accounts",
@@ -2464,7 +2513,7 @@
    ],
    "acceptance": "tools/ci.sh COBIL00C",
    "place": 5,
-   "order": 50
+   "order": 51
   },
   {
    "id": "prog-CBTRN03C",
@@ -2527,7 +2576,8 @@
     "AIR1",
     "CB1",
     "CBR2",
-    "TPR2"
+    "TPR2",
+    "PUR7"
    ],
    "depends_on": [
     "data-cards",
@@ -2538,7 +2588,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN03C",
    "place": 6,
-   "order": 51
+   "order": 52
   },
   {
    "id": "prog-CORPT00C",
@@ -2591,7 +2641,9 @@
     "TPR1",
     "TPR2",
     "FMR1",
-    "AUPR1"
+    "AUPR1",
+    "TAD4",
+    "AAD5"
    ],
    "depends_on": [
     "data-transactions",
@@ -2604,7 +2656,7 @@
    ],
    "acceptance": "tools/ci.sh CORPT00C",
    "place": 7,
-   "order": 52
+   "order": 53
   },
   {
    "id": "prog-CBACT04C",
@@ -2676,7 +2728,7 @@
    ],
    "acceptance": "tools/ci.sh CBACT04C",
    "place": 8,
-   "order": 53
+   "order": 54
   },
   {
    "id": "prog-COTRN00C",
@@ -2725,6 +2777,7 @@
     "LR1",
     "KG1",
     "CD5",
+    "BPR3",
     "TLR1",
     "TL1",
     "TL2",
@@ -2747,7 +2800,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN00C",
    "place": 9,
-   "order": 54
+   "order": 55
   },
   {
    "id": "prog-CBTRN02C",
@@ -2817,7 +2870,11 @@
     "AIR1",
     "CB1",
     "CBR2",
-    "SBH2"
+    "SBH2",
+    "IO5",
+    "IOR1",
+    "AUPR6",
+    "PUR7"
    ],
    "depends_on": [
     "data-accounts",
@@ -2831,7 +2888,7 @@
    ],
    "acceptance": "tools/ci.sh CBTRN02C",
    "place": 10,
-   "order": 55
+   "order": 56
   },
   {
    "id": "prog-COTRN02C",
@@ -2882,7 +2939,17 @@
     "KG1",
     "KG3",
     "UUR2",
-    "AUPR1"
+    "AUPR1",
+    "TAD1",
+    "TAD2",
+    "TAD3",
+    "TAD4",
+    "TAD5",
+    "TAD6",
+    "TAD7",
+    "TAD8",
+    "TAD9",
+    "TAR1"
    ],
    "depends_on": [
     "data-cards",
@@ -2897,7 +2964,7 @@
    ],
    "acceptance": "tools/ci.sh COTRN02C",
    "place": 11,
-   "order": 56
+   "order": 57
   },
   {
    "id": "data-export-import",
@@ -2925,7 +2992,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 1,
-   "order": 57
+   "order": 58
   },
   {
    "id": "prog-CBIMPORT",
@@ -2996,7 +3063,7 @@
    ],
    "acceptance": "tools/ci.sh CBIMPORT",
    "place": 2,
-   "order": 58
+   "order": 59
   },
   {
    "id": "prog-CBEXPORT",
@@ -3064,7 +3131,8 @@
     "CBX5",
     "CBXR1",
     "CBXR2",
-    "PUR1"
+    "PUR1",
+    "IOR1"
    ],
    "depends_on": [
     "data-accounts",
@@ -3077,7 +3145,7 @@
    ],
    "acceptance": "tools/ci.sh CBEXPORT",
    "place": 3,
-   "order": 59
+   "order": 60
   },
   {
    "id": "loader-batch-metadata",
@@ -3094,7 +3162,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I4.",
    "place": 1,
-   "order": 60
+   "order": 61
   },
   {
    "id": "batch-job-runner",
@@ -3129,11 +3197,12 @@
    "depends_on": [
     "loader-batch-metadata",
     "prog-CBTRN02C",
-    "prog-CBTRN03C"
+    "prog-CBTRN03C",
+    "shared-table-records"
    ],
    "reason": "decision-log.md, row I8.",
    "place": 1,
-   "order": 61
+   "order": 62
   },
   {
    "id": "batch-external-edges",
@@ -3155,7 +3224,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 2,
-   "order": 62
+   "order": 63
   },
   {
    "id": "loader-db2-sample-rows",
@@ -3177,7 +3246,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I3.",
    "place": 2,
-   "order": 63
+   "order": 64
   },
   {
    "id": "loader-ims-database",
@@ -3200,7 +3269,7 @@
    "depends_on": [],
    "reason": "decision-log.md, row I2.",
    "place": 3,
-   "order": 64
+   "order": 65
   },
   {
    "id": "data-authorizations",
@@ -3227,7 +3296,7 @@
    "programs": [],
    "acceptance": "tools/ci.sh",
    "place": 3,
-   "order": 65
+   "order": 66
   },
   {
    "id": "prog-COPAUS2C",
@@ -3281,7 +3350,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS2C",
    "place": 4,
-   "order": 66
+   "order": 67
   },
   {
    "id": "prog-PAUDBUNL",
@@ -3339,7 +3408,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBUNL",
    "place": 5,
-   "order": 67
+   "order": 68
   },
   {
    "id": "prog-DBUNLDGS",
@@ -3415,7 +3484,7 @@
    ],
    "acceptance": "tools/ci.sh DBUNLDGS",
    "place": 6,
-   "order": 68
+   "order": 69
   },
   {
    "id": "prog-PAUDBLOD",
@@ -3474,7 +3543,7 @@
    ],
    "acceptance": "tools/ci.sh PAUDBLOD",
    "place": 7,
-   "order": 69
+   "order": 70
   },
   {
    "id": "prog-CBPAUP0C",
@@ -3525,6 +3594,7 @@
     "AUR4",
     "M80",
     "PUR3",
+    "PUR6",
     "PDR1",
     "DLR1",
     "DLR7",
@@ -3534,7 +3604,20 @@
     "PUR2",
     "AAR1",
     "AAR3",
-    "AAR4"
+    "AAR4",
+    "PUR4",
+    "PUR5",
+    "AUPR6",
+    "PUD1",
+    "PUD2",
+    "PUD3",
+    "PUD4",
+    "PUD5",
+    "PUD6",
+    "PUD7",
+    "PUD8",
+    "PUD9",
+    "PUR7"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3544,7 +3627,7 @@
    ],
    "acceptance": "tools/ci.sh CBPAUP0C",
    "place": 8,
-   "order": 70
+   "order": 71
   },
   {
    "id": "prog-COPAUS1C",
@@ -3601,6 +3684,7 @@
     "BPR2",
     "M80",
     "M81",
+    "BPR3",
     "PDR1",
     "ADRR1",
     "DLR1",
@@ -3627,7 +3711,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 9,
-   "order": 71
+   "order": 72
   },
   {
    "id": "prog-COPAUA0C",
@@ -3694,6 +3778,7 @@
     "HR1",
     "M80",
     "AAR5",
+    "PUR6",
     "PDR1",
     "SS1",
     "SS4",
@@ -3705,7 +3790,17 @@
     "AAR1",
     "AAR2",
     "AAR3",
-    "AAR4"
+    "AAR4",
+    "AAR6",
+    "AAR7",
+    "AUPR6",
+    "AAD1",
+    "AAD2",
+    "AAD3",
+    "AAD4",
+    "AAD5",
+    "AAD6",
+    "AAR9"
    ],
    "depends_on": [
     "authorizations-dli-command-statuses",
@@ -3720,7 +3815,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUA0C",
    "place": 10,
-   "order": 72
+   "order": 73
   },
   {
    "id": "prog-COPAUS0C",
@@ -3781,6 +3876,7 @@
     "M80",
     "AAR5",
     "M81",
+    "BPR3",
     "PDR1",
     "ADRR1",
     "DLR1",
@@ -3807,7 +3903,7 @@
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 11,
-   "order": 73
+   "order": 74
   },
   {
    "id": "online-gateway",
@@ -3834,7 +3930,7 @@
    ],
    "reason": "decision-log.md, row I5.",
    "place": 1,
-   "order": 74
+   "order": 75
   },
   {
    "id": "batch-dataset-jobs",
@@ -3870,7 +3966,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 3,
-   "order": 75
+   "order": 76
   },
   {
    "id": "batch-internal-reader",
@@ -3894,7 +3990,7 @@
    ],
    "reason": "decision-log.md, row I9.",
    "place": 4,
-   "order": 76
+   "order": 77
   },
   {
    "id": "batch-jobs-ims-db2",
@@ -3926,7 +4022,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 5,
-   "order": 77
+   "order": 78
   },
   {
    "id": "batch-schedule",
@@ -3956,7 +4052,7 @@
    ],
    "reason": "decision-log.md, row I8.",
    "place": 6,
-   "order": 78
+   "order": 79
   },
   {
    "id": "online-broker-failure",
@@ -3976,7 +4072,7 @@
    ],
    "reason": "owed since the review of #57 (decision-log.md, row GR3) and moved to a unit of the online module by the review of #35 (row CR-R2): a program unit may not write in destination/online/; with CORPT00C merged the path is reachable in a running region (queue JOBS, CORPT00C.cbl:517-518) (row NW12-2)",
    "place": 2,
-   "order": 79
+   "order": 80
   },
   {
    "id": "online-queue-edges",
@@ -4000,7 +4096,7 @@
    ],
    "reason": "decision-log.md, row I7, I14.",
    "place": 3,
-   "order": 80
+   "order": 81
   },
   {
    "id": "ui-terminal",
@@ -4019,7 +4115,7 @@
    ],
    "reason": "decision-log.md, row I6.",
    "place": 1,
-   "order": 81
+   "order": 82
   },
   {
    "id": "end-to-end",
@@ -4100,7 +4196,7 @@
    ],
    "reason": "decision-log.md, row I10.",
    "place": 1,
-   "order": 82
+   "order": 83
   }
  ],
  "decisions_applied": {
@@ -4705,6 +4801,21 @@
     "acceptance": "tools/ci.sh CBEXPORT && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: [0-9]+, .* in org\\.carddemo\\.sharedcore\\.file\\.IndexedFileTest' .ci-test.log && grep -qE 'void open_output_empties_[a-z_]+\\(' destination/shared-core/src/test/java/org/carddemo/sharedcore/file/IndexedFileTest.java",
     "reason": "the agent of #38 (prog-CBTRN02C) stopped: OPEN OUTPUT of the indexed TRANFILE leaves the INIT record the job chain loads, while the recordings show the file emptied; the review decided OPEN OUTPUT empties the table, overturning BF12, in the shared core (decision-log.md, rows T2R1, T2R2, NW15-1)",
     "body": "The agent of #38 (`prog-CBTRN02C`) stopped after translating: 6 of its 7 reference cases fail on TRANFILE alone, because OPEN OUTPUT of an indexed file does not empty the table that already holds a record. The review confirmed the stop and decided a shared-core unit (rows T2R1 and T2R2 in `decision-log.md`, review `issues/reviews/prog-CBTRN02C.md`); the step that opened wave 15 made it this unit (NW15-1). Provide it in the shared core, and nothing else: no program is translated or changed here.\n\n**What is known.** `org.carddemo.sharedcore.batch.IndexedFile.open(OpenMode.OUTPUT)` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/batch/IndexedFile.java`, method `open`) only calls `dataset().allocate()`, and `Dataset.allocate()` (`destination/shared-core/src/main/java/org/carddemo/sharedcore/program/Dataset.java`) only marks a table allocated: the records already in the table stay. That was decision BF12 (agent of #71, pull request #77: \"in the jobs, the step that defines the cluster gives it to the program empty\"). Its premise is false for CBTRN02C: `legacy/app/cbl/CBTRN02C.cbl:34-38` declares TRANFILE INDEXED and `:254-256` opens it OUTPUT, while `legacy/app/jcl/TRANFILE.jcl` STEP10 defines the cluster without REUSE and STEP15 loads the INIT record into it (REPRO of `DALYTRAN.PS.INIT`). The recorded runs of the reference runtime show the table emptied: TRANFILE holds 262 records (91700 bytes) after case `posttran-step15`, only what the program wrote, and the INIT record is kept only in `no-dalytran`, where the program ends before its OPEN (`references/cases/CBTRN02C/`, the seven cases; T2R1 lists the sizes). Decision T2R2 overturns BF12: **(a) OPEN OUTPUT of an indexed file over a table removes every record of that dataset, then marks it allocated**. Rejected there, do not reopen: (b) OPEN OUTPUT of a non-empty file fails, as R11 expects of z/OS without REUSE (it contradicts the recordings and rests on an unverified reading); (c) the cases bind TRANFILE empty; a local delete of every key in CBTRN02C (the copy `CLAUDE.md` forbids; CBEXPORT's EXPFILE, `legacy/app/cbl/CBEXPORT.cbl`, OPEN OUTPUT of an INDEXED file, is the second user).\n\n**What to provide.** In `IndexedFile.open`, for `OpenMode.OUTPUT`, when the OPEN is performed (not when it answers 41 on a file already open, nor when a forced failure answers in its place, decision PC1; a forced success is performed with its effects, as for every statement): every record of the file is removed, then the dataset is allocated, then the file is open for output as today. Use the operations `KeyedFile` already offers (`browseFromTheFirst()` and `delete(K)`, `destination/shared-core/src/main/java/org/carddemo/sharedcore/file/KeyedFile.java`) unless that cannot work on the PostgreSQL implementation in `org.carddemo.sharedcore.file.table`; if you need another operation, stop and comment with the reason, label `needs-attention`. The files declared from another context's `api` (`IndexedFile.sequentialInput`, `randomInput`) already refuse OPEN OUTPUT (decision AI2): unchanged. Sequential files (`SequentialFile`) already recreate the file: unchanged. Correct the documentation of `IndexedFile.open` and of `Dataset.allocate` (and of the class `Dataset` where it says what OPEN OUTPUT does) to say what the code now does, citing T2R2. Nothing else changes: no status, no other statement, no announcement to `JobStep.responses()`.\n\n**Tests.** In `destination/shared-core/src/test/java/org/carddemo/sharedcore/file/IndexedFileTest.java`, over `InMemoryKeyedFile` as the other tests there, a test method whose name begins `open_output_empties_`: a table with records, OPEN OUTPUT answers `00`, after CLOSE an OPEN INPUT reads `10` at once (nothing left), and a record written after the OPEN OUTPUT is the only one left. Also: OPEN OUTPUT forced to a failure (as `forced_answers` forces statuses) leaves the records in place; OPEN OUTPUT on a file already open (`41`) leaves them in place. Each test shown failing once before the change (say how in the pull request). Where the PostgreSQL implementation of `KeyedFile` is used for the emptying, a test against the real database where the shared core already has such tests. Expected values come from T2R1 and T2R2 (the recordings) and from the source lines above, never from what the new code answers; list in the pull request every assertion and where its expected value comes from.\n\n**Proof with the stopped unit.** In the pull request, say what `tools/ci.sh CBTRN02C` gives with branch `prog-CBTRN02C` (head `b85aac1` or later) merged on top of this branch in a throw-away clone: the review expects 6 failed before and 7 passed after (T2R2). Do not push anything to that branch. If it is not 7 passed, say which cases fail and why.\n\n**Where you may write.** In the shared core only (`destination/shared-core/`). Do not change `KeyedFile`'s operations, the code or tests of any context, `references/`, `tests/`, or the harness. CBEXPORT (the other program that opens an indexed file OUTPUT; none of its scenarios plants an EXPFILE record) and every other translated program must stay green with no change to any test. #38 (`prog-CBTRN02C`) waits for this unit and resumes on its branch after its merge. The acceptance command fails before the work: it requires a test `open_output_empties_*` in `IndexedFileTest` and `IndexedFileTest` run green."
+   },
+   {
+    "id": "shared-table-records",
+    "title": "shared core: any table as fixed-length legacy records and back (REPRO and SORT on a KSDS), moved from the loader",
+    "context": "shared-core",
+    "module": "shared-core",
+    "stage": 0,
+    "also": [
+     "loader"
+    ],
+    "after": [],
+    "covers": [],
+    "acceptance": "tools/ci.sh CBACT01C CBACT02C CBACT03C CBACT04C CBCUS01C CBEXPORT CBIMPORT CBPAUP0C CBSTM03A CBSTM03B CBTRN01C CBTRN02C CBTRN03C && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, .* in org\\.carddemo\\.loader\\.RoundTripIT' .ci-test.log && grep -qE 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, .* in org\\.carddemo\\.paritytests\\.ReferenceHarnessProofIT' .ci-test.log && test ! -e destination/loader/src/main/java/org/carddemo/loader/RecordCodec.java && test ! -e destination/loader/src/main/resources/tables.json && test -n \"$(grep -rlE 'unload\\(' destination/shared-core/src/main/java/org/carddemo/sharedcore/file/table)\" && git diff --quiet origin/main -- destination/loader/src/test/java/org/carddemo/loader/RoundTripIT.java",
+    "reason": "the agent of #44 (batch-job-runner) stopped: REPRO from and into a KSDS and SORT with a KSDS as SORTIN need a raw-record view of any table, which only the loader has and no module may use; the review decided to move it into the shared core (decision-log.md, rows JRR1, NW18-1)",
+    "body": "The agent of #44 (`batch-job-runner`) stopped before writing any code: several steps of the jobs it runs copy a keyed file to a sequential file or back, and only the loader can do that (review `issues/reviews/batch-job-runner.md`, row JRR1 of `decision-log.md`; the step that opened wave 18 made it this unit, NW18-1). Move that code into the shared core, and nothing else: no job, no program, no utility step is written here.\n\n**What is known.** REPRO from a KSDS (`legacy/app/proc/REPROC.prc:21-28` with `REPROCT.ctl`; `legacy/app/jcl/TRANREPT.jcl:23-27`, `PRTCATBL.jcl:29-33`, `TRANBKP.jcl:23-27`), REPRO into a KSDS (`COMBTRAN.jcl:44-48`, `CREASTMT.JCL:57-61`) and SORT with a KSDS as SORTIN (`CREASTMT.JCL:45`) need any table of `data/tables.json` as fixed-length cp037 records in key order, and records turned back into rows. That code is in module `loader` only: `TableMap` (84 lines: the records `Table`, `Column`, `Range`, `fromResource()` and `parse(InputStream)`, the packaged copy `destination/loader/src/main/resources/tables.json`, identical to `data/tables.json`, decision D17), `RecordCodec` (167 lines: `decode`, `encode`, `numericType`, decision D16 for FILLER) and `KeyedFileLoader` (147 lines: `load(Table, Path)` at `:45`, `unload(Table, OutputStream)` at `:62`, rows ordered by key type, decision D18; `count`; `FILLER_COLUMN`), all under `destination/loader/src/main/java/org/carddemo/loader/`. `loader` is an application module (`destination/conformance/modules/stack.json`) and `ArchitectureTest.java:96-97` forbids every module to use one, so `batch` cannot reach it. The shared core has the field codecs and `KeyedTable` over a `TableLayout` written per record class (`org.carddemo.sharedcore.file.table`), no raw-record view of a table, and no JSON reader.\n\n**What to provide.** In the shared core, package `org.carddemo.sharedcore.file.table` beside `KeyedTable` (or a sub-package of it): (1) the table map read from `tables.json`, packaged unchanged once, in the shared core, at a resource path the shared core owns (no second copy in the loader; still byte-identical to `data/tables.json`, D17), and a `parse` that the IMS segment map `dbpautp0.json` keeps using (`ImsDatabaseLoader.segmentMap`, decision IMS7); (2) the record codec (one fixed-length cp037 record to its column values and back, the FILLER ranges as today); (3) the unload of a table to records in key order (D18) and the load of records into a table, from a file and from any sequence of records, over the `JdbcTemplate` the caller gives, for example a class `TableRecords` with `unload(table, OutputStream)` and `load(table, records)`. The JSON reader the shared core then needs is the one the loader already uses (Jackson 3, `tools.jackson`, version managed by the Spring Boot parent: no `<version>`); rewrite `destination/lock/` with `./conformance/check.sh --write-lock` and say in the pull request what it added. Behaviour does not change: same records, same order, same rows, same errors.\n\n**The loader after the move.** `LoaderApplication`, `SegmentCodec`, `ImsDatabaseLoader` and `Db2InsertCards` use the shared core; `RecordCodec.java` and the loader's `tables.json` are gone. Two callers cannot be changed here: the tests of `destination/parity-tests` are protected (`tools/protected_paths.py`) and import `org.carddemo.loader.TableMap`, `TableMap.Table` and `KeyedFileLoader` (`Database.java:4-5, 16, 46-47`, `ScenarioData.java:14`, `MethodData.java:17`, `ReferenceHarness.java:21`, `ScenarioHarness.java:356`), and the loader's `RoundTripIT` must stay unchanged (it is the proof that nothing moved in the bytes). So `org.carddemo.loader.TableMap` (with `Table`, `Column`, `Range`, `fromResource`, `parse`) and `KeyedFileLoader` (constructor on a `JdbcTemplate`, `load`, `unload`, `count`, `FILLER_COLUMN`) keep their names and signatures, as thin adapters over the shared core: no parsing, no codec, no key order and no SQL of their own. Say in the pull request, in a section of its own, the exact change of `parity-tests` that would let the adapters go (for the orchestration, decision I15). If the adapters cannot be written without changing a protected file or `RoundTripIT`, stop: comment with the reason and the exact change needed, label `needs-attention`.\n\n**Tests.** Move to the shared core the tests of the moved code that are not about the loader's application; add unit tests of the codec and of the unload order in the shared core whose expected values come from the legacy samples and sources (file and line cited), never from what the code answers; each shown failing once (say how in the pull request). Where a test needs the real database, use the test database the shared core already has (`shared-test-database`).\n\n**Where you may write.** `destination/shared-core/`, `destination/loader/` (only to replace the local copies by the shared ones, as above) and `destination/lock/`. Not `destination/batch/` (#44 resumes on its branch after this merge and uses what you provide), not `parity-tests`, `references/`, `tests/`, `data/` or the harness. Other agents will build on this without seeing you: keep names close to the legacy vocabulary (REPRO, unload, KSDS), document each public type in one paragraph with the source lines it mirrors, and say in the pull request how #44 calls it for REPRO in each direction and for a SORTIN on a KSDS. Every translated program must stay green with no change to any test; the acceptance command names the batch programs and checks that `RoundTripIT` and `ReferenceHarnessProofIT` ran green, that `RecordCodec.java` and the loader's `tables.json` are gone, and that `RoundTripIT` is unchanged."
    }
   ],
   "exclusions": [
@@ -5268,6 +5379,11 @@
     "unit": "prog-CBTRN02C",
     "on": "shared-indexed-open-output",
     "reason": "it opens the indexed TRANFILE OUTPUT over a table the job chain has loaded (CBTRN02C.cbl:254-256, TRANFILE.jcl STEP15); the emptying is written once in the shared core by that unit, not locally (T2R1, T2R2, NW15-1)"
+   },
+   {
+    "unit": "batch-job-runner",
+    "on": "shared-table-records",
+    "reason": "REPRO from and into a KSDS and SORT with a KSDS as SORTIN (TRANREPT.jcl:23-27, CREASTMT.JCL:45, 57-61, COMBTRAN.jcl:44-48) need any table as legacy records; written once in the shared core by that unit, so that batch does not copy the loader's codec (JRR1, NW18-1)"
    }
   ],
   "pathfinders": [

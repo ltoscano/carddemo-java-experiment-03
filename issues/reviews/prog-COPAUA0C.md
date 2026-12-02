@@ -1,19 +1,12 @@
-# Review of #55 `prog-COPAUA0C`: pull request #168 not merged; a `method` pull request on two scenarios is owed
+# Review of #55 prog-COPAUA0C (pull request #168)
 
-- **Before**: the stop of the first run was reviewed as AAR1-AAR4, and #165 settled it (AAR5). That review is in this file's git history.
-- **Checked**: `tools/queue.py review 55` found pull request #168 (head `d48909b`). It has 7 files, 0 outside the unit, 0 missing, and both checks green (run 46865388124, 10:51-11:08 UTC). That run predates #169, which changed what the harness compares and was merged at 11:13, and #170.
-- **Ran**: I brought the branch up to date with `main` in `.agents/review-prog-COPAUA0C` (merge, no conflict, pushed as `3da3673`). `tools/ci.sh --quick authorizations COPAUA0C` gave COPAUA0C 30 tests: 18 passed, 11 cannot be set up, **1 failed** (`approve-account-boundary-and-insert-new-summary`, MQMD-CORRELID).
-- **Cause**: the scenario gives a 25-character correlation id and expects all 25 on the reply. The field is X(24) (`COPAUA0C.cbl:45, :412, :745`; `Mqmd.java:34`). A sibling scenario already expects the first 24 characters. The translation is right.
-- **Counted**: I checked every scenario file for MQ ids that are not 24 characters. COPAUA0C is the only program affected, in 2 scenarios (1 runnable).
-- **Read**:
-  - the whole description and the whole translation (943 lines), against `COPAUA0C.cbl:220-1026`;
-  - no test is touched and no scenario value is in the code;
-  - no shared-core helper is written a second time;
-  - C1-C6 are stated with their cost.
-- **Decided**: AAR6 (the scenario is wrong, so the pull request is not merged), AAR7 (a `method` pull request on the scenarios), AAR8 (re-run checks that predate a change of the harness; a rule for review-unit is owed).
-- **Done**: comments on #55 and #168. #55 is relabelled `in-review` -> `needs-attention`. The branch now carries `main`. The new checks on `3da3673` were still running when this file was written.
-- **Owed**:
-  - the `method` pull request of AAR7, with its proofs;
-  - after it is merged: update #168, wait for its checks, merge it, and copy C1-C6;
-  - the review-unit rule of AAR8.
-- **Agent's runs**: 800 s (first run) and 448 s (resumed), from `issues/metrics/prog-COPAUA0C*.md.metrics.json` on the branch. Their tokens and cost are attached after the workflow run.
+- Checked: `tools/queue.py review 55` - 0 missing, 9 files, 0 outside the unit; protected-paths and tests-conformance-parity green on head `88f8597` (run 46885290207, 16m40s), merge state CLEAN.
+- Base: the only later change of `tools/`, `tests/` or `destination/parity-tests/` on `main` (`5a9a2e7`, BPR4, screen `prefix_only`) cannot touch COPAUA0C, which has no screen (AAR8's concern, checked by hand).
+- Read: the whole description; `COPAUA0C.java` at 2100 (UNSTRING), 3100, 6000, 7100 and 8400 against `COPAUA0C.cbl:351-851`; order, flags, reason codes and the summary arithmetic follow the source.
+- Tests: none changed; no scenario value in the code; forced details are read by the program's field names, as COACCT01 does.
+- Parity: departures stated (AAD3 program check on an unwritten amount; AAD4 the 200-character limit of the reply).
+- Not specific: nothing; the private UNSTRING is used by this program only (`grep -rli UNSTRING legacy/app`: one file).
+- Done: merged (merge commit `98a98be`), issue #55 closed, branch deleted.
+- Decisions copied: AAD1-AAD6 (agent's C1-C6); review row AAR9.
+- Agent's runs: 800.1 s, 448.0 s and 179.3 s (`issues/metrics/prog-COPAUA0C*.md.metrics.json`); tokens and cost attached after the run.
+- Owed: nothing for this unit. `main` not checked here (the loop checks it after the last review of the wave).

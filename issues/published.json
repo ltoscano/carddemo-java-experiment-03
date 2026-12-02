@@ -80,5 +80,6 @@
  "shared-functions-mq-reasons": 141,
  "online-broker-failure": 154,
  "shared-date-routines": 160,
- "shared-indexed-open-output": 166
+ "shared-indexed-open-output": 166,
+ "shared-table-records": 176
 }

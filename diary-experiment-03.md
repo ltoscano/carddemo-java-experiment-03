@@ -2417,3 +2417,17 @@ Answers recorded as given, with their limits:
 - AAR8 is owed to the method: `review-unit` must re-run checks when `main` changed `tests/`, the parity tests or
   `tools/` after they ran. Not yet written into the skill.
 - Correction of an earlier entry: the merge of #169 was at 11:13Z, not 12:10Z.
+
+### Wave 16: 38 programs; the last correction COBIL00C needs is in review (2 Dec, 12:50Z)
+
+- #171 (PUR6) green (16m38s), merged; #53 and #55 released.
+- **Wave 16** (9 agents, 49 min, **10.86 USD**): merged #38 CBTRN02C (#172, resumed in 174 s after #166) and #28
+  COACTUPC (#167, after AUPR5's correction: the copybook comparison became an integration test). Stopped: #33
+  COBIL00C, whose two red scenarios state `prefix_only` and the harness ignored it (BPR4). Queue: **68 units done
+  of 82, 38 of 44 programs**. `main` green (`486db88`).
+- BPR5: #173 by this session, the proof shown red and green, COBIL00C 30 of 30 on top of it.
+- COACTUPC, the largest program (4,236 lines), in numbers for the paper: first run stopped in 227 s on a missing
+  shared part; translated in the second (14.77 USD), 162 of 164; two scenarios corrected by their author; sent
+  back once for a test that read the legacy; merged in wave 16. Four passes of an agent, one human sentence none.
+- Loop launched again at 12:47Z for #53, #55 and what `next-wave` can open (COTRN02C, COPAUS0C, COPAUS1C,
+  the batch units).

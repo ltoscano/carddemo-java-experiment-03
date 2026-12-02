@@ -26,7 +26,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `COMEN01C is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 21 (`tests/scenarios/COMEN01C/scenarios.json`), of which 19 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains "        ".); given.platform: a condition of the platform that no test can create (On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains "COACTVWC".)
+- Scenarios: 21 (`tests/scenarios/COMEN01C/scenarios.json`), of which 18 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains "        ".); given.platform: a condition of the platform that no test can create (On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains "COACTVWC".); then: nothing it states can be compared (then.output_contains[]: text of an online program (prose, or a DISPLAY): no contract carries it (P9))
 
 ## Done when
 
@@ -40,7 +40,7 @@ decide; while working use the quick run, `tools/ci.sh --quick no-shared-data <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): M55, M58, PC10, I5, I6, CM1, CM2, CM3, CN5, ULR1, TL9
+- Decisions that name this program (`decision-log.md`): M55, M58, PC10, I5, I6, CM1, CM2, CM3, CN5, BPR3, ULR1, TL9
 
 - Before writing, read `destination/no-shared-data/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

@@ -1,10 +1,11 @@
-# Review of #53 `prog-CBPAUP0C` (second stop): the translation is done, but a `method` pull request on its scenarios is owed
+# Review of #53 prog-CBPAUP0C (pull request #174)
 
-- **Checked**: `tools/queue.py review 53` found no pull request. Branch `prog-CBPAUP0C` is at `7881158`, with the whole translation, and the issue is `needs-attention`. So this review was of a stop (step 4 of the skill). The first stop (PUR1, PUR2) was settled by pull request #163.
-- **Verified**: the four counters are `PIC S9(8) COMP` (`CBPAUP0C.cbl:54-57`). The reference runtime shows them with ten digits and a leading sign (`display/output.txt:13-16`, SMT4). The scenarios expect eight digits in 48 strings. `debug-processing-across-two-summaries` forces a `GN PAUTSUM0` that it says is never reached (AUR4), and the harness fails on a forced response that is not used.
-- **Counted**: no other scenario file holds a signed eight-digit display. The forced response is the one AAR5 missed. The defect is in one file.
-- **Decided**: PUR4 found a defect of what judges the unit, not of the translation, which uses only shared parts. PUR5 chose one `method` pull request. It widens the 48 strings to the measured form (sign + `00` + the same eight digits, zero counts included) and drops the unused forced response. A script applies the change, because no value is chosen by judgement.
-- **Done**: a comment on #53 with the options, the choice and the proofs owed. The label `needs-attention` stays. Nothing was merged, and the method was not changed here.
-- **Owed**: that `method` pull request. Its first proof is a script check that the diff changes only those strings and that one response, shown red on a mutated copy. Its second proof is `tools/ci.sh CBPAUP0C` with the branch on top: 22 passed and 4 cannot be set up, and red when the program displays eight digits. Then #53 gets "May go on", and the agent is left with `destination/translated/CBPAUP0C` and the pull request.
-- **Agent's run**: 902.2 s (`issues/metrics/prog-CBPAUP0C-resumed.md.metrics.json` on the branch). Its cost is attached after the run and is not known here.
-- **Not run here**: the agent's diagnostic run (21 passed, 4 cannot be set up, 1 failed with the counters shown in eight digits). The defect was read in the source, in the reference output and in the scenario file.
+- Checked: `tools/queue.py review 53` - 0 missing, 9 files, 0 outside the unit; checks protected-paths and tests-conformance-parity green on head `04bdae0` (full run 13m13s), merge state CLEAN.
+- Read: the whole description and the whole `CBPAUP0C.java` (400 lines) against `CBPAUP0C.cbl:40-383`; paragraphs, DIBSTAT evaluations, character comparisons (`:160`, `:360`) and defaults (`:195-209`) follow the source.
+- Tests: none changed; no scenario value in the code. The two earlier stops were scenario defects, corrected on `main` by #163 and #171 (PUR1-PUR6).
+- Parity: the one departure is stated (PUD9: a field that is not a number of its picture stops the step; z/OS would not trap on the MOVE at `:233`).
+- Not specific: a private one-line `field(byte[], Element)`, as `CBTRN02C` and `CBTRN03C` already have: not sent back (same treatment as TAR1).
+- Done: merged (merge commit `bae3487`), issue #53 closed, branch deleted.
+- Decisions copied: PUD1-PUD9 (agent); review row PUR7.
+- Agent's runs: 144.6 s, 902.2 s and 194.2 s (`issues/metrics/prog-CBPAUP0C*.md.metrics.json`); tokens and cost attached after the run.
+- Owed: nothing for this unit. `main` not checked here (the loop checks it after the last review of the wave).

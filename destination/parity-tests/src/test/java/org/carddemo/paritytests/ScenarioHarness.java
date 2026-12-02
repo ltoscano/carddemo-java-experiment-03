@@ -626,9 +626,11 @@ final class ScenarioHarness {
         if (sc.path("send_count").isInt() && sc.get("send_count").asInt() != sends(o).size()) {
             d.add("screen send_count: " + sc.get("send_count").asInt() + " sends expected, " + sends(o).size() + " made");
         }
+        // prefix_only: the sends listed are the first ones, the task may make more, which the scenario does not state (BPR4)
         Integer listed = listedSendCount(sc);
-        if (listed != null && !sc.path("send_count").isInt() && listed != sends(o).size()) {
-            d.add("screen sends: " + listed + " sends expected (the sends the scenario lists), " + sends(o).size() + " made");
+        boolean prefix = sc.path("prefix_only").asBoolean(false);
+        if (listed != null && !sc.path("send_count").isInt() && (prefix ? sends(o).size() < listed : listed != sends(o).size())) {
+            d.add("screen sends: " + (prefix ? "at least " : "") + listed + " sends expected (the sends the scenario lists), " + sends(o).size() + " made");
         }
         listedSends(sc).forEach(n -> compareNthSend(n, o, d));
         Optional<Reply.Screen> got = o.reply() == null ? Optional.empty() : o.reply().lastScreen();
@@ -1229,7 +1231,7 @@ final class ScenarioHarness {
     /** The keys of {@code then} the format names; the parts of each that the harness compares are below. */
     static final Set<String> THEN = Set.of("screen", "transfer", "commarea", "data_changes", "messages", "exit", "output_contains");
     private static final Set<String> SCREEN = Set.of("map", "mapset", "fields", "map_data", "cursor", "erase", "alarm", "freekb", "free_keyboard", "send_count",
-            "sends", "earlier_sends");
+            "sends", "earlier_sends", "prefix_only");
     private static final Set<String> TRANSFER = Set.of("kind", "program", "transid", "transaction");
     private static final Set<String> EXIT = Set.of("abend", "code", "ABCODE", "RETURN-CODE", "return_code", "kind");
     private static final Set<String> CHANGE = Set.of("store", "operation", "key", "fields", "dataset");
