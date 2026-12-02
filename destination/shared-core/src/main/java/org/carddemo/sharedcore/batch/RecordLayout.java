@@ -176,7 +176,16 @@ public final class RecordLayout {
         return Collections.unmodifiableMap(out);
     }
 
-    private Element element(String field) {
+    /**
+     * A field of the layout by its copybook name ({@code DALYTRAN-CARD-NUM} of {@code CVTRA06Y:DALYTRAN-RECORD},
+     * {@code legacy/app/cpy/CVTRA06Y.cpy:13}), so that a program reads a field of a record it holds as characters
+     * ({@link #field}) where the source names it, as {@code MOVE DALYTRAN-CARD-NUM TO XREF-CARD-NUM} does
+     * ({@code legacy/app/cbl/CBTRN01C.cbl:171}). A name that is not a field of the layout, FILLER, or a name the layout
+     * uses more than once (an element of an OCCURS is named as {@code data/layouts.json} names it) is a programming
+     * error: refused with an {@link IllegalArgumentException} naming the layout and the field. A program resolves its
+     * fields once, when its class is loaded, so that such an error stops it before it reads anything.
+     */
+    public Element element(String field) {
         List<Element> es = byName.get(field);
         if (es == null || field.equals(FILLER)) {
             throw new IllegalArgumentException(name + ": no field " + field);
@@ -185,6 +194,25 @@ public final class RecordLayout {
             throw new IllegalArgumentException(name + ": the name " + field + " is used " + es.size() + " times in the layout");
         }
         return es.get(0);
+    }
+
+    /**
+     * The characters of a field in a record held as a string, one character per byte, as {@link #characters} and
+     * {@link CodePage#decode} give it: what the source reads when it names an alphanumeric field of a group it holds
+     * ({@code DALYTRAN-ID} and {@code DALYTRAN-CARD-NUM} in the DISPLAY of {@code legacy/app/cbl/CBTRN01C.cbl:183-184}),
+     * the {@code length} characters from the {@code offset} of the field in {@code data/layouts.json}. A record whose
+     * length is not that of the layout, or a field of another layout, is refused. The characters are given as the
+     * record holds them; a numeric field is not decoded here ({@link #values} does it from the bytes).
+     */
+    public String field(String record, Element field) {
+        if (record.length() != length) {
+            throw new IllegalArgumentException(name + ": a record of " + record.length() + " characters, the layout has " + length);
+        }
+        List<Element> es = byName.get(field.name());
+        if (es == null || !es.contains(field)) {
+            throw new IllegalArgumentException(name + ": " + field.name() + " at offset " + field.offset() + " is not a field of this layout");
+        }
+        return record.substring(field.offset(), field.offset() + field.length());
     }
 
     private static byte[] encode(Element e, Object value) {

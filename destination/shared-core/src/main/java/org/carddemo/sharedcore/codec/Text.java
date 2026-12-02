@@ -71,6 +71,17 @@ public final class Text {
         return field.chars().allMatch(c -> c == 0);
     }
 
+    /**
+     * {@code field = SPACES OR LOW-VALUES}, the condition the online programs test on an input field
+     * ({@code IF USRIDINI OF COUSR2AI = SPACES OR LOW-VALUES}, {@code legacy/app/cbl/COUSR02C.cbl:146}): either every
+     * character a space ({@link #isSpaces}) or every character X'00' ({@link #isLowValues}), each figurative constant
+     * compared with the whole field. A field that mixes spaces and X'00' is equal to neither, so false; a field of
+     * length 0 is true, as {@link #isSpaces} has it.
+     */
+    public static boolean isSpacesOrLowValues(String field) {
+        return isSpaces(field) || isLowValues(field);
+    }
+
     public static byte[] encode(String value, FieldType target, CodePage codePage) {
         if (value.length() != target.picture().length()) {
             throw new IllegalArgumentException("length " + value.length() + " for a field of " + target.picture().length() + ": use move first");
