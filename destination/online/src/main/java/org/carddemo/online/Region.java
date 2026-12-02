@@ -29,7 +29,8 @@ import org.springframework.transaction.PlatformTransactionManager;
  * every program of the task receives, so that its SYNCPOINT commits and its SYNCPOINT ROLLBACK undoes; committed when
  * the task ends normally, rolled back to the last SYNCPOINT on an abend), the file states of the region given to every
  * program (S5: a file closed by the operator answers NOTOPEN at the command), and the messages the task put handed to
- * their queues only after the final commit. The region keeps nothing between tasks: the pseudo-conversation of a
+ * their queues only after the final commit (if the broker refuses them then, they are lost and the failure logged,
+ * G8, and the task still ends as committed, GR3). The region keeps nothing between tasks: the pseudo-conversation of a
  * terminal is kept by {@link Terminals}.
  *
  * <p>What the region answers where the program has no say, as CICS does (IBM documentation, not verified by
@@ -141,7 +142,14 @@ public final class Region {
             unitOfWork.abandon();                // back to the last SYNCPOINT of the task
         }
         if (end.kind() == EndKind.RETURN && !messages.isEmpty()) {
-            queues.put(List.copyOf(messages));   // after the commit only (S13)
+            try {
+                queues.put(List.copyOf(messages));   // after the commit only (S13)
+            } catch (RuntimeException refused) {
+                // The task has committed: it ends as committed (GR3). Its messages are lost, with no retry and no
+                // outbox (G8: no XA manager between the database and the broker).
+                LOG.error("transaction {}: committed, but the broker refused its {} message(s) to queue(s) {}: they are lost",
+                        transactionId, messages.size(), messages.stream().map(Reply.Message::queue).distinct().toList(), refused);
+            }
         }
         return new Outcome(transactionId, List.copyOf(runs), List.copyOf(sends), end);
     }
