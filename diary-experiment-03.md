@@ -2377,3 +2377,12 @@ Answers recorded as given, with their limits:
   GitHub and one clone per unit made the interruption cost only the time lost; no state lived in the session.
 - Queue at relaunch: 65 units done of 82, 36 of 44 programs; stopped #33 (waits for the user's word on the output
   comparison) and #38 (waits for #166); on hold COPAUS1C, COPAUS0C.
+
+### The user's word on the output comparison; committed and under its full run (2 Dec, 10:55Z)
+
+- The user, back: "ok procedi e sistemiamo e riprendiamo con la finalità di chiudere la migrazione", then "sistema
+  anche le cose che aspettano me" (M81). The branch `method-harness-output` is committed (the agent's own message),
+  rebased on `main`: 14 programs and five corrections of the judge were merged since it was written, and only the
+  generated file conflicted. Its full run is going, with the loop's four agents on the same machine.
+- Human time for the paper: the branch waited from about 01:40Z to 10:50Z, some nine hours, for one sentence. In
+  that time three programs queued behind it. The refusal came from the permission system, not from a review.
