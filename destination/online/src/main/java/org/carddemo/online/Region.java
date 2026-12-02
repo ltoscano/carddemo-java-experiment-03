@@ -42,11 +42,10 @@ import org.springframework.transaction.PlatformTransactionManager;
  * commit of the next SYNCPOINT or of the end of the task, and never if the task abends first
  * ({@code CODATE01.cbl:379}); the message that started the task is consumed or backed out the same way, and the region
  * tells whoever gave it ({@link Gets}). Every other message of the task (EXEC CICS WRITEQ TD: {@code CORPT00C.cbl:517},
- * {@code COPAUA0C.cbl:1004}) is put after the final commit, all in one go, as before; on an abend those written before it
- * are put too, a transient-data queue being non-recoverable unless defined otherwise (no TDQUEUE is defined under
- * {@code legacy/}). A program check loses what the program had not handed over: the messages of a {@link Reply} that
- * never came back. If the broker refuses a message, it is lost and the failure logged (G8), and the task ends as it
- * would have (GR3).
+ * {@code COPAUA0C.cbl:1001-1003}) is put after the final commit, all in one go, as before, and not at all if the task abends
+ * (decision of unit online-gateway, kept). So the reply COPAUA0C puts before an EXEC CICS ABEND reaches its queue (it is
+ * put outside syncpoint), and what it wrote to CSSL does not. If the broker refuses a message, it is lost and the failure
+ * logged (G8), and the task ends as it would have (GR3).
  *
  * <p>What the region answers where the program has no say, as CICS does (IBM documentation, not verified by
  * execution: no CICS runs here):
@@ -196,10 +195,11 @@ public final class Region {
         } else {
             unitOfWork.abandon();                // back to the last SYNCPOINT of the task
         }
-        // The messages the MQ calls handed to the unit of work are its own (QER1); the others (WRITEQ TD) go now.
+        // The messages the MQ calls handed to the unit of work are its own (QER1); the others (WRITEQ TD) go now, after
+        // the commit only (S13), and not at all for a task that abended.
         List<Reply.Message> others = messages.stream().filter(m -> !programsUnitOfWork.handed.contains(m)).toList();
-        if (!others.isEmpty()) {
-            put(transactionId, others);          // after the commit only (S13), or after the rollback of an abend
+        if (end.kind() == EndKind.RETURN && !others.isEmpty()) {
+            put(transactionId, others);
         }
         return new Outcome(transactionId, List.copyOf(runs), List.copyOf(sends), end);
     }
@@ -304,10 +304,7 @@ public final class Region {
                         Responses.NONE, Map.of()));
             } catch (Abend a) {
                 runs.add(new ProgramRun(name, true, Optional.empty()));
-                a.before().ifPresent(b -> {                           // what it did before EXEC CICS ABEND (PC8)
-                    sends.addAll(b.sends());
-                    messages.addAll(b.messages());
-                });
+                a.before().ifPresent(b -> sends.addAll(b.sends()));   // what it sent before EXEC CICS ABEND (PC8)
                 return abend(transactionId, a.code());
             } catch (RuntimeException failure) {
                 LOG.error("transaction {}: program {} failed", transactionId, name, failure);
