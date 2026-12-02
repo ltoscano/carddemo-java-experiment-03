@@ -2187,3 +2187,23 @@ Answers recorded as given, with their limits:
 - For the paper: three defects of the judge in one night (record defaults stated in prose, a store the harness
   did not know, stated output not compared), each found by an agent that stopped or reported instead of going
   round it, none by the checks themselves.
+
+### Wave 8 closed, wave 9 launched (2 Dec, 01:50 local)
+
+- Wave 8 (run `wf_c23b15d6-c03`, asked for three waves, stopped after one): 81 minutes, 13 agents, about 32.2 USD
+  (50.36 USD for the session since its launch, less the three agents this session started outside the loop: the
+  review of #127 3.83, the harness for the hierarchical store 8.66, the output comparison 5.68 so far). Five units:
+  merged #120 `shared-string-statement` (twelve STRING statements of seven programs moved to one class, expected
+  values from a COBOL program run in the reference image), #23 CBSTM03B (resumed on the unit of wave 7: the
+  pattern stop, shared unit, resume worked end to end), #32 CBTRN01C. **22 of 44 programs.**
+- #128 `authorizations-dli-responses`: stopped in three minutes on the clause of its issue, the review amended
+  the rule (ADRR1: a forced get returns the area its `detail` states, over the segment returned or an initialized
+  one) and released it: `ready`, resumes in wave 9.
+- #41 CBIMPORT stopped at 21 of 24: **fourth defect of the judge tonight** (CBIR1): the harness ignores an expected
+  DELETE on a sequential file, so a scenario can pass only if OPEN OUTPUT does not empty the file. The loop stopped
+  there, as it must (a change of the method is owed). To be made by this session with the pull request of the
+  eight scenarios, which already touches the harness.
+- Seen by two agents: with five agents building at once, a test of the authorizations module failed locally on a
+  timeout connecting to Postgres; the full run on GitHub passed. The machine is at its limit with six.
+- Measures attached with `tools/attach_wave.py`: 8 files, 20.46 USD.
+- Wave 9 launched on M77, same arguments. Docker's disk 63%.
