@@ -2569,3 +2569,10 @@ Answers recorded as given, with their limits:
   (dot files). Corrected in PR #187 (EER5); `main` rerun in the meantime.
 - For the paper: a check that fails without saying why costs a full round each time; the agent of #45 saw
   both defects and could not touch either file, which is the protection working and also its price.
+
+### `main` green again, cause of the red still unknown; loop relaunched (2 Dec, 22:50Z)
+
+- The rerun of `main` at `0cde8ae` failed a second time; PR #187 (EER5) was green and is merged (`ba6f432`); the
+  run of `main` that followed is green (21 rules, 0 failed, gate 44 of 44). So the commit of #186 failed
+  three runs of five on GitHub and never locally. The next red run will name its rules and keep its logs.
+- Loop relaunched on the five units left (wave 21 next).
