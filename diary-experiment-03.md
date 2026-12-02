@@ -2386,3 +2386,14 @@ Answers recorded as given, with their limits:
   generated file conflicted. Its full run is going, with the loop's four agents on the same machine.
 - Human time for the paper: the branch waited from about 01:40Z to 10:50Z, some nine hours, for one sentence. In
   that time three programs queued behind it. The refusal came from the permission system, not from a review.
+
+### The output comparison is on `main`; nothing waits for the user any more (2 Dec, 12:10Z)
+
+- #169 merged (BPR3). The full run on the rebased branch found exactly the two red scenarios the agent had
+  predicted ten hours earlier, plus one of COMEN01C that stated nothing comparable. 14 programs translated while
+  the harness did not compare screens' sends, and all 14 pass now that it does: the false-green risk BPR1 named
+  (60 scenarios) did not hide a wrong translation among the merged programs.
+- COBIL00C is the first program the comparison judges before merge: 28 of 30, two scenarios disagree with the
+  translation on how many SENDs are made. Released to its agent with both cases.
+- The hold on COPAUS0C and COPAUS1C is lifted. Every one of the eight remaining programs is now either in the
+  loop's hands or waiting only for a unit the loop is working on.

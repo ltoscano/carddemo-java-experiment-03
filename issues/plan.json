@@ -883,10 +883,11 @@
    "tests": {
     "recorded_cases": [],
     "scenarios": 21,
-    "scenarios_runnable": 19,
+    "scenarios_runnable": 18,
     "cannot_set_up": [
      "given.platform: a condition of the platform that no test can create (On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"        \".)",
-     "given.platform: a condition of the platform that no test can create (On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"COACTVWC\".)"
+     "given.platform: a condition of the platform that no test can create (On entry without a COMMAREA, uninitialised working-storage field CDEMO-TO-PROGRAM contains \"COACTVWC\".)",
+     "then: nothing it states can be compared (then.output_contains[]: text of an online program (prose, or a DISPLAY): no contract carries it (P9))"
     ],
     "rest_on": "scenarios read from the source by another model: not verified by execution"
    },
@@ -2448,6 +2449,7 @@
     "CD6",
     "SMTR1",
     "BPR2",
+    "M81",
     "UUR2",
     "BPR1"
    ],
@@ -3598,6 +3600,7 @@
     "HR1",
     "BPR2",
     "M80",
+    "M81",
     "PDR1",
     "ADRR1",
     "DLR1",
@@ -3624,7 +3627,6 @@
    ],
    "acceptance": "tools/ci.sh COPAUS1C",
    "place": 9,
-   "hold": "their scenarios state the screen as then.screen.sends, which ScenarioHarness.compareScreen does not compare (a false green on the screen); a `method` pull request making the harness compare sends comes first, left for the user (decision-log.md, rows BPR1, BPR2, NW13-2)",
    "order": 71
   },
   {
@@ -3691,6 +3693,7 @@
     "AUR3",
     "HR1",
     "M80",
+    "AAR5",
     "PDR1",
     "SS1",
     "SS4",
@@ -3776,6 +3779,8 @@
     "HR1",
     "BPR2",
     "M80",
+    "AAR5",
+    "M81",
     "PDR1",
     "ADRR1",
     "DLR1",
@@ -3802,7 +3807,6 @@
    ],
    "acceptance": "tools/ci.sh COPAUS0C",
    "place": 11,
-   "hold": "their scenarios state the screen as then.screen.sends, which ScenarioHarness.compareScreen does not compare (a false green on the screen); a `method` pull request making the harness compare sends comes first, left for the user (decision-log.md, rows BPR1, BPR2, NW13-2)",
    "order": 73
   },
   {
@@ -5276,14 +5280,6 @@
     "for": "the MQ side of a queue-started program: the structures and constants of the copybooks `CMQV`, `CMQTML`, `CMQODV`, `CMQMDV`, `CMQGMOV`, `CMQPMOV` (MQOD, MQMD, MQGMO, MQPMO), the calls `MQOPEN`, `MQGET`, `MQPUT`, `MQCLOSE` as the contract of M64 maps them (`Task.MessageArrived`, `Reply.Message` with their descriptor), and EXEC CICS RETRIEVE of the trigger message (COACCT01 and COPAUA0C use the same six copybooks and calls, `issues/common.json`; NW4-2)"
    }
   ],
-  "hold": [
-   {
-    "units": [
-     "prog-COPAUS0C",
-     "prog-COPAUS1C"
-    ],
-    "reason": "their scenarios state the screen as then.screen.sends, which ScenarioHarness.compareScreen does not compare (a false green on the screen); a `method` pull request making the harness compare sends comes first, left for the user (decision-log.md, rows BPR1, BPR2, NW13-2)"
-   }
-  ]
+  "hold": []
  }
 }
