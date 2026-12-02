@@ -2363,3 +2363,17 @@ Answers recorded as given, with their limits:
   24, and gave the lines back to the author, who corrected it. Two models, each checking the other with the source
   as the only authority, is what kept a wrong expected value out of `main` twice in one pull request.
 - The loop (launched 09:17Z) is running; it takes #53, #28, #55 as they become ready.
+
+### The session ended while wave 15 ran; the loop relaunched on the same four units (2 Dec, 10:45Z)
+
+- The Claude Code process that ran the loop ended at some time after 09:50Z (not measured; the workflow has no
+  completion record). Wave 15 had been opened by `next-wave` (`issues/waves/15.md`: a new shared unit #166
+  `shared-indexed-open-output` for CBTRN02C's stop, and #53 CBPAUP0C), and its two agents died with it: no branch
+  for #166, the clone of #53 only brought up to date. Nothing half-written reached `main`, which is green
+  (`33dd8e6`). `attach_wave.py --since 09:17Z` finds no agent of that run: what the interrupted wave spent is
+  **not measured**.
+- Recovery: #166 and #53 relabelled `ready`; the loop launched again with the four ready units given by hand
+  (`units`: #166, #53, #28, #55), so `next-wave` is not run twice for the same wave. For the paper: the queue on
+  GitHub and one clone per unit made the interruption cost only the time lost; no state lived in the session.
+- Queue at relaunch: 65 units done of 82, 36 of 44 programs; stopped #33 (waits for the user's word on the output
+  comparison) and #38 (waits for #166); on hold COPAUS1C, COPAUS0C.
