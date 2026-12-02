@@ -1,0 +1,54 @@
+{
+ "step": "implement-issue-26",
+ "output": ".agents/prog-CBSTM03A/issues/metrics/prog-CBSTM03A.md",
+ "duration": {
+  "started_at": "2026-12-02T00:59:47+00:00",
+  "finished_at": "2026-12-02T01:14:13+00:00",
+  "seconds": 866.5
+ },
+ "phases": [
+  {
+   "phase": "1/6 check that I can start",
+   "started_at": "2026-12-02T01:00:06+00:00",
+   "seconds": 3.0,
+   "duration_unreliable": true
+  },
+  {
+   "phase": "2/6 read the issue, context, contracts, source, copybooks and tests",
+   "started_at": "2026-12-02T01:00:09+00:00",
+   "seconds": 319.0
+  },
+  {
+   "phase": "3/6 translate CBSTM03A",
+   "started_at": "2026-12-02T01:05:28+00:00",
+   "seconds": 378.0
+  },
+  {
+   "phase": "4/6 prove it from a clean state",
+   "started_at": "2026-12-02T01:11:46+00:00",
+   "seconds": 138.0
+  },
+  {
+   "phase": "5/6 open the pull request",
+   "started_at": "2026-12-02T01:14:04+00:00",
+   "seconds": 9.5
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
+}

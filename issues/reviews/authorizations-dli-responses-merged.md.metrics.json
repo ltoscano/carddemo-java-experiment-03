@@ -1,0 +1,53 @@
+{
+ "step": "review-unit-128",
+ "output": "issues/reviews/authorizations-dli-responses-merged.md",
+ "duration": {
+  "started_at": "2026-12-02T01:35:38+00:00",
+  "finished_at": "2026-12-02T01:37:36+00:00",
+  "seconds": 118.1
+ },
+ "phases": [
+  {
+   "phase": "1/5 mechanical",
+   "started_at": "2026-12-02T01:35:42+00:00",
+   "seconds": 16.0
+  },
+  {
+   "phase": "2/5 reading",
+   "started_at": "2026-12-02T01:35:58+00:00",
+   "seconds": 40.0
+  },
+  {
+   "phase": "3/5 merge and record",
+   "started_at": "2026-12-02T01:36:38+00:00",
+   "seconds": 42.0
+  },
+  {
+   "phase": "4/5 stop",
+   "started_at": "2026-12-02T01:37:20+00:00",
+   "seconds": 0.0,
+   "skipped": "not a stop: a pull request, merged"
+  },
+  {
+   "phase": "5/5 report",
+   "started_at": "2026-12-02T01:37:20+00:00",
+   "seconds": 16.1
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}

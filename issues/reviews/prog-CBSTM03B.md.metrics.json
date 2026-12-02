@@ -2,62 +2,59 @@
  "step": "review-unit-23",
  "output": "issues/reviews/prog-CBSTM03B.md",
  "duration": {
-  "started_at": "2026-12-01T17:39:04+00:00",
-  "finished_at": "2026-12-01T17:40:57+00:00",
-  "seconds": 113.8
+  "started_at": "2026-12-02T00:32:40+00:00",
+  "finished_at": "2026-12-02T00:35:19+00:00",
+  "seconds": 159.1
  },
  "phases": [
   {
    "phase": "1/5 mechanical",
-   "started_at": "2026-12-01T17:39:08+00:00",
-   "seconds": 69.0
+   "started_at": "2026-12-02T00:32:44+00:00",
+   "seconds": 7.0
   },
   {
-   "phase": "2/5 read",
-   "started_at": "2026-12-01T17:40:17+00:00",
-   "seconds": 0.0,
-   "duration_unreliable": true
+   "phase": "2/5 reading",
+   "started_at": "2026-12-02T00:32:51+00:00",
+   "seconds": 73.0
   },
   {
    "phase": "3/5 merge",
-   "started_at": "2026-12-01T17:40:17+00:00",
-   "seconds": 0.0,
-   "skipped": "no pull request: the agent stopped"
+   "started_at": "2026-12-02T00:34:04+00:00",
+   "seconds": 60.0
   },
   {
-   "phase": "4/5 stop",
-   "started_at": "2026-12-01T17:40:17+00:00",
-   "seconds": 40.0
+   "phase": "4/5 record",
+   "started_at": "2026-12-02T00:35:04+00:00",
+   "seconds": 10.0
   },
   {
    "phase": "5/5 report",
-   "started_at": "2026-12-01T17:40:57+00:00",
-   "seconds": 0.8,
-   "duration_unreliable": true
+   "started_at": "2026-12-02T00:35:14+00:00",
+   "seconds": 5.1
   }
  ],
  "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
  "models": {
   "claude-opus-5-5": {
    "tokens": {
-    "requests": 24,
-    "input": 48,
-    "output": 11752,
-    "cache_read": 1948037,
-    "cache_write_5m": 85142,
+    "requests": 23,
+    "input": 46,
+    "output": 15515,
+    "cache_read": 1791898,
+    "cache_write_5m": 81164,
     "cache_write_1h": 0
    },
    "by_scope": {
     "agent": {
-     "requests": 24,
-     "input": 48,
-     "output": 11752,
-     "cache_read": 1948037,
-     "cache_write_5m": 85142,
+     "requests": 23,
+     "input": 46,
+     "output": 15515,
+     "cache_read": 1791898,
+     "cache_write_5m": 81164,
      "cache_write_1h": 0
     }
    },
-   "cost_usd": 1.0505,
+   "cost_usd": 1.0747,
    "cache_write_price_assumed": true
   }
  },
@@ -65,7 +62,7 @@
  "external_agents": [],
  "cost": {
   "currency": "USD",
-  "total_priced": 1.0505,
+  "total_priced": 1.0747,
   "complete": true,
   "not_priced": [],
   "pricing_checked_on": "2026-11-03"
@@ -74,16 +71,15 @@
   "wall-clock duration includes the time spent waiting for the user",
   "tokens spent after the finish command (the closing message) are not counted",
   "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
-  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)",
   "tokens are those of the whole transcript of the agent (attached after the run), not only those between start and finish; the duration is the one between start and finish"
  ],
  "tokens_from": {
   "transcripts": [
-   "agent-ac8983dc44cf3afa9.jsonl"
+   "agent-a0e689e04a77d8f5c.jsonl"
   ],
   "whole_agent": true,
-  "first_at": "2026-12-01T17:39:01+00:00",
-  "last_at": "2026-12-01T17:41:06+00:00",
-  "seconds": 124.8
+  "first_at": "2026-12-02T00:32:36+00:00",
+  "last_at": "2026-12-02T00:35:26+00:00",
+  "seconds": 170.3
  }
 }

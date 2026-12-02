@@ -10,6 +10,7 @@ import org.carddemo.cards.api.Card;
 import org.carddemo.cards.data.CardFiles;
 import org.carddemo.sharedcore.codec.Functions;
 import org.carddemo.sharedcore.codec.NumericEdit;
+import org.carddemo.sharedcore.codec.StringStatement;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.codec.Usage;
 import org.carddemo.sharedcore.file.FileCondition;
@@ -1038,8 +1039,11 @@ public final class COCRDUPC implements OnlineProgram {
             // MOVE CARD-CVV-CD-N TO CARD-UPDATE-CVV-CD, 9(03) to 9(03): the same
             wsThisProgcommarea.move(CARD_UPDATE_CVV_CD, cardCvvCdX);
             move(CARD_UPDATE_EMBOSSED_NAME, get(CCUP_NEW_CRDNAME));
-            // STRING CCUP-NEW-EXPYEAR '-' CCUP-NEW-EXPMON '-' CCUP-NEW-EXPDAY DELIMITED BY SIZE: exactly the 10 characters
-            move(CARD_UPDATE_EXPIRAION_DATE, get(CCUP_NEW_EXPYEAR) + "-" + get(CCUP_NEW_EXPMON) + "-" + get(CCUP_NEW_EXPDAY));
+            // STRING CCUP-NEW-EXPYEAR '-' CCUP-NEW-EXPMON '-' CCUP-NEW-EXPDAY DELIMITED BY SIZE
+            //   INTO CARD-UPDATE-EXPIRAION-DATE (COCRDUPC.cbl:1467-1474): exactly its 10 characters
+            move(CARD_UPDATE_EXPIRAION_DATE, StringStatement.string()
+                    .delimitedBySize(get(CCUP_NEW_EXPYEAR), "-", get(CCUP_NEW_EXPMON), "-", get(CCUP_NEW_EXPDAY))
+                    .into(get(CARD_UPDATE_EXPIRAION_DATE)));
             move(CARD_UPDATE_ACTIVE_STATUS, get(CCUP_NEW_CRDSTCD));
 
             // EXEC CICS REWRITE FILE(LIT-CARDFILENAME) FROM(CARD-UPDATE-RECORD) LENGTH(LENGTH OF CARD-UPDATE-RECORD)

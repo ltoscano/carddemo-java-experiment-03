@@ -1,6 +1,6 @@
 # PAUDBLOD: translate (batch, 369 lines)
 
-*Unit `prog-PAUDBLOD` · context `authorizations` · module `destination/authorizations` · stage 3, place 6 in its context*
+*Unit `prog-PAUDBLOD` · context `authorizations` · module `destination/authorizations` · stage 3, place 7 in its context*
 
 ## What to do
 
@@ -28,7 +28,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `PAUDBLOD is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 18 (`tests/scenarios/PAUDBLOD/scenarios.json`), of which 2 can be run; the others cannot be set up and are not asked of you: given.data[].parent (outside the format); given.data[].segment (outside the format); given.platform: a condition of the platform that no test can create (Every READ of INFILE1 returns file status "30", starting at occurrence 1 and repeating forever.)
+- Scenarios: 18 (`tests/scenarios/PAUDBLOD/scenarios.json`), of which 3 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (Every READ of INFILE1 returns file status "30", starting at occurrence 1 and repeating forever.); given.platform: a condition of the platform that no test can create (Every READ of INFILE2 returns file status "30", starting at occurrence 1 and repeating forever.); given: store INFILE2 has no field layout (null): its records cannot be built from fields
 
 ## Done when
 
@@ -42,7 +42,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): D5, PC7, PC10, AUR3, PDR1
+- Decisions that name this program (`decision-log.md`): D5, PC7, PC10, AUR3, H2, HR1, PDR1, DLR1, DLR5
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

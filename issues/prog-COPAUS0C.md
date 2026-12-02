@@ -1,6 +1,6 @@
 # COPAUS0C: translate (online, 1032 lines)
 
-*Unit `prog-COPAUS0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 10 in its context*
+*Unit `prog-COPAUS0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 11 in its context*
 
 ## What to do
 
@@ -18,6 +18,7 @@ Translate the legacy program **COPAUS0C** (`legacy/app/app-authorization-ims-db2
 
 ## Depends on
 
+- `authorizations-dli-command-statuses`: authorizations data: a DL/I status the EXEC DLI command interface does not return ends the program as IMS does
 - `authorizations-dli-responses`: authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer
 - `data-accounts`: accounts: data access and the interfaces offered to other contexts
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
@@ -33,7 +34,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `COPAUS0C is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 41 (`tests/scenarios/COPAUS0C/scenarios.json`), of which 29 can be run; the others cannot be set up and are not asked of you: given.data[].parent (outside the format); given.data[].segment (outside the format); given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {"ACCOUNT-RECORD":{"ACCT-CREDIT-LIMIT":"25.00","ACCT-CASH-CREDIT-LIMIT":"-5.25"}}. Empty objects preserve the original fixture with no explicit field values.)
+- Scenarios: 41 (`tests/scenarios/COPAUS0C/scenarios.json`), of which 34 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {"ACCOUNT-RECORD":{"ACCT-CREDIT-LIMIT":"25.00","ACCT-CASH-CREDIT-LIMIT":"-5.25"}}. Empty objects preserve the original fixture with no explicit field values.); given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {"ACCOUNT-RECORD":{},"CUSTOMER-RECORD":{"CUST-ID":"000000002"}}. Empty objects preserve the original fixture with no explicit field values.); given.platform: a condition of the platform that no test can create (Uninitialised working-storage record buffers before their failed READs, left unchanged by those READs: {"ACCOUNT-RECORD":{}}. Empty objects preserve the original fixture with no explicit field values.)
 
 ## Done when
 
@@ -47,7 +48,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): PC10, K8, AUR3, PDR1
+- Decisions that name this program (`decision-log.md`): PC10, K8, AUR3, HR1, PDR1, ADRR1, DLR1, DLR2, DLR6, DLR8
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`

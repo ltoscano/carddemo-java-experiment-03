@@ -1,6 +1,6 @@
 # CBPAUP0C: translate (batch, 386 lines)
 
-*Unit `prog-CBPAUP0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 7 in its context*
+*Unit `prog-CBPAUP0C` · context `authorizations` · module `destination/authorizations` · stage 3, place 8 in its context*
 
 ## What to do
 
@@ -18,6 +18,7 @@ Translate the legacy program **CBPAUP0C** (`legacy/app/app-authorization-ims-db2
 
 ## Depends on
 
+- `authorizations-dli-command-statuses`: authorizations data: a DL/I status the EXEC DLI command interface does not return ends the program as IMS does
 - `authorizations-dli-responses`: authorizations data: every DL/I call announced to the test hook (Responses), one rule for a forced DL/I answer
 - `data-authorizations`: authorizations: data access and the interfaces offered to other contexts
 - `shared-batch-files`: shared core: a file as a batch program sees it (FILE STATUS, forced answers, record image)
@@ -28,7 +29,7 @@ Do not start before these are merged.
 
 The tests exist already and are red with `CBPAUP0C is not translated yet`. They rest on **scenarios read from the source by another model: not verified by execution**.
 - Recorded cases: 0
-- Scenarios: 26 (`tests/scenarios/CBPAUP0C/scenarios.json`), of which 3 can be run; the others cannot be set up and are not asked of you: given.data[].segment (outside the format); given: store IMS is in the hierarchical database, which has no tables yet (D13); then: store IMS is in the hierarchical database, which has no tables yet (D13)
+- Scenarios: 26 (`tests/scenarios/CBPAUP0C/scenarios.json`), of which 22 can be run; the others cannot be set up and are not asked of you: given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats root 1 without end.); given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats roots 1 through 1000 without end and never reaches roots 1001 through 2000.); given.platform: a condition of the platform that no test can create (Under IMS, each successful periodic CHKP loses database position, so this run repeats roots 1 through 1000 without end.)
 
 ## Done when
 
@@ -42,7 +43,7 @@ decide; while working use the quick run, `tools/ci.sh --quick authorizations <PR
 
 ## What is known
 
-- Decisions that name this program (`decision-log.md`): S2, F9, CW4, M74, IMS6, AU2, AU3, AUR1, AUR2, AUR3, PDR1
+- Decisions that name this program (`decision-log.md`): S2, F9, CW4, M74, IMS6, AU2, AU3, AUR1, AUR2, AUR3, H4, HR1, AUR4, PDR1, DLR1, DLR7
 
 - Before writing, read `destination/authorizations/CONTEXT.md`, the contracts in
   `destination/shared-core/src/main/java/org/carddemo/sharedcore/program/`, and the rows of `decision-log.md`
