@@ -2523,3 +2523,38 @@ Answers recorded as given, with their limits:
 - Loop launched at 16:12Z with #44, #54, #56, #62. A clean local run of `main` is also going.
 - For the paper: the method's acceptance depends on a hosted runner; 100 runs of 16 minutes in a day used up a
   private account's quota. Say it in the cost section, with the two ways out (public repository, own runner).
+
+### Wave 19: all 44 programs translated (2 Dec, 17:30Z)
+
+- `main` at `1afcc0a` green on GitHub after the repository became public, and green in a clean local run (994
+  tests, 0 problems): #178, #179, #180 hold together.
+- **Wave 19** (the loop of 16:12Z, 14 agents, 73 min, **7.76 USD**): merged #56 COPAUS0C (#181, 34 passed / 7
+  cannot be set up / 0 failed), #54 COPAUS1C (#183, 33 of 33 runnable at the first run after PS1R2, 828 s),
+  #62 `online-queue-edges` (#184, the region now delivers MQ work through the unit of work, `QueueEdgesIT` 5
+  tests) and #44 `batch-job-runner` (#182, `JobRunnerIT` 13 tests, the proof run in the foreground this time).
+- **Queue: 77 units done of 83; 44 of 44 programs translated.** The last program entered about 26 hours after
+  the first wave of the migration proper. Left: `batch-external-edges` (#45, stopped), `batch-dataset-jobs`,
+  `batch-internal-reader`, `batch-jobs-ims-db2`, `batch-schedule`, `end-to-end`.
+- Stop of #45 (EER1): the unit needs a pinned FTP test image and two libraries Boot does not manage; the
+  allow-list and `compose.yaml` are protected, so the change is the orchestration's. Being made in
+  `.agents/method-eer1`: digest checked with `docker buildx imagetools inspect`, both versions found on Maven
+  Central; `conformance/check.sh` seen red without the lock line (rule `base-images`) and red without the
+  allow-list lines (rule `spring-boot`).
+- For the paper: of the 44 programs none was left untranslated and no stop was a translation an agent could
+  not write; every stop was the judge (scenarios, harness), a missing shared part, or a protected file.
+
+### The checks of the method PR never started: three hours lost waiting (2 Dec, 20:40Z)
+
+- PR #185 (EER1) was opened at 17:12Z and no run of `checks` ever started for it: zero check runs on its
+  commit, GitHub status all green, the last run of the repository the one on `main` at 16:42Z. The event was
+  lost on GitHub's side (the first PR opened after the repository became public; cause not known).
+- My wait looked only for a `pass` or `fail` line of `tests-conformance-parity`, so a check that never starts
+  kept it waiting for ever: about 3 h 20 min of calendar time with nothing running, seen only when the user
+  asked where we were. Closing and reopening the PR at 20:33Z started the run.
+- Owed to the method: a wait on a check must also end when no run exists for the commit after a few minutes,
+  and say so. Lost time, to be counted as such in the paper.
+
+### EER2 merged, #45 released, loop relaunched (2 Dec, 20:46Z)
+
+- PR #185 green in 9 min 57 s once its run existed; merged at `bb3dda7`. #45 has its "May go on" and is `ready`.
+- Loop relaunched (up to 4 waves, 5 units a wave) on the six units left; next wave is 20.
