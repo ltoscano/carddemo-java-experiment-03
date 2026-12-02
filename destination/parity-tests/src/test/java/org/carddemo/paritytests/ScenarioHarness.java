@@ -924,7 +924,13 @@ final class ScenarioHarness {
                     byte[] all = ReferenceHarness.contents(o.datasets().get(sf.dd()));
                     boolean found = ScenarioData.split(all, sf.layout().length()).stream().anyMatch(r -> fields.entrySet().stream()
                             .allMatch(e -> sf.layout().field(e.getKey()).flatMap(fd -> ScenarioData.compareField(fd, r, e.getValue().asString())).isEmpty()));
-                    if (!found) {
+                    if (op.equals("DELETE")) {
+                        // a record of a sequential file goes only when the file is written anew (OPEN OUTPUT): none
+                        // with the stated fields is left; with no fields stated, the file is empty (CBIR1)
+                        if (found) {
+                            d.add(store + ": DELETE expected, a record with " + fields + " is still there");
+                        }
+                    } else if (!found) {
                         d.add(store + ": no record written with " + fields);
                     }
                 }
