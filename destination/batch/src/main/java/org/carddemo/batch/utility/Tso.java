@@ -1,20 +1,25 @@
 package org.carddemo.batch.utility;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.common.PDStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.carddemo.batch.dataset.Allocation;
@@ -31,17 +36,19 @@ import org.carddemo.sharedcore.codec.CodePage;
  * <p>The converter of the legacy (the exec TXT2PDF, {@code TXT2PDF1.JCL:28-31}) is not in the tree: the PDF is
  * written with Apache PDFBox (decision S15). Its text is the text of the records, code page 037, one line per record;
  * its layout is this class's (decision EE5), and <b>layout parity with the legacy PDF is unresolved</b> (S15): Letter
- * pages, portrait, Courier 9 points, 66 lines a page, blank records as empty lines. {@code BROWSE Y} asks TXT2PDF to
+ * pages, portrait, Courier 9 points, 60 lines a page, blank records as empty lines. {@code BROWSE Y} asks TXT2PDF to
  * open the PDF in an ISPF browse once written; in batch there is no ISPF: it is accepted and has no effect.
  */
 final class Tso implements Utility {
 
     static final int NOT_UNDERSTOOD = 12;
 
-    static final int LINES_PER_PAGE = 66;
-    static final float FONT_SIZE = 9;
-    static final float LEADING = 11;
-    static final float MARGIN = 36;
+    static final int LINES_PER_PAGE = 60;
+    static final int FONT_SIZE = 9;
+    static final int LEADING = 11;
+    static final int MARGIN = 36;
+    /** The height of a Letter page, in points (11 inches). */
+    static final int LETTER_HEIGHT = 792;
 
     private static final Pattern DD = Pattern.compile("(?i)DD:([A-Z0-9#@$]{1,8})");
     private static final Pattern QUOTED = Pattern.compile("'([^']+)'");
@@ -141,25 +148,32 @@ final class Tso implements Utility {
         return Math.max(1, (lines + LINES_PER_PAGE - 1) / LINES_PER_PAGE);
     }
 
-    /** The PDF of the lines, written to {@code file} (replacing it). */
+    /**
+     * The PDF of the lines, written to {@code file} (replacing it). The text of each page is written as PDF operators
+     * with whole-number operands ({@code Tf}, {@code TL}, {@code Td}, {@code Tj}, {@code T*}): the drawing methods of
+     * PDFBox take {@code float}, which no production class may use (rule floating-point-amounts).
+     */
     static void write(List<String> lines, Path file) {
         PDType1Font font = new PDType1Font(Standard14Fonts.FontName.COURIER);
         try (PDDocument document = new PDDocument()) {
             for (int p = 0; p < pages(lines.size()); p++) {
                 PDPage page = new PDPage(PDRectangle.LETTER);
-                document.addPage(page);
-                try (PDPageContentStream content = new PDPageContentStream(document, page)) {
-                    content.beginText();
-                    content.setFont(font, FONT_SIZE);
-                    content.setLeading(LEADING);
-                    content.newLineAtOffset(MARGIN, page.getMediaBox().getHeight() - MARGIN - FONT_SIZE);
-                    int from = p * LINES_PER_PAGE;
-                    for (String line : lines.subList(from, Math.min(lines.size(), from + LINES_PER_PAGE))) {
-                        content.showText(printable(line, font));
-                        content.newLine();
-                    }
-                    content.endText();
+                PDResources resources = new PDResources();
+                COSName f = resources.add(font);
+                page.setResources(resources);
+                StringBuilder content = new StringBuilder();
+                content.append("BT\n/").append(f.getName()).append(' ').append(FONT_SIZE).append(" Tf\n")
+                        .append(LEADING).append(" TL\n")
+                        .append(MARGIN).append(' ').append(LETTER_HEIGHT - MARGIN - FONT_SIZE).append(" Td\n");
+                int from = p * LINES_PER_PAGE;
+                for (String line : lines.subList(from, Math.min(lines.size(), from + LINES_PER_PAGE))) {
+                    content.append('<').append(HexFormat.of().formatHex(font.encode(printable(line, font))))
+                            .append("> Tj T*\n");
                 }
+                content.append("ET\n");
+                page.setContents(new PDStream(document,
+                        new ByteArrayInputStream(content.toString().getBytes(StandardCharsets.US_ASCII))));
+                document.addPage(page);
             }
             Files.createDirectories(file.getParent());
             document.save(file.toFile());

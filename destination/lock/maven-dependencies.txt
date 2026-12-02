@@ -52,7 +52,9 @@ architecture-tests com.vaadin.external.google:android-json:jar:0.0.20131108.vaad
 architecture-tests com.zaxxer:HikariCP:jar:7.1.0:compile
 architecture-tests commons-beanutils:commons-beanutils:jar:1.11.0:compile
 architecture-tests commons-collections:commons-collections:jar:3.2.2:compile
+architecture-tests commons-io:commons-io:jar:2.21.0:compile
 architecture-tests commons-logging:commons-logging:jar:1.4.0:compile
+architecture-tests commons-net:commons-net:jar:3.13.0:compile
 architecture-tests de.dentrassi.crypto:pem-keystore:jar:3.0.0:compile
 architecture-tests io.micrometer:micrometer-commons:jar:1.18.0:compile
 architecture-tests io.micrometer:micrometer-core:jar:1.18.0:compile
@@ -90,6 +92,9 @@ architecture-tests org.apache.artemis:artemis-jakarta-client:jar:2.57.0:compile
 architecture-tests org.apache.artemis:artemis-selector:jar:2.57.0:compile
 architecture-tests org.apache.logging.log4j:log4j-api:jar:2.26.1:compile
 architecture-tests org.apache.logging.log4j:log4j-to-slf4j:jar:2.26.1:compile
+architecture-tests org.apache.pdfbox:fontbox:jar:3.0.8:compile
+architecture-tests org.apache.pdfbox:pdfbox-io:jar:3.0.8:compile
+architecture-tests org.apache.pdfbox:pdfbox:jar:3.0.8:compile
 architecture-tests org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.27:compile
 architecture-tests org.apache.tomcat.embed:tomcat-embed-el:jar:11.0.27:compile
 architecture-tests org.apache.tomcat.embed:tomcat-embed-websocket:jar:11.0.27:compile
@@ -223,8 +228,9 @@ batch com.jayway.jsonpath:json-path:jar:3.0.0:test
 batch com.vaadin.external.google:android-json:jar:0.0.20131108.vaadin1:test
 batch com.zaxxer:HikariCP:jar:7.1.0:compile
 batch commons-codec:commons-codec:jar:1.22.1:test
-batch commons-io:commons-io:jar:2.20.0:test
+batch commons-io:commons-io:jar:2.21.0:compile
 batch commons-logging:commons-logging:jar:1.4.0:compile
+batch commons-net:commons-net:jar:3.13.0:compile
 batch io.micrometer:micrometer-commons:jar:1.18.0:compile
 batch io.micrometer:micrometer-core:jar:1.18.0:compile
 batch io.micrometer:micrometer-observation:jar:1.18.0:compile
@@ -240,6 +246,9 @@ batch org.apache.commons:commons-compress:jar:1.28.0:test
 batch org.apache.commons:commons-lang3:jar:3.21.0:test
 batch org.apache.logging.log4j:log4j-api:jar:2.26.1:compile
 batch org.apache.logging.log4j:log4j-to-slf4j:jar:2.26.1:compile
+batch org.apache.pdfbox:fontbox:jar:3.0.8:compile
+batch org.apache.pdfbox:pdfbox-io:jar:3.0.8:compile
+batch org.apache.pdfbox:pdfbox:jar:3.0.8:compile
 batch org.apiguardian:apiguardian-api:jar:1.1.2:test
 batch org.assertj:assertj-core:jar:3.27.7:test
 batch org.awaitility:awaitility:jar:4.3.0:test
