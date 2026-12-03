@@ -341,7 +341,13 @@ class ExternalEdgesIT {
         String network = networks.keySet().iterator().next();
         ftp = new GenericContainer<>(ServiceImages.ftp())
                 .withNetworkMode(network)
-                .withCreateContainerCmdModifier(c -> c.withHostName(FTP_HOSTNAME))
+                // An init process as PID 1 (Docker's, as `docker run --init`), so that vsftpd is not PID 1: as PID 1
+                // it inherits the orphaned processes of its sessions, and when it reaps one it did not fork it dies
+                // of SIGSEGV (exit code 139), after a varying number of sessions, sometimes the first (EER6).
+                .withCreateContainerCmdModifier(c -> {
+                    c.withHostName(FTP_HOSTNAME);
+                    c.getHostConfig().withInit(true);
+                })
                 .withEnv("FTP_USER", FTP_USER)
                 .withEnv("FTP_PASS", FTP_PASSWORD)
                 .withEnv("PUBLIC_IP", FTP_HOSTNAME)
