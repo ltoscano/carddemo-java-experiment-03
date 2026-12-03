@@ -2615,3 +2615,9 @@ Answers recorded as given, with their limits:
 - Owed after it: bring the branch `end-to-end` up to date and open it as a pull request unchanged; copy
   E2E1-E2E8. Then the closing criteria of M55. Findings of the agent kept for then: the datasets volume
   starts empty, the batch application has no clock setting, `compose run` reruns the loader.
+
+### E2ER2 merged, the last unit released (3 Dec, 04:12Z)
+
+- PR #193 green in 14 min 56 s with the new fourth step (the images build on the runner) and merged at
+  `c11a1f7`. #64 has its "May go on" and is `ready`; loop relaunched for it (wave 26).
+- Not measured apart: how much of the 14 min 56 s is the image build (earlier full runs took 10 to 14 minutes).
