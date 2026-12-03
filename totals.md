@@ -20,13 +20,13 @@ From 255 metrics files, in the order the steps started. Costs are API list price
 | **All metrics files** | 255 | 9 | 50.3 h | | | **815.07** |
 
 - Agents of the session with no metrics file: 99.76 USD (79 agents)
-- Conversation of the orchestration session, outside the measured steps: 295.05 USD (1388 requests)
-- **Everything measured: 1209.88 USD.**
+- Conversation of the orchestration session, outside the measured steps: 297.05 USD (1415 requests)
+- **Everything measured: 1211.88 USD.**
 - Calendar: from 2026-11-28T17:02:35+00:00 to 2026-12-03T20:15:44+00:00, 123.2 h (5.1 days). The sum of the durations counts agents that worked at the same time once each, and includes waiting for checks and for the user.
 
 External agents (their tokens are reported by the steps; cost not priced):
 
-- codex (gpt-6.1-sol): tokens not reported, 14.9 h
-- codex-council (gpt-6.1-sol): tokens not reported, 0.1 h
+- codex (gpt-6.1-sol): 8985431 tokens, 14.9 h
+- codex-council (gpt-6.1-sol): 226366 tokens, 0.1 h
 
 Not in these totals: what was done before the first step started its clock; the time of the person; the checks run by the continuous integration (minutes of hosted runners).

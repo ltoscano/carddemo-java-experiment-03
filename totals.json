@@ -16,7 +16,7 @@
    },
    "external": {
     "codex (gpt-6.1-sol)": {
-     "tokens": 0,
+     "tokens": 261533,
      "seconds": 696.0
     }
    },
@@ -123,7 +123,7 @@
    },
    "external": {
     "codex (gpt-6.1-sol)": {
-     "tokens": 0,
+     "tokens": 8516232,
      "seconds": 52003.0
     }
    },
@@ -145,7 +145,7 @@
    },
    "external": {
     "codex-council (gpt-6.1-sol)": {
-     "tokens": 0,
+     "tokens": 162484,
      "seconds": 280.0
     }
    },
@@ -218,11 +218,11 @@
    },
    "external": {
     "codex (gpt-6.1-sol)": {
-     "tokens": 0,
+     "tokens": 207666,
      "seconds": 828.0
     },
     "codex-council (gpt-6.1-sol)": {
-     "tokens": 0,
+     "tokens": 63882,
      "seconds": 259.0
     }
    },
@@ -260,13 +260,13 @@
   },
   "conversation of the orchestration session, outside the measured steps": {
    "since": "2026-11-28T16:22:19+00:00",
-   "requests": 1388,
-   "cost_usd": 295.0456,
+   "requests": 1415,
+   "cost_usd": 297.0492,
    "already_in_steps_usd": 5.1555,
    "not_priced": []
   }
  },
- "everything_measured_usd": 1209.8771,
+ "everything_measured_usd": 1211.8807,
  "calendar": {
   "first": "2026-11-28T17:02:35+00:00",
   "last": "2026-12-03T20:15:44+00:00",

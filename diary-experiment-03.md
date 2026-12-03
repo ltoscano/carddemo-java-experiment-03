@@ -2950,3 +2950,13 @@ The user said to proceed. Done so far:
   in the history. Local paths: 120 tracked files hold the path of the working folder (2103 occurrences, almost all
   in the logs of the other model under `tests/scenarios`), 10 hold the home folder; 8 commits of the history
   introduced such paths.
+
+## 2026-12-03, 20:34 UTC: #229 merged; the totals closed
+
+- #229 merged on the first green (16 min). `totals.md` regenerated with the corrected tool: 255 metrics files,
+  815.07 USD; everything measured 1211.88 USD; 5.1 days of calendar; the other model 8985431 tokens in 14.9 h
+  (not priced), its councils 226366.
+- `paper/INSTRUCTIONS.md` (main copy, not committed): the line of the totals, the coverage with 62 cases and
+  "no replay from zero" (M103) brought up to date.
+- Nothing is running. Left for the user's word: the clean repository. Open: #208, #210, #227; the cause of the
+  JDBC connection error not looked for.
