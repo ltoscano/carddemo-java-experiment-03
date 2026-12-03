@@ -101,6 +101,14 @@ public final class AccountFiles {
         return new KeyedTable<>(database, CUST_DATA, ddName, null);
     }
 
+    /**
+     * The customer master for a batch step, each record with the bytes of its FILLER X(168) (decision D16), for a
+     * program that shows the whole record (CBCUS01C, {@code legacy/app/cbl/CBCUS01C.cbl:78,96}).
+     */
+    public static KeyedFile<Long, TableLayout.WithFiller<Customer>> custDataWithFiller(DataSource database, String ddName) {
+        return new KeyedTable<>(database, CUST_DATA.withFiller(), ddName, null);
+    }
+
     /** The customer master for an online task (CUSTDAT). */
     public static KeyedFile<Long, Customer> custData(DataSource database, String fileName, FileBarrier barrier) {
         return new KeyedTable<>(database, CUST_DATA, fileName, barrier);

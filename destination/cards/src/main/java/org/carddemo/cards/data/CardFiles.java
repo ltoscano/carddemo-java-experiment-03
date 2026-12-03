@@ -69,6 +69,15 @@ public final class CardFiles {
         return new KeyedTable<>(database, CARD_XREF, ddName, null);
     }
 
+    /**
+     * The cross-reference for a batch step, each record with the bytes of its FILLER X(14) (decision D16), for a
+     * program that shows the whole record (CBACT03C, {@code legacy/app/cbl/CBACT03C.cbl:78,96}).
+     */
+    public static KeyedFile<String, TableLayout.WithFiller<CardCrossReference>> cardXrefWithFiller(DataSource database,
+            String ddName) {
+        return new KeyedTable<>(database, CARD_XREF.withFiller(), ddName, null);
+    }
+
     /** The cross-reference for an online task (CCXREF; its path CXACAIX). */
     public static KeyedFile<String, CardCrossReference> cardXref(DataSource database, String fileName, FileBarrier barrier) {
         return new KeyedTable<>(database, CARD_XREF, fileName, barrier);

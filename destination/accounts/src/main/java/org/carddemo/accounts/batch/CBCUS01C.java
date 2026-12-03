@@ -8,6 +8,7 @@ import org.carddemo.sharedcore.batch.BatchParagraphs;
 import org.carddemo.sharedcore.batch.IndexedFile;
 import org.carddemo.sharedcore.batch.OpenMode;
 import org.carddemo.sharedcore.batch.RecordLayout;
+import org.carddemo.sharedcore.file.table.TableLayout.WithFiller;
 import org.carddemo.sharedcore.program.BatchProgram;
 import org.carddemo.sharedcore.program.JobStep;
 
@@ -44,7 +45,7 @@ public final class CBCUS01C implements BatchProgram {
     private static final class Run {
 
         private final JobStep step;
-        private final IndexedFile<Long, Customer> custfileFile;   // CUSTFILE-FILE (SELECT, CBCUS01C.cbl:29-33)
+        private final IndexedFile<Long, WithFiller<Customer>> custfileFile;   // CUSTFILE-FILE (SELECT, CBCUS01C.cbl:29-33)
         private String custfileStatus = "  ";      // CUSTFILE-STATUS X(2)
         private String ioStatus = "  ";            // IO-STATUS X(2)
         private String customerRecord;             // CUSTOMER-RECORD (CVCUS01Y), 500 characters
@@ -53,8 +54,8 @@ public final class CBCUS01C implements BatchProgram {
 
         Run(JobStep step) {
             this.step = step;
-            this.custfileFile = IndexedFile.of(step, AccountFiles.custData(step.database(), DD), AccessMode.SEQUENTIAL,
-                    Customer::customerId);
+            this.custfileFile = IndexedFile.of(step, AccountFiles.custDataWithFiller(step.database(), DD),
+                    AccessMode.SEQUENTIAL, c -> c.record().customerId());
         }
 
         private boolean applAok() {                // 88 APPL-AOK VALUE 0
@@ -89,7 +90,7 @@ public final class CBCUS01C implements BatchProgram {
         /** 1000-CUSTFILE-GET-NEXT, {@code CBCUS01C.cbl:92-116}. */
         private void custfileGetNext1000() {
             custfileStatus = custfileFile.read();  // READ CUSTFILE-FILE INTO CUSTOMER-RECORD
-            custfileFile.recordRead().ifPresent(c -> customerRecord = customerRecord(c));
+            custfileFile.recordRead().ifPresent(c -> customerRecord = customerRecord(c.record(), c.filler()));
             if (custfileStatus.equals("00")) {
                 applResult = 0;
                 display(customerRecord);           // DISPLAY CUSTOMER-RECORD (CBCUS01C.cbl:96)
@@ -169,12 +170,24 @@ public final class CBCUS01C implements BatchProgram {
 
     /**
      * CUSTOMER-RECORD as DISPLAY shows it, 500 characters ({@code legacy/app/cpy/CVCUS01Y.cpy:4-23}): the fields of the
-     * customer in the layout of the copybook, numbers as their digits. The FILLER X(168) is shown as spaces:
-     * {@link Customer} does not carry it, and the table layout writes spaces there ({@code AccountFiles.CUST_DATA}), as
-     * every record of the legacy data has.
+     * customer in the layout of the copybook, numbers as their digits, and the FILLER X(168) ({@code CVCUS01Y.cpy:23})
+     * as the bytes the record holds there ({@code filler}, the column {@code filler_bytes} of decision D16): DISPLAY of
+     * the group shows every byte of it, FILLER included.
+     */
+    static String customerRecord(Customer c, byte[] filler) {
+        return CUSTOMER_RECORD.characters(fields(c), filler);
+    }
+
+    /**
+     * CUSTOMER-RECORD with the FILLER X(168) as spaces: {@link Customer} does not carry it. Used by CBSTM03B, which
+     * returns the record it read to CBSTM03A; not used by this program.
      */
     static String customerRecord(Customer c) {
-        return CUSTOMER_RECORD.characters(Map.ofEntries(
+        return CUSTOMER_RECORD.characters(fields(c));
+    }
+
+    private static Map<String, Object> fields(Customer c) {
+        return Map.ofEntries(
                 Map.entry("CUST-ID", c.customerId()),
                 Map.entry("CUST-FIRST-NAME", c.firstName()),
                 Map.entry("CUST-MIDDLE-NAME", c.middleName()),
@@ -192,6 +205,6 @@ public final class CBCUS01C implements BatchProgram {
                 Map.entry("CUST-DOB-YYYY-MM-DD", c.dateOfBirth()),
                 Map.entry("CUST-EFT-ACCOUNT-ID", c.eftAccountId()),
                 Map.entry("CUST-PRI-CARD-HOLDER-IND", c.primaryCardHolderIndicator()),
-                Map.entry("CUST-FICO-CREDIT-SCORE", c.ficoCreditScore())));
+                Map.entry("CUST-FICO-CREDIT-SCORE", c.ficoCreditScore()));
     }
 }

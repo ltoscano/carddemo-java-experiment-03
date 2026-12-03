@@ -148,6 +148,28 @@ public final class RecordLayout {
     }
 
     /**
+     * What {@code DISPLAY} of a record read from a file shows: as {@link #characters(Map)}, but the FILLERs hold
+     * {@code filler}, the bytes the record keeps without a column (decision D16), in offset order, instead of spaces.
+     * {@code DISPLAY CUSTOMER-RECORD} ({@code legacy/app/cbl/CBCUS01C.cbl:78}) shows the FILLER X(168) of
+     * {@code CVCUS01Y.cpy:23} as the file holds it. A {@code filler} whose length is not that of the FILLERs is refused.
+     */
+    public String characters(Map<String, ?> values, byte[] filler) {
+        int fillers = elements.stream().filter(e -> e.name().equals(FILLER)).mapToInt(Element::length).sum();
+        if (filler.length != fillers) {
+            throw new IllegalArgumentException(name + ": " + filler.length + " bytes of FILLER, the layout has " + fillers);
+        }
+        byte[] out = bytes(values);
+        int at = 0;
+        for (Element e : elements) {
+            if (e.name().equals(FILLER)) {
+                System.arraycopy(filler, at, out, e.offset(), e.length());
+                at += e.length();
+            }
+        }
+        return CodePage.CP037.decode(out);
+    }
+
+    /**
      * The values of the fields of a record, by name, FILLER left out: text for alphanumeric and edited fields,
      * {@link BigDecimal} with the scale of the picture for numeric ones. A numeric field that does not hold a number
      * is refused, naming it (a program that must read such a field reads its bytes with the codec).
