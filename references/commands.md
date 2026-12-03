@@ -27,6 +27,12 @@ python3 references/cases/CBTRN02C/duplicate-tran-id/make_inputs.py
 #    bytes per record at every run, so rerun this script only on purpose, then the cases of CBTRN03C
 python3 references/cases/CBTRN03C/tranrept-chain/make_inputs.py
 for c in date-outside-range unknown-card unknown-type unknown-category; do python3 references/cases/CBTRN03C/$c/make_inputs.py; done
+#    the cases invented by the adversarial review (step 9) that the legacy and the translation answer the same,
+#    promoted on 2026-12-03 (14 cases; each script says which records and fields it changes)
+for c in temp-bal-overflow add-overflow boundaries empty-dalytran create-then-update; do python3 references/cases/CBTRN02C/$c/make_inputs.py; done
+for c in large-delay largest-delay zero-delay two-cards; do python3 references/cases/COBSWAIT/$c/make_stdin.py .; done
+for c in empty-file one-record-largest-values; do python3 references/cases/CBACT03C/$c/make_inputs.py; done
+for c in empty-file one-record-largest-key key-zero-and-leading-spaces; do python3 references/cases/CBCUS01C/$c/make_inputs.py; done
 # 4. every case, twice each, in the container (35 cases, about 1 minute on this host)
 python3 $R run --legacy legacy --layouts data/layouts.json --out references --image carddemo-cobol-reference:local --all
 #    -> run: 35 cases, 35 ok, 0 failed
