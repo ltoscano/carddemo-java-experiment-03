@@ -2996,3 +2996,13 @@ The user said to proceed. Done so far:
 
 - Apache-2.0: `LICENSE`, `NOTICE` and a section of the README, second commit of `carddemo-cobol-to-java`.
   The local run of `tools/ci.sh` on the copy is still going.
+
+## 2026-12-03, 22:22 UTC: the copy passes the full checks on this host
+
+- `tools/ci.sh` on `.agents/clean-repo` (the content of the first commit of `carddemo-cobol-to-java`; the licence
+  files came after and touch nothing that is built): `ci: OK`. Tests of every module, conformance, parity (gate:
+  44 programs, 44 translated, 1150 tests passed, 0 problems), the images of the product build. About 12 minutes.
+- Not run: the workflow on GitHub (private repository, spending limit of the account). It runs by itself when
+  the repository becomes public.
+- Left for the user: when to make it public; what becomes of the repository of origin; the copyright line of
+  `NOTICE`. `paper/INSTRUCTIONS.md` still names the repository of origin: the paper session must cite the new one.
