@@ -344,7 +344,8 @@ final class ScenarioHarness {
             }
             Map<String, JsonNode> fields = Json.fields(row.get("fields"));
             switch (p) {
-                case KeyedTable t -> tableRows.computeIfAbsent(t, x -> new ArrayList<>()).add(ScenarioData.record(t.layout(), t.store(), Json.text(row.get("key")), fields));
+                case KeyedTable t -> tableRows.computeIfAbsent(t, x -> new ArrayList<>()).add(ScenarioData.record(t.layout(), t.store(), Json.text(row.get("key")), fields,
+                        before != null ? ScenarioData.stored(t, Json.text(row.get("key"))) : Optional.empty()));
                 case SeqFile f -> {
                     List<byte[]> rows = fileRows.computeIfAbsent(f.dd(), x -> new ArrayList<>());
                     if (row.has("records")) {

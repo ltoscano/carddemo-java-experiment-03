@@ -87,6 +87,28 @@ class ScenarioHarnessProofIT {
                 .filter(p -> p instanceof ScenarioData.KeyedTable).map(p -> ((ScenarioData.KeyedTable) p).table().qualifiedName()).findFirst();
     }
 
+    /**
+     * A row a scenario gives after another one changes the fields it names in the record the earlier scenario left;
+     * built from the sample it would give the other fields back their sample values (adversarial review, COACTUPC).
+     */
+    @Test
+    void a_row_given_after_another_scenario_keeps_the_fields_it_does_not_name() {
+        ScenarioData.KeyedTable t = (ScenarioData.KeyedTable) ScenarioData.place("ACCTDAT", "COACTUPC", java.util.Optional.empty());
+        java.util.Map<String, JsonNode> first = java.util.Map.of("ACCT-CURR-BAL", new tools.jackson.databind.node.StringNode("+0000000100.25"));
+        java.util.Map<String, JsonNode> later = java.util.Map.of("ACCT-CURR-CYC-DEBIT", new tools.jackson.databind.node.StringNode("+0000000041.75"));
+        byte[] left = ScenarioData.record(t.layout(), t.store(), "00000000001", first);
+        byte[] kept = ScenarioData.record(t.layout(), t.store(), "00000000001", later, java.util.Optional.of(left));
+        byte[] fromSample = ScenarioData.record(t.layout(), t.store(), "00000000001", later);
+        var balance = t.layout().field("ACCT-CURR-BAL").orElseThrow();
+        var debit = t.layout().field("ACCT-CURR-CYC-DEBIT").orElseThrow();
+        java.util.function.BiFunction<byte[], Integer, byte[]> at = (r, i) -> java.util.Arrays.copyOfRange(r, i == 0 ? balance.offset() : debit.offset(),
+                i == 0 ? balance.offset() + balance.length() : debit.offset() + debit.length());
+        assertThat(at.apply(kept, 0)).isEqualTo(at.apply(left, 0));
+        assertThat(at.apply(kept, 1)).isNotEqualTo(at.apply(left, 1));
+        assertThat(at.apply(fromSample, 0)).isNotEqualTo(at.apply(left, 0));
+        assertThat(left).as("the record given is not changed").isNotEqualTo(kept);
+    }
+
     /** Text of a column of varying length is compared with its blanks; of a fixed column, without (issue #209). */
     @Test
     void the_length_of_a_varying_text_is_compared() {

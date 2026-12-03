@@ -53,3 +53,14 @@ Every command run by the step, from `experiment-03/`, with its last line. Long o
 - D4: the harness proofs, after the fixes PC8 and PC9: `cd destination && docker compose --profile test run --rm -T test mvn -B -ntp verify -pl parity-tests -am -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false -Dit.test=ScenarioHarnessProofIT` -> `Tests run: 991, Failures: 0, Errors: 0, Skipped: 0` (`tests/completion2-proof.log`)
 - D5: `python3 .claude/skills/parity-tests-2-java/scripts/scenarios.py coverage --legacy legacy --cards program-cards --out tests` -> `tests/completion2-coverage.log`
 - D6: `bash tests/clean-run.sh` (unchanged) -> `tests/completion2-clean-run.log`; then `cp destination/parity-tests/target/cannot-set-up.json tests/cannot-set-up.json` (the list of the first completion kept as `tests/cannot-set-up.before-completion-2.json`)
+
+## Review round (2026-12-03, after the adversarial review, issues #208, #210, #216 to #219)
+
+| # | Command | Result |
+| --- | --- | --- |
+| R1 | `tests/review-round/scenarios/<P>/prompt.md` for COACTUPC, COTRTLIC, CODATE01, COUSR02C: the prompt of the first round plus a section "Only for this request: behaviours no scenario judges" (written by the orchestration session from `adversarial-review/<P>/review.json`) | 4 prompts |
+| R2 | (background) `python3 .claude/skills/parity-tests-2-java/scripts/scenarios.py ask --out tests/review-round --all --parallel 4 < /dev/null` | `ask: 4 programs, 0 failed; 483448 tokens and 1913 s in all` (`tests/ask-review-round.log`) |
+| R3 | the 73 new scenarios appended to `tests/scenarios/<P>/scenarios.json` (key `asked_in: review-round`), then `scenarios.py check ...` and `scenarios.py defaults ...` | `check: 35 programs, 1217 scenarios, 20 problems` (none of the four programs; `tests/check-review-round.log`); `defaults: ... 393 values added` (COTRTLIC) |
+| R4 | `tools/ci.sh --quick parity-tests COACTUPC COTRTLIC CODATE01 COUSR02C` | 72 of the 73 pass; `COTRTLIC/update-deadlock-formatted-diagnostic-is-truncated` fails and is left out of the judged file (decision M100, issue #227): 1216 scenarios |
+| R5 | the 12 breaks of `adversarial-review/<P>/review.json` put back one at a time, `tools/ci.sh --quick <module> <P>` | 11 fail a scenario of the program; break 1 of COACTUPC does not, until the harness keeps the fields a later row does not name (`ScenarioData.stored`), then 12 of 12 |
+| R6 | `tools/ci.sh --quick parity-tests COACTUPC COTRTLIC CODATE01 COUSR02C` (final; `tests/cannot-set-up.json` copied from the proof) | `Tests run: 1201, Failures: 0` (proofs); `gate: 44 programs, 44 translated (1148 tests passed), 0 not translated; 0 problems`; 1216 scenarios, 128 cannot be set up |
