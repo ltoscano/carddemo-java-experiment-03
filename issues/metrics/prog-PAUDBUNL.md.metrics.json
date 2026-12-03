@@ -30,19 +30,52 @@
   }
  ],
  "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
- "models": {},
- "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "models": {
+  "claude-opus-5-5": {
+   "tokens": {
+    "requests": 37,
+    "input": 76,
+    "output": 19373,
+    "cache_read": 4352091,
+    "cache_write_5m": 155231,
+    "cache_write_1h": 0
+   },
+   "by_scope": {
+    "agent": {
+     "requests": 37,
+     "input": 76,
+     "output": 19373,
+     "cache_read": 4352091,
+     "cache_write_5m": 155231,
+     "cache_write_1h": 0
+    }
+   },
+   "cost_usd": 2.0343,
+   "cache_write_price_assumed": true
+  }
+ },
+ "tokens_not_measured": null,
  "external_agents": [],
  "cost": {
   "currency": "USD",
-  "total_priced": null,
-  "complete": false,
+  "total_priced": 2.0343,
+  "complete": true,
   "not_priced": [],
   "pricing_checked_on": "2026-11-03"
  },
  "limits": [
   "wall-clock duration includes the time spent waiting for the user",
   "tokens spent after the finish command (the closing message) are not counted",
-  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
- ]
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
+  "tokens are those of the whole transcript of the agent (attached after the run), not only those between start and finish; the duration is the one between start and finish"
+ ],
+ "tokens_from": {
+  "transcripts": [
+   "agent-aaa7a3331cf9ae66d.jsonl"
+  ],
+  "whole_agent": true,
+  "first_at": "2026-12-01T22:22:47+00:00",
+  "last_at": "2026-12-01T22:26:21+00:00",
+  "seconds": 213.5
+ }
 }
