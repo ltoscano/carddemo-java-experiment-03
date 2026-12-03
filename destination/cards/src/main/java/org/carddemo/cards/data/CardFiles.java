@@ -59,6 +59,14 @@ public final class CardFiles {
         return new KeyedTable<>(database, CARD_DATA, ddName, null);
     }
 
+    /**
+     * The card master for a batch step, each record with the bytes of its FILLER X(59) (decision D16), for a program
+     * that shows the whole record (CBACT02C, {@code legacy/app/cbl/CBACT02C.cbl:78,93}).
+     */
+    public static KeyedFile<String, TableLayout.WithFiller<Card>> cardDataWithFiller(DataSource database, String ddName) {
+        return new KeyedTable<>(database, CARD_DATA.withFiller(), ddName, null);
+    }
+
     /** The card master for an online task (CARDDAT; its path CARDAIX). */
     public static KeyedFile<String, Card> cardData(DataSource database, String fileName, FileBarrier barrier) {
         return new KeyedTable<>(database, CARD_DATA, fileName, barrier);

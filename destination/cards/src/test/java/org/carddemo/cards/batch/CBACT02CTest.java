@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
 import org.carddemo.cards.api.Card;
+import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.program.Abend;
 import org.carddemo.sharedcore.program.Dataset;
 import org.carddemo.sharedcore.program.JobStep;
@@ -82,10 +83,15 @@ class CBACT02CTest {
                 "FILE STATUS IS: NNNN0046", "ABENDING PROGRAM", "abend 999 0");
     }
 
-    /** CARD-RECORD of CVACT02Y.cpy:4-11: 16 + 11 + 3 + 50 + 10 + 1 + 59 characters, numbers zero-filled. */
+    /**
+     * CARD-RECORD of CVACT02Y.cpy:4-11: 16 + 11 + 3 + 50 + 10 + 1 + 59 characters, numbers zero-filled, FILLER X(59)
+     * (CVACT02Y.cpy:11) as the record holds it: DISPLAY CARD-RECORD (CBACT02C.cbl:78) shows the whole group (issue
+     * #224; the recording of references/cases/CBACT02C/filler-not-spaces).
+     */
     @Test
     void the_record_is_displayed_as_its_150_characters() {
-        String line = CBACT02C.cardRecord(new Card("0500024453765740", 50, 747, "Aniya Von", "2023-03-09", "Y"));
+        String line = CBACT02C.cardRecord(new Card("0500024453765740", 50, 747, "Aniya Von", "2023-03-09", "Y"),
+                CodePage.CP037.encode("FILLER-TEXT-01" + " ".repeat(45)));
 
         assertThat(line).hasSize(150);
         assertThat(line.substring(0, 16)).isEqualTo("0500024453765740");
@@ -93,6 +99,6 @@ class CBACT02CTest {
         assertThat(line.substring(27, 30)).isEqualTo("747");
         assertThat(line.substring(30, 80)).isEqualTo("Aniya Von" + " ".repeat(41));
         assertThat(line.substring(80, 91)).isEqualTo("2023-03-09Y");
-        assertThat(line.substring(91)).isBlank();
+        assertThat(line.substring(91)).isEqualTo("FILLER-TEXT-01" + " ".repeat(45));
     }
 }
