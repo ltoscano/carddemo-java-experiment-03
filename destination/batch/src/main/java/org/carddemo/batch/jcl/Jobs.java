@@ -65,7 +65,7 @@ public final class Jobs {
                 cbimport(), waitstep(), combtran(), prtcatbl(), tranbkp(), creastmt(), cbtrn01c(), ftpjcls(), txt2pdf1(),
                 acctfile(), cardfile(), custfile(), xreffile(), tranfile(), discgrp(), tcatbalf(), trancatg(), trantype(),
                 dusrsecj(), dalyrejs(), defgdgb(), defgdgd(), reptfile(), tranidx(), intrdrj1(), intrdrj2(), cbpaup0j(),
-                dbpautp0(), loadpadb(), unldgsam(), unldpadb(), mnttrdb2(), tranextr());
+                dbpautp0(), loadpadb(), unldgsam(), unldpadb(), mnttrdb2(), tranextr(), closefil(), openfil());
     }
 
     /**
@@ -1335,5 +1335,37 @@ public final class Jobs {
                                 "  RUN PROGRAM(DSNTIAUL) -",
                                 "  PLAN(DSNTIAUL) -",
                                 "  PARMS('SQL')")).cond(4, Op.LT));
+    }
+
+    /**
+     * CLOSEFIL, the first job of every chain of the schedulers (unit batch-schedule): one SDSF step that has the
+     * online region close the five files the batch jobs update ({@code legacy/app/jcl/CLOSEFIL.jcl:22-30}; decision
+     * S5, the barrier per file of the region).
+     */
+    static JobDefinition closefil() {
+        String j = "legacy/app/jcl/CLOSEFIL.jcl";
+        return JobDefinition.of("CLOSEFIL", j,
+                exec("CLCIFIL", "SDSF", j + ":22-30",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(TRANSACT ) CLO'",
+                                " /F CICSAWSA,'CEMT SET FIL(CCXREF ) CLO'",
+                                " /F CICSAWSA,'CEMT SET FIL(ACCTDAT ) CLO'",
+                                " /F CICSAWSA,'CEMT SET FIL(CXACAIX ) CLO'",
+                                " /F CICSAWSA,'CEMT SET FIL(USRSEC ) CLO'")));
+    }
+
+    /** OPENFIL, the last job of every chain: the same five files opened again ({@code legacy/app/jcl/OPENFIL.jcl:22-30}). */
+    static JobDefinition openfil() {
+        String j = "legacy/app/jcl/OPENFIL.jcl";
+        return JobDefinition.of("OPENFIL", j,
+                exec("OPCIFIL", "SDSF", j + ":22-30",
+                        sysout("ISFOUT"), sysout("CMDOUT"),
+                        inStream("ISFIN",
+                                " /F CICSAWSA,'CEMT SET FIL(TRANSACT ) OPE'",
+                                " /F CICSAWSA,'CEMT SET FIL(CCXREF ) OPE'",
+                                " /F CICSAWSA,'CEMT SET FIL(ACCTDAT ) OPE'",
+                                " /F CICSAWSA,'CEMT SET FIL(CXACAIX ) OPE'",
+                                " /F CICSAWSA,'CEMT SET FIL(USRSEC ) OPE'")));
     }
 }
