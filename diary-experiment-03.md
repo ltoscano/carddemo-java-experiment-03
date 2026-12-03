@@ -2739,7 +2739,7 @@ The user said to proceed. Done so far:
 - For the paper session: its point 2 (adversarial review "designed, not run") is no longer true; the numbers
   above replace it.
 
-## 2026-12-03, 14:10 UTC: the scenario harness tightened; 2 of 1144 scenarios turn red, no translation among them
+## 2026-12-03, 15:00 UTC: the scenario harness tightened; 2 of 1144 scenarios turn red, no translation among them
 
 - Asked by the user ("ok procedi") after M93. Branch `method-harness-holes`, pull request #220 (label `method`).
 - #207: every table of the product is digested before the program runs and when the scenario is compared; a table
@@ -2756,3 +2756,16 @@ The user said to proceed. Done so far:
 - #208 not changed in the harness (M95): of 238 strings, many are DISPLAY lines or prose; the remedy is in the
   scenarios. Commented on the issue.
 - Not done: the merge of #220 (its checks run); #205, #206, #210, #211 and the test holes #212-#219.
+
+## 2026-12-03, 15:30 UTC: after step 9: cases promoted, #205 given to an agent
+
+- Asked by the user what comes next; the order said to him: merge #220, promote the invented cases, #205, #206.
+- Pull request #221 (`method`): the 14 invented cases that legacy and translation answer the same are copied to
+  `references/cases/` (CBTRN02C 5, COBSWAIT 4, CBACT03C 2, CBCUS01C 3), each recorded again from the legacy
+  first: outputs equal outside the volatile bytes; `result.json` and `coverage.json` of the CBTRN02C cases now
+  carry the case name without the `adv-` prefix the review used. `references/missing-coverage.*` not regenerated.
+- #205 given to one agent (Claude Opus 5.5, clone `.agents/finding-205`, metrics `finding-205`): fix the two
+  programs, copy the two `filler-not-spaces` cases unchanged, list the same pattern elsewhere without fixing it,
+  pull request not merged and not labelled (the orchestration session checks the copied cases and labels it).
+- Waiting: checks of #220 and #221; the agent of #205. Not started: #206 (decision owed), #208 scenarios, #210,
+  #211, the rest of #212-#219.
