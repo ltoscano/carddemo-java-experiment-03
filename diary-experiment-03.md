@@ -2663,3 +2663,26 @@ through the region API (`/api/terminals`, then three key presses): `CC00` + ENTE
 with the 10 users of the sample data (5 of type A, 5 of type U). Not checked: the same path by hand in the browser.
 Seen on the way: nothing in the terminal page tells a first-time user to type `CC00` on the clear screen; it is written
 only in `destination/ui/README.md`. Owed to the product, not blocking.
+
+### Correction: step 9 of the plan has not run; three answers for the paper session (3 Dec)
+
+- **My answer on "step 9" was wrong.** The plan (table "Planned steps of the method") counts from 0: 8 is the
+  implementation, 9 is the sampled adversarial review with the totals of time and cost (design in M75, no skill, never
+  run). I answered from the skill descriptions, which count from 1 and call `implement-issue-2-java` the ninth step.
+  M88 did not name step 9 among what the closing leaves out. Corrected by M89; told to the user.
+- The paper session asked three things through the user. Checked before answering:
+  1. *GitHub permissions.* `gh pr list --state all`: 111 pull requests, all opened and merged by the one account of
+     the user; 83 issues by the same account; one collaborator; `main` is not protected and has no rulesets
+     (`gh api .../branches/main/protection`: 404; `/rulesets`: `[]`). So the separation between who translates and
+     what judges is held by the check `tools/protected_paths.py` in the workflow and by the review that reads the
+     checks before merging, not by permissions. The check is skipped for a pull request labelled `method`
+     (`checks.yml:22`; 27 merged), and the label is put by the same account. Not required by GitHub: no required check.
+  2. *Final adversarial review.* Not run, not written (M75 as it stands; M89).
+  3. *Added units and data-access units* (`issues/plan.json`: 44 program, 32 added, 7 data). Data: the command is
+     `tools/ci.sh` with no program name, green before any work; the issue says the unit "is judged by the programs
+     that use it" and asks the agent for integration tests of its own. Added: true for the 16 that are not shared
+     units (a test class written by the same agent must exist, run at least one test and have no failure; `ui-terminal`
+     and `end-to-end` run a script of their own). The 16 shared units are different: their command names programs
+     already translated, whose parity tests existed before and must stay green, and half of them also require that
+     the local copies are gone.
+- Not done: the step 9 skill; the totals; one numbering for the steps.
