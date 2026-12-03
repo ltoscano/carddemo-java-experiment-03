@@ -53,6 +53,50 @@ class ScenarioHarnessProofIT {
         assertThat(d).as(s.toString()).singleElement().asString().startsWith("screen field ");
     }
 
+    /**
+     * A program that changes a table the scenario does not name fails, also when the scenario states that nothing
+     * changes ({@code "data_changes": []}): before, only the changes listed were looked at, and a program that wrote
+     * where the source says it must not passed (adversarial review, issue #207).
+     */
+    @Test
+    void a_change_of_a_table_the_scenario_does_not_state_fails() {
+        Scenario s = first(x -> !x.batch() && x.then().path("data_changes").isArray() && x.then().get("data_changes").isEmpty()
+                && Json.text(x.given().get("after")) == null && keyedTableGiven(x).isPresent());
+        String table = keyedTableGiven(s).orElseThrow();
+        assertThat(changed(s, Change.NONE, Setup.FULL)).as(s.toString()).isEmpty();
+        OnlineProgram writesAnyway = new OnlineProgram() {
+            @Override
+            public String name() {
+                return s.program();
+            }
+
+            @Override
+            public Reply handle(Task task) {
+                Database.jdbc().execute("DELETE FROM " + table);
+                return new StatedAnswer(s, Change.NONE).handle(task);
+            }
+        };
+        assertThat(ScenarioHarness.check(s, x -> x == s ? writesAnyway : new StatedAnswer(x, Change.NONE), Setup.FULL)).as(s.toString())
+                .contains("table " + table + " changed; then.data_changes states no change of it");
+    }
+
+    /** The table of the first record of a keyed file a scenario gives. */
+    private static java.util.Optional<String> keyedTableGiven(Scenario x) {
+        return Json.items(x.given().get("data")).stream().filter(r -> !r.path("absent").asBoolean(false))
+                .map(r -> ScenarioData.place(Json.text(r.get("store")), x.program(), java.util.Optional.empty()))
+                .filter(p -> p instanceof ScenarioData.KeyedTable).map(p -> ((ScenarioData.KeyedTable) p).table().qualifiedName()).findFirst();
+    }
+
+    /** Text of a column of varying length is compared with its blanks; of a fixed column, without (issue #209). */
+    @Test
+    void the_length_of_a_varying_text_is_compared() {
+        JsonNode fifty = new tools.jackson.databind.node.StringNode("ABC" + " ".repeat(47));
+        assertThat(ScenarioHarness.sqlEquals("ABC" + " ".repeat(47), fifty, true)).isTrue();
+        assertThat(ScenarioHarness.sqlEquals("ABC", fifty, true)).isFalse();
+        assertThat(ScenarioHarness.sqlEquals("ABC", fifty, false)).isTrue();
+        assertThat(ScenarioHarness.varying("transaction_types.transaction_type", "tr_description")).isTrue();
+    }
+
     @Test
     void another_target_program_fails_on_the_transfer() {
         Scenario s = first(x -> !x.batch() && x.then().path("transfer").path("program").isString());

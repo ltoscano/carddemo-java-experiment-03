@@ -47,6 +47,31 @@ final class Database {
         return new KeyedFileLoader(jdbc());
     }
 
+    /** The segment tables of the hierarchical database DBPAUTP0 (migration V6). */
+    static final java.util.List<String> SEGMENT_TABLES = java.util.List.of("authorizations.pautdtl1", "authorizations.pautsum0");
+
+    private static String digestQuery;
+
+    /**
+     * A digest of the rows of every table of the product (all schemas, the history of the migrations left out), by
+     * qualified name: two calls give the same digest for a table whose rows are the same, whatever their order.
+     */
+    static java.util.Map<String, String> digests() {
+        JdbcTemplate jdbc = jdbc();
+        if (digestQuery == null) {
+            digestQuery = String.join(" UNION ALL ", jdbc.queryForList("SELECT table_schema || '.' || table_name FROM information_schema.tables "
+                    + "WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema') "
+                    + "AND table_name <> 'flyway_schema_history' ORDER BY 1", String.class).stream()
+                    .map(t -> "SELECT '" + t + "' AS name, md5(coalesce(string_agg(md5(x::text), '' ORDER BY md5(x::text)), '')) AS digest FROM " + t + " x")
+                    .toList());
+        }
+        java.util.Map<String, String> out = new java.util.TreeMap<>();
+        jdbc.query(digestQuery, rs -> {
+            out.put(rs.getString("name"), rs.getString("digest"));
+        });
+        return out;
+    }
+
     /** The tables the legacy defined in SQL (migration V3), emptied. */
     static void emptySqlTables() {
         JdbcTemplate jdbc = jdbc();
