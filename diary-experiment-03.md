@@ -2971,3 +2971,23 @@ The user said to proceed. Done so far:
 - The user decides (M104): a new repository `carddemo-cobol-to-java`, private for now, English throughout, with
   the key parts, the issues and pull requests exported as files, the labels created by a script. Being built
   in `.agents/clean-repo` (not tracked). This repository stays as it is.
+
+## 2026-12-03, 22:10 UTC: `carddemo-cobol-to-java` created, private; its checks cannot run on GitHub while private
+
+- The copy, built in `.agents/clean-repo` from `main` (`git archive`): out the diary and `paper/`; a sanitizer (kept
+  outside the repository, since it holds the strings it removes) changed 132 text files: the working path to
+  `<repo>` and `<workspace>`, other paths to `<disk>` and `<home>`, 101 lines listing `AGENTS.md` files elsewhere
+  on the disk dropped, session ids of the other model removed, the user name in one `ls` listing. Two executables
+  compiled on the host in a trial of the pre-analysis held paths: removed, with a note in their folder.
+- Added: `tools/export_github.py` and its output `evidence/github/` (100 issues, 129 pull requests, one file
+  each, `index.json`); `tools/github_setup.sh` (the seven labels of the queue and of the workflow; those of
+  contexts and stages are made by step 7); a new head of `README.md` (how to run, how to check, what the run
+  does not show, where the record is); the first lines of `CLAUDE.md`. The rules on the diary stay in
+  `CLAUDE.md`: they are of the method; the README says this run's diary is not published.
+- Scan of the result, every file, binaries included: none of the paths, names, addresses or key patterns.
+  `totals.py` on the copy and on the original: the same table (255 files, 815.07 USD).
+- One commit, no-reply author; repository created private, pushed, labels created.
+- **The workflow did not start**: "recent account payments have failed or your spending limit needs to be
+  increased". Hosted runners are not free for a private repository (the reason of M86). Not worked around on
+  GitHub: `tools/ci.sh` is running on the copy on this host instead.
+- Not decided, for the user: a licence for the repository (none at the top level; `legacy/` is Apache-2.0).
