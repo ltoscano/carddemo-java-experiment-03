@@ -2871,3 +2871,28 @@ The user said to proceed. Done so far:
 - Running: the 12 breaks of the four programs put back with the new scenarios, two clones at a time.
 - Not done yet: `tests/cannot-set-up.json` regenerated after the scenario was left out (it holds one entry too
   many); the pull request of the round.
+
+## 2026-12-03, 17:35 UTC: the breaks against the new scenarios; two defects of the tools
+
+- The 12 breaks of COACTUPC, COTRTLIC, CODATE01, COUSR02C put back with the 72 new scenarios: COTRTLIC 3 of 3,
+  COUSR02C 3 of 3, COACTUPC 2 of 3 at first, CODATE01 three runs not valid.
+- **`tools/ci.sh` could say OK on old reports.** In the clone of CODATE01 a `failsafe-summary.xml` with failures
+  had stayed in module `online` from an earlier break; with `-Dit.test='*Parity'` Maven stopped there, the parity
+  tests never ran, and the gate judged the parity reports of the earlier run: `QUICK OK`, 15 tests instead of 21.
+  Fixed: the reports of earlier runs are removed before the parity step, so a parity step that does not run
+  leaves none and the gate fails. Every run of today's repetitions was checked for the line of the parity run:
+  the others without it had been run again or were breaks caught in step 1 by a test of the module; the counts
+  given so far stand. With the fix, CODATE01 3 of 3 (each by scenarios of the round).
+- **A row given after another scenario was built from the sample** (M101): fixed in the harness, with its
+  proof; then COACTUPC 3 of 3. Final run: proofs green, 1148 tests passed, 0 problems, 1216 scenarios, 128
+  cannot be set up.
+- So: **12 of 12** breaks of the four programs judged by scenarios now fail a scenario (before: none; 2 by a
+  test of the module). With the executed programs: 23 of 24 (before 1, or 3 counting the module test); the one
+  left is the READ error branch of CBACT03C, declared.
+- Pull request #228 (`method`): closes #216 to #219; #208 and #210 stay open for the other programs (only
+  COTRTLIC's texts and CODATE01's five scenarios were done).
+- Owed to the method: `Failed to obtain JDBC Connection` in a `load` of a data-access test spoiled four runs
+  today, once with a single run active on the host (`Dbpautp0IT.load`, `AccountFilesIT.load`): not only load;
+  cause not looked for. The `parity-tests-2-java` skill should carry the three rules of the harness given to
+  the other model in this round, and the rule of M101.
+- Codex in this round: 483448 tokens, not attached to a metrics file yet.
