@@ -1,6 +1,6 @@
 ---
 name: bounded-contexts
-description: Third step of a legacy migration, after the program cards. Groups the programs of the legacy into bounded contexts by data ownership, working only on the cards in `program-cards/`, and lists the interfaces between contexts and the order in which contexts can be built in parallel. The grouping is computed by a script with fixed rules; a person decides the exceptions. Use it whenever the user asks for bounded contexts, a partition or decomposition of the legacy, functional areas, which programs belong together, what can be migrated in parallel, or the interfaces between parts of the application, once program cards exist.
+description: Step 2 of the method (the steps are numbered 0 to 9) for a legacy migration, after the program cards. Groups the programs of the legacy into bounded contexts by data ownership, working only on the cards in `program-cards/`, and lists the interfaces between contexts and the order in which contexts can be built in parallel. The grouping is computed by a script with fixed rules; a person decides the exceptions. Use it whenever the user asks for bounded contexts, a partition or decomposition of the legacy, functional areas, which programs belong together, what can be migrated in parallel, or the interfaces between parts of the application, once program cards exist.
 ---
 
 # Bounded contexts: who owns which data, and what can proceed in parallel

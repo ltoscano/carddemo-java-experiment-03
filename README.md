@@ -15,10 +15,11 @@ Third attempt at a replicable, scalable method for migrating a legacy applicatio
 | `.claude/skills/parity-tests-2-java/` | Step 6 of the method: the tests the translation must pass, written before it. Recordings replayed by one harness; for programs that could not be run, scenarios written by another model (Codex), checked against the legacy. Output in `tests/` and `destination/parity-tests/` |
 | `.claude/skills/issues-2-java/` | Step 7 of the method: the migration as a queue of issues, one per program and per context's data access, each closed by a command; a manifest that covers every file of the legacy. Output in `issues/` and on GitHub |
 | `.claude/skills/implement-issue-2-java/` | Step 8 of the method: one agent takes one issue, translates inside one module in its own clone, and opens a pull request. It never merges |
+| `.claude/skills/adversarial-review/` | Step 9 of the method, the last: on a sample of the translated programs, deliberate breaks that the tests must catch and, where the legacy can be run, inputs nobody thought of; then the totals of time and cost (`tools/totals.py`). It corrects nothing: what it finds becomes an issue |
 | `.claude/skills/review-unit/` | Orchestration: review one pull request or one stopped issue, merge, copy the agent's decisions into the log |
 | `.claude/skills/next-wave/` | Orchestration: from what the last wave taught, add shared units, pathfinders and holds, then open the next issues |
 | `tools/queue.py` | The state of the queue, what can be opened next, and the mechanical part of a review |
-| `tools/workflows/migration-loop.js` | The loop: a workflow script of Claude Code that runs waves (open, implement, review and merge) until a stop condition. Not tried yet |
+| `tools/workflows/migration-loop.js` | The loop: a workflow script of Claude Code that runs waves (open, implement, review and merge) until a stop condition |
 | `tools/ci.sh`, `tools/parity_gate.py`, `tools/protected_paths.py` | What every change must pass, the judge of the parity tests program by program, and the check that a translation did not touch what judges it |
 | `decision-log.md` | Every decision taken by a skill, by the assistant or by the user: question, options considered, choice, reason, status. |
 | `tools/inventory.py` | Independent, deterministic census of a legacy tree, used by both skills. |
@@ -99,6 +100,19 @@ that every file of the legacy is covered, and publishes the issues on GitHub, a 
 own clone under `.agents/`, translates inside one module until `tools/ci.sh <PROGRAM>` exits 0, and opens a
 pull request. Sessions on issues of different contexts can run at the same time. The pull requests are
 checked by the workflow in `.github/workflows/` and merged by the orchestration session.
+
+## Step 9: adversarial review on a sample, and the totals
+
+When the queue is empty, the orchestration session runs `/adversarial-review`: it draws a sample of the
+translated programs in two strata (those the legacy can run for, those judged by scenarios only) and starts one
+agent per program (`tools/workflows/adversarial-review.js`). Each agent, which did not translate the program,
+makes three deliberate breaks and checks whether the tests turn red, and where the legacy runs it invents new
+inputs and compares. Report: `adversarial-review/REPORT.md`; what the orchestration session repeated:
+`adversarial-review/verification.md`; totals of the whole migration: `totals.md`. The review is a sample: what it
+does not look at is not proven, and the report says so.
+
+The steps are numbered 0 to 9 everywhere: in this file, in the description of each skill, in the diary and in the
+decision log.
 
 ## Two sessions, two roles
 
