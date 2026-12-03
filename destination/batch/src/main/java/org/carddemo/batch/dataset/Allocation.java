@@ -25,14 +25,22 @@ public record Allocation(Dd dd, List<Bound> parts) {
             return part instanceof Dd.InStream s ? s.cards() : List.of();
         }
 
-        /** The record format the job gives the dataset; empty if none. */
+        /** The record format the job gives the dataset; empty if none. The internal reader takes fixed records. */
         public String recfm() {
-            return part instanceof Dd.DataSet d ? d.recfm() : "";
+            return switch (part) {
+                case Dd.DataSet d -> d.recfm();
+                case Dd.InternalReader r -> "F";
+                default -> "";
+            };
         }
 
         /** The record length the job gives the dataset; 0 if none. */
         public int lrecl() {
-            return part instanceof Dd.DataSet d ? d.lrecl() : 0;
+            return switch (part) {
+                case Dd.DataSet d -> d.lrecl();
+                case Dd.InternalReader r -> r.lrecl();
+                default -> 0;
+            };
         }
     }
 

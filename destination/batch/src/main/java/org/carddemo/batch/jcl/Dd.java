@@ -21,11 +21,19 @@ public record Dd(String name, List<Part> parts) {
     }
 
     /** What a DD (or one part of a concatenation) points to. */
-    public sealed interface Part permits DataSet, Sysout, InStream, Dummy {
+    public sealed interface Part permits DataSet, Sysout, InternalReader, InStream, Dummy {
     }
 
     /** {@code SYSOUT=*}: the output of the job (the spool). */
     public record Sysout() implements Part {
+    }
+
+    /**
+     * {@code SYSOUT=(class,INTRDR)}: the internal reader of JES ({@code legacy/app/jcl/INTRDRJ1.JCL:18}). What the step
+     * writes there is a job, which the system reads and runs when the step ends ({@code org.carddemo.batch.intrdr}).
+     * Its records have the fixed length {@code lrecl} of the DCB of the DD (80, card images).
+     */
+    public record InternalReader(String sysoutClass, int lrecl) implements Part {
     }
 
     /** {@code DD DUMMY}: no dataset; read, it is at its end at once ({@code legacy/app/jcl/DUSRSECJ.jcl:52}). */
@@ -135,6 +143,11 @@ public record Dd(String name, List<Part> parts) {
     /** {@code DD SYSOUT=*}. */
     public static Dd sysout(String name) {
         return new Dd(name, List.of(new Sysout()));
+    }
+
+    /** {@code DD SYSOUT=(sysoutClass,INTRDR),DCB=(LRECL=lrecl,...)}. */
+    public static Dd internalReader(String name, String sysoutClass, int lrecl) {
+        return new Dd(name, List.of(new InternalReader(sysoutClass, lrecl)));
     }
 
     /** {@code DD *}, followed by its cards. */

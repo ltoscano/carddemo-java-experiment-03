@@ -41,6 +41,7 @@ public class BatchJobs {
 
     private final JobRunner runner;
     private final JobOperator operator;
+    private final JobRepository repository;
     private final Map<String, Job> jobs = new LinkedHashMap<>();
     private final Map<Long, JobRun> running = new ConcurrentHashMap<>();
     private final Map<Long, JobResult> results = new ConcurrentHashMap<>();
@@ -48,6 +49,7 @@ public class BatchJobs {
     public BatchJobs(JobRunner runner, JobRepository repository, JobOperator operator) {
         this.runner = runner;
         this.operator = operator;
+        this.repository = repository;
         for (JobDefinition definition : Jobs.all()) {
             jobs.put(definition.name(), build(definition, repository));
         }
@@ -73,6 +75,20 @@ public class BatchJobs {
             throw e;
         } catch (Exception e) {
             throw new IllegalStateException("job " + name + " could not be launched: " + e, e);
+        }
+    }
+
+    /**
+     * Launches a new run of a job that is not one of {@link Jobs#all()}, built as they are: a job read by the internal
+     * reader, its values bound from its cards (unit batch-internal-reader). Waits for its end.
+     */
+    public JobExecution launch(JobDefinition definition) {
+        try {
+            return operator.startNextInstance(build(definition, repository));
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException("job " + definition.name() + " could not be launched: " + e, e);
         }
     }
 

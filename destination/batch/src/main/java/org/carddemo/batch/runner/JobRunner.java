@@ -25,6 +25,7 @@ public final class JobRunner {
     private final Path spool;
     private final Optional<FtpEndpoint> ftp;
     private final Optional<URI> region;
+    private final Optional<Intrdr> intrdr;
 
     /**
      * @param catalog  where the datasets are
@@ -50,6 +51,16 @@ public final class JobRunner {
      */
     public JobRunner(Catalog catalog, DataSource database, Clock clock, Platform platform, Path spool,
             Optional<FtpEndpoint> ftp, Optional<URI> region) {
+        this(catalog, database, clock, platform, spool, ftp, region, Optional.empty());
+    }
+
+    /**
+     * The same, with the internal reader that takes what a step writes to {@code SYSOUT=(class,INTRDR)} when the step
+     * ends; empty: those records stay in the spool of the step and no job is submitted.
+     */
+    public JobRunner(Catalog catalog, DataSource database, Clock clock, Platform platform, Path spool,
+            Optional<FtpEndpoint> ftp, Optional<URI> region, Optional<Intrdr> intrdr) {
+        this.intrdr = intrdr;
         this.region = region;
         this.catalog = catalog;
         this.database = database;
@@ -99,5 +110,9 @@ public final class JobRunner {
 
     Optional<URI> region() {
         return region;
+    }
+
+    Optional<Intrdr> intrdr() {
+        return intrdr;
     }
 }

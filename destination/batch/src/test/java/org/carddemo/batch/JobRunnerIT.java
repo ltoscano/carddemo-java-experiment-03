@@ -393,7 +393,8 @@ class JobRunnerIT {
                 "INTCALC", "TRANREPT", "CBEXPORT", "CBIMPORT", "WAITSTEP", "COMBTRAN", "PRTCATBL", "TRANBKP", "CREASTMT",
                 "CBTRN01C", "FTPJCLS", "TXT2PDF1",           // the last two: unit batch-external-edges (#45)
                 "ACCTFILE", "CARDFILE", "CUSTFILE", "XREFFILE", "TRANFILE", "DISCGRP", "TCATBALF", "TRANCATG", "TRANTYPE",
-                "DUSRSECJ", "DALYREJS", "DEFGDGB", "DEFGDGD", "REPTFILE", "TRANIDX");   // unit batch-dataset-jobs (#58)
+                "DUSRSECJ", "DALYREJS", "DEFGDGB", "DEFGDGD", "REPTFILE", "TRANIDX",    // unit batch-dataset-jobs (#58)
+                "INTRDRJ1", "INTRDRJ2");                                                 // unit batch-internal-reader (#59)
         assertThat(Jobs.named("CREASTMT").orElseThrow().steps()).extracting(Step::qualifiedName)
                 .containsExactly("DELDEF01", "STEP010", "STEP020", "STEP030", "STEP040");
         assertThat(Jobs.named("TRANREPT").orElseThrow().steps()).extracting(Step::qualifiedName)

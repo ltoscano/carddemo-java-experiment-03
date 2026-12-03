@@ -19,7 +19,7 @@ import org.carddemo.sharedcore.program.Dataset;
  * none), when a DD is missing, when SYSUT2 is not a sequential dataset, or when a record of SYSUT1 is not of the
  * length of SYSUT2 (IEBGENER without control statements does not reformat; decision DJ5).
  */
-final class Iebgener implements Utility {
+public final class Iebgener implements Utility {
 
     /** The length of a card image, the record of in-stream data. */
     static final int CARD = 80;
@@ -58,8 +58,11 @@ final class Iebgener implements Utility {
         }
     }
 
-    /** In-stream cards as records: each card's text padded with blanks to 80 bytes, in code page 037. */
-    static List<byte[]> cards(List<String> cards) {
+    /**
+     * In-stream cards as records: each card's text padded with blanks to 80 bytes, in code page 037. Also what a
+     * program reads from a DD of in-stream data ({@code org.carddemo.batch.runner.JobRun}).
+     */
+    public static List<byte[]> cards(List<String> cards) {
         List<byte[]> records = new ArrayList<>();
         for (String card : cards) {
             String text = card.length() > CARD ? card.substring(0, CARD) : card;
