@@ -3,6 +3,7 @@ package org.carddemo.batch;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.command.InspectContainerResponse;
 import com.github.dockerjava.api.model.ContainerNetwork;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -25,6 +26,9 @@ import org.carddemo.sharedcore.testing.ProductDatabase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestWatcher;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -266,12 +270,54 @@ class ExternalEdgesIT {
     }
 
     static ExecResult exec(String... command) throws Exception {
-        ExecResult r = ftp.execInContainer(command);
+        ExecResult r;
+        try {
+            r = ftp.execInContainer(command);
+        } catch (Exception e) {
+            throw new IllegalStateException(String.join(" ", command) + ": " + e.getMessage() + "\n" + serverState(), e);
+        }
         if (r.getExitCode() != 0) {
-            throw new IllegalStateException(String.join(" ", command) + ": " + r.getStderr());
+            throw new IllegalStateException(String.join(" ", command) + ": exit code " + r.getExitCode() + ", "
+                    + r.getStderr() + "\n" + serverState());
         }
         return r;
     }
+
+    /**
+     * What Docker says of the FTP server's container (running or not, exit code, killed for memory, error) and its
+     * output, so that a test failing because the server is gone says why (decision EER5).
+     */
+    static String serverState() {
+        if (ftp == null || ftp.getContainerId() == null) {
+            return "FTP server: no container";
+        }
+        StringBuilder s = new StringBuilder("FTP server container ").append(ftp.getContainerId()).append(": ");
+        try {
+            InspectContainerResponse.ContainerState state = DockerClientFactory.instance().client()
+                    .inspectContainerCmd(ftp.getContainerId()).exec().getState();
+            s.append("status=").append(state.getStatus()).append(" running=").append(state.getRunning())
+                    .append(" exitCode=").append(state.getExitCodeLong()).append(" oomKilled=")
+                    .append(state.getOOMKilled()).append(" error=").append(state.getError()).append(" startedAt=")
+                    .append(state.getStartedAt()).append(" finishedAt=").append(state.getFinishedAt());
+        } catch (RuntimeException e) {
+            s.append("state not readable: ").append(e);
+        }
+        try {
+            s.append("\n--- its output ---\n").append(ftp.getLogs()).append("--- end of its output ---");
+        } catch (RuntimeException e) {
+            s.append("\noutput not readable: ").append(e);
+        }
+        return s.toString();
+    }
+
+    /** At the end of a failed test, the state and output of the FTP server, whatever the failure. */
+    @RegisterExtension
+    static final TestWatcher SERVER_STATE_ON_FAILURE = new TestWatcher() {
+        @Override
+        public void testFailed(ExtensionContext context, Throwable cause) {
+            System.out.println("ExternalEdgesIT: " + context.getDisplayName() + " failed; " + serverState());
+        }
+    };
 
     /**
      * Starts the FTP server on the network of the container this test runs in (the {@code test} service of
@@ -295,7 +341,13 @@ class ExternalEdgesIT {
         String network = networks.keySet().iterator().next();
         ftp = new GenericContainer<>(ServiceImages.ftp())
                 .withNetworkMode(network)
-                .withCreateContainerCmdModifier(c -> c.withHostName(FTP_HOSTNAME))
+                // An init process as PID 1 (Docker's, as `docker run --init`), so that vsftpd is not PID 1: as PID 1
+                // it inherits the orphaned processes of its sessions, and when it reaps one it did not fork it dies
+                // of SIGSEGV (exit code 139), after a varying number of sessions, sometimes the first (EER6).
+                .withCreateContainerCmdModifier(c -> {
+                    c.withHostName(FTP_HOSTNAME);
+                    c.getHostConfig().withInit(true);
+                })
                 .withEnv("FTP_USER", FTP_USER)
                 .withEnv("FTP_PASS", FTP_PASSWORD)
                 .withEnv("PUBLIC_IP", FTP_HOSTNAME)
