@@ -64,7 +64,8 @@ public final class Jobs {
         return List.of(readacct(), readcard(), readcust(), readxref(), posttran(), intcalc(), tranrept(), cbexport(),
                 cbimport(), waitstep(), combtran(), prtcatbl(), tranbkp(), creastmt(), cbtrn01c(), ftpjcls(), txt2pdf1(),
                 acctfile(), cardfile(), custfile(), xreffile(), tranfile(), discgrp(), tcatbalf(), trancatg(), trantype(),
-                dusrsecj(), dalyrejs(), defgdgb(), defgdgd(), reptfile(), tranidx(), intrdrj1(), intrdrj2());
+                dusrsecj(), dalyrejs(), defgdgb(), defgdgd(), reptfile(), tranidx(), intrdrj1(), intrdrj2(), cbpaup0j(),
+                dbpautp0(), loadpadb(), unldgsam(), unldpadb(), mnttrdb2(), tranextr());
     }
 
     /**
@@ -1158,5 +1159,181 @@ public final class Jobs {
                         shr("IN", FTP_TEST_BKUP, "FB", 80),
                         shr("OUT", FTP_TEST_BKUP + ".INTRDR", "FB", 80),
                         inStream("SYSIN", "  REPRO IFILE(IN) OFILE(OUT)")));
+    }
+
+    // --- the jobs of the IMS and DB2 modules (unit batch-jobs-ims-db2, issue #60)
+    //
+    // An IMS step is EXEC PGM=DFSRRC00, the region controller, whose PARM names the region type, the program and the
+    // PSB (org.carddemo.batch.runner.ImsRegion). Left out of these steps, as STEPLIB everywhere: the libraries of IMS
+    // and of the load modules (DFSRESLB, IMS, PROCLIB, DFSSEL), the buffer pools (DFSVSAMP), the RECON datasets and the
+    // database DDs DDPAUTP0 and DDPAUTX0: the database DBPAUTP0 is the tables of the loader's migration V6, reached by
+    // the data access of context authorizations (decision IMS2), not through a DD. DB2 steps (IKJEFT01, DSN) leave out
+    // STEPLIB and DBRMLIB (the bind library) for the same reason: the subsystem is the database of the runner.
+
+    private static final String IMS_APP = "legacy/app/app-authorization-ims-db2-mq/";
+    private static final String ROOT_FILEO = HLQ + "PAUTDB.ROOT.FILEO";
+    private static final String CHILD_FILEO = HLQ + "PAUTDB.CHILD.FILEO";
+
+    /**
+     * CBPAUP0J: CBPAUP0C under a BMP region with PSB PSBPAUTB ({@code :24-25}), its control card in SYSIN ({@code :36-37}).
+     * IEFRDER and IMSLOGR, the IMS log, are DUMMY in the job.
+     */
+    static JobDefinition cbpaup0j() {
+        String j = IMS_APP + "jcl/CBPAUP0J.jcl";
+        return JobDefinition.of("CBPAUP0J", j,
+                exec("STEP01", "DFSRRC00", j + ":24-47",
+                        inStream("SYSIN", "00,00001,00001,Y"),
+                        sysout("SYSOUX"), sysout("SYSOUT"), sysout("SYSABOUT"), sysout("ABENDAID"),
+                        dummy("IEFRDER"), dummy("IMSLOGR"),
+                        sysout("SYSPRINT"), sysout("SYSUDUMP"), sysout("IMSERR")).parm("BMP,CBPAUP0C,PSBPAUTB"));
+    }
+
+    /**
+     * DBPAUTP0: the unload file deleted ({@code DISP=(MOD,DELETE)}, {@code :7-10}), then the HD reorganization unload
+     * DFSURGU0 of database DBPAUTP0 under a ULU region ({@code :15-16}) into it, RECFM=VB LRECL=27990 ({@code :25-29}).
+     * DFSURGU0 is a utility of IMS, not a program of the legacy: no translation of it exists, so the step ends as a
+     * program that is not found (S806). The destination writes this file with the loader, {@code unload DBPAUTP0
+     * <file>} (decisions IMS1, IMS4; decision IJ3 of this unit).
+     */
+    static JobDefinition dbpautp0() {
+        String j = IMS_APP + "jcl/DBPAUTP0.jcl";
+        return JobDefinition.of("DBPAUTP0", j,
+                exec("STEPDEL", "IEFBR14", j + ":7-10",
+                        sysout("SYSPRINT"),
+                        dataset("SYSUT1", HLQ + "IMSDATA.DBPAUTP0", Disp.MOD_DELETE)),
+                exec("UNLOAD", "DFSRRC00", j + ":15-45",
+                        sysout("SYSPRINT"),
+                        create("DFSURGU1", HLQ + "IMSDATA.DBPAUTP0", "VB", 27990),
+                        inStream("DFSCTL", "SBPARM ACTIV=COND"),
+                        sysout("SYSUDUMP"),
+                        dummy("DFSWRK01"), dummy("DFSSRT01")).parm("ULU,DFSURGU0,DBPAUTP0"));
+    }
+
+    /**
+     * LOADPADB: PAUDBLOD under a BMP region with PSB PSBPAUTB ({@code :26-27}) reads the two files UNLDPADB writes
+     * (FB 100 and FB 206, as created at {@code UNLDPADB.JCL:48-56}).
+     */
+    static JobDefinition loadpadb() {
+        String j = IMS_APP + "jcl/LOADPADB.JCL";
+        return JobDefinition.of("LOADPADB", j,
+                exec("STEP01", "DFSRRC00", j + ":26-50",
+                        shr("INFILE1", ROOT_FILEO, "FB", 100),
+                        shr("INFILE2", CHILD_FILEO, "FB", 206),
+                        dummy("IMSLOGR"), dummy("IEFRDER"),
+                        sysout("SYSPRINT"), sysout("SYSUDUMP"), sysout("IMSERR")).parm("BMP,PAUDBLOD,PSBPAUTB"));
+    }
+
+    /**
+     * UNLDGSAM: DBUNLDGS under a DLI region with PSB DLIGSAMP ({@code :26-27}), whose two GSAM PCBs write the GSAM
+     * databases PASFLDBD and PADFLDBD: each is the sequential dataset its output DD (DD2) names, with the record of its
+     * DBD, fixed 100 and 200 bytes ({@code ims/PASFLDBD.DBD:27}, {@code ims/PADFLDBD.DBD:27}). The DDs give no DCB;
+     * DISP=(OLD,KEEP,KEEP): the datasets must exist before the job, which no job of the legacy creates.
+     */
+    static JobDefinition unldgsam() {
+        String j = IMS_APP + "jcl/UNLDGSAM.JCL";
+        return JobDefinition.of("UNLDGSAM", j,
+                exec("STEP01", "DFSRRC00", j + ":26-52",
+                        dataset("PASFILOP", HLQ + "PAUTDB.ROOT.GSAM", Disp.OLD_KEEP_KEEP, "F", 100),
+                        dataset("PADFILOP", HLQ + "PAUTDB.CHILD.GSAM", Disp.OLD_KEEP_KEEP, "F", 200),
+                        dummy("IMSLOGR"), dummy("IEFRDER"),
+                        sysout("SYSPRINT"), sysout("SYSUDUMP"), sysout("IMSERR")).parm("DLI,DBUNLDGS,DLIGSAMP,,,,,,,,,,,N"));
+    }
+
+    /**
+     * UNLDPADB: the two unload files deleted by IEFBR14 with DISP=(OLD,DELETE,DELETE) ({@code :25-36}), so the job
+     * needs them to exist (a first run ends with a JCL error, as on z/OS); then PAUDBUNL under a DLI region with PSB
+     * PAUTBUNL ({@code :38-39}) writes them again, FB 100 and FB 206 ({@code :48-56}).
+     */
+    static JobDefinition unldpadb() {
+        String j = IMS_APP + "jcl/UNLDPADB.JCL";
+        return JobDefinition.of("UNLDPADB", j,
+                exec("STEP0", "IEFBR14", j + ":25-36",
+                        sysout("SYSPRINT"), sysout("SYSOUT"), sysout("SYSDUMP"),
+                        dataset("DD1", ROOT_FILEO, Disp.OLD_DELETE_DELETE),
+                        dataset("DD2", CHILD_FILEO, Disp.OLD_DELETE_DELETE)),
+                exec("STEP01", "DFSRRC00", j + ":38-68",
+                        create("OUTFIL1", ROOT_FILEO, "FB", 100),
+                        create("OUTFIL2", CHILD_FILEO, "FB", 206),
+                        dummy("IMSLOGR"), dummy("IEFRDER"),
+                        sysout("SYSPRINT"), sysout("SYSUDUMP"), sysout("IMSERR")).parm("DLI,PAUDBUNL,PAUTBUNL,,,,,,,,,,,N"));
+    }
+
+    /**
+     * MNTTRDB2: TSO in batch runs DSN, which runs COBTUPDT under plan CARDDEMO ({@code :21-30}) on the update cards of
+     * the dataset INPFILE (its name, as the job writes it, {@code :27}). The job ends without END: DSN ends at the end of
+     * SYSTSIN.
+     */
+    static JobDefinition mnttrdb2() {
+        String j = "legacy/app/app-transaction-type-db2/jcl/MNTTRDB2.jcl";
+        return JobDefinition.of("MNTTRDB2", j,
+                exec("STEP1", "IKJEFT01", j + ":21-30",
+                        sysout("SYSTSPRT"),
+                        shr("INPFILE", "INPFILE"),
+                        inStream("SYSTSIN",
+                                "     DSN SYSTEM(DAZ1)",
+                                "          RUN PROGRAM(COBTUPDT) PLAN(CARDDEMO)")));
+    }
+
+    /**
+     * TRANEXTR: the two reference files backed up to new generations ({@code :31-49}), deleted ({@code :53-61}) and
+     * written again by DSNTIAUL from the two DB2 tables ({@code :65-121}). SYSREC00 gives no DCB: DSNTIAUL sets it, fixed
+     * records of the length of the selected row, 60 ({@code CAST(... AS CHAR(60))}, {@code :81}, {@code :111}). SYSUT1
+     * of each copy gets the LRECL of its SYSUT2 ({@code :37}, {@code :47}; decision DJ6).
+     */
+    static JobDefinition tranextr() {
+        String j = "legacy/app/app-transaction-type-db2/jcl/TRANEXTR.jcl";
+        return JobDefinition.of("TRANEXTR", j,
+                exec("STEP10", "IEBGENER", j + ":31-38",
+                        sysout("SYSPRINT"),
+                        dummy("SYSIN"),
+                        shr("SYSUT1", HLQ + "TRANTYPE.PS", "FB", 60),
+                        createGeneration("SYSUT2", HLQ + "TRANTYPE.BKUP", 1, Disp.NEW_CATLG, "FB", 60)),
+                exec("STEP20", "IEBGENER", j + ":42-49",
+                        sysout("SYSPRINT"),
+                        dummy("SYSIN"),
+                        shr("SYSUT1", HLQ + "TRANCATG.PS", "FB", 60),
+                        createGeneration("SYSUT2", HLQ + "TRANCATG.PS.BKUP", 1, Disp.NEW_CATLG, "FB", 60)).cond(0, Op.NE),
+                exec("STEP30", "IEFBR14", j + ":53-61",
+                        dataset("DD01", HLQ + "TRANTYPE.PS", Disp.MOD_DELETE_DELETE),
+                        dataset("DD02", HLQ + "TRANCATG.PS", Disp.MOD_DELETE_DELETE)).cond(0, Op.NE),
+                exec("STEP40", "IKJEFT01", j + ":65-91",
+                        sysout("SYSTSPRT"), sysout("SYSPRINT"), sysout("SYSUDUMP"),
+                        dummy("SYSPUNCH"),
+                        create("SYSREC00", HLQ + "TRANTYPE.PS", "FB", 60),
+                        inStream("SYSIN",
+                                " SELECT CAST(CONCAT(CONCAT(",
+                                "   TR_TYPE",
+                                "  ,CAST(TR_DESCRIPTION AS CHAR(50))",
+                                "   )",
+                                "  ,REPEAT('0',8)",
+                                " ) AS CHAR(60))",
+                                "  FROM",
+                                "  CARDDEMO.TRANSACTION_TYPE",
+                                "  ORDER BY TR_TYPE;"),
+                        inStream("SYSTSIN",
+                                "  DSN SYSTEM(DAZ1)",
+                                "  RUN PROGRAM(DSNTIAUL) -",
+                                "  PLAN(DSNTIAUL) -",
+                                "  PARMS('SQL')")).cond(0, Op.NE),
+                exec("STEP50", "IKJEFT01", j + ":95-121",
+                        sysout("SYSTSPRT"), sysout("SYSPRINT"), sysout("SYSUDUMP"),
+                        dummy("SYSPUNCH"),
+                        create("SYSREC00", HLQ + "TRANCATG.PS", "FB", 60),
+                        inStream("SYSIN",
+                                "  SELECT CAST(",
+                                "        TRC_TYPE_CODE",
+                                "     || TRC_TYPE_CATEGORY",
+                                "     || CAST(TRC_CAT_DATA AS CHAR(50))",
+                                "     || REPEAT('0',4)",
+                                "                      AS CHAR(60))",
+                                "  FROM  CARDDEMO.TRANSACTION_TYPE_CATEGORY",
+                                "  ORDER BY",
+                                "        TRC_TYPE_CODE",
+                                "      , TRC_TYPE_CATEGORY;"),
+                        inStream("SYSTSIN",
+                                "  DSN SYSTEM(DAZ1)",
+                                "  RUN PROGRAM(DSNTIAUL) -",
+                                "  PLAN(DSNTIAUL) -",
+                                "  PARMS('SQL')")).cond(4, Op.LT));
     }
 }
