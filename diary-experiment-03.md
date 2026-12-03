@@ -2960,3 +2960,14 @@ The user said to proceed. Done so far:
   "no replay from zero" (M103) brought up to date.
 - Nothing is running. Left for the user's word: the clean repository. Open: #208, #210, #227; the cause of the
   JDBC connection error not looked for.
+
+## 2026-12-03, 20:50 UTC: a new repository for the paper (M104)
+
+- Scan of this repository for what must not be public: no key or token (files and history of every branch), no
+  e-mail address. Found: the working path (120 files), names of other folders of the user's disk in seven logs of
+  the other model (it looked for `AGENTS.md` up the tree), its session ids (35 logs); also in the history.
+- GitHub configuration, as found: one workflow (`checks.yml`), no secret, no webhook, `main` not protected, 58
+  branches, no tag.
+- The user decides (M104): a new repository `carddemo-cobol-to-java`, private for now, English throughout, with
+  the key parts, the issues and pull requests exported as files, the labels created by a script. Being built
+  in `.agents/clean-repo` (not tracked). This repository stays as it is.
