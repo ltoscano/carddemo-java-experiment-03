@@ -2646,3 +2646,11 @@ Answers recorded as given, with their limits:
 - **Limits for the paper:** the oracle is GnuCOBOL, not z/OS; the online, DB2, IMS and MQ programs are judged
   by scenarios derived from the source, not by execution; PAUDBUNL, COBTUPDT and PAUDBLOD mostly by their own
   tests; one case only; the checks ran on hosted runners of a public repository.
+
+### The user asks whether step 9 is finished too (3 Dec)
+
+Asked by the user after the closing summary. Step 9 is `implement-issue-2-java` (one issue of the queue to a pull
+request). Checked again: `gh issue list --state open` and `gh pr list --state open` both return 0; the queue holds 83
+units of 83, each carried to a merged pull request by that skill. Answer given: yes, step 9 is finished, and it is the
+last step of the method. Not done and not started: the replay from zero (M82) and the clean rebuild of the repository
+(M87); the owed items of the closing entry stand as they are.
