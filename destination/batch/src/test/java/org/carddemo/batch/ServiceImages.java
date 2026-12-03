@@ -16,11 +16,15 @@ final class ServiceImages {
         return DockerImageName.parse(digestOnly(required("POSTGRES_IMAGE"))).asCompatibleSubstituteFor("postgres");
     }
 
+    /** The broker of InternalReaderIT: the queue JOBS (unit batch-internal-reader). */
+    static DockerImageName artemis() {
+        return DockerImageName.parse(digestOnly(required("ARTEMIS_IMAGE"))).asCompatibleSubstituteFor("apache/activemq-artemis");
+    }
+
     /** The FTP server of ExternalEdgesIT (decision S15, EER1). */
     static DockerImageName ftp() {
         return DockerImageName.parse(digestOnly(required("FTP_IMAGE")));
     }
-
 
     /**
      * {@code name:tag@sha256:d} becomes {@code name@sha256:d}: Testcontainers does not parse a tag and a digest

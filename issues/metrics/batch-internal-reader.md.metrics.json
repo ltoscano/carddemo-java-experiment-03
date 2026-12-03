@@ -1,0 +1,54 @@
+{
+ "step": "implement-issue-59",
+ "output": ".agents/batch-internal-reader/issues/metrics/batch-internal-reader.md",
+ "duration": {
+  "started_at": "2026-12-03T00:15:39+00:00",
+  "finished_at": "2026-12-03T00:52:49+00:00",
+  "seconds": 2230.8
+ },
+ "phases": [
+  {
+   "phase": "1/6 Check that the unit can start",
+   "started_at": "2026-12-03T00:15:42+00:00",
+   "seconds": 15.0
+  },
+  {
+   "phase": "2/6 Read before writing",
+   "started_at": "2026-12-03T00:15:57+00:00",
+   "seconds": 424.0
+  },
+  {
+   "phase": "3/6 Implement the internal reader",
+   "started_at": "2026-12-03T00:23:01+00:00",
+   "seconds": 1134.0
+  },
+  {
+   "phase": "4/6 Prove it from a clean state (full acceptance command)",
+   "started_at": "2026-12-03T00:41:55+00:00",
+   "seconds": 654.0
+  },
+  {
+   "phase": "5/6 Open the pull request",
+   "started_at": "2026-12-03T00:52:49+00:00",
+   "seconds": 0.8,
+   "duration_unreliable": true
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
+}

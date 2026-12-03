@@ -26,7 +26,9 @@ import org.carddemo.batch.jcl.Step.Cond.Op;
  * ({@code legacy/app/proc/REPROC.prc:21-28}) is expanded where a job calls it, its SYSIN {@code &CNTLLIB(REPROCT)}
  * being the one statement of {@code legacy/app/ctl/REPROCT.ctl:15} (the member of
  * {@code app-transaction-type-db2/ctl/REPROCT.ctl} is the same). {@code legacy/app/proc/TRANREPT.prc} is a copy of
- * the steps of {@code TRANREPT.jcl} that no job calls.
+ * the steps of {@code TRANREPT.jcl} that no member of the JCL library calls: the job CORPT00C submits through the
+ * internal reader calls it ({@code legacy/app/cbl/CORPT00C.cbl:82-125}), so it is kept here as a procedure
+ * ({@link #procedures()}, unit batch-internal-reader).
  *
  * <p>The jobs that define and refresh the datasets (unit batch-dataset-jobs, issue #58) follow CBTRN01C's: their
  * IDCAMS commands, IEBGENER copies and SDSF operator commands are the cards of the JCL, line for line. A sequential
@@ -62,7 +64,20 @@ public final class Jobs {
         return List.of(readacct(), readcard(), readcust(), readxref(), posttran(), intcalc(), tranrept(), cbexport(),
                 cbimport(), waitstep(), combtran(), prtcatbl(), tranbkp(), creastmt(), cbtrn01c(), ftpjcls(), txt2pdf1(),
                 acctfile(), cardfile(), custfile(), xreffile(), tranfile(), discgrp(), tcatbalf(), trancatg(), trantype(),
-                dusrsecj(), dalyrejs(), defgdgb(), defgdgd(), reptfile(), tranidx());
+                dusrsecj(), dalyrejs(), defgdgb(), defgdgd(), reptfile(), tranidx(), intrdrj1(), intrdrj2());
+    }
+
+    /**
+     * The catalogued procedures a job may call with {@code EXEC PROC=} ({@code legacy/app/proc/}), each written as a job
+     * whose name is the procedure's and whose steps are its steps: TRANREPT, called by the job CORPT00C submits. REPROC
+     * is not here: it is called only from the jobs above and from TRANREPT, and is expanded where it is called.
+     */
+    public static List<JobDefinition> procedures() {
+        return List.of(tranreptProcedure());
+    }
+
+    public static Optional<JobDefinition> procedure(String name) {
+        return procedures().stream().filter(p -> p.name().equals(name.toUpperCase(Locale.ROOT))).findFirst();
     }
 
     /**
@@ -1070,5 +1085,78 @@ public final class Jobs {
                                 "   BLDINDEX                                                      -",
                                 "   INDATASET(AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS)                 -",
                                 "   OUTDATASET(AWS.M2.CARDDEMO.TRANSACT.VSAM.AIX)")));
+    }
+
+    /**
+     * Procedure TRANREPT ({@code legacy/app/proc/TRANREPT.prc:21-79}): the steps of {@code TRANREPT.jcl}, its first step
+     * named STEP01R where the job names it STEP05R; the SYMNAMES of STEP05R and the DATEPARM of STEP10R are what the job
+     * of CORPT00C overrides ({@code CORPT00C.cbl:100-121}). STEPLIB is left out as everywhere.
+     */
+    static JobDefinition tranreptProcedure() {
+        String p = "legacy/app/proc/TRANREPT.prc";
+        return JobDefinition.of("TRANREPT", p,
+                reproc("STEP01R", p + ":21-31",
+                        shr("FILEIN", TRANSACT),
+                        createGeneration("FILEOUT", HLQ + "TRANSACT.BKUP", 1, "FB", 350)),
+                exec("STEP05R", "SORT", p + ":35-53",
+                        shrGeneration("SORTIN", HLQ + "TRANSACT.BKUP", 1, "FB", 350),       // created at :27-31
+                        inStream("SYMNAMES",
+                                "TRAN-CARD-NUM,263,16,ZD",
+                                "TRAN-PROC-DT,305,10,CH",
+                                "PARM-START-DATE,C'2022-01-01'                                      //Date",
+                                "PARM-END-DATE,C'2022-07-06'                                        //Date"),
+                        inStream("SYSIN",
+                                " SORT FIELDS=(TRAN-CARD-NUM,A)",
+                                " INCLUDE COND=(TRAN-PROC-DT,GE,PARM-START-DATE,AND,",
+                                "         TRAN-PROC-DT,LE,PARM-END-DATE)"),
+                        sysout("SYSOUT"),
+                        createGeneration("SORTOUT", HLQ + "TRANSACT.DALY", 1, "FB", 350)),  // DCB=(*.SORTIN)
+                exec("STEP10R", "CBTRN03C", p + ":57-78",
+                        sysout("SYSOUT"), sysout("SYSPRINT"),
+                        shrGeneration("TRANFILE", HLQ + "TRANSACT.DALY", 1, "FB", 350),
+                        shr("CARDXREF", CARDXREF),
+                        shr("TRANTYPE", HLQ + "TRANTYPE.VSAM.KSDS"),
+                        shr("TRANCATG", HLQ + "TRANCATG.VSAM.KSDS"),
+                        shr("DATEPARM", HLQ + "DATEPARM"),
+                        createGeneration("TRANREPT", HLQ + "TRANREPT", 1, "FB", 133)));
+    }
+
+    /**
+     * The datasets of INTRDRJ1 and INTRDRJ2 ({@code CARDEMO}, with one D, as the jobs write them). FTP.TEST is FB 80 by
+     * the assumption of decision EE3 ({@link #FTP_TEST}); its backups are copies of it by REPRO, so FB 80 as well. No
+     * job of the legacy creates any of the three, nor the JCL library.
+     */
+    private static final String FTP_TEST_BKUP = "AWS.M2.CARDEMO.FTP.TEST.BKUP";
+
+    /**
+     * INTRDRJ1 ({@code legacy/app/jcl/INTRDRJ1.JCL}): a REPRO of FTP.TEST into its backup, then IEBGENER copies member
+     * INTRDRJ2 of the JCL library to {@code SYSOUT=(A,INTRDR)}, the internal reader, which runs it (:17-18). The JCL
+     * library is FB 80, the card images the internal reader reads (SYSUT2 is LRECL 80, and IEBGENER does not reformat,
+     * decision DJ5). DYNAMNBR and REGION are left out.
+     */
+    static JobDefinition intrdrj1() {
+        String j = "legacy/app/jcl/INTRDRJ1.JCL";
+        return JobDefinition.of("INTRDRJ1", j,
+                exec("IDCAMS", "IDCAMS", j + ":6-12",
+                        sysout("SYSPRINT"),
+                        shr("IN", FTP_TEST.dsn(), "FB", 80),
+                        shr("OUT", FTP_TEST_BKUP, "FB", 80),
+                        inStream("SYSIN", "  REPRO IFILE(IN) OFILE(OUT)")),
+                exec("STEP01", "IEBGENER", j + ":14-18",
+                        sysout("SYSPRINT"),
+                        dummy("SYSIN"),
+                        shr("SYSUT1", HLQ + "JCL(INTRDRJ2)", "FB", 80),
+                        Dd.internalReader("SYSUT2", "A", 80)));
+    }
+
+    /** INTRDRJ2 ({@code legacy/app/jcl/INTRDRJ2.JCL}), the job INTRDRJ1 submits: a REPRO of the backup into another. */
+    static JobDefinition intrdrj2() {
+        String j = "legacy/app/jcl/INTRDRJ2.JCL";
+        return JobDefinition.of("INTRDRJ2", j,
+                exec("IDCAMS", "IDCAMS", j + ":7-13",
+                        sysout("SYSPRINT"),
+                        shr("IN", FTP_TEST_BKUP, "FB", 80),
+                        shr("OUT", FTP_TEST_BKUP + ".INTRDR", "FB", 80),
+                        inStream("SYSIN", "  REPRO IFILE(IN) OFILE(OUT)")));
     }
 }

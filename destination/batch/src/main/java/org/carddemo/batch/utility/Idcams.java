@@ -18,7 +18,8 @@ import org.springframework.dao.DuplicateKeyException;
  * IDCAMS (Access Method Services) with the commands of the jobs, read from SYSIN:
  *
  * <ul>
- *   <li>{@code REPRO INFILE(dd) OUTFILE(dd)}: copies every record of the input to the output, in order: a cluster is
+ *   <li>{@code REPRO INFILE(dd) OUTFILE(dd)}, or with their abbreviations {@code IFILE} and {@code OFILE} (IBM
+ *       documentation of REPRO; {@code INTRDRJ1.JCL:11}): copies every record of the input to the output, in order: a cluster is
  *       read in key order (REPROC with {@code REPROCT.ctl}, {@code TRANREPT.jcl:23-33}, {@code PRTCATBL.jcl:29-39},
  *       {@code TRANBKP.jcl:23-33}) and written by key ({@code COMBTRAN.jcl:41-48}, {@code CREASTMT.JCL:56-61}). A
  *       record whose key is already in the output cluster is not copied: condition code 8, and the copy stops at the
@@ -56,8 +57,10 @@ final class Idcams implements Utility {
     private static final Pattern IF = Pattern.compile(
             "IF\\s+(MAXCC|LASTCC)\\s*(EQ|NE|GT|GE|LT|LE|=|>=|<=|>|<)\\s*(\\d+)\\s+THEN\\s+(.+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern NAME = Pattern.compile("NAME\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern INFILE = Pattern.compile("INFILE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern OUTFILE = Pattern.compile("OUTFILE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    /** INFILE, or its abbreviation IFILE ({@code INTRDRJ1.JCL:11}, {@code INTRDRJ2.JCL:12}). */
+    private static final Pattern INFILE = Pattern.compile("(?<![A-Z])I(?:N)?FILE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
+    /** OUTFILE, or its abbreviation OFILE (same lines). */
+    private static final Pattern OUTFILE = Pattern.compile("(?<![A-Z])O(?:UT)?FILE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern RELATE = Pattern.compile("RELATE\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern PATHENTRY = Pattern.compile("PATHENTRY\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern INDATASET = Pattern.compile("INDATASET\\s*\\(\\s*([^)\\s]+)\\s*\\)", Pattern.CASE_INSENSITIVE);

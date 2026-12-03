@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,8 +22,10 @@ import org.carddemo.batch.dataset.GenerationDataGroup;
 import org.carddemo.batch.jcl.Dd;
 import org.carddemo.batch.jcl.JobDefinition;
 import org.carddemo.batch.jcl.Step;
+import org.carddemo.batch.utility.Iebgener;
 import org.carddemo.batch.utility.Utility;
 import org.carddemo.batch.utility.UtilityStep;
+import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.file.table.TableMap.Table;
 import org.carddemo.sharedcore.program.Abend;
 import org.carddemo.sharedcore.program.BatchProgram;
@@ -46,7 +49,13 @@ import org.carddemo.sharedcore.program.Responses;
  *       DELETE removes the dataset ({@code DISP=(MOD,DELETE,DELETE)} of an IEFBR14 step deletes it whether it existed
  *       or not, {@code READACCT.jcl:22-28}).</li>
  *   <li><b>Programs</b>: a DD the job does not give the program is bound to a dataset that is not allocated (decision
- *       P1); a program with no translation ends the step with abend S806, as a load module that is not found.</li>
+ *       P1); a program with no translation ends the step with abend S806, as a load module that is not found. A DD of
+ *       in-stream data other than SYSIN ({@code //STEP10R.DATEPARM DD *} of the job CORPT00C submits,
+ *       {@code CORPT00C.cbl:114-121}) is a sequential file of its cards, 80 bytes each in code page 037, as z/OS gives a
+ *       program in-stream data.</li>
+ *   <li><b>The internal reader</b>: what a step that ran to its end wrote to {@code SYSOUT=(class,INTRDR)}
+ *       ({@code INTRDRJ1.JCL:18}) is handed to the internal reader when the step ends, as JES reads it when the
+ *       dataset is closed; after an abend it is not (not verified by execution).</li>
  * </ul>
  */
 public final class JobRun {
@@ -147,6 +156,9 @@ public final class JobRun {
             result = new StepResult(name, step.program(), StepResult.Status.ABENDED, 0, "EXCEPTION", log, String.valueOf(e));
         }
         dispose(allocations, result.status() == StepResult.Status.RAN);
+        if (result.status() == StepResult.Status.RAN) {
+            submit(name, allocations);
+        }
         return result;
     }
 
@@ -159,6 +171,7 @@ public final class JobRun {
                 case Dd.InStream s -> null;
                 case Dd.Dummy s -> null;
                 case Dd.Sysout s -> Dataset.file(dd.name(), folder().resolve(step.qualifiedName() + "." + dd.name() + ".txt"));
+                case Dd.InternalReader s -> Dataset.file(dd.name(), folder().resolve(step.qualifiedName() + "." + dd.name() + ".INTRDR"));
                 case Dd.DataSet s -> allocate(dd.name(), s);
             };
             parts.add(new Allocation.Bound(part, d));
@@ -224,6 +237,8 @@ public final class JobRun {
         for (Allocation a : allocations.values()) {
             if (a.parts().stream().allMatch(p -> p.dataset() != null)) {
                 bound.put(a.dd().name(), a.dataset());
+            } else if (!a.dd().name().equals("SYSIN") && a.parts().stream().allMatch(Allocation.Bound::inStream)) {
+                bound.put(a.dd().name(), inStreamFile(step, a));
             }
         }
         String sysin = String.join("\n", allocations.containsKey("SYSIN") ? allocations.get("SYSIN").cards() : List.of());
@@ -267,6 +282,51 @@ public final class JobRun {
         @Override
         public Set<Entry<String, Dataset>> entrySet() {
             return bound.entrySet();
+        }
+    }
+
+    /** In-stream data given to a program: a file of its cards in the spool of the step. */
+    private Dataset inStreamFile(Step step, Allocation a) {
+        Path file = folder().resolve(step.qualifiedName() + "." + a.dd().name() + ".instream");
+        try {
+            Files.createDirectories(file.getParent());
+            Files.write(file, Iebgener.cards(a.cards()).stream().reduce(new byte[0], JobRun::concat));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return Dataset.file(a.dd().name(), file);
+    }
+
+    private static byte[] concat(byte[] a, byte[] b) {
+        byte[] c = Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, c, a.length, b.length);
+        return c;
+    }
+
+    // --- the internal reader
+
+    /** Hands what the step wrote to the internal reader, card by card, to the internal reader of the runner. */
+    private void submit(String stepName, Map<String, Allocation> allocations) {
+        for (Allocation a : allocations.values()) {
+            for (Allocation.Bound b : a.parts()) {
+                if (!(b.part() instanceof Dd.InternalReader r) || !Files.exists(b.dataset().file())) {
+                    continue;
+                }
+                byte[] data;
+                try {
+                    data = Files.readAllBytes(b.dataset().file());
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+                List<String> cards = new ArrayList<>();
+                for (int i = 0; i + r.lrecl() <= data.length; i += r.lrecl()) {
+                    cards.add(CodePage.CP037.decode(Arrays.copyOfRange(data, i, i + r.lrecl())));
+                }
+                if (!cards.isEmpty()) {
+                    String source = job.name() + "." + stepName + "." + a.dd().name();
+                    runner.intrdr().ifPresent(i -> i.submit(source, cards));
+                }
+            }
         }
     }
 
