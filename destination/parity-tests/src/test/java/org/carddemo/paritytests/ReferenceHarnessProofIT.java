@@ -32,7 +32,7 @@ class ReferenceHarnessProofIT {
 
     @Test
     void the_cases_are_all_there() {
-        assertThat(cases()).hasSize(61);
+        assertThat(cases()).hasSize(62);
         assertThat(cases().stream().map(ReferenceCase::program).distinct()).hasSize(9);
     }
 
