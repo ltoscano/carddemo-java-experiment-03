@@ -2738,3 +2738,21 @@ The user said to proceed. Done so far:
   that turn red, reported before any translation is touched (M93).
 - For the paper session: its point 2 (adversarial review "designed, not run") is no longer true; the numbers
   above replace it.
+
+## 2026-12-03, 14:10 UTC: the scenario harness tightened; 2 of 1144 scenarios turn red, no translation among them
+
+- Asked by the user ("ok procedi") after M93. Branch `method-harness-holes`, pull request #220 (label `method`).
+- #207: every table of the product is digested before the program runs and when the scenario is compared; a table
+  that changes and is not stated in `then.data_changes` is a difference. Applies to the 994 scenarios that have the
+  key (898 of them state `[]`); the 150 without it are not judged on the data. #209: text of a VARCHAR column is
+  compared with its blanks. Two proofs added, both green with the other 1056.
+- First run lost to a compilation error of mine (a variable named twice).
+- Measured on the translations as they are: 2 scenarios red (`COTRTLIC/update-positive-warning-is-unhandled`,
+  `COTRTUPC/update-positive-warning`). Both force SQLCODE +1 on an UPDATE and say in the response's detail that
+  no data changes; `ExecSql` performs a statement answered with a warning, as DB2 does, so the row changes. The
+  scenario states a condition no test can create: both are now "cannot be set up" (126 to 128), M96.
+- Checked that the tighter harness sees the two breaks that showed the holes: COACTUPC break 3 fails
+  `account-rewrite-fails`; COTRTLIC break 3 fails three scenarios.
+- #208 not changed in the harness (M95): of 238 strings, many are DISPLAY lines or prose; the remedy is in the
+  scenarios. Commented on the issue.
+- Not done: the merge of #220 (its checks run); #205, #206, #210, #211 and the test holes #212-#219.
