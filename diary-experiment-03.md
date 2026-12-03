@@ -2848,3 +2848,26 @@ The user said to proceed. Done so far:
   (`method`, closes #212; count of cases 60).
 - Issues closed with what closes them written in each: #213, #214 (its READ branch declared), #215.
 - Open findings now: #208, #210, #216 to #219 (scenarios, for the other model), #212 (until #226), #224 (agent).
+
+## 2026-12-03, 17:10 UTC: #224 fixed; the review round of scenarios from the other model
+
+- #226 merged (closes #212). #225 merged (closes #224): CBACT01C and CBACT02C display the FILLER bytes of the
+  record, with the shared parts of #223 and nothing new in the core. Agent: Claude Opus 5.5, 725 s on its
+  clock, 3.62 USD attached. Its first run of the checks failed at the build of the images (`npm ci`, idle
+  timeout of the registry) after 1077 tests had passed; the orchestration session merged main into the branch
+  (count of cases 62) and the second run was green. CBSTM03B: by reading CBSTM03A the agent concludes that no
+  FILLER byte of the records it returns reaches an output (everything written is a named field); not shown by
+  execution; CBSTM03B unchanged.
+- Review round of scenarios (#208, #210, #216 to #219), branch `scenarios-review-round`: four prompts in
+  `tests/review-round/scenarios/<P>/prompt.md`, each the prompt of the first round plus the behaviours the
+  review found unjudged (where to look, not the answer) and three rules of the harness the first answer could
+  not know (a text is compared only as a screen field; `data_changes: []` is compared; `given.platform` only
+  for what the program reads). Codex, read-only sandbox, stdin closed, four sessions: 73 scenarios
+  (COACTUPC 39, COTRTLIC 22, CODATE01 6, COUSR02C 6), 483448 tokens, 1913 s summed (717 s the longest).
+  `scenarios.py check`: no problem on the four programs (the 19 lines are of COPAUA0C, DBUNLDGS, PAUDBLOD, as
+  before). `defaults`: 393 values added for COTRTLIC from its stated convention.
+- On the translations: 72 of 73 pass, none cannot be set up. The one that fails is left out (M100, issue #227).
+  Local paths in the four `codex-run.log` shortened before the commit.
+- Running: the 12 breaks of the four programs put back with the new scenarios, two clones at a time.
+- Not done yet: `tests/cannot-set-up.json` regenerated after the scenario was left out (it holds one entry too
+  many); the pull request of the round.
