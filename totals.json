@@ -108,23 +108,23 @@
    "first": "2026-11-29T15:43:56+00:00"
   },
   "tests": {
-   "files": 3,
+   "files": 4,
    "without_tokens": 0,
-   "cost_incomplete": 3,
-   "seconds": 11190.2,
-   "cost_usd": 51.415400000000005,
+   "cost_incomplete": 4,
+   "seconds": 11191.2,
+   "cost_usd": 51.506600000000006,
    "tokens": {
-    "requests": 533,
-    "input": 1118,
-    "output": 726128,
-    "cache_read": 108147298,
+    "requests": 534,
+    "input": 1120,
+    "output": 726639,
+    "cache_read": 108259338,
     "cache_write_5m": 1826412,
-    "cache_write_1h": 765866
+    "cache_write_1h": 768887
    },
    "external": {
     "codex (gpt-6.1-sol)": {
      "tokens": 0,
-     "seconds": 50090.0
+     "seconds": 52003.0
     }
    },
    "first": "2026-11-29T16:37:42+00:00"
@@ -229,17 +229,17 @@
    "first": "2026-12-01T23:37:01+00:00"
   },
   "adversarial-review": {
-   "files": 9,
+   "files": 11,
    "without_tokens": 0,
    "cost_incomplete": 0,
-   "seconds": 15730.199999999999,
-   "cost_usd": 34.9825,
+   "seconds": 16997.5,
+   "cost_usd": 41.9208,
    "tokens": {
-    "requests": 437,
-    "input": 912,
-    "output": 286192,
-    "cache_read": 48693406,
-    "cache_write_5m": 3262572,
+    "requests": 553,
+    "input": 1160,
+    "output": 353766,
+    "cache_read": 63819793,
+    "cache_write_5m": 3774671,
     "cache_write_1h": 164781
    },
    "external": {},
@@ -247,10 +247,10 @@
   }
  },
  "all_files": {
-  "files": 252,
+  "files": 255,
   "without_tokens": 9,
-  "seconds": 179714.8,
-  "cost_usd": 808.0452
+  "seconds": 180983.1,
+  "cost_usd": 815.0747
  },
  "extra": {
   "agents of the session with no metrics file": {
@@ -260,16 +260,16 @@
   },
   "conversation of the orchestration session, outside the measured steps": {
    "since": "2026-11-28T16:22:19+00:00",
-   "requests": 1208,
-   "cost_usd": 270.1871,
-   "already_in_steps_usd": 5.0643,
+   "requests": 1388,
+   "cost_usd": 295.0456,
+   "already_in_steps_usd": 5.1555,
    "not_priced": []
   }
  },
- "everything_measured_usd": 1177.9891,
+ "everything_measured_usd": 1209.8771,
  "calendar": {
   "first": "2026-11-28T17:02:35+00:00",
-  "last": "2026-12-03T12:19:40+00:00",
-  "seconds": 415025.0
+  "last": "2026-12-03T20:15:44+00:00",
+  "seconds": 443589.0
  }
 }

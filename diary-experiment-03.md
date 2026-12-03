@@ -2909,3 +2909,20 @@ The user said to proceed. Done so far:
 - Owed: `adversarial-review/verification.md` and `totals.md` do not hold the afternoon yet (two agents, Codex's
   483448 tokens); `references/missing-coverage.*` after the cases added; the JDBC connection error; the count of
   cases written in a proof; the skill `parity-tests-2-java` with the rules given to the other model in the round.
+
+## 2026-12-03, 20:20 UTC: the afternoon in the totals and in the verification; what the repetition left owed to the method
+
+- `adversarial-review/verification.md`: new section "After the corrections", the 24 breaks program by program
+  (1 of 24 before, 23 of 24 after), how they were run, the runs not valid, the two defects of the tools, the costs.
+- The tokens of the other model in the review round (483448, 1913 s) recorded in
+  `tests/ask-review-round.log.metrics.json`, written afterwards with `run_metrics.py` (its own duration is of the
+  recording, 1 s: said in the verification file).
+- `totals.md` regenerated: 255 metrics files, 815.07 USD; everything measured 1209.88 USD; calendar 5.1 days.
+- Found while reading the totals: `tools/totals.py` read the tokens of external agents from a key the metrics
+  files do not have, so the other model always showed "tokens not reported". Corrected in pull request #229
+  (`method`), with: the number of cases taken out of the proof (M102); the rules of the harness given by hand
+  to the other model in the review round, and M101, written in the prompt template of `parity-tests-2-java`;
+  `adversarial-review`: two agents at a time, the diff of a break taken while in place, a run that fails
+  outside the tests of the program run again. `totals.md` is regenerated once more after the merge.
+- Still owed, not started (each is a run of its own, not a correction): the cause of `Failed to obtain JDBC
+  Connection`; `references/missing-coverage.*` after the cases added today. Open: #208, #210, #227.
