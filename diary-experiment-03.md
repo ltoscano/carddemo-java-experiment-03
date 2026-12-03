@@ -110,8 +110,8 @@ a conflict is still possible and is resolved at merge. Not yet tried on real pul
 | 5 | References recorded by executing the legacy batch programs, with legacy and missing coverage (`legacy-references`) | run on 2026-11-29 (decisions R1 to R15); reviewed and completed the same day (M27, M28) |
 | 6 | Parity tests before the code: recordings replayed by a harness; scenarios from another model for what could not be run (`parity-tests-2-java`) | run on 2026-11-29 (decisions P1 to P14); reviewed; two completion runs the same day (PC1 to PC10): 977 of 1144 scenarios runnable; reviewed |
 | 7 | Issues: one unit of work per program and per context's data access, a manifest of the whole legacy, published on GitHub (`issues-2-java`) | skill written on 2026-11-30, not yet run |
-| 8 | Implementation: one agent per issue, in its own clone, to a pull request (`implement-issue-2-java`); merges by the orchestration session | skill written on 2026-11-30, not yet run |
-| 9 | Sampled adversarial review and totals of time and cost | not started |
+| 8 | Implementation: one agent per issue, in its own clone, to a pull request (`implement-issue-2-java`); merges by the orchestration session | done: the queue is empty (M88) |
+| 9 | Sampled adversarial review and totals of time and cost | done on 2026-12-03: `adversarial-review/REPORT.md`, `adversarial-review/verification.md`, `totals.md`; 15 issues labelled `finding` (#205-#219) open |
 
 Steps 0 to 5 are done once; steps 6 to 9 repeat per context. Steps 2 and 3 were swapped on 2026-11-28: the
 Java skeleton has one module per context, so the contexts have to be known first. On 2026-11-29 the step of
@@ -2703,3 +2703,38 @@ The user said to proceed. Done so far:
 - The numbering: the skills count from 1, the plan from 0. The new skill says both ("tenth and last step, step 9 of
   the plan"). The older descriptions are not changed.
 - Not done yet: the eight reviews; the report; the totals with step 9 in them; the issues for what is found.
+
+## 2026-12-03, 12:30 UTC: step 9 run and closed: the green is worth little outside the shipped inputs
+
+- The run: workflow `tools/workflows/adversarial-review.js`, eight agents (Claude Opus 5.5), four at a time, from
+  10:27 to 11:48 UTC (81 minutes; the estimate given to the user was three hours). Pull requests #197 to #204, each
+  touching only `adversarial-review/<PROGRAM>/`, checks green, merged by the orchestration session. Cost of the
+  eight agents 29.92 USD, attached to their metrics files from their transcripts.
+- What they recorded: 24 deliberate breaks, 3 caught and 21 survived; 20 invented inputs on the four programs
+  that can be run, 14 same, 4 different, 2 not comparable; 25 findings.
+- Repeated by the orchestration session before anything counted (`adversarial-review/verification.md`, 31 runs of
+  `tools/ci.sh --quick`, script kept in the scratchpad, not in the repository): the 21 survived breaks survive;
+  the 4 differences repeat; of the 3 caught, one is caught by a parity test (CBACT03C, alternate index) and two
+  (CODATE01) only by `QueueEdgesIT` of module online. With the run the skill prescribes: 1 of 24 caught.
+- Two defects of the migration, by execution of the legacy: a record DISPLAYed with its FILLER shown as spaces
+  (CBACT03C, CBCUS01C; #205), and records with non-numeric bytes in a numeric field refused by the loader where
+  the legacy reads them (#206, a limit of the data model). Both invisible on the shipped data.
+- Four holes of the scenario harness, read on its code: an empty `data_changes` asserts nothing (#207), text of
+  an online program in `output_contains` is not compared (#208), `sqlEquals` strips text (#209), `given.platform`
+  rejects scenarios whose condition the program never reads (#210). One doubt on the reference: the runtime
+  orders keys in ASCII (#211). The test holes of each program: #212 to #219, one issue per program (M92).
+- Defects of the step itself: the review of CBACT03C recorded for two breaks the diff of another program
+  (CBTRN02C); they were made again by hand from their description. One repetition (CBCUS01C break 1) was red the
+  first time on a case that should not have been there and green the second; cause not found. `totals.py`
+  counts only tracked metrics files: the step's own file has to be added to the index before the totals are run.
+  Owed to the skill: the agent checks that each recorded diff touches the file it names; `--quick <module>` does
+  not run the tests other modules hold for the program (CODATE01), so "caught" needs the module named.
+- Totals (`totals.md`, M91): 252 metrics files, 49.9 h of summed durations, 808.05 USD; agents with no metrics
+  file 99.76 USD (79 agents); conversation of the orchestration session outside the measured steps 270.19 USD;
+  everything measured 1177.99 USD; calendar 2026-11-28T17:02Z to 2026-12-03T12:20Z, 4.8 days. Not measured: the
+  tokens of Codex (14.4 h of its work), the person's time, the minutes of the hosted runners.
+- Nothing was corrected (M90). Said to the user, who asked whether the holes of the judge get corrected: yes, as
+  a change of the method after this step; first the three checks of the harness, then the count of scenarios
+  that turn red, reported before any translation is touched (M93).
+- For the paper session: its point 2 (adversarial review "designed, not run") is no longer true; the numbers
+  above replace it.
