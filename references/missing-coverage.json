@@ -1662,6 +1662,7 @@
      "paragraph": "1500-B-LOOKUP-ACCT",
      "first_line": "MOVE 103 TO WS-VALIDATION-FAIL-REASON",
      "constructed_cases": [
+      "CBTRN02C/boundaries",
       "CBTRN02C/validation-rejects"
      ],
      "statements_still_not_run": 0,
@@ -2486,6 +2487,25 @@
  ],
  "constructed_cases": [
   {
+   "case": "CBACT01C/filler-not-spaces",
+   "program": "CBACT01C",
+   "origin": "constructed",
+   "purpose": "Records whose FILLER X(178) holds text: DISPLAY of the group shows it (same defect as issue #205)",
+   "targets": [
+    "app/cbl/CBACT01C.cbl:151"
+   ],
+   "inputs": [
+    "ACCTFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {
+    "ARRYFILE": 3,
+    "OUTFILE": 3,
+    "VBRCFILE": "177 bytes, as written by the runtime"
+   }
+  },
+  {
    "case": "CBACT01C/no-acctfile",
    "program": "CBACT01C",
    "origin": "constructed",
@@ -2496,6 +2516,21 @@
    "inputs": [],
    "passed": true,
    "exit": 99,
+   "outputs": {}
+  },
+  {
+   "case": "CBACT02C/filler-not-spaces",
+   "program": "CBACT02C",
+   "origin": "constructed",
+   "purpose": "Records whose FILLER X(59) holds text: DISPLAY of the group shows it (same defect as issue #205)",
+   "targets": [
+    "app/cbl/CBACT02C.cbl:78"
+   ],
+   "inputs": [
+    "CARDFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
    "outputs": {}
   },
   {
@@ -2512,6 +2547,38 @@
    "outputs": {}
   },
   {
+   "case": "CBACT03C/empty-file",
+   "program": "CBACT03C",
+   "origin": "constructed",
+   "purpose": "XREFFILE allocated and empty: OPEN 00, first READ 10, end of file at once",
+   "targets": [
+    "app/cbl/CBACT03C.cbl:74-81",
+    "app/cbl/CBACT03C.cbl:92-116"
+   ],
+   "inputs": [
+    "XREFFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
+   "case": "CBACT03C/filler-not-spaces",
+   "program": "CBACT03C",
+   "origin": "constructed",
+   "purpose": "Records whose FILLER X(14) holds text: DISPLAY of the group shows it",
+   "targets": [
+    "app/cbl/CBACT03C.cbl:74-81",
+    "app/cbl/CBACT03C.cbl:92-116"
+   ],
+   "inputs": [
+    "XREFFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
    "case": "CBACT03C/no-xreffile",
    "program": "CBACT03C",
    "origin": "constructed",
@@ -2522,6 +2589,22 @@
    "inputs": [],
    "passed": true,
    "exit": 99,
+   "outputs": {}
+  },
+  {
+   "case": "CBACT03C/one-record-largest-values",
+   "program": "CBACT03C",
+   "origin": "constructed",
+   "purpose": "A file of one record whose XREF-CUST-ID and XREF-ACCT-ID hold the largest value of their picture",
+   "targets": [
+    "app/cbl/CBACT03C.cbl:74-81",
+    "app/cbl/CBACT03C.cbl:92-116"
+   ],
+   "inputs": [
+    "XREFFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
    "outputs": {}
   },
   {
@@ -2645,6 +2728,51 @@
    }
   },
   {
+   "case": "CBCUS01C/empty-file",
+   "program": "CBCUS01C",
+   "origin": "constructed",
+   "purpose": "Adversarial review: A customer master with no record: OPEN succeeds, the first READ is end of file",
+   "targets": [
+    "app/cbl/CBCUS01C.cbl:74-105"
+   ],
+   "inputs": [
+    "CUSTFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
+   "case": "CBCUS01C/filler-not-spaces",
+   "program": "CBCUS01C",
+   "origin": "constructed",
+   "purpose": "Adversarial review: Two records whose FILLER X(168) is not spaces ('NOTE 123', then character zeros); DISPLAY CUSTOMER-RECORD shows the FILLER",
+   "targets": [
+    "app/cbl/CBCUS01C.cbl:78, 96; app/cpy/CVCUS01Y.cpy:23"
+   ],
+   "inputs": [
+    "CUSTFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
+   "case": "CBCUS01C/key-zero-and-leading-spaces",
+   "program": "CBCUS01C",
+   "origin": "constructed",
+   "purpose": "Adversarial review: A record with CUST-ID 000000000 before the 50 shipped ones, first name with leading spaces, middle name blank, FICO 000",
+   "targets": [
+    "app/cbl/CBCUS01C.cbl:78, 96"
+   ],
+   "inputs": [
+    "CUSTFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
    "case": "CBCUS01C/no-custfile",
    "program": "CBCUS01C",
    "origin": "constructed",
@@ -2655,6 +2783,21 @@
    "inputs": [],
    "passed": true,
    "exit": 99,
+   "outputs": {}
+  },
+  {
+   "case": "CBCUS01C/one-record-largest-key",
+   "program": "CBCUS01C",
+   "origin": "constructed",
+   "purpose": "Adversarial review: One record with CUST-ID 999999999, SSN zero, FICO 999, country CAN, indicator N: field limits and values absent from the shipped data",
+   "targets": [
+    "app/cbl/CBCUS01C.cbl:78, 96"
+   ],
+   "inputs": [
+    "CUSTFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 0,
    "outputs": {}
   },
   {
@@ -2794,6 +2937,79 @@
    "outputs": {}
   },
   {
+   "case": "CBTRN02C/add-overflow",
+   "program": "CBTRN02C",
+   "origin": "constructed",
+   "purpose": "Adversarial review, invented: ADD without ON SIZE ERROR overflowing TRAN-CAT-BAL (999999999.00 + 504.77), ACCT-CURR-BAL (9999999999.00 + 504.77) and ACCT-CURR-CYC-CREDIT (9999999999.00 + 454.66)",
+   "targets": [
+    "app/cbl/CBTRN02C.cbl:527",
+    "app/cbl/CBTRN02C.cbl:546-548"
+   ],
+   "inputs": [
+    "ACCTFILE = written for the case",
+    "DALYTRAN = written for the case",
+    "TCATBALF = written for the case",
+    "TRANFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT`",
+    "XREFFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS`"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {
+    "ACCTFILE": 50,
+    "DALYREJS": 0,
+    "TCATBALF": 50,
+    "TRANFILE": 2
+   }
+  },
+  {
+   "case": "CBTRN02C/boundaries",
+   "program": "CBTRN02C",
+   "origin": "constructed",
+   "purpose": "Adversarial review, invented: transaction date equal to the expiration date, amount making WS-TEMP-BAL equal to the limit, and a transaction failing both 102 and 103",
+   "targets": [
+    "app/cbl/CBTRN02C.cbl:406-419"
+   ],
+   "inputs": [
+    "ACCTFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.ACCTDATA.PS`",
+    "DALYTRAN = written for the case",
+    "TCATBALF = `app/data/EBCDIC/AWS.M2.CARDDEMO.TCATBALF.PS`",
+    "TRANFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT`",
+    "XREFFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS`"
+   ],
+   "passed": true,
+   "exit": 4,
+   "outputs": {
+    "ACCTFILE": 50,
+    "DALYREJS": 1,
+    "TCATBALF": 50,
+    "TRANFILE": 2
+   }
+  },
+  {
+   "case": "CBTRN02C/create-then-update",
+   "program": "CBTRN02C",
+   "origin": "constructed",
+   "purpose": "Adversarial review, invented: a category balance created by the first transaction and found by the second of the same key",
+   "targets": [
+    "app/cbl/CBTRN02C.cbl:503-542"
+   ],
+   "inputs": [
+    "ACCTFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.ACCTDATA.PS`",
+    "DALYTRAN = written for the case",
+    "TCATBALF = `app/data/EBCDIC/AWS.M2.CARDDEMO.TCATBALF.PS`",
+    "TRANFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT`",
+    "XREFFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS`"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {
+    "ACCTFILE": 50,
+    "DALYREJS": 0,
+    "TCATBALF": 51,
+    "TRANFILE": 3
+   }
+  },
+  {
    "case": "CBTRN02C/duplicate-tran-id",
    "program": "CBTRN02C",
    "origin": "constructed",
@@ -2816,6 +3032,30 @@
     "DALYREJS": 0,
     "TCATBALF": 50,
     "TRANFILE": 1
+   }
+  },
+  {
+   "case": "CBTRN02C/empty-dalytran",
+   "program": "CBTRN02C",
+   "origin": "constructed",
+   "purpose": "Adversarial review, invented: an empty daily transaction file",
+   "targets": [
+    "app/cbl/CBTRN02C.cbl:193-234"
+   ],
+   "inputs": [
+    "ACCTFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.ACCTDATA.PS`",
+    "DALYTRAN = written for the case",
+    "TCATBALF = `app/data/EBCDIC/AWS.M2.CARDDEMO.TCATBALF.PS`",
+    "TRANFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT`",
+    "XREFFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS`"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {
+    "ACCTFILE": 50,
+    "DALYREJS": 0,
+    "TCATBALF": 50,
+    "TRANFILE": 0
    }
   },
   {
@@ -2907,6 +3147,30 @@
    }
   },
   {
+   "case": "CBTRN02C/temp-bal-overflow",
+   "program": "CBTRN02C",
+   "origin": "constructed",
+   "purpose": "Adversarial review, invented: WS-TEMP-BAL S9(09)V99 receives credit - debit + amount of ten integer digits (account 7 cycle credit +1000000000.00)",
+   "targets": [
+    "app/cbl/CBTRN02C.cbl:403-410"
+   ],
+   "inputs": [
+    "ACCTFILE = written for the case",
+    "DALYTRAN = written for the case",
+    "TCATBALF = `app/data/EBCDIC/AWS.M2.CARDDEMO.TCATBALF.PS`",
+    "TRANFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT`",
+    "XREFFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS`"
+   ],
+   "passed": true,
+   "exit": 0,
+   "outputs": {
+    "ACCTFILE": 50,
+    "DALYREJS": 0,
+    "TCATBALF": 50,
+    "TRANFILE": 2
+   }
+  },
+  {
    "case": "CBTRN02C/validation-rejects",
    "program": "CBTRN02C",
    "origin": "constructed",
@@ -2931,6 +3195,30 @@
     "DALYREJS": 3,
     "TCATBALF": 50,
     "TRANFILE": 1
+   }
+  },
+  {
+   "case": "CBTRN02C/xref-customer-differs",
+   "program": "CBTRN02C",
+   "origin": "constructed",
+   "purpose": "The daily transactions of the legacy with a cross-reference whose customer id differs from the account id in every record: the account posted is the one of XREF-ACCT-ID",
+   "targets": [
+    "app/cbl/CBTRN02C.cbl:380-399"
+   ],
+   "inputs": [
+    "ACCTFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.ACCTDATA.PS`",
+    "DALYTRAN = `app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS`",
+    "TCATBALF = `app/data/EBCDIC/AWS.M2.CARDDEMO.TCATBALF.PS`",
+    "TRANFILE = `app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT`",
+    "XREFFILE = written for the case"
+   ],
+   "passed": true,
+   "exit": 4,
+   "outputs": {
+    "ACCTFILE": 50,
+    "DALYREJS": 38,
+    "TCATBALF": 100,
+    "TRANFILE": 262
    }
   },
   {
@@ -3157,6 +3445,50 @@
    "outputs": {
     "TRANREPT": 5
    }
+  },
+  {
+   "case": "COBSWAIT/large-delay",
+   "program": "COBSWAIT",
+   "origin": "constructed",
+   "purpose": "A delay of 123456 centiseconds: more than four digits, the recorded case has 3600 (high-order digits are all zero)",
+   "targets": [],
+   "inputs": [],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
+   "case": "COBSWAIT/largest-delay",
+   "program": "COBSWAIT",
+   "origin": "constructed",
+   "purpose": "The largest value PARM-VALUE can carry into MVSWAIT-TIME PIC 9(8) COMP: 99999999",
+   "targets": [],
+   "inputs": [],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
+   "case": "COBSWAIT/two-cards",
+   "program": "COBSWAIT",
+   "origin": "constructed",
+   "purpose": "Two SYSIN records: ACCEPT reads only the first one (00000100); the second is never read",
+   "targets": [],
+   "inputs": [],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
+  },
+  {
+   "case": "COBSWAIT/zero-delay",
+   "program": "COBSWAIT",
+   "origin": "constructed",
+   "purpose": "A delay of zero: MVSWAIT is still called (COBSWAIT.cbl:37-38 have no condition)",
+   "targets": [],
+   "inputs": [],
+   "passed": true,
+   "exit": 0,
+   "outputs": {}
   }
  ],
  "no_reference_by_execution": [

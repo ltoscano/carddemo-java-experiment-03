@@ -39,8 +39,8 @@ python3 $R run --legacy legacy --layouts data/layouts.json --out references --im
 #    -> run: 35 cases, 35 ok, 0 failed
 # 5. coverage
 python3 $R coverage --legacy legacy --out references
-#    -> coverage: 8 sources with a reference; 1255 statements, 594 run by legacy data, 401 only by constructed cases,
-#       260 not run; 11 programs without a reference by execution; 0 statements or programs with no reason given
+#    -> coverage (62 cases, 2026-12-03): 9 sources with a reference; 1549 statements, 786 run by legacy data, 442 only by constructed cases,
+#       321 not run; 10 programs without a reference by execution; 0 statements or programs with no reason given
 ```
 
 Compile check of the programs left without a reference (step 3), in a scratch folder holding copies of the

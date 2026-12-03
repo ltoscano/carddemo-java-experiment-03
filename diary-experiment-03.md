@@ -2926,3 +2926,13 @@ The user said to proceed. Done so far:
   outside the tests of the program run again. `totals.md` is regenerated once more after the merge.
 - Still owed, not started (each is a run of its own, not a correction): the cause of `Failed to obtain JDBC
   Connection`; `references/missing-coverage.*` after the cases added today. Open: #208, #210, #227.
+
+## 2026-12-03, 20:26 UTC: no replay from zero (M103); missing coverage regenerated
+
+- The user decides: the replay from zero is not done (M103). The paper says so. What is left before the paper:
+  pull request #229 and the coverage reports.
+- `references/missing-coverage.md` and `.json` regenerated (`reference.py coverage`, 0.1 s: it reads the
+  `coverage.json` of the cases): 9 sources with a reference; 1549 statements, 786 run by legacy data, 442 only
+  by constructed cases, 321 not run, each with its reason; 10 programs without a reference by execution; exit 0.
+  Before (35 cases, as in `references/commands.md`): 8 sources, 1255 statements, 594, 401, 260; 11 programs.
+  `legacy-coverage.*` unchanged.
