@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import org.carddemo.batch.dataset.Allocation;
 import org.carddemo.batch.dataset.Catalog;
@@ -23,6 +24,7 @@ import org.carddemo.batch.jcl.Dd;
 import org.carddemo.batch.jcl.JobDefinition;
 import org.carddemo.batch.jcl.Step;
 import org.carddemo.batch.utility.Iebgener;
+import org.carddemo.batch.utility.ProgramLauncher;
 import org.carddemo.batch.utility.Utility;
 import org.carddemo.batch.utility.UtilityStep;
 import org.carddemo.sharedcore.codec.CodePage;
@@ -48,6 +50,9 @@ import org.carddemo.sharedcore.program.Responses;
  *   <li><b>Dispositions</b>, after the step: the normal one if the step ended normally, else the abnormal one;
  *       DELETE removes the dataset ({@code DISP=(MOD,DELETE,DELETE)} of an IEFBR14 step deletes it whether it existed
  *       or not, {@code READACCT.jcl:22-28}).</li>
+ *   <li><b>IMS</b>: a step that executes DFSRRC00, the region controller, runs the program its PARM names through
+ *       its translation, without the PARM; the region type and the PSB are written in the job log ({@link ImsRegion},
+ *       unit batch-jobs-ims-db2). The return code of the step is the program's.</li>
  *   <li><b>Programs</b>: a DD the job does not give the program is bound to a dataset that is not allocated (decision
  *       P1); a program with no translation ends the step with abend S806, as a load module that is not found. A DD of
  *       in-stream data other than SYSIN ({@code //STEP10R.DATEPARM DD *} of the job CORPT00C submits,
@@ -135,17 +140,26 @@ public final class JobRun {
         List<String> log = new ArrayList<>();
         StepResult result;
         try {
-            Optional<Utility> utility = Utility.of(step.program(), runner.ftp(), runner.region());
+            // DFSRRC00: the IMS region controller runs the program its PARM names, without the PARM (ImsRegion)
+            Optional<ImsRegion> region = ImsRegion.of(step);
+            region.ifPresent(r -> log.add(r.logLine()));
+            String programName = region.map(ImsRegion::program).orElse(step.program());
+            Optional<String> parm = region.isPresent() ? Optional.empty() : step.parm();
+            Optional<Utility> utility = region.isPresent() ? Optional.empty()
+                    : Utility.of(step.program(), runner.ftp(), runner.region());
             if (utility.isPresent()) {
-                int rc = utility.get().run(new UtilityStep(name, allocations, catalog, log::add));
+                ProgramLauncher programs = (p, programParm) -> Programs.batch(p)
+                        .map(b -> OptionalInt.of(b.run(jobStep(step, p, programParm, allocations, log))))
+                        .orElse(OptionalInt.empty());
+                int rc = utility.get().run(new UtilityStep(name, allocations, catalog, log::add, programs));
                 result = new StepResult(name, step.program(), StepResult.Status.RAN, rc, "", log, "");
             } else {
-                Optional<BatchProgram> program = Programs.batch(step.program());
+                Optional<BatchProgram> program = Programs.batch(programName);
                 if (program.isEmpty()) {
                     result = new StepResult(name, step.program(), StepResult.Status.ABENDED, 0, "S806", log,
-                            Programs.notTranslated(step.program()));
+                            Programs.notTranslated(programName));
                 } else {
-                    int rc = program.get().run(jobStep(step, allocations, log));
+                    int rc = program.get().run(jobStep(step, programName, parm, allocations, log));
                     result = new StepResult(name, step.program(), StepResult.Status.RAN, rc, "", log, "");
                 }
             }
@@ -232,7 +246,8 @@ public final class JobRun {
 
     // --- the program's launch contract
 
-    private JobStep jobStep(Step step, Map<String, Allocation> allocations, List<String> log) {
+    private JobStep jobStep(Step step, String program, Optional<String> parm, Map<String, Allocation> allocations,
+            List<String> log) {
         Map<String, Dataset> bound = new LinkedHashMap<>();
         for (Allocation a : allocations.values()) {
             if (a.parts().stream().allMatch(p -> p.dataset() != null)) {
@@ -242,7 +257,7 @@ public final class JobRun {
             }
         }
         String sysin = String.join("\n", allocations.containsKey("SYSIN") ? allocations.get("SYSIN").cards() : List.of());
-        return new JobStep(step.program(), step.parm(), runner.clock(), new BufferedReader(new StringReader(sysin)),
+        return new JobStep(program, parm, runner.clock(), new BufferedReader(new StringReader(sysin)),
                 new StepDatasets(bound, folder().resolve(step.qualifiedName() + ".unbound")), log::add, runner.platform(),
                 runner.database(), Responses.NONE);
     }

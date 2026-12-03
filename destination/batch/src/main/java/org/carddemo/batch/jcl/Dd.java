@@ -96,6 +96,10 @@ public record Dd(String name, List<Part> parts) {
         public static final Disp NEW_CATLG = of(Status.NEW, Action.CATLG);
         /** DISP=OLD. */
         public static final Disp OLD = of(Status.OLD);
+        /** DISP=(OLD,KEEP,KEEP): a GSAM output of UNLDGSAM ({@code UNLDGSAM.JCL:36-40}). */
+        public static final Disp OLD_KEEP_KEEP = new Disp(Status.OLD, Action.KEEP, Action.KEEP);
+        /** DISP=(OLD,DELETE,DELETE): the delete step of UNLDPADB, which needs the datasets to exist ({@code UNLDPADB.JCL:33-36}). */
+        public static final Disp OLD_DELETE_DELETE = new Disp(Status.OLD, Action.DELETE, Action.DELETE);
     }
 
     // --- the forms the jobs of the legacy use
@@ -133,6 +137,11 @@ public record Dd(String name, List<Part> parts) {
     /** {@code DD DISP=disp,DSN=dsn} with any other disposition ({@code (MOD,DELETE,DELETE)} of a delete step). */
     public static Dd dataset(String name, String dsn, Disp disp) {
         return new Dd(name, List.of(new DataSet(dsn, Optional.empty(), disp, "", 0)));
+    }
+
+    /** {@code DD DISP=disp,DSN=dsn} of a sequential dataset with the record format and length that describe it. */
+    public static Dd dataset(String name, String dsn, Disp disp, String recfm, int lrecl) {
+        return new Dd(name, List.of(new DataSet(dsn, Optional.empty(), disp, recfm, lrecl)));
     }
 
     /** {@code DD DUMMY}. */

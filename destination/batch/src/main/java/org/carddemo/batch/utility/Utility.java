@@ -11,7 +11,8 @@ import java.util.Optional;
  * statement of SORT is written by no job of the legacy (decision JR9). IEBGENER was left by #44 to the first unit
  * that runs a job with it (decision JRR3): this one, for {@code DUSRSECJ.jcl} and {@code DEFGDGD.jcl}. FTP and
  * IKJEFT1B (TSO in batch, with the one command {@code %TXT2PDF}) are the external edges of jobs FTPJCLS and TXT2PDF1
- * (decision S15). SDSF sends the operator commands of the jobs to the online region (decision S5).
+ * (decision S15). SDSF sends the operator commands of the jobs to the online region (decision S5). IKJEFT01 is TSO in
+ * batch as IKJEFT1B, for the DSN commands of the DB2 jobs MNTTRDB2 and TRANEXTR (unit batch-jobs-ims-db2).
  */
 public interface Utility {
 
@@ -35,7 +36,7 @@ public interface Utility {
             case "IDCAMS" -> Optional.of(new Idcams());
             case "SORT" -> Optional.of(new Sort());
             case "FTP" -> Optional.of(new Ftp(ftp));
-            case "IKJEFT1B" -> Optional.of(new Tso());
+            case "IKJEFT1B", "IKJEFT01" -> Optional.of(new Tso());
             case "IEBGENER" -> Optional.of(new Iebgener());
             case "SDSF" -> Optional.of(new Sdsf(region));
             default -> Optional.empty();

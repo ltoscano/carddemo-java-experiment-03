@@ -27,11 +27,21 @@ import org.carddemo.batch.utility.Records.UtilityException;
 import org.carddemo.sharedcore.codec.CodePage;
 
 /**
- * TSO in batch ({@code EXEC PGM=IKJEFT1B}) with the one command the jobs of this unit give it in SYSTSIN:
- * {@code %TXT2PDF ... IN DD:dd OUT 'dataset'} ({@code legacy/app/jcl/TXT2PDF1.JCL:37-39}), which converts the text
- * records of a DD into a PDF dataset. A line ending in {@code +} goes on in the next line, whose leading blanks are
- * dropped (TSO continuation). Any other command, or keyword of TXT2PDF, is not understood: return code 12 with a line
- * in the job log; the return code of the step is the highest of its commands.
+ * TSO in batch ({@code EXEC PGM=IKJEFT1B} or {@code IKJEFT01}) with the commands the jobs give it in SYSTSIN:
+ * <ul>
+ *   <li>{@code %TXT2PDF ... IN DD:dd OUT 'dataset'} ({@code legacy/app/jcl/TXT2PDF1.JCL:37-39}), which converts the
+ *       text records of a DD into a PDF dataset;</li>
+ *   <li>{@code DSN SYSTEM(ssid)}, which starts DB2's command processor, then its subcommands {@code RUN PROGRAM(name)
+ *       PLAN(plan) [PARMS('parm')]} and {@code END} ({@code legacy/app/app-transaction-type-db2/jcl/MNTTRDB2.jcl:29-30},
+ *       {@code TRANEXTR.jcl:87-90}; unit batch-jobs-ims-db2). The subsystem is the database of the runner, the plan
+ *       names nothing the destination keeps: both are written in the job log. RUN runs the program in this step with
+ *       its DDs and SYSIN, through its translation ({@link ProgramLauncher}), or {@link Dsntiaul}, the sample unload
+ *       program of DB2; its return code is the subcommand's. DSN ends at END or at the end of SYSTSIN.</li>
+ * </ul>
+ * A line ending in {@code +} goes on in the next line, whose leading blanks are dropped; a line ending in {@code -}
+ * goes on in the next line as it is (TSO continuation; {@code TRANEXTR.jcl:88-89}). Any other command, subcommand or
+ * keyword is not understood: return code 12 with a line in the job log; the return code of the step is the highest
+ * of its commands.
  *
  * <p>The converter of the legacy (the exec TXT2PDF, {@code TXT2PDF1.JCL:28-31}) is not in the tree: the PDF is
  * written with Apache PDFBox (decision S15). Its text is the text of the records, code page 037, one line per record;
@@ -53,15 +63,36 @@ final class Tso implements Utility {
     private static final Pattern DD = Pattern.compile("(?i)DD:([A-Z0-9#@$]{1,8})");
     private static final Pattern QUOTED = Pattern.compile("'([^']+)'");
 
+    private static final Pattern OPERAND = Pattern.compile("(?i)([A-Z]+)\\(('[^']*'|[^)]*)\\)");
+
     @Override
     public int run(UtilityStep step) {
         int highest = 0;
+        boolean dsn = false;
         for (String command : commands(step.cards("SYSTSIN"))) {
-            step.log().line("READY");
+            step.log().line(dsn ? "DSN" : "READY");
             step.log().line(command);
+            String verb = command.split("\\s+", 2)[0].toUpperCase(Locale.ROOT);
             int rc;
             try {
-                rc = command(step, command);
+                if (dsn) {
+                    rc = switch (verb) {
+                        case "RUN" -> runProgram(step, command);
+                        case "END" -> 0;
+                        default -> throw new UtilityException("subcommand of DSN not understood: " + verb);
+                    };
+                    dsn = !verb.equals("END");
+                } else if (verb.equals("DSN")) {
+                    String system = operands(command).get("SYSTEM");
+                    if (system == null) {
+                        throw new UtilityException("DSN needs SYSTEM(ssid)");
+                    }
+                    step.log().line("DSN: SUBSYSTEM " + system + " IS THE DATABASE OF THE RUNNER");
+                    rc = 0;
+                    dsn = true;
+                } else {
+                    rc = command(step, command);
+                }
             } catch (UtilityException e) {
                 step.log().line("ERROR: " + e.getMessage());
                 rc = NOT_UNDERSTOOD;
@@ -69,19 +100,60 @@ final class Tso implements Utility {
             step.log().line("RETURN CODE " + rc);
             highest = Math.max(highest, rc);
         }
+        if (dsn) {
+            step.log().line("DSN");
+            step.log().line("END OF SYSTSIN: DSN ENDED");
+        }
         step.log().line("READY");
         step.log().line("END");
         return highest;
+    }
+
+    /** {@code RUN PROGRAM(name) PLAN(plan) [PARMS('parm')]}: the program's return code. */
+    private static int runProgram(UtilityStep step, String command) {
+        Map<String, String> operands = operands(command);
+        for (String k : operands.keySet()) {
+            if (!List.of("PROGRAM", "PLAN", "PARMS").contains(k)) {
+                throw new UtilityException("operand of RUN not understood: " + k);
+            }
+        }
+        String program = operands.get("PROGRAM");
+        if (program == null) {
+            throw new UtilityException("RUN needs PROGRAM(name)");
+        }
+        program = program.toUpperCase(Locale.ROOT);
+        Optional<String> parms = Optional.ofNullable(operands.get("PARMS")).map(p -> p.replaceAll("^'|'$", ""));
+        step.log().line("DSN: RUN PROGRAM " + program + " PLAN " + operands.getOrDefault("PLAN", "") + parms.map(p -> " PARMS " + p).orElse(""));
+        if (program.equals(Dsntiaul.NAME)) {
+            return new Dsntiaul().run(step, parms.orElse(""));
+        }
+        java.util.OptionalInt rc = step.programs().run(program, parms);
+        if (rc.isEmpty()) {
+            throw new UtilityException("program " + program + " has no translation");
+        }
+        return rc.getAsInt();
+    }
+
+    /** The operands {@code KEYWORD(value)} of a command, keywords in upper case, values as written. */
+    static Map<String, String> operands(String command) {
+        Map<String, String> operands = new LinkedHashMap<>();
+        Matcher m = OPERAND.matcher(command);
+        while (m.find()) {
+            operands.put(m.group(1).toUpperCase(Locale.ROOT), m.group(2).strip());
+        }
+        return operands;
     }
 
     /** The commands of SYSTSIN, continuations joined. */
     static List<String> commands(List<String> cards) {
         List<String> commands = new ArrayList<>();
         StringBuilder current = null;
+        boolean keepBlanks = false;
         for (String card : cards) {
-            String text = current == null ? card.strip() : card.stripLeading();
+            String text = current == null ? card.strip() : keepBlanks ? card : card.stripLeading();
             String line = text.stripTrailing();
-            boolean goesOn = line.endsWith("+");
+            boolean goesOn = line.endsWith("+") || line.endsWith("-");
+            keepBlanks = line.endsWith("-");
             if (goesOn) {
                 line = line.substring(0, line.length() - 1);
             }

@@ -1,0 +1,54 @@
+{
+ "step": "implement-issue-60",
+ "output": ".agents/batch-jobs-ims-db2/issues/metrics/batch-jobs-ims-db2.md",
+ "duration": {
+  "started_at": "2026-12-03T01:25:03+00:00",
+  "finished_at": "2026-12-03T01:52:00+00:00",
+  "seconds": 1617.5
+ },
+ "phases": [
+  {
+   "phase": "1/6 check dependencies and main",
+   "started_at": "2026-12-03T01:25:15+00:00",
+   "seconds": 11.0
+  },
+  {
+   "phase": "2/6 read issue, sources, module",
+   "started_at": "2026-12-03T01:25:26+00:00",
+   "seconds": 820.0
+  },
+  {
+   "phase": "3/6 translate: jobs, region controller, TSO DSN, DSNTIAUL, test",
+   "started_at": "2026-12-03T01:39:06+00:00",
+   "seconds": 143.0
+  },
+  {
+   "phase": "4/6 prove it: full acceptance command on a clean state",
+   "started_at": "2026-12-03T01:41:29+00:00",
+   "seconds": 631.0
+  },
+  {
+   "phase": "5/6 hand over: metrics, push, pull request",
+   "started_at": "2026-12-03T01:52:00+00:00",
+   "seconds": 0.5,
+   "duration_unreliable": true
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice",
+  "some phases lasted under 5 s without being declared skipped: they were probably marked after the work, so the per-phase durations are not reliable (the total is)"
+ ]
+}
