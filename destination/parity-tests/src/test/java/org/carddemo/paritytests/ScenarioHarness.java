@@ -76,7 +76,7 @@ final class ScenarioHarness {
      * commands it announced to the hook of the contract ({@link Responses}), in order.
      */
     record Outcome(Integer exit, Abend abend, List<String> log, Reply reply, Map<String, Dataset> datasets, Map<String, Place> places,
-            List<String> unusedResponses, Path work, List<Call> calls) {
+            List<String> unusedResponses, Path work, List<Call> calls, Map<String, String> tablesBefore) {
     }
 
     /** A command the program announced to the hook: verb and resource, without regard to case and trailing blanks. */
@@ -151,6 +151,19 @@ final class ScenarioHarness {
         for (JsonNode r : Json.items(rs)) {
             if (Json.text(r.get("command")) == null || !r.has("response")) {
                 why.add("given.responses: an entry without command or response");
+            }
+            // a statement answered with SQLCODE 0 or a warning other than +100 is performed (ExecSql): a detail that says
+            // it changes no data states a condition no test can create (seen when unstated changes began to be judged, #207)
+            JsonNode det = r.path("detail");
+            if (det.path("rows_changed").asInt(-1) == 0 || (det.has("data_changed") && !det.get("data_changed").asBoolean(true))) {
+                try {
+                    int code = Integer.parseInt(Json.value(r.get("response")).strip().replaceFirst("^\\+", ""));
+                    if (code >= 0 && code != 100) {
+                        why.add("given.responses: " + Json.text(r.get("command")) + " answered " + code + " is performed, and its detail says it changes no data: a condition no test can create");
+                    }
+                } catch (RuntimeException e) {
+                    // not an SQLCODE: nothing to say here
+                }
             }
         }
         Optional<List<ReferenceCase.DdFile>> files = s.batch() ? MethodData.batchFiles(s.program()) : Optional.empty();
@@ -362,6 +375,9 @@ final class ScenarioHarness {
         Platform platform = new ScenarioPlatform();
         ScriptedResponses responses = new ScriptedResponses(Json.items(s.given().get("responses")));
         Object program = programs.apply(s);
+        // every table as the program finds it: a table that changes and is not stated in then.data_changes is a
+        // difference (finding of the adversarial review, issue #207)
+        Map<String, String> tablesBefore = Database.digests();
         Map<String, Dataset> datasets = new LinkedHashMap<>();
         if (s.batch()) {
             for (ReferenceCase.DdFile f : files.orElseThrow()) {
@@ -388,9 +404,9 @@ final class ScenarioHarness {
                     new BufferedReader(new StringReader(Optional.ofNullable(Json.text(s.when().get("sysin"))).orElse(""))),
                     datasets, log::add, platform, Database.dataSource(), responses);
             try {
-                return new Outcome(((BatchProgram) program).run(step), null, log, null, datasets, places, responses.unused(), work, responses.calls());
+                return new Outcome(((BatchProgram) program).run(step), null, log, null, datasets, places, responses.unused(), work, responses.calls(), tablesBefore);
             } catch (Abend a) {
-                return new Outcome(null, a, log, null, datasets, places, responses.unused(), work, responses.calls());
+                return new Outcome(null, a, log, null, datasets, places, responses.unused(), work, responses.calls(), tablesBefore);
             }
         }
         JsonNode w = s.when();
@@ -424,11 +440,11 @@ final class ScenarioHarness {
         try {
             Reply reply = ((OnlineProgram) program).handle(task);
             unitOfWork.end();
-            return new Outcome(null, null, log, reply, datasets, places, responses.unused(), work, responses.calls());
+            return new Outcome(null, null, log, reply, datasets, places, responses.unused(), work, responses.calls(), tablesBefore);
         } catch (Abend a) {
             unitOfWork.abandon();
             // what the task sent before it abended is compared as its reply (PC8)
-            return new Outcome(null, a, log, a.before().orElse(null), datasets, places, responses.unused(), work, responses.calls());
+            return new Outcome(null, a, log, a.before().orElse(null), datasets, places, responses.unused(), work, responses.calls(), tablesBefore);
         } finally {
             unitOfWork.abandon();       // anything else the program threw: nothing of the task stays
         }
@@ -1343,8 +1359,14 @@ final class ScenarioHarness {
      * A value of a legacy SQL table against the scenario's text, by the column's type (P10, extended in the completion
      * run): a number by its value ({@code -0000000012.34} is -12.34), a timestamp or date by its instant (the DB2 form
      * {@code 2022-06-10-00.00.00.000000} too), anything else as text without trailing blanks. NULL equals only null.
+     * With {@code exactText} (a column of varying length, whose length is part of its value) text is compared as it
+     * is, blanks included (finding of the adversarial review, issue #209).
      */
     static boolean sqlEquals(Object v, JsonNode want) {
+        return sqlEquals(v, want, false);
+    }
+
+    static boolean sqlEquals(Object v, JsonNode want, boolean exactText) {
         if (v == null || want == null || want.isNull()) {
             return v == null && (want == null || want.isNull());
         }
@@ -1361,7 +1383,16 @@ final class ScenarioHarness {
         } catch (NumberFormatException e) {
             return false;
         }
-        return v.toString().strip().equals(w);
+        return exactText ? v.toString().equals(want.asString()) : v.toString().strip().equals(w);
+    }
+
+    private static final Map<String, Boolean> VARYING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether a column of a legacy SQL table is of varying length (VARCHAR): its text is compared with its blanks. */
+    static boolean varying(String qualifiedTable, String column) {
+        return VARYING.computeIfAbsent(qualifiedTable + "." + column, k -> Database.jdbc().queryForList(
+                "SELECT format_type(atttypid, atttypmod) FROM pg_attribute WHERE attrelid = CAST(? AS regclass) AND attname = ? AND attnum > 0",
+                String.class, qualifiedTable, column).stream().anyMatch(x -> x.startsWith("character varying")));
     }
 
     private static LocalDateTime instant(Matcher m) {
@@ -1373,6 +1404,25 @@ final class ScenarioHarness {
 
     private static void compareDataChanges(Scenario s, JsonNode t, Outcome o, List<String> d) {
         Optional<List<ReferenceCase.DdFile>> files = s.batch() ? MethodData.batchFiles(s.program()) : Optional.empty();
+        // the tables the scenario says change; any other table must be as the program found it. A scenario that has
+        // no data_changes at all states nothing about the data and is not judged on it.
+        Set<String> tablesStated = new java.util.HashSet<>();
+        for (JsonNode ch : Json.items(t.get("data_changes"))) {
+            switch ((Place) ScenarioData.place(Json.text(ch.get("store")), s.program(), files)) {
+                case KeyedTable kt -> tablesStated.add(kt.table().qualifiedName());
+                case SqlTable q -> tablesStated.add(q.qualifiedName().toLowerCase());
+                case Segments g -> tablesStated.addAll(Database.SEGMENT_TABLES);
+                case SeqFile sf -> Optional.ofNullable(o.datasets().get(sf.dd())).filter(x -> x.kind() == Dataset.Kind.TABLE).ifPresent(x -> tablesStated.add(x.table()));
+            }
+        }
+        if (t.path("data_changes").isArray() && o.tablesBefore() != null) {
+            Map<String, String> now = Database.digests();
+            o.tablesBefore().forEach((table, before) -> {
+                if (!before.equals(now.get(table)) && !tablesStated.contains(table)) {
+                    d.add("table " + table + " changed; then.data_changes states no change of it");
+                }
+            });
+        }
         for (JsonNode ch : Json.items(t.get("data_changes"))) {
             String store = Json.text(ch.get("store"));
             Place p = (Place) ScenarioData.place(store, s.program(), files);
@@ -1410,7 +1460,8 @@ final class ScenarioHarness {
                     List<Map<String, Object>> rows = Database.jdbc().queryForList("SELECT * FROM " + q.qualifiedName());
                     Map<String, JsonNode> stated = keyed;
                     boolean found = rows.stream().anyMatch(row -> stated.entrySet().stream().allMatch(e -> {
-                        return sqlEquals(row.get(ScenarioData.column(e.getKey())), e.getValue());
+                        String column = ScenarioData.column(e.getKey());
+                        return sqlEquals(row.get(column), e.getValue(), varying(q.qualifiedName(), column));
                     }));
                     if (op.equals("DELETE") ? found && !keyed.isEmpty() : !found) {
                         d.add(store + ": " + op + " expected with " + keyed + ", rows " + rows);
