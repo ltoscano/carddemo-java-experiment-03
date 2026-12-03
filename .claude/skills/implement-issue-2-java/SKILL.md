@@ -1,6 +1,6 @@
 ---
 name: implement-issue-2-java
-description: Ninth step of a legacy migration to Java - take one issue of the migration queue and carry it to a pull request. Reads the issue, checks that what it depends on is merged, works on its own branch inside one module, translates the program (or implements the data access of the context) so that the parity tests that already exist turn green, without touching any test, recording or scenario, runs the acceptance command of the issue, and opens a pull request that closes it. Never merges. Use it whenever the user gives an issue number or id of the migration to implement, asks to translate a program of the legacy into the destination project, or to work the next ready issue.
+description: Step 8 of the method (the steps are numbered 0 to 9) for a legacy migration to Java - take one issue of the migration queue and carry it to a pull request. Reads the issue, checks that what it depends on is merged, works on its own branch inside one module, translates the program (or implements the data access of the context) so that the parity tests that already exist turn green, without touching any test, recording or scenario, runs the acceptance command of the issue, and opens a pull request that closes it. Never merges. Use it whenever the user gives an issue number or id of the migration to implement, asks to translate a program of the legacy into the destination project, or to work the next ready issue.
 ---
 
 # Implement one issue: from the queue to a pull request

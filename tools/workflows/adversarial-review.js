@@ -1,7 +1,7 @@
 export const meta = {
   name: 'adversarial-review',
   description: 'Adversarial review of a sample of translated programs: one agent per program, deliberate breaks and invented inputs',
-  whenToUse: 'Step 9 of the plan, after the queue is empty and adversarial-review/sample.json is on main. Args: {programs: [{program, module, stratum}], atOnce, model}.',
+  whenToUse: 'Step 9 of the method, after the queue is empty and adversarial-review/sample.json is on main. Args: {programs: [{program, module, stratum}], atOnce, model}.',
   phases: [
     { title: 'Review', detail: 'one agent per sampled program, each in its own clone, ending in a pull request' },
   ],
