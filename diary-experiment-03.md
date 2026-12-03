@@ -2654,3 +2654,12 @@ request). Checked again: `gh issue list --state open` and `gh pr list --state op
 units of 83, each carried to a merged pull request by that skill. Answer given: yes, step 9 is finished, and it is the
 last step of the method. Not done and not started: the replay from zero (M82) and the clean rebuild of the repository
 (M87); the owed items of the closing entry stand as they are.
+
+### The user tries the application: admin sign-on and the user list (3 Dec)
+
+The user asked how to sign on as administrator and use List Users on the stack left running. Checked on that stack,
+through the region API (`/api/terminals`, then three key presses): `CC00` + ENTER shows the sign-on map; `ADMIN001` /
+`PASSWORD` + ENTER reaches the admin menu (COADM01C, CA00); option `1` + ENTER reaches the user list (COUSR00C, CU00)
+with the 10 users of the sample data (5 of type A, 5 of type U). Not checked: the same path by hand in the browser.
+Seen on the way: nothing in the terminal page tells a first-time user to type `CC00` on the clear screen; it is written
+only in `destination/ui/README.md`. Owed to the product, not blocking.
