@@ -62,6 +62,53 @@ public record TableLayout<K, R>(String table, TableKey<K> key, Function<R, K> ke
         return fillerOnWrite == null ? null : fillerOnWrite.clone();
     }
 
+    /**
+     * A record of a table with the bytes it keeps without a column ({@code filler_bytes}, decision D16), in offset
+     * order: what {@link #withFiller()} reads.
+     */
+    public record WithFiller<R>(R record, byte[] filler) {
+
+        public WithFiller {
+            filler = filler == null ? null : filler.clone();
+        }
+
+        @Override
+        public byte[] filler() {
+            return filler == null ? null : filler.clone();
+        }
+    }
+
+    /**
+     * The same table, each record read together with its FILLER bytes ({@code filler_bytes}, decision D16), for a
+     * program that shows the whole record where the record type carries no FILLER: {@code DISPLAY CARD-XREF-RECORD}
+     * ({@code legacy/app/cbl/CBACT03C.cbl:78}) shows the bytes of the FILLER as the file holds them. Only for a layout
+     * whose FILLER is outside the record type ({@code fillerOnWrite} given); a layout that lists
+     * {@link #FILLER} among its columns already reads it. A WRITE or REWRITE through it stores the FILLER it is given.
+     */
+    public TableLayout<K, WithFiller<R>> withFiller() {
+        if (fillerOnWrite == null) {
+            throw new IllegalStateException(table + ": its records carry no FILLER outside the record type");
+        }
+        List<String> withFiller = new ArrayList<>(columns);
+        withFiller.add(FILLER);
+        int fillerAt = withFiller.size();          // 1-based: right after the columns, before the insertion sequence
+        RowMapper<R> recordOf = mapper;
+        Function<R, Object[]> valuesOf = values;
+        return new TableLayout<>(table, key, w -> keyOf.apply(w.record()), alternateWithFiller(alternate), withFiller,
+                (rs, i) -> new WithFiller<>(recordOf.mapRow(rs, i), rs.getBytes(fillerAt)),
+                w -> {
+                    Object[] v = valuesOf.apply(w.record());
+                    Object[] out = java.util.Arrays.copyOf(v, v.length + 1);
+                    out[v.length] = w.filler();
+                    return out;
+                },
+                null);
+    }
+
+    private static <A, R> AlternateIndex<A, WithFiller<R>> alternateWithFiller(AlternateIndex<A, R> index) {
+        return index == null ? null : new AlternateIndex<>(index.key(), w -> index.keyOf().apply(w.record()));
+    }
+
     /** What is selected for a record: the columns, then the insertion sequence when there is one. */
     String selectList() {
         return String.join(", ", columns) + (alternate == null ? "" : ", " + SEQUENCE);

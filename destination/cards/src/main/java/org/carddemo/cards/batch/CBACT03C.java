@@ -8,6 +8,7 @@ import org.carddemo.sharedcore.batch.BatchParagraphs;
 import org.carddemo.sharedcore.batch.IndexedFile;
 import org.carddemo.sharedcore.batch.OpenMode;
 import org.carddemo.sharedcore.batch.RecordLayout;
+import org.carddemo.sharedcore.file.table.TableLayout.WithFiller;
 import org.carddemo.sharedcore.program.BatchProgram;
 import org.carddemo.sharedcore.program.JobStep;
 
@@ -45,7 +46,7 @@ public final class CBACT03C implements BatchProgram {
     private static final class Run {
 
         private final JobStep step;
-        private final IndexedFile<String, CardCrossReference> xreffileFile;   // XREFFILE-FILE (SELECT, CBACT03C.cbl:29-33)
+        private final IndexedFile<String, WithFiller<CardCrossReference>> xreffileFile;   // XREFFILE-FILE (SELECT, CBACT03C.cbl:29-33)
         private String xreffileStatus = "  ";      // XREFFILE-STATUS X(2)
         private String ioStatus = "  ";            // IO-STATUS X(2)
         private String cardXrefRecord;              // CARD-XREF-RECORD (CVACT03Y), 50 characters
@@ -54,8 +55,8 @@ public final class CBACT03C implements BatchProgram {
 
         Run(JobStep step) {
             this.step = step;
-            this.xreffileFile = IndexedFile.of(step, CardFiles.cardXref(step.database(), DD), AccessMode.SEQUENTIAL,
-                    CardCrossReference::cardNumber);
+            this.xreffileFile = IndexedFile.of(step, CardFiles.cardXrefWithFiller(step.database(), DD),
+                    AccessMode.SEQUENTIAL, x -> x.record().cardNumber());
         }
 
         private boolean applAok() {                 // 88 APPL-AOK VALUE 0
@@ -90,7 +91,7 @@ public final class CBACT03C implements BatchProgram {
         /** 1000-XREFFILE-GET-NEXT, {@code CBACT03C.cbl:92-116}. */
         private void xreffileGetNext1000() {
             xreffileStatus = xreffileFile.read();   // READ XREFFILE-FILE INTO CARD-XREF-RECORD
-            xreffileFile.recordRead().ifPresent(x -> cardXrefRecord = cardXrefRecord(x));
+            xreffileFile.recordRead().ifPresent(x -> cardXrefRecord = cardXrefRecord(x.record(), x.filler()));
             if (xreffileStatus.equals("00")) {
                 applResult = 0;
                 display(cardXrefRecord);            // DISPLAY CARD-XREF-RECORD (CBACT03C.cbl:96), not commented out here
@@ -170,14 +171,14 @@ public final class CBACT03C implements BatchProgram {
 
     /**
      * CARD-XREF-RECORD as DISPLAY shows it, 50 characters ({@code legacy/app/cpy/CVACT03Y.cpy:4-8}): the fields of
-     * the cross-reference in the layout of the copybook. The FILLER X(14) is shown as spaces:
-     * {@link CardCrossReference} does not carry it, and the table layout writes spaces there
-     * ({@code CardFiles.CARD_XREF}), as every record of the legacy data has.
+     * the cross-reference in the layout of the copybook, and the FILLER X(14) ({@code CVACT03Y.cpy:8}) as the bytes the
+     * record holds there ({@code filler}, the column {@code filler_bytes} of decision D16): DISPLAY of the group shows
+     * every byte of it, FILLER included.
      */
-    static String cardXrefRecord(CardCrossReference x) {
+    static String cardXrefRecord(CardCrossReference x, byte[] filler) {
         return CARD_XREF_RECORD.characters(Map.of(
                 "XREF-CARD-NUM", x.cardNumber(),
                 "XREF-CUST-ID", x.customerId(),
-                "XREF-ACCT-ID", x.accountId()));
+                "XREF-ACCT-ID", x.accountId()), filler);
     }
 }
