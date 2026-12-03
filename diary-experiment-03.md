@@ -2961,7 +2961,7 @@ The user said to proceed. Done so far:
 - Nothing is running. Left for the user's word: the clean repository. Open: #208, #210, #227; the cause of the
   JDBC connection error not looked for.
 
-## 2026-12-03, 20:50 UTC: a new repository for the paper (M104)
+## 2026-12-03, 22:03 UTC: a new repository for the paper (M104)
 
 - Scan of this repository for what must not be public: no key or token (files and history of every branch), no
   e-mail address. Found: the working path (120 files), names of other folders of the user's disk in seven logs of
