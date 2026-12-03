@@ -2936,3 +2936,17 @@ The user said to proceed. Done so far:
   by constructed cases, 321 not run, each with its reason; 10 programs without a reference by execution; exit 0.
   Before (35 cases, as in `references/commands.md`): 8 sources, 1255 statements, 594, 401, 260; 11 programs.
   `legacy-coverage.*` unchanged.
+
+## 2026-12-03, 20:30 UTC: the clean repository: what the user wants, and two checks made (nothing changed)
+
+- The user: the published repository holds no diary, no notes of his, no session files; it holds the skills, the
+  Java and the Compose stack. Agreed with him: also `tools/` and the workflow, `CLAUDE.md` (cleaned), the outputs of
+  every step, `decision-log.md`, every metrics file and the totals, `legacy/`, a README. The repository is kept
+  (the paper cites issues and pull requests by number); files leave with a normal commit. Not started: it waits
+  for #229 and for his word.
+- Check 1, what points to the diary: 24 tracked files outside it name it (`CLAUDE.md`, `README.md`,
+  `decision-log.md`, one skill, two workflows of `tools/`, the CI workflow, and reports and councils of the steps).
+- Check 2, private data: every commit of every branch has the no-reply author; no e-mail address in any file or
+  in the history. Local paths: 120 tracked files hold the path of the working folder (2103 occurrences, almost all
+  in the logs of the other model under `tests/scenarios`), 10 hold the home folder; 8 commits of the history
+  introduced such paths.
