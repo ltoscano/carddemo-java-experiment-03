@@ -62,6 +62,11 @@ else
     fi
 fi
 step "3/4 parity tests, then the gate"
+# Reports of an earlier run must not be read as the reports of this one: a summary with failures left in a module
+# (by step 1 of this run, or by a run before it) makes Maven stop there before the parity tests, and the gate would
+# then judge the parity reports of the earlier run and could say OK (seen in the repetition of the breaks of
+# CODATE01, 2026-12-03). With none left, a parity step that did not run leaves no report and the gate fails.
+find . -type d -path '*/target/failsafe-reports' -prune -exec rm -rf {} + 2>/dev/null
 docker compose --profile test run --rm -T test mvn -B -ntp verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false \
     -Dit.test='*Parity' -Dfailsafe.failIfNoSpecifiedTests=false > "$ROOT/.ci-parity.log" 2>&1
 grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$" "$ROOT/.ci-parity.log" | tail -1
