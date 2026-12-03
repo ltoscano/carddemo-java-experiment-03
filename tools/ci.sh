@@ -41,7 +41,7 @@ if [ -n "$quick" ]; then
     step "1/3 QUICK: tests of module $quick and of what it depends on (mvn verify -pl $quick -am)"
     docker compose --profile test run --rm -T test mvn -B -ntp verify -pl "$quick" -am > "$ROOT/.ci-test.log" 2>&1 || fail=1
 else
-    step "1/3 tests of every module (docker compose --profile test run --rm -T test)"
+    step "1/4 tests of every module (docker compose --profile test run --rm -T test)"
     docker compose --profile test run --rm -T test > "$ROOT/.ci-test.log" 2>&1 || fail=1
 fi
 grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$|BUILD|FAILURE \[" "$ROOT/.ci-test.log" | tail -12
@@ -49,7 +49,7 @@ grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$|B
 if [ -n "$quick" ]; then
     step "2/3 QUICK: conformance checks skipped (the checks of the pull request run them)"
 else
-    step "2/3 conformance checks (./conformance/check.sh)"
+    step "2/4 conformance checks (./conformance/check.sh)"
     ./conformance/check.sh > "$ROOT/.ci-conformance.log" 2>&1 || { fail=1; echo "ci: the conformance checks failed"; }
     tail -6 "$ROOT/.ci-conformance.log"
     # what failed, by name: the six lines above never show it (seen on #186 and on main after it, EER5)
@@ -61,13 +61,24 @@ else
         fi
     fi
 fi
-step "3/3 parity tests, then the gate"
+step "3/4 parity tests, then the gate"
 docker compose --profile test run --rm -T test mvn -B -ntp verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false \
     -Dit.test='*Parity' -Dfailsafe.failIfNoSpecifiedTests=false > "$ROOT/.ci-parity.log" 2>&1
 grep -E "Tests run: [0-9]+, Failures: [0-9]+, Errors: [0-9]+, Skipped: [0-9]+$" "$ROOT/.ci-parity.log" | tail -1
 args=(); for p in "$@"; do args+=(--program "$p"); done
 python3 "$ROOT/tools/parity_gate.py" --reports parity-tests/target/failsafe-reports \
     --cannot-set-up "$ROOT/tests/cannot-set-up.json" --translated translated ${args[@]+"${args[@]}"} || fail=1
+if [ -z "$quick" ]; then
+    # The images `docker compose up` runs are built by no test above: a break of their build was seen only by
+    # the end-to-end unit, at the very end (E2ER1). The full run builds them.
+    step "4/4 the images of the product build (docker compose --profile batch build)"
+    if docker compose --profile batch build > "$ROOT/.ci-images.log" 2>&1; then
+        echo "ci: the images of the product build"
+    else
+        fail=1; echo "ci: the images of the product do not build (log: .ci-images.log)"
+        grep -E 'ERROR|FAILURE|RULE |failed to solve' "$ROOT/.ci-images.log" | cut -c1-300 | head -20
+    fi
+fi
 docker compose --profile '*' down -v > /dev/null 2>&1
 echo
 if [ -n "$quick" ]; then

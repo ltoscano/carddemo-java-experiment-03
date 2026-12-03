@@ -2598,3 +2598,26 @@ Answers recorded as given, with their limits:
   kind (PID 1) and it did not take it on my word: the evidence is its own.
 - For the paper: the whole episode (EER5 to EER7) cost about four hours of calendar time and five red runs of
   `main`, for one missing `--init`. What made it short in the end was a failure that reports its own state.
+
+### Waves 22 to 25: every batch unit is in; the last unit found that the product did not build (3 Dec, 04:10Z)
+
+- One run of the loop, 3 h 39 min, 47.50 USD, `main` green after each wave (the fix of EER7 held):
+  wave 22 #59 `batch-internal-reader` (PR #190, `InternalReaderIT` 5 tests), wave 23 #60 `batch-jobs-ims-db2`
+  (PR #191, `ImsDb2JobsIT` 9 tests; DBPAUTP0's unload step ends S806, stated), wave 24 #61 `batch-schedule`
+  (PR #192, the 12 chains, `ScheduleIT` 16 tests). **82 units of 83.**
+- Wave 25, #64 `end-to-end`: stopped. On a clean checkout the images do not build: `.dockerignore` drops
+  every `.md`, `CONTEXT.md` included, and the architecture test run inside the image build fails. No check
+  ever built an image; the images on this host were days old. With the one line added locally the agent's
+  `run.sh` ended `end-to-end: OK` in 222 s (batch cycle against the recordings, the online path, the job
+  CORPT00C submits), and a mutation gave 5 differences.
+- Method change E2ER2 (PR #193): the line, and the full run of the checks now builds the images. Seen red
+  without the line and green with it, by me, on a clean clone.
+- Owed after it: bring the branch `end-to-end` up to date and open it as a pull request unchanged; copy
+  E2E1-E2E8. Then the closing criteria of M55. Findings of the agent kept for then: the datasets volume
+  starts empty, the batch application has no clock setting, `compose run` reruns the loader.
+
+### E2ER2 merged, the last unit released (3 Dec, 04:12Z)
+
+- PR #193 green in 14 min 56 s with the new fourth step (the images build on the runner) and merged at
+  `c11a1f7`. #64 has its "May go on" and is `ready`; loop relaunched for it (wave 26).
+- Not measured apart: how much of the 14 min 56 s is the image build (earlier full runs took 10 to 14 minutes).

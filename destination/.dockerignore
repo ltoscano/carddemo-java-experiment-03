@@ -5,3 +5,4 @@ lock
 conformance/fixtures
 conformance/.out
 **/*.md
+!**/CONTEXT.md
