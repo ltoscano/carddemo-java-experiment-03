@@ -2686,3 +2686,20 @@ only in `destination/ui/README.md`. Owed to the product, not blocking.
      already translated, whose parity tests existed before and must stay green, and half of them also require that
      the local copies are gone.
 - Not done: the step 9 skill; the totals; one numbering for the steps.
+
+### Step 9 written and started: the adversarial review on a sample (3 Dec)
+
+The user said to proceed. Done so far:
+
+- **Skill `adversarial-review`** (M90), from the design of M75: the run (sample, one agent per program, report,
+  totals) and the review of one program (three deliberate breaks, one at a time, that the tests of the program must
+  catch; where the legacy runs, three to five invented inputs, legacy against translation). `scripts/sample.py` drew
+  8 of 44 programs; `scripts/report.py` counts from the `review.json` files; `tools/workflows/adversarial-review.js`
+  starts one agent per program, four at a time. In pull request #195, labelled `method`.
+- **Totals** (M91): `tools/totals.py` and `tools/attach_left.py` written. 47 of the 56 metrics files left without
+  tokens now hold them. First trial of the totals, before step 9: 773.06 USD in 243 metrics files, 45.6 h as the sum
+  of the durations, 4.5 days of calendar; the two lines from the transcripts are still to be redone with the right
+  start (the first trial counted six agents of the earlier experiment).
+- The numbering: the skills count from 1, the plan from 0. The new skill says both ("tenth and last step, step 9 of
+  the plan"). The older descriptions are not changed.
+- Not done yet: the eight reviews; the report; the totals with step 9 in them; the issues for what is found.
