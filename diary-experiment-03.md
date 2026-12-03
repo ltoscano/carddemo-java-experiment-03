@@ -2991,3 +2991,8 @@ The user said to proceed. Done so far:
   increased". Hosted runners are not free for a private repository (the reason of M86). Not worked around on
   GitHub: `tools/ci.sh` is running on the copy on this host instead.
 - Not decided, for the user: a licence for the repository (none at the top level; `legacy/` is Apache-2.0).
+
+## 2026-12-03, 22:14 UTC: licence of the new repository (M105)
+
+- Apache-2.0: `LICENSE`, `NOTICE` and a section of the README, second commit of `carddemo-cobol-to-java`.
+  The local run of `tools/ci.sh` on the copy is still going.
