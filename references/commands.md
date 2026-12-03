@@ -30,6 +30,7 @@ for c in date-outside-range unknown-card unknown-type unknown-category; do pytho
 #    the cases invented by the adversarial review (step 9) that the legacy and the translation answer the same,
 #    promoted on 2026-12-03 (14 cases; each script says which records and fields it changes)
 for c in temp-bal-overflow add-overflow boundaries empty-dalytran create-then-update; do python3 references/cases/CBTRN02C/$c/make_inputs.py; done
+python3 references/cases/CBTRN02C/xref-customer-differs/make_inputs.py    # built after the review, for its break 3 (#212)
 for c in large-delay largest-delay zero-delay two-cards; do python3 references/cases/COBSWAIT/$c/make_stdin.py .; done
 for c in empty-file one-record-largest-values; do python3 references/cases/CBACT03C/$c/make_inputs.py; done
 for c in empty-file one-record-largest-key key-zero-and-leading-spaces; do python3 references/cases/CBCUS01C/$c/make_inputs.py; done
