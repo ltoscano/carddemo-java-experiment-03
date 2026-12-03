@@ -2872,7 +2872,7 @@ The user said to proceed. Done so far:
 - Not done yet: `tests/cannot-set-up.json` regenerated after the scenario was left out (it holds one entry too
   many); the pull request of the round.
 
-## 2026-12-03, 17:35 UTC: the breaks against the new scenarios; two defects of the tools
+## 2026-12-03, 17:31 UTC: the breaks against the new scenarios; two defects of the tools
 
 - The 12 breaks of COACTUPC, COTRTLIC, CODATE01, COUSR02C put back with the 72 new scenarios: COTRTLIC 3 of 3,
   COUSR02C 3 of 3, COACTUPC 2 of 3 at first, CODATE01 three runs not valid.
@@ -2896,3 +2896,16 @@ The user said to proceed. Done so far:
   cause not looked for. The `parity-tests-2-java` skill should carry the three rules of the harness given to
   the other model in this round, and the rule of M101.
 - Codex in this round: 483448 tokens, not attached to a metrics file yet.
+
+## 2026-12-03, 17:48 UTC: #228 merged
+
+- #228 merged on the first green of `tests-conformance-parity`; #216 to #219 closed by it. #208 and #210
+  commented with what was done and what stays open.
+- Findings of step 9: 17 issues (#205 to #219, #224, #227); 14 closed (12 corrected, 2 declared), 3 open
+  (#208, #210 for the programs outside the sample; #227 undecided).
+- `paper/INSTRUCTIONS.md` (main copy, not committed: the paper session's file): new part "After the
+  corrections" under the declaration, with both measures (as found: 1 of 24; after: 23 of 24) and the warning
+  that the second is not a new sample.
+- Owed: `adversarial-review/verification.md` and `totals.md` do not hold the afternoon yet (two agents, Codex's
+  483448 tokens); `references/missing-coverage.*` after the cases added; the JDBC connection error; the count of
+  cases written in a proof; the skill `parity-tests-2-java` with the rules given to the other model in the round.
