@@ -60,7 +60,7 @@ for f in files:
         g['cost_incomplete'] += 1
     for x in d.get('external_agents') or []:
         ex = g['external'].setdefault(f"{x.get('name')} ({x.get('model')})", {'tokens': 0, 'seconds': 0})
-        ex['tokens'] += x.get('tokens') or 0; ex['seconds'] += x.get('seconds') or 0
+        ex['tokens'] += x.get('tokens_total') or x.get('tokens') or 0; ex['seconds'] += x.get('seconds') or 0
 
 extra = {}
 if a.agents:

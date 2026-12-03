@@ -50,8 +50,8 @@ it, with the share of the programs it covers. Commit the sample before any agent
 
 ### B. One agent per program
 
-`tools/workflows/adversarial-review.js`, with the programs of the sample: at most four agents at a time (each
-builds and runs containers), on the model the translations were made with. Each follows sections 0 to 4 and
+`tools/workflows/adversarial-review.js`, with the programs of the sample: at most two agents at a time (each
+builds and runs containers; with four, runs failed for want of database connections), on the model the translations were made with. Each follows sections 0 to 4 and
 ends with a pull request it does not merge.
 
 ### C. Merge and report
@@ -120,7 +120,10 @@ For each: make the change, run `tools/ci.sh --quick <module> <PROGRAM>`, then `g
 **Caught** if the run fails and a test of this program is among the failures (name it). **Survived** if the
 run is green: describe the test that is missing (the input, and what the source says must happen, with its
 lines). A break that does not compile, or that fails only a unit test written by the translator and no parity
-test, is recorded as such (`caught_by: unit test only`). Keep the diff of each break in `review.json`.
+test, is recorded as such (`caught_by: unit test only`). Keep the diff of each break in `review.json`: the
+output of `git diff -- destination` taken while the break is in place, which must touch the file the entry names.
+A run that fails outside the tests of the program (a connection refused, a container that did not start) is not
+a result: run it again.
 
 ### 3. Invented inputs (stratum `executed` only)
 

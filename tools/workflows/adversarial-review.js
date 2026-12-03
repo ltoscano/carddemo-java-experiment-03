@@ -9,10 +9,10 @@ export const meta = {
 
 // Section B of .claude/skills/adversarial-review/SKILL.md. The script decides nothing: it gives each program of the
 // sample to one agent and limits how many work at once (each builds and runs containers; decision M46).
-// Args: programs (required, rows of adversarial-review/sample.json), atOnce (default 4), model (default 'opus').
+// Args: programs (required, rows of adversarial-review/sample.json), atOnce (default 2), model (default 'opus').
 const A = args || {}
 const PROGRAMS = A.programs || []
-const AT_ONCE = A.atOnce || 4
+const AT_ONCE = A.atOnce || 2
 const MODEL = A.model || 'opus'
 
 const DONE = {

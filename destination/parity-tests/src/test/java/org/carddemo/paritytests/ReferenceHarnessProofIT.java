@@ -2,7 +2,12 @@ package org.carddemo.paritytests;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.carddemo.paritytests.ReplayingStandIn.ExitStatus;
 import org.carddemo.paritytests.ReplayingStandIn.LogLine;
 import org.carddemo.paritytests.ReplayingStandIn.None;
@@ -30,9 +35,23 @@ class ReferenceHarnessProofIT {
         assertThat(ReferenceHarness.check(c, new ReplayingStandIn(c, new None()))).isEmpty();
     }
 
+    /**
+     * No folder under {@code references/cases/<PROGRAM>/} is passed over: a folder without its {@code case.json}
+     * (a recording left half made) would be skipped in silence by the list, and its program would look covered.
+     * The number of cases is not written here: a case that is added changes no proof.
+     */
     @Test
-    void the_cases_are_all_there() {
-        assertThat(cases()).hasSize(62);
+    void the_cases_are_all_there() throws IOException {
+        List<Path> folders = new ArrayList<>();
+        try (Stream<Path> programs = Files.list(Env.references().resolve("cases"))) {
+            for (Path program : programs.filter(Files::isDirectory).toList()) {
+                try (Stream<Path> c = Files.list(program)) {
+                    folders.addAll(c.filter(Files::isDirectory).toList());
+                }
+            }
+        }
+        assertThat(folders).allMatch(f -> Files.isRegularFile(f.resolve("case.json")));
+        assertThat(cases()).hasSameSizeAs(folders);
         assertThat(cases().stream().map(ReferenceCase::program).distinct()).hasSize(9);
     }
 

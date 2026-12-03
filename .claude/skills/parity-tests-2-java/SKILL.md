@@ -195,7 +195,7 @@ the log. Repeat until the command exits 0. The two files are generated: never ed
 
 One test, parameterised over `tests/scenarios/*/scenarios.json`, read at run time. For each scenario: set
 up `given` (data through the loader's codec, from the legacy samples where the scenario names an existing
-key; `after` by running the named scenario first through the same stand-in or program; `screen` and `state`
+key; `after` by running the named scenario first through the same stand-in or program, and a row given after it changes only the fields it names of the record left there, decision M101; `screen` and `state`
 through the contract; `responses` as faults injected where the contract meets the platform, which means the
 contract must let a test say what a command answers: a decision, like the contracts themselves), apply `when` through the interaction contract (or the launch contract for a batch program: `when.parm` to its job parameter, `when.sysin` to its standard input, one card per line), and
 compare everything `then` states, nothing it does not state. Field values are compared as the legacy holds

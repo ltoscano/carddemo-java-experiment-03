@@ -67,6 +67,16 @@ outcome needs them:
   a scenario is kept but cannot be run, so use it only when no other key can say it.
 A row of `data` for a hierarchical database is `{"store": "IMS", "segment": "<name in the DBD>", "key", "fields", "parent"}`.
 Do not invent other keys in `given`: a scenario with one cannot be run. `then.output_contains` is a list of texts.
+How what you state is judged:
+- a text an online program shows at the terminal is compared only where it is stated as the value of a field of
+  the screen (`then.screen.fields`, for instance the message field); stated only in `then.output_contains` it is
+  not compared;
+- `"data_changes": []` states that no record and no row changes, and is compared: a table or file that must stay
+  as it was after a failure is stated that way, or by a list of changes that leaves it out;
+- a row of `given.data` in a scenario that has `after` changes only the fields it names of the record the earlier
+  scenario left (the way to state "another user changed this field meanwhile"): name every field that differs;
+- do not state in `platform` the content of storage the program never reads: it would make the scenario
+  impossible to run for nothing.
 The `body` of a message, received or put, is its text exactly as the program reads or builds it, never an object
 that describes it; `state` is only for a program called by another (`when.link`).
  `when` is one of: `{"aid", "map", "fields"}` (a key pressed on a
