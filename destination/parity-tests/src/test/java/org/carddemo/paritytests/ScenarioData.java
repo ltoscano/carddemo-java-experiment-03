@@ -101,7 +101,25 @@ final class ScenarioData {
 
     /** A record of a row of the scenario: the sample's record with that key, or an empty one; then the fields given. */
     static byte[] record(Layout layout, Store store, String key, Map<String, JsonNode> fields) {
-        Optional<byte[]> sample = Optional.ofNullable(key).flatMap(k -> sampleRecord(layout, store, k));
+        return record(layout, store, key, fields, Optional.empty());
+    }
+
+    /**
+     * The record with that key as an earlier scenario of the chain left it in the table, if there is one: a row a
+     * scenario gives after another changes the fields it names and keeps the others. Built from the sample instead,
+     * it gave back to every other field the value of the sample, so "another user changed this one field" changed
+     * many, and a program that compared none of them but one still passed (adversarial review, COACTUPC break 1).
+     */
+    static Optional<byte[]> stored(KeyedTable t, String key) {
+        if (key == null || t.store().keys().isEmpty()) {
+            return Optional.empty();
+        }
+        return records(t).stream().filter(r -> keyMatches(t.layout(), r, t.store().keys().get(0), key)).findFirst();
+    }
+
+    static byte[] record(Layout layout, Store store, String key, Map<String, JsonNode> fields, Optional<byte[]> stored) {
+        Optional<byte[]> sample = stored.isPresent() ? stored.map(byte[]::clone)
+                : Optional.ofNullable(key).flatMap(k -> sampleRecord(layout, store, k));
         byte[] base = sample.orElseGet(() -> Records.blank(layout));
         if (sample.isEmpty()) {
             setKey(layout, store, base, key);
