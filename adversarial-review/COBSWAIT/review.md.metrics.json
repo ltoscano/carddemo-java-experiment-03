@@ -1,0 +1,47 @@
+{
+ "step": "adversarial-COBSWAIT",
+ "output": ".agents/adversarial-COBSWAIT/adversarial-review/COBSWAIT/review.md",
+ "duration": {
+  "started_at": "2026-12-03T10:27:21+00:00",
+  "finished_at": "2026-12-03T10:43:08+00:00",
+  "seconds": 947.3
+ },
+ "phases": [
+  {
+   "phase": "1/4 read the program and its tests",
+   "started_at": "2026-12-03T10:27:32+00:00",
+   "seconds": 185.0
+  },
+  {
+   "phase": "2/4 three breaks, one at a time",
+   "started_at": "2026-12-03T10:30:37+00:00",
+   "seconds": 352.0
+  },
+  {
+   "phase": "3/4 invented inputs on legacy and translation",
+   "started_at": "2026-12-03T10:36:29+00:00",
+   "seconds": 365.0
+  },
+  {
+   "phase": "4/4 write and open the pull request",
+   "started_at": "2026-12-03T10:42:34+00:00",
+   "seconds": 34.3
+  }
+ ],
+ "session_id": "2f4a2e91-6931-4f53-ac94-b6420dd979be",
+ "models": {},
+ "tokens_not_measured": "run by an agent of a workflow: tokens and cost to be attached from its own transcript (run_metrics.py attach)",
+ "external_agents": [],
+ "cost": {
+  "currency": "USD",
+  "total_priced": null,
+  "complete": false,
+  "not_priced": [],
+  "pricing_checked_on": "2026-11-03"
+ },
+ "limits": [
+  "wall-clock duration includes the time spent waiting for the user",
+  "tokens spent after the finish command (the closing message) are not counted",
+  "cost is an equivalent at API list prices (tools/pricing.json), not an invoice"
+ ]
+}
