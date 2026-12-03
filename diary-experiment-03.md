@@ -2621,3 +2621,28 @@ Answers recorded as given, with their limits:
 - PR #193 green in 14 min 56 s with the new fourth step (the images build on the runner) and merged at
   `c11a1f7`. #64 has its "May go on" and is `ready`; loop relaunched for it (wave 26).
 - Not measured apart: how much of the 14 min 56 s is the image build (earlier full runs took 10 to 14 minutes).
+
+### The migration is closed: 83 units of 83, the application runs from a clean clone (3 Dec, 05:35Z)
+
+- Wave 28 (71 min, 6.03 USD): #64 `end-to-end` resumed after E2ER2, PR #194 merged at `7d10292`; `run.sh`
+  `end-to-end: OK` with 83 comparisons, rerun by the review on a clean clone (E2ER3). `main` green.
+- `tools/queue.py status`: 83 done of 83, 44 of 44 programs translated; no issue and no pull request open.
+- Closing check by the orchestration (M88): fresh clone of the public repository at `d390864`,
+  `docker compose up -d --build --wait` exits 0 in 26 s (layers already built on this host; a cold build not
+  timed), four services healthy, loader exited, UI 200 on `http://localhost:8080`. Left running for the user.
+- Since the relaunch of 2 Dec 20:45Z: waves 20 to 28, 76.04 USD by the loop, 4.55 USD the agent of EER7; five
+  method changes by the orchestration (EER2, EER5, E2ER2 as pull requests; EER7 through an agent).
+- **Not done, and not started on my own:** the replay of the method from zero (M82, on the user's word only);
+  the clean rebuild of the repository before it is announced (M87).
+- **Owed to the method** (none blocks the result): a wait on a check ends when no run exists for the commit;
+  an unexplained red is not cleared by a rerun (into `implement-issue-2-java` and `review-unit`); "run the
+  proofs in the foreground" and AAR8 into the skills; the import change that retires the loader adapters
+  (I15); the letters-to-spaces duplication (AUPR6); the private `isNumeric` copies; a bounded run for the four
+  endless CBPAUP0C scenarios; the README still says the loop is "not tried yet".
+- **Owed to the product, found by the end-to-end unit and handled only in its `run.sh`:** the datasets volume
+  starts empty; the batch application has no clock setting; `compose run` with dependencies reruns the loader;
+  the image tags are shared by the working copies of a host; DBPAUTP0's unload ends S806 (IJ3); the layout
+  parity of the statement PDF is unresolved (EE); an optional compose service for the internal reader (IR6).
+- **Limits for the paper:** the oracle is GnuCOBOL, not z/OS; the online, DB2, IMS and MQ programs are judged
+  by scenarios derived from the source, not by execution; PAUDBUNL, COBTUPDT and PAUDBLOD mostly by their own
+  tests; one case only; the checks ran on hosted runners of a public repository.
