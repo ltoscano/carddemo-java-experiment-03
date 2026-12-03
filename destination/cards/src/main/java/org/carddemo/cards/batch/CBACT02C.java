@@ -8,6 +8,7 @@ import org.carddemo.sharedcore.batch.BatchParagraphs;
 import org.carddemo.sharedcore.batch.IndexedFile;
 import org.carddemo.sharedcore.batch.OpenMode;
 import org.carddemo.sharedcore.batch.RecordLayout;
+import org.carddemo.sharedcore.file.table.TableLayout.WithFiller;
 import org.carddemo.sharedcore.program.BatchProgram;
 import org.carddemo.sharedcore.program.JobStep;
 
@@ -43,7 +44,7 @@ public final class CBACT02C implements BatchProgram {
     private static final class Run {
 
         private final JobStep step;
-        private final IndexedFile<String, Card> cardfileFile;   // CARDFILE-FILE (SELECT, CBACT02C.cbl:29-33)
+        private final IndexedFile<String, WithFiller<Card>> cardfileFile;   // CARDFILE-FILE (SELECT, CBACT02C.cbl:29-33)
         private String cardfileStatus = "  ";      // CARDFILE-STATUS X(2)
         private String ioStatus = "  ";            // IO-STATUS X(2)
         private String cardRecord;                  // CARD-RECORD (CVACT02Y), 150 characters
@@ -52,7 +53,8 @@ public final class CBACT02C implements BatchProgram {
 
         Run(JobStep step) {
             this.step = step;
-            this.cardfileFile = IndexedFile.of(step, CardFiles.cardData(step.database(), DD), AccessMode.SEQUENTIAL, Card::cardNumber);
+            this.cardfileFile = IndexedFile.of(step, CardFiles.cardDataWithFiller(step.database(), DD), AccessMode.SEQUENTIAL,
+                    c -> c.record().cardNumber());
         }
 
         private boolean applAok() {                 // 88 APPL-AOK VALUE 0
@@ -87,7 +89,7 @@ public final class CBACT02C implements BatchProgram {
         /** 1000-CARDFILE-GET-NEXT, {@code CBACT02C.cbl:92-116}. */
         private void cardfileGetNext1000() {
             cardfileStatus = cardfileFile.read();   // READ CARDFILE-FILE INTO CARD-RECORD
-            cardfileFile.recordRead().ifPresent(c -> cardRecord = cardRecord(c));
+            cardfileFile.recordRead().ifPresent(c -> cardRecord = cardRecord(c.record(), c.filler()));
             if (cardfileStatus.equals("00")) {
                 applResult = 0;
             } else {
@@ -166,17 +168,17 @@ public final class CBACT02C implements BatchProgram {
 
     /**
      * CARD-RECORD as DISPLAY shows it, 150 characters ({@code legacy/app/cpy/CVACT02Y.cpy:4-11}): the fields of the
-     * card in the layout of the copybook. The FILLER X(59) is shown as spaces: {@link Card} does not carry it, and
-     * every record of the legacy data and every record the destination writes has spaces there (see the pull request
-     * of this program).
+     * card in the layout of the copybook, and the FILLER X(59) ({@code CVACT02Y.cpy:11}) as the bytes the record holds
+     * there ({@code filler}, the column {@code filler_bytes} of decision D16): DISPLAY of the group shows every byte of
+     * it, FILLER included.
      */
-    static String cardRecord(Card c) {
+    static String cardRecord(Card c, byte[] filler) {
         return CARD_RECORD.characters(Map.of(
                 "CARD-NUM", c.cardNumber(),
                 "CARD-ACCT-ID", c.accountId(),
                 "CARD-CVV-CD", c.cvvCode(),
                 "CARD-EMBOSSED-NAME", c.embossedName(),
                 "CARD-EXPIRAION-DATE", c.expirationDate(),
-                "CARD-ACTIVE-STATUS", c.activeStatus()));
+                "CARD-ACTIVE-STATUS", c.activeStatus()), filler);
     }
 }

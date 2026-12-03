@@ -15,6 +15,7 @@ import org.carddemo.sharedcore.batch.SequentialFile;
 import org.carddemo.sharedcore.codec.CodePage;
 import org.carddemo.sharedcore.codec.Text;
 import org.carddemo.sharedcore.codec.Usage;
+import org.carddemo.sharedcore.file.table.TableLayout.WithFiller;
 import org.carddemo.sharedcore.online.Display;
 import org.carddemo.sharedcore.program.BatchProgram;
 import org.carddemo.sharedcore.program.JobStep;
@@ -87,7 +88,7 @@ public final class CBACT01C implements BatchProgram {
     private static final class Run {
 
         private final JobStep step;
-        private final IndexedFile<Long, Account> acctfileFile;   // ACCTFILE-FILE (SELECT, CBACT01C.cbl:29-33)
+        private final IndexedFile<Long, WithFiller<Account>> acctfileFile;   // ACCTFILE-FILE (SELECT, CBACT01C.cbl:29-33)
         private final SequentialFile outFile;                    // OUT-FILE (CBACT01C.cbl:35-38)
         private final SequentialFile arryFile;                   // ARRY-FILE (CBACT01C.cbl:40-43)
         private final SequentialFile vbrcFile;                   // VBRC-FILE (CBACT01C.cbl:45-48)
@@ -100,6 +101,7 @@ public final class CBACT01C implements BatchProgram {
 
         // WORKING-STORAGE (CBACT01C.cbl:89-137)
         private Account accountRecord;                 // ACCOUNT-RECORD (CVACT01Y), filled by READ ... INTO
+        private byte[] accountFiller;                  // its FILLER X(178) (CVACT01Y.cpy:17), as the record read holds it
         private final char[] codatecnRec = Text.lowValues(COBDATFT.LENGTH).toCharArray();   // CODATECN-REC (CODATECN)
         private String acctfileStatus = "  ";          // ACCTFILE-STATUS X(2)
         private String outfileStatus = "  ";           // OUTFILE-STATUS X(2)
@@ -115,8 +117,8 @@ public final class CBACT01C implements BatchProgram {
 
         Run(JobStep step) {
             this.step = step;
-            this.acctfileFile = IndexedFile.of(step, AccountFiles.acctData(step.database(), ACCTFILE), AccessMode.SEQUENTIAL,
-                    Account::accountId);
+            this.acctfileFile = IndexedFile.of(step, AccountFiles.acctDataWithFiller(step.database(), ACCTFILE),
+                    AccessMode.SEQUENTIAL, a -> a.record().accountId());
             this.outFile = SequentialFile.fixed(step, OUTFILE, OUT_ACCT_REC.length());
             this.arryFile = SequentialFile.fixed(step, ARRYFILE, ARR_ARRAY_REC.length());
             this.vbrcFile = SequentialFile.variable(step, VBRCFILE, 10, VBR_REC_LENGTH);   // FROM 10 TO 80 (CBACT01C.cbl:83)
@@ -148,7 +150,7 @@ public final class CBACT01C implements BatchProgram {
                 if (endOfFile.equals("N")) {
                     acctfileGetNext1000();
                     if (endOfFile.equals("N")) {
-                        display(accountRecord(accountRecord));   // DISPLAY ACCOUNT-RECORD (CBACT01C.cbl:151)
+                        display(accountRecord(accountRecord, accountFiller));   // DISPLAY ACCOUNT-RECORD (CBACT01C.cbl:151)
                     }
                 }
             }
@@ -163,7 +165,10 @@ public final class CBACT01C implements BatchProgram {
         /** 1000-ACCTFILE-GET-NEXT, {@code CBACT01C.cbl:165-198}. */
         private void acctfileGetNext1000() {
             acctfileStatus = acctfileFile.read();      // READ ACCTFILE-FILE INTO ACCOUNT-RECORD
-            acctfileFile.recordRead().ifPresent(a -> accountRecord = a);
+            acctfileFile.recordRead().ifPresent(a -> {
+                accountRecord = a.record();
+                accountFiller = a.filler();
+            });
             if (acctfileStatus.equals("00")) {
                 applResult = 0;
                 arrArrayRec = INITIALIZED_ARR_ARRAY_REC.clone();   // INITIALIZE ARR-ARRAY-REC
@@ -438,12 +443,24 @@ public final class CBACT01C implements BatchProgram {
 
     /**
      * ACCOUNT-RECORD as DISPLAY shows it, 300 characters ({@code legacy/app/cpy/CVACT01Y.cpy:4-17}): the fields of the
-     * account in the layout of the copybook, numbers as their zoned digits (the sign as the overpunch of the last one).
-     * The FILLER X(178) is shown as spaces: {@link Account} does not carry it, and the table layout writes spaces there
-     * ({@code AccountFiles.ACCT_DATA}), as every record of the legacy data has.
+     * account in the layout of the copybook, numbers as their zoned digits (the sign as the overpunch of the last one),
+     * and the FILLER X(178) ({@code CVACT01Y.cpy:17}) as the bytes the record holds there ({@code filler}, the column
+     * {@code filler_bytes} of decision D16): DISPLAY of the group shows every byte of it, FILLER included.
+     */
+    static String accountRecord(Account a, byte[] filler) {
+        return ACCOUNT_RECORD.characters(fields(a), filler);
+    }
+
+    /**
+     * ACCOUNT-RECORD with the FILLER X(178) as spaces: {@link Account} does not carry it. Used by CBSTM03B, which
+     * returns the record it read to CBSTM03A; not used by this program.
      */
     static String accountRecord(Account a) {
-        return ACCOUNT_RECORD.characters(Map.ofEntries(
+        return ACCOUNT_RECORD.characters(fields(a));
+    }
+
+    private static Map<String, Object> fields(Account a) {
+        return Map.ofEntries(
                 Map.entry("ACCT-ID", a.accountId()),
                 Map.entry("ACCT-ACTIVE-STATUS", a.activeStatus()),
                 Map.entry("ACCT-CURR-BAL", a.currentBalance()),
@@ -455,7 +472,7 @@ public final class CBACT01C implements BatchProgram {
                 Map.entry("ACCT-CURR-CYC-CREDIT", a.currentCycleCredit()),
                 Map.entry("ACCT-CURR-CYC-DEBIT", a.currentCycleDebit()),
                 Map.entry("ACCT-ADDR-ZIP", a.addressZip()),
-                Map.entry("ACCT-GROUP-ID", a.groupId())));
+                Map.entry("ACCT-GROUP-ID", a.groupId()));
     }
 
     /**

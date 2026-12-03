@@ -91,6 +91,14 @@ public final class AccountFiles {
         return new KeyedTable<>(database, ACCT_DATA, ddName, null);
     }
 
+    /**
+     * The account master for a batch step, each record with the bytes of its FILLER X(178) (decision D16), for a
+     * program that shows the whole record (CBACT01C, {@code legacy/app/cbl/CBACT01C.cbl:151,166}).
+     */
+    public static KeyedFile<Long, TableLayout.WithFiller<Account>> acctDataWithFiller(DataSource database, String ddName) {
+        return new KeyedTable<>(database, ACCT_DATA.withFiller(), ddName, null);
+    }
+
     /** The account master for an online task (ACCTDAT). */
     public static KeyedFile<Long, Account> acctData(DataSource database, String fileName, FileBarrier barrier) {
         return new KeyedTable<>(database, ACCT_DATA, fileName, barrier);
