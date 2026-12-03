@@ -2587,3 +2587,14 @@ Answers recorded as given, with their limits:
 - An agent fixes the container setup; the proof asked is five green runs in a row on one commit.
 - For the paper: an intermittent test entered `main` because one green rerun was accepted as the answer to an
   unexplained red, by the agent and by the review. The rule owed: an unexplained red is not cleared by a rerun.
+
+### The FTP server died of its own PID: fixed, with a proof that could fail (3 Dec, 01:40Z)
+
+- `main` went green on the third rerun (00:14Z) and the loop was relaunched on the four units left (wave 22).
+- PR #189 merged (EER7). The agent first made the test say why it fails, then caught the failure on GitHub with
+  the container's exit code 139, then reproduced it locally without the test: vsftpd as PID 1 crashes when it
+  reaps an orphan. One line fixes it (an init process as PID 1). Five green runs in a row on one commit.
+- The agent took 100 minutes, most of them waiting for seven runs of the checks. My hypothesis was right in
+  kind (PID 1) and it did not take it on my word: the evidence is its own.
+- For the paper: the whole episode (EER5 to EER7) cost about four hours of calendar time and five red runs of
+  `main`, for one missing `--init`. What made it short in the end was a failure that reports its own state.
